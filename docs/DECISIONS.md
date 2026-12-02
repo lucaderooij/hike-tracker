@@ -5,3 +5,10 @@ Per beslissing: datum/tijd · taak · beslissing · reden · verworpen alternati
 
 | Datum/tijd | Taak | Beslissing | Reden | Verworpen alternatief | Terugdraaien |
 |---|---|---|---|---|---|
+| 2026-12-02 | alle | Werk direct op `main`, commit + push na elke taak | Expliciete werkafspraak in CLAUDE.md/HANDOVER | Feature-branch + PR | n.v.t. (geschiedenis blijft lineair) |
+| 2026-12-02 | 1, 9 | Task 1 start de app zonder database (`db: null`); Task 9 past `server/index.js` aan om `openDb(DATA_DIR/hike-tracker.db)` te openen | Database bestaat pas vanaf Task 9 | Database al in Task 1 | n.v.t. |
+| 2026-12-02 | 4, 12 | `fetchOverpass` wordt in `index.js` gebonden aan `OVERPASS_URL` met automatische terugval op `overpass.kumi.systems` | HANDOVER noemt die endpoint als alternatief bij storingen | Alleen één endpoint | terugval-regel in `server/index.js` weghalen |
+| 2026-12-02 | 8, 15 | Meldingen stoppen ook zodra het team het laatste checkpoint gehaald heeft (niet alleen bij gefinishte klok) | Spec §6: "Stopt als team het laatste checkpoint heeft gehaald" | Alleen klokstatus gebruiken | voorwaarde in alertLoop weghalen |
+| 2026-12-02 | 11 | Instellingen worden gevalideerd: afstreepstraal 5–50 m, meldingsdrempel 1–60 min, vooruitkijkvenster 1–50, samenvoegafstand 0–50 m | Spec noemt alleen 5–50 m; ontwikkeltest gebruikt `alertMinutes: 1` | Alleen straal valideren | grenzen in hikeService aanpassen |
+| 2026-12-02 | 17, 20 | Simulator-optie `--skip` heeft altijd de vorm `team:a-b` (ook in Task 20) | Plan gebruikte beide vormen | Beide vormen ondersteunen | n.v.t. |
+| 2026-12-02 | 18 | Lokale browservalidatie op poort 3001 i.p.v. 3000 | Global Constraints: 3000 is de productiestack | Poort 3000 | n.v.t. |
