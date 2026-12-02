@@ -5,7 +5,9 @@ Status: **voorstel (2026-12-02), wacht op goedkeuring van de gebruiker.** Nog ni
 - Merkboek, regels en schermkeuzes: [`docs/design-system/README.md`](docs/design-system/README.md)
 - Tokens (bron van waarheid): [`docs/design-system/tokens.json`](docs/design-system/tokens.json)
 - Componentstijlen (worden de basis van `public/css/`): [`docs/design-system/components/bundle.css`](docs/design-system/components/bundle.css)
+- **Showcase (alles visueel op één pagina, Dag/Nacht):** [`docs/design-system/showcase.html`](docs/design-system/showcase.html)
 - Voorbeelden per component en scherm: `docs/design-system/components/<Naam>/preview.html`
+- Lettertypen (offline, OFL): `docs/design-system/fonts/`
 - Bekijkbaar (privé artifact): https://claude.ai/artifact/4krhD8bRPsF8EpV14G8Nys
 - Gebaseerd op `references/1.jpeg`–`4.jpeg`.
 
@@ -29,7 +31,7 @@ kaarthoeken 22px, papierschaduwen. Teamkleuren rood/geel/blauw/groen blijven, al
 | den (primair) | #2c5a42 | #8fbf6a |
 | mos (accent) | #4a7432 | #a9cf85 |
 | blad (warm) | #b8661a | #eaa24c |
-| goed / let-op / fout / info | #2b7a45 / #995300 / #a5302a / #2c6180 | #7fcf8d / #f3b65c / #f28b7f / #90c4e0 |
-| team rood/geel/blauw/groen | #d7392b / #f1bd22 / #2b66d1 / #2f9b4a | idem |
+| goed / let-op / fout / info | #22693a / #995300 / #a5302a / #2c6180 | #7fcf8d / #f3b65c / #f28b7f / #90c4e0 |
+| team rood/geel/blauw/groen | #d7392b / #f1bd22 / #2b66d1 / #3aa655 | idem |
 
 Ruimte 4·8·12·16·20·28·40·64 px · radius 8 / 14 / 22 / 32 / pil · raakvlak 48 / 64 px.

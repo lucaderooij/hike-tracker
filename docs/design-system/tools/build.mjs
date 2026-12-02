@@ -1,12 +1,14 @@
 // Bouwt de preview.html-bestanden van het design system (en een lokale testpagina).
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { forest } from './forest.mjs';
 
-const ROOT = process.argv[2];
-const P = join(ROOT, 'project');
+// P = docs/design-system. Optioneel argv[2]: map voor losse testpagina's.
+const P = join(dirname(fileURLToPath(import.meta.url)), '..');
+const TESTDIR = process.argv[2];
 
-const ic = {
+export const ic = {
   kaart: '<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Z"/><path d="M9 4v14M15 6v14"/>',
   teams: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.3.2 4 1.7 4.5 4.3"/>',
   bel: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
@@ -30,13 +32,13 @@ const ic = {
   scherm: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
   terug: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
 };
-const icon = (n, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra}>${ic[n]}</svg>`;
+export const icon = (n, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra}>${ic[n]}</svg>`;
 
-const logo = `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="15" fill="var(--den)"/><circle cx="34" cy="14" r="5" fill="var(--maan)"/><path d="M22 8 13.5 20h4.5L11 29h5.5L9.5 38h25L27.5 29H33l-7-9h4.5L22 8Z" fill="var(--op-den)"/><path d="M22 38v4" stroke="var(--op-den)" stroke-width="3" stroke-linecap="round"/></svg>`;
+export const logo = `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="15" fill="var(--den)"/><circle cx="34" cy="14" r="5" fill="var(--maan)"/><path d="M22 8 13.5 20h4.5L11 29h5.5L9.5 38h25L27.5 29H33l-7-9h4.5L22 8Z" fill="var(--op-den)"/><path d="M22 38v4" stroke="var(--op-den)" stroke-width="3" stroke-linecap="round"/></svg>`;
 
-const bos = (o) => forest(o);
+export const bos = (o) => forest(o);
 
-function cpMarker({ nr, q }) {
+export function cpMarker({ nr, q }) {
   // q: per team [rood, geel, blauw, groen] status: 'leeg' | 'gehaald' | 'open' | 'goedgekeurd' | 'afgekeurd'
   const teams = ['rood', 'geel', 'blauw', 'groen'];
   const paths = ['M22 22 L22 4 A18 18 0 0 1 40 22 Z', 'M22 22 L40 22 A18 18 0 0 1 22 40 Z', 'M22 22 L22 40 A18 18 0 0 1 4 22 Z', 'M22 22 L4 22 A18 18 0 0 1 22 4 Z'];
@@ -48,13 +50,13 @@ function cpMarker({ nr, q }) {
     else if (s === 'open') { defs += `<pattern id="h${nr}${i}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><rect width="2.4" height="5" fill="${t}"/></pattern>`; body += `<path d="${paths[i]}" fill="url(#h${nr}${i})"/>`; }
     else body += `<path d="${paths[i]}" fill="#fff"/>`;
     const [x, y] = cx[i];
-    if (s === 'goedgekeurd') body += `<path d="m${x - 3.5} ${y} 2.5 2.5 4.5-5" fill="none" stroke="${i === 1 ? 'var(--team-op-licht)' : '#fff'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (s === 'goedgekeurd') body += `<path d="m${x - 3.5} ${y} 2.5 2.5 4.5-5" fill="none" stroke="${i === 1 || i === 3 ? 'var(--team-op-licht)' : '#fff'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
     if (s === 'afgekeurd') body += `<path d="${paths[i]}" fill="#fff"/><path d="m${x - 3.5} ${y - 3.5} 7 7m0-7-7 7" stroke="var(--afgekeurd)" stroke-width="2.4" stroke-linecap="round"/>`;
   });
   return `<div class="ht-cp"><svg viewBox="0 0 44 44"><defs>${defs}</defs><circle cx="22" cy="22" r="21" fill="var(--inkt)" opacity=".18"/>${body}<circle cx="22" cy="22" r="18" fill="none" stroke="var(--inkt)" stroke-width="2"/><path d="M22 4v36M4 22h36" stroke="var(--inkt)" stroke-width="1" opacity=".35"/></svg><span class="ht-cp__nr">${nr}</span></div>`;
 }
 
-const page = (marker, body, style = '') => `${marker}
+export const page = (marker, body, style = '') => `${marker}
 <style>
 html, body { margin: 0; background: var(--grond); }
 ${style}
@@ -62,7 +64,7 @@ ${style}
 <div class="ht">${body}</div>
 `;
 
-const C = {};
+export const C = {};
 
 /* ---------------- Basis ---------------- */
 C.Knop = page('<!-- @dsCard group="Basis" height=230 subtitle="Pil-vormig, ≥48px, primair = dennengroen" -->', `
@@ -177,12 +179,12 @@ C.Melding = page('<!-- @dsCard group="Signalen" height=360 subtitle="Toasts bove
 
 /* ---------------- Kaart ---------------- */
 // Nepkaart in procenten; route loopt door de checkpoints (pts = [[x%,y%],...]).
-const fauxMap = (inner, h = 260, pts = [[8, 80], [20, 44], [38, 42], [55, 45], [75, 67], [96, 72]]) => {
+export const fauxMap = (inner, h = 260, pts = [[8, 80], [20, 44], [38, 42], [55, 45], [75, 67], [96, 72]]) => {
   const route = 'M' + pts.map(([x, y]) => `${x} ${y}`).join('L');
   const roads = pts.slice(1, -1).map(([x, y], i) => i % 2 ? `M${x} 0L${x + 4} 100` : `M0 ${y}L100 ${y + 6}`).join('');
   return `<div class="kaartvlak" style="height:${h}px"><svg class="wegen" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${roads}M0 18L100 26M70 0L64 100"/><path class="route" d="${route}"/></svg>${inner}</div>`;
 };
-const mapStyle = `.kaartvlak{position:relative;border-radius:var(--radius-l);overflow:hidden;background:#e7e6da;border:1px solid var(--lijn)}
+export const mapStyle = `.kaartvlak{position:relative;border-radius:var(--radius-l);overflow:hidden;background:#e7e6da;border:1px solid var(--lijn)}
 .wegen{position:absolute;inset:0;width:100%;height:100%}.wegen path{fill:none;stroke:#fff;stroke-width:8;vector-effect:non-scaling-stroke;stroke-linejoin:round}.wegen path.route{stroke:var(--den);stroke-width:4;opacity:.85}
 .pin{position:absolute;transform:translate(-50%,-50%)}`;
 
@@ -216,8 +218,8 @@ C.Logo = page('<!-- @dsCard group="Identiteit" height=150 subtitle="Den + maan i
 <div class="wrap"><span class="ht-logo">${logo}Hike Tracker</span><span class="ht-logo" data-theme="nacht" style="background:var(--grond);padding:14px 18px;border-radius:var(--radius-l)">${logo}Hike Tracker</span></div>`, `.wrap{padding:28px;display:flex;gap:36px;align-items:center}`);
 
 /* ---------------- Schermen ---------------- */
-const phone = (inner, theme = '', extra = '') => `<div class="telefoon"${theme ? ` data-theme="${theme}"` : ''}${extra}><div class="ht scherm">${inner}</div></div>`;
-const phoneStyle = `.schermen{padding:28px;display:flex;gap:28px;justify-content:center;align-items:flex-start;background:var(--vlak-diep);min-height:100%}
+export const phone = (inner, theme = '', extra = '') => `<div class="telefoon"${theme ? ` data-theme="${theme}"` : ''}${extra}><div class="ht scherm">${inner}</div></div>`;
+export const phoneStyle = `.schermen{padding:28px;display:flex;gap:28px;justify-content:center;align-items:flex-start;background:var(--vlak-diep);min-height:100%}
 .telefoon{width:375px;height:780px;border-radius:44px;padding:10px;background:#0b130e;box-shadow:0 30px 60px -30px rgba(0,0,0,.6);flex:none}
 .scherm{height:100%;border-radius:34px;overflow:hidden;position:relative;background:var(--grond);overflow-y:auto;scrollbar-width:none}
 .scherm::-webkit-scrollbar,.filters::-webkit-scrollbar{display:none}
@@ -347,43 +349,47 @@ steps: ruimte-4 16, ruimte-6 28; radii radius-l 22, radius-xl 32, radius-rond
 </div>
 `;
 
-/* ---------- schrijven ---------- */
-for (const [name, html] of Object.entries(C)) {
-  const f = join(P, 'components', name, 'preview.html');
-  mkdirSync(dirname(f), { recursive: true });
-  writeFileSync(f, html);
+/* ---------- tokens → CSS ---------- */
+export const tok = JSON.parse(readFileSync(join(P, 'tokens.json'), 'utf8'));
+export const val = (n, th = 'dag') => { const t = tok.color.tokens.find((x) => x.name === n); return typeof t.value === 'string' ? t.value : t.value[th]; };
+export function tokensCss() {
+  let css = ':root, [data-theme="dag"] {';
+  for (const t of tok.color.tokens) css += `--${t.name}:${typeof t.value === 'string' ? t.value : t.value.dag};`;
+  for (const t of tok.shadow.tokens) css += `--${t.name}:${t.value.dag};`;
+  css += '}\n[data-theme="nacht"] {';
+  for (const t of tok.color.tokens) if (typeof t.value !== 'string') css += `--${t.name}:${t.value.nacht};`;
+  for (const t of tok.shadow.tokens) css += `--${t.name}:${t.value.nacht};`;
+  css += '}\n:root{';
+  for (const fam of ['spacing', 'radius', 'maat']) for (const t of tok[fam].tokens) css += `--${t.name}:${t.value};`;
+  for (const [k, v] of Object.entries(tok.type.families)) css += `--font-${k}:${v};`;
+  return css + '}\n';
 }
 
-// assets (statische SVG's met Dag-kleuren)
-const tok = JSON.parse(readFileSync(join(P, 'tokens.json'), 'utf8'));
-const val = (n, th = 'dag') => { const t = tok.color.tokens.find((x) => x.name === n); return typeof t.value === 'string' ? t.value : t.value[th]; };
-const subst = (s, th) => s.replace(/var\(--([a-z0-9-]+)\)/g, (_, n) => val(n, th));
-mkdirSync(join(ROOT, 'assets'), { recursive: true });
-writeFileSync(join(ROOT, 'assets', 'hike-tracker-logo.svg'), `<svg xmlns="http://www.w3.org/2000/svg" ${subst(logo, 'dag').slice(5)}`);
-for (const th of ['dag', 'nacht']) {
-  let svg = forest({ W: 800, H: 320 }).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/ class="ht-bos"/, '');
-  svg = svg.replace(/class="bos-laag-(\d)"/g, (_, n) => `fill="${val('bos-laag-' + n, th)}"`);
-  svg = svg.replace(/aria-hidden="true" focusable="false">/, `><rect width="800" height="320" fill="${val('bos-lucht', th)}"/><circle cx="640" cy="70" r="30" fill="${val('maan', th)}"/>`);
-  writeFileSync(join(ROOT, 'assets', `bos-${th}.svg`), svg);
+/* ---------- schrijven (alleen als script) ---------- */
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  for (const [name, html] of Object.entries(C)) {
+    const f = join(P, 'components', name, 'preview.html');
+    mkdirSync(dirname(f), { recursive: true });
+    writeFileSync(f, html);
+  }
+  // assets (statische SVG's)
+  const subst = (x, th) => x.replace(/var\(--([a-z0-9-]+)\)/g, (_, n) => val(n, th));
+  const A = join(P, 'assets', 'Identiteit');
+  mkdirSync(A, { recursive: true });
+  writeFileSync(join(A, 'hike-tracker-logo.svg'), `<svg xmlns="http://www.w3.org/2000/svg" ${subst(logo, 'dag').slice(5)}`);
+  for (const th of ['dag', 'nacht']) {
+    let svg = forest({ W: 800, H: 320 }).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/ class="ht-bos"/, '');
+    svg = svg.replace(/class="bos-laag-(\d)"/g, (_, n) => `fill="${val('bos-laag-' + n, th)}"`);
+    svg = svg.replace(/aria-hidden="true" focusable="false">/, `><rect width="800" height="320" fill="${val('bos-lucht', th)}"/><circle cx="640" cy="70" r="30" fill="${val('maan', th)}"/>`);
+    writeFileSync(join(A, `bos-${th}.svg`), svg);
+  }
+  if (TESTDIR) {
+    mkdirSync(TESTDIR, { recursive: true });
+    const bundle = readFileSync(join(P, 'components', 'bundle.css'), 'utf8');
+    const fontsCss = readFileSync(join(P, 'fonts', 'fonts.css'), 'utf8').replace(/url\("/g, 'url("fonts/');
+    for (const [name, html] of Object.entries(C)) {
+      writeFileSync(join(TESTDIR, name + '.html'), `<!doctype html><html data-theme="dag"><head><meta charset="utf-8"><style>${fontsCss}</style><style>${bundle}</style><style>${tokensCss()}</style></head><body>${html}</body></html>`);
+    }
+  }
+  console.log('ok', Object.keys(C).length, 'previews');
 }
-
-// lokale testpagina: tokens.css nabootsen
-let css = ':root, [data-theme="dag"] {';
-for (const t of tok.color.tokens) css += `--${t.name}:${typeof t.value === 'string' ? t.value : t.value.dag};`;
-for (const t of tok.shadow.tokens) css += `--${t.name}:${t.value.dag};`;
-css += '}\n[data-theme="nacht"] {';
-for (const t of tok.color.tokens) if (typeof t.value !== 'string') css += `--${t.name}:${t.value.nacht};`;
-for (const t of tok.shadow.tokens) css += `--${t.name}:${t.value.nacht};`;
-css += '}\n:root{';
-for (const fam of ['spacing', 'radius', 'maat']) for (const t of tok[fam].tokens) css += `--${t.name}:${t.value};`;
-for (const [k, v] of Object.entries(tok.type.families)) css += `--font-${k}:${v};`;
-css += '}\n';
-const T = join(ROOT, 'test');
-mkdirSync(T, { recursive: true });
-writeFileSync(join(T, 'tokens.css'), css);
-const bundle = readFileSync(join(P, 'components', 'bundle.css'), 'utf8');
-for (const [name, html] of Object.entries(C)) {
-  writeFileSync(join(T, name + '.html'), `<!doctype html><html data-theme="dag"><head><meta charset="utf-8"><style>${bundle}</style><style>${css}</style></head><body>${html}</body></html>`);
-}
-writeFileSync(join(T, 'index.html'), Object.keys(C).map((n) => `<p><a href="${n}.html">${n}</a></p>`).join('\n'));
-console.log('ok', Object.keys(C).length, 'previews');

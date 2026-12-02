@@ -6,6 +6,9 @@ patrouille die met de telefoon in de hand in het donker loopt. Gebaseerd op de v
 `references/` (geïllustreerd bos, papieren kaarten met serif-koppen, warme natuuraccenten, papierknipsel-blad).
 
 > Status: **voorstel, wacht op goedkeuring.** Nog niets toegepast in de app.
+>
+> Zien in plaats van lezen: open [`showcase.html`](showcase.html) in een browser (werkt offline, met Dag/Nacht-schakelaar).
+> Opnieuw bouwen: `node docs/design-system/tools/build.mjs` (voorbeelden) en `node docs/design-system/tools/showcase.mjs`.
 
 ## Waar het op rust
 
@@ -46,8 +49,8 @@ blijft. Tekst op `team-geel` is `team-op-licht`; op de andere `team-op-donker`.
 
 ## Typografie
 
-Drie stemmen, alle drie open-source (Google Fonts, OFL) en straks lokaal meegeleverd in `public/fonts/`
-zodat de app offline en zonder CDN werkt:
+Drie stemmen, alle drie open-source (Google Fonts, OFL) en lokaal meegeleverd in `fonts/` (woff2 + licenties +
+`fonts.css`); bij het toepassen gaan ze naar `public/fonts/`, zodat de app offline en zonder CDN werkt:
 
 - **Young Serif** (`display`) — koppen, teamnamen, hike-namen. Een stevige, zachte serif zoals de koppen
   in referentie 1 en 2. Alleen gewicht 400; nooit voor lopende tekst of kleiner dan 18px.

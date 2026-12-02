@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;700&family=Young+Serif&display=swap");
 
 /* Hike Tracker — Bospad. Componenten; waarden komen uit tokens.json (tokens.css). */
 
@@ -9,6 +8,8 @@
   -webkit-font-smoothing: antialiased; font-synthesis: none;
 }
 .ht :focus-visible { outline: 3px solid var(--den); outline-offset: 3px; }
+/* Een thema-blok zet zijn eigen tekstkleur: overerving zou anders de kleur van het buitenste thema meenemen. */
+[data-theme] { color: var(--inkt); }
 .ht-num { font-family: var(--font-cijfer); font-variant-numeric: tabular-nums; }
 .ht-muted { color: var(--inkt-zacht); }
 .ht-serif { font-family: var(--font-display); font-weight: 400; }
@@ -62,8 +63,8 @@
 /* ---------- Segment (tabs) ---------- */
 .ht-segment { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius-rond); background: var(--vlak-diep); }
 .ht-segment__tab {
-  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-rond); background: transparent;
+  flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--radius-rond); background: transparent; white-space: nowrap;
   font: 700 15px/20px var(--font-tekst); color: var(--inkt-zacht); cursor: pointer; transition: background-color .15s, color .15s;
 }
 .ht-segment__tab svg { width: 18px; height: 18px; }
@@ -116,7 +117,7 @@
 .ht-team--rood { --team: var(--team-rood); }
 .ht-team--geel { --team: var(--team-geel); --op-team: var(--team-op-licht); }
 .ht-team--blauw { --team: var(--team-blauw); }
-.ht-team--groen { --team: var(--team-groen); }
+.ht-team--groen { --team: var(--team-groen); --op-team: var(--team-op-licht); }
 .ht-schijf { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--team); color: var(--op-team); font: 700 14px/1 var(--font-tekst); box-shadow: 0 0 0 3px var(--vlak), 0 0 0 4.5px var(--team); flex: none; }
 .ht-schijf--s { width: 14px; height: 14px; box-shadow: 0 0 0 2px var(--vlak); font-size: 0; }
 
