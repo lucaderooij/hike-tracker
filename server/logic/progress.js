@@ -33,17 +33,18 @@ export const MAX_SPEED_MPS = 3;
 export const PROGRESS_SLACK_M = 75;
 
 /** Poort vóór de eerste hit: refDist 0, reftijd refAt. Zonder reftijd of routeDistanceM: geen poort. */
-export function progressAllowed(cp, { lastHitDistanceM, lastHitAt, refAt, lastHit, ts }) {
+export function progressAllowed(cp, { lastHitDistanceM, lastHitAt, refAt, lastHit, ts,
+  maxSpeedMps = MAX_SPEED_MPS, progressSlackM = PROGRESS_SLACK_M }) {
   const refTime = lastHit >= 0 ? lastHitAt : refAt;
   if (refTime == null || cp.routeDistanceM == null || !Number.isFinite(ts)) return true;
   const refDist = lastHit >= 0 ? (lastHitDistanceM ?? 0) : 0;
-  return cp.routeDistanceM - refDist <= MAX_SPEED_MPS * Math.max(0, ts - refTime) / 1000 + PROGRESS_SLACK_M;
+  return cp.routeDistanceM - refDist <= maxSpeedMps * Math.max(0, ts - refTime) / 1000 + progressSlackM;
 }
 
 export function detectHits({ prev, curr, checkpoints, lastHit, radiusM, lookahead, maxAccuracyM,
-  lastHitDistanceM, lastHitAt, refAt }) {
+  lastHitDistanceM, lastHitAt, refAt, maxSpeedMps, progressSlackM }) {
   if (!curr || curr.accuracy > maxAccuracyM) return [];
-  const gate = { lastHitDistanceM, lastHitAt, refAt, lastHit, ts: curr.ts };
+  const gate = { lastHitDistanceM, lastHitAt, refAt, lastHit, ts: curr.ts, maxSpeedMps, progressSlackM };
   const usePrev = prev != null && !(prev.accuracy > maxAccuracyM);
   const inRange = new Set();
   for (const cp of checkpoints) {

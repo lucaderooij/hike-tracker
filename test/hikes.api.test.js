@@ -142,6 +142,11 @@ test('settings validation and patch merge', () => withServer(async ({ call }) =>
   const { body } = await call('POST', '/api/hikes', { name: 'S', date: '2026-12-05' });
   let r = await call('PATCH', `/api/hikes/${body.id}`, { settings: { radiusM: 60 } });
   assert.equal(r.status, 400); assert.deepEqual(r.body, { error: 'Afstreepstraal moet tussen 5 en 50 m liggen' });
+  r = await call('PATCH', `/api/hikes/${body.id}`, { settings: { maxSpeedMps: 0.5 } });
+  assert.deepEqual(r.body, { error: 'Maximale snelheid moet tussen 1 en 100 m/s liggen' });
+  r = await call('PATCH', `/api/hikes/${body.id}`, { settings: { progressSlackM: 1001 } });
+  assert.deepEqual(r.body, { error: 'Voortgangsmarge moet tussen 0 en 1000 m liggen' });
+  assert.equal((await call('PATCH', `/api/hikes/${body.id}`, { settings: { maxSpeedMps: 30, progressSlackM: 0 } })).status, 200);
   for (const s of [{ alertMinutes: 0 }, { lookahead: 2.5 }, { mergeM: -1 }, { radiusM: 'x' }]) {
     assert.equal((await call('PATCH', `/api/hikes/${body.id}`, { settings: s })).status, 400);
   }

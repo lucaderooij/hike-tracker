@@ -2,6 +2,7 @@
 import { haversineM } from '../geo/geo.js';
 import { computeProgress, applyOverrides, detectHits } from '../logic/progress.js';
 import { clockState } from '../logic/clock.js';
+import { DEFAULT_SETTINGS } from '../db/repo.js';
 
 export const MAX_FIXES = 500;
 const FUTURE_SLACK_MS = 60_000;
@@ -96,7 +97,9 @@ export function createTracking({ repo, realtime, now = Date.now }) {
         if (refAt == null && isGood(curr)) refAt = curr.ts;
         for (const seq of detectHits({ prev, curr, checkpoints: cps, lastHit, radiusM: s.radiusM,
           lookahead: s.lookahead, maxAccuracyM: s.maxAccuracyM,
-          lastHitDistanceM: cpBySeq.get(lastHit)?.routeDistanceM ?? 0, lastHitAt, refAt })) {
+          lastHitDistanceM: cpBySeq.get(lastHit)?.routeDistanceM ?? 0, lastHitAt, refAt,
+          maxSpeedMps: s.maxSpeedMps ?? DEFAULT_SETTINGS.maxSpeedMps,
+          progressSlackM: s.progressSlackM ?? DEFAULT_SETTINGS.progressSlackM })) {
           repo.insertHit({ teamId: team.id, checkpointSeq: seq, at: curr.ts });
           lastHit = seq; lastHitAt = curr.ts; hitsChanged = true;
         }

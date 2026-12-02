@@ -318,3 +318,13 @@ test('R15: return-passage checkpoint 7 m from outbound is not hit on the way out
   s.tracking.ingest(s.team, fixes.slice(outN));
   assert.deepEqual(computeProgress(6, s.repo.listHits(s.teamId).map((h) => h.checkpointSeq)).statuses, Array(6).fill('hit'));
 });
+
+test('progress gate speed comes from hike settings (fast simulation)', () => {
+  const slow = straight();
+  slow.tracking.ingest(slow.team, walk(0, 10, 9_000_000, 10_000)); // ~11 m/s
+  assert.equal(slow.repo.listHits(slow.teamId).length, 0);
+  const fast = straight();
+  fast.repo.updateHike(fast.hikeId, { settings: { maxSpeedMps: 30 } });
+  fast.tracking.ingest(fast.team, walk(0, 10, 9_000_000, 10_000));
+  assert.deepEqual(statuses(fast), ['hit', 'hit', 'hit']);
+});

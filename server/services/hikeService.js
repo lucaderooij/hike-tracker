@@ -15,6 +15,8 @@ const SETTING_RULES = {
   alertMinutes: { min: 1, max: 60, msg: 'Meldingsdrempel moet tussen 1 en 60 minuten liggen' },
   lookahead: { min: 1, max: 50, integer: true, msg: 'Vooruitkijkvenster moet een geheel getal tussen 1 en 50 zijn' },
   mergeM: { min: 0, max: 50, msg: 'Samenvoegafstand moet tussen 0 en 50 m liggen' },
+  maxSpeedMps: { min: 1, max: 100, msg: 'Maximale snelheid moet tussen 1 en 100 m/s liggen' },
+  progressSlackM: { min: 0, max: 1000, msg: 'Voortgangsmarge moet tussen 0 en 1000 m liggen' },
   maxAccuracyM: { min: 1, max: 200, msg: 'Maximale onnauwkeurigheid moet tussen 1 en 200 m liggen' },
   matchToleranceM: { min: 1, max: 200, msg: 'Matchtolerantie moet tussen 1 en 200 m liggen' },
 };
