@@ -63,7 +63,7 @@ function drawSector(svg, cx, cy, r, a0, a1, hex, status) {
   const mid = (a0 + a1) / 2;
   const mr = a1 - a0 >= FULL ? r * 0.68 : r * 0.7;
   const mx = cx + mr * Math.sin(mid); const my = cy - mr * Math.cos(mid);
-  if (status === 'skipped_approved') check(svg, mx, my, 3.2, '#fff', 2);
+  if (status === 'skipped_approved') check(svg, mx, my, 3.4, hex === TEAM_COLORS.geel ? '#111' : '#fff', 2.2);
   if (status === 'rejected') cross(svg, mx, my, 3, '#111', 2.2);
 }
 
@@ -136,6 +136,8 @@ export function createMap(container) {
   const routeLayer = L.layerGroup().addTo(map);
   const trailLayer = L.layerGroup().addTo(map);
   const cpLayer = L.layerGroup().addTo(map);
+  // Stippen boven de checkpoint-iconen (markerPane = 600).
+  map.createPane('dots').style.zIndex = 620;
   const dotLayer = L.layerGroup().addTo(map);
 
   const teams = new Map(); // id -> {team, statuses, marker, trail, points:[[lat,lon,ts]], ts}
@@ -175,7 +177,7 @@ export function createMap(container) {
   function renderCheckpoints() {
     cpMarkers.forEach((m, i) => {
       m.setIcon(iconFor(checkpoints[i]));
-      if (m.isPopupOpen()) m.setPopupContent(popupFor(checkpoints[i]));
+      if (m.isPopupOpen()) m.getPopup().update(); // inhoud is een functie: opnieuw opbouwen
     });
   }
 
@@ -211,6 +213,10 @@ export function createMap(container) {
     t.trail.setLatLngs(t.points.map((p) => [p[0], p[1]]));
   }
 
+  let bulk = false;
+  /** Meerdere updates bundelen: checkpoints worden pas aan het eind één keer getekend. */
+  function batch(fn) { bulk = true; try { fn(); } finally { bulk = false; renderCheckpoints(); } }
+
   function updateTeam(team) {
     let t = teams.get(team.id);
     if (!t) {
@@ -224,7 +230,7 @@ export function createMap(container) {
     if (t.marker) { t.marker.setStyle({ fillColor: hex }); t.marker.setTooltipContent(tooltipEl(t.team.name, hex)); }
     if (team.statuses) t.statuses = team.statuses;
     if (team.lastFix) updateTeamPosition(team.id, team.lastFix);
-    renderCheckpoints();
+    if (!bulk) renderCheckpoints();
   }
 
   /** Spoor vullen met historische fixes [[lat,lon,ts]] (bijv. uit /tracks). */
@@ -240,7 +246,7 @@ export function createMap(container) {
     if (fix.ts < t.ts) return; // ouder dan de huidige positie
     const hex = hexOf(t.team.color);
     if (!t.marker) {
-      t.marker = L.circleMarker([fix.lat, fix.lon], { radius: 9, color: '#fff', weight: 3, fillColor: hex, fillOpacity: 1 })
+      t.marker = L.circleMarker([fix.lat, fix.lon], { pane: 'dots', radius: 9, color: '#fff', weight: 3, fillColor: hex, fillOpacity: 1 })
         .bindTooltip(tooltipEl(t.team.name, hex), { permanent: true, direction: 'right', offset: [10, 0] })
         .addTo(dotLayer);
     } else t.marker.setLatLng([fix.lat, fix.lon]);
@@ -255,7 +261,7 @@ export function createMap(container) {
     let l = leiding.get(name);
     if (l && fix.ts < l.ts) return;
     if (!l) {
-      const marker = L.circleMarker([fix.lat, fix.lon], { radius: 7, color: '#fff', weight: 2, fillColor: LEIDING_GREY, fillOpacity: 1 })
+      const marker = L.circleMarker([fix.lat, fix.lon], { pane: 'dots', radius: 7, color: '#fff', weight: 2, fillColor: LEIDING_GREY, fillOpacity: 1 })
         .bindTooltip(tooltipEl(name, '#374151'), { permanent: true, direction: 'right', offset: [8, 0] })
         .addTo(dotLayer);
       l = { marker, ts: 0 }; leiding.set(name, l);
@@ -273,6 +279,7 @@ export function createMap(container) {
   function reset() {
     teams.forEach((t) => { t.trail.remove(); t.marker?.remove(); }); teams.clear();
     leiding.forEach((l) => l.marker.remove()); leiding.clear();
+    fitted = false;
   }
 
   // Elke 15 s sporen inkorten en verouderde stippen doorschijnend maken.
@@ -281,5 +288,5 @@ export function createMap(container) {
     leiding.forEach((l) => applyStale(l.marker, l.ts));
   }, 15000);
 
-  return { map, setRoute, setCheckpoints, setTeamFilter, updateTeam, updateTeamPosition, updateLeidingPosition, setStatuses, seedTrail, reset };
+  return { map, setRoute, setCheckpoints, setTeamFilter, updateTeam, updateTeamPosition, updateLeidingPosition, setStatuses, seedTrail, reset, batch };
 }

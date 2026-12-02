@@ -122,6 +122,7 @@ export function createHikeService({ repo, now, realtime }) {
       ensureNoOtherActive(hike.id);
       repo.transaction(() => { setStatus(hike.id, 'active'); repo.log(hike.id, actor, 'activate', null, now()); });
       realtime?.setActiveHike(hike.id);
+      realtime?.emitHike?.(hike.id, { id: hike.id, status: 'active' });
     },
 
     finish(id, actor) {
@@ -141,6 +142,7 @@ export function createHikeService({ repo, now, realtime }) {
         repo.log(hike.id, actor, 'finish', { stoppedTeams: stopped }, at);
       });
       realtime?.setActiveHike(null);
+      realtime?.emitHike?.(hike.id, { id: hike.id, status: 'finished' });
     },
 
     reopen(id, actor) {
@@ -149,6 +151,7 @@ export function createHikeService({ repo, now, realtime }) {
       ensureNoOtherActive(hike.id);
       repo.transaction(() => { setStatus(hike.id, 'active'); repo.log(hike.id, actor, 'reopen', null, now()); });
       realtime?.setActiveHike(hike.id);
+      realtime?.emitHike?.(hike.id, { id: hike.id, status: 'active' });
     },
 
     remove(id) {

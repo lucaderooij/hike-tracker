@@ -25,17 +25,19 @@ globalThis.htLeiding = hub;
 
 const $ = (id) => document.getElementById(id);
 
+let leaving = false;
 function backToLogin(msg) {
+  leaving = true;
   try { if (msg) sessionStorage.setItem('ht_login_msg', msg); } catch { /* negeren */ }
   location.href = '/';
 }
 
-if (!getToken()) backToLogin('Log in als leiding.');
+function backToLoginAndHalt(msg) { backToLogin(msg); throw new Error('Niet ingelogd'); }
+if (!getToken()) backToLoginAndHalt('Log in als leiding.');
 
 const mapApi = createMap($('map'));
 hub.map = mapApi;
 let filter = null;
-let loadSeq = 0;
 let recheckTimer = null;
 
 function renderFilters(teams) {
@@ -46,6 +48,7 @@ function renderFilters(teams) {
   const mk = (label, color) => {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = label;
+    if (color) b.classList.add(`c-${color}`);
     const on = (filter ?? null) === color;
     b.setAttribute('aria-pressed', String(on));
     if (color) b.style.borderColor = TEAM_COLORS[color];
@@ -61,32 +64,50 @@ function showNoHike(on) {
   $('no-hike').hidden = !on;
   $('filters').hidden = on;
   if (on) $('hike-name').textContent = 'Leiding';
-  clearInterval(recheckTimer); recheckTimer = null;
-  if (on) recheckTimer = setInterval(load, RECHECK_MS);
+  if (on && !recheckTimer) recheckTimer = setInterval(load, RECHECK_MS);
+  if (!on) { clearInterval(recheckTimer); recheckTimer = null; }
 }
 
-async function load() {
-  const seq = ++loadSeq;
+/**
+ * Single-flight: hooguit één load tegelijk. Een verzoek tijdens een lopende load
+ * zet reloadQueued; daarna volgt precies één nieuwe load. Eén retry-timer bij fouten.
+ */
+let loading = false;
+let reloadQueued = false;
+let retryTimer = null;
+
+function load() {
+  if (leaving) return;
+  if (loading) { reloadQueued = true; return; }
+  clearTimeout(retryTimer); retryTimer = null;
+  loading = true;
+  doLoad().finally(() => {
+    loading = false;
+    if (reloadQueued && !leaving) { reloadQueued = false; load(); }
+  });
+}
+
+async function doLoad() {
   try {
     const hikes = await apiFetch('/api/hikes');
     const active = (hikes ?? []).find((h) => h.status === 'active');
-    if (seq !== loadSeq) return;
-    if (!active) { hub.state = null; mapApi.reset(); mapApi.setCheckpoints([]); mapApi.setRoute([]); showNoHike(true); return; }
+    if (!active) { hub.state = null; mapApi.reset(); mapApi.setCheckpoints([]); mapApi.setRoute([]); showNoHike(true); hub.emit('live', null); return; }
     const [live, tracks] = await Promise.all([
       apiFetch(`/api/hikes/${active.id}/live`),
       apiFetch(`/api/hikes/${active.id}/tracks`).catch(() => ({ teams: [] })),
     ]);
-    if (seq !== loadSeq) return;
     showNoHike(false);
     $('hike-name').textContent = live.hike.name;
     document.title = `Leiding - ${live.hike.name}`;
     hub.state = { hike: live.hike, checkpoints: live.checkpoints, teams: new Map(live.teams.map((t) => [t.id, t])), leiding: live.leiding, openAlerts: live.openAlerts };
     mapApi.reset();
-    mapApi.setRoute(live.hike.route ?? []);
-    mapApi.setCheckpoints(live.checkpoints);
-    for (const t of live.teams) mapApi.updateTeam(t);
-    for (const tr of tracks.teams ?? []) mapApi.seedTrail(tr.id, tr.fixes);
-    for (const l of live.leiding) mapApi.updateLeidingPosition(l.name, l.lastFix);
+    mapApi.batch(() => {
+      mapApi.setRoute(live.hike.route ?? []);
+      mapApi.setCheckpoints(live.checkpoints);
+      for (const t of live.teams) mapApi.updateTeam(t);
+      for (const tr of tracks.teams ?? []) mapApi.seedTrail(tr.id, tr.fixes);
+      for (const l of live.leiding) mapApi.updateLeidingPosition(l.name, l.lastFix);
+    });
     renderFilters(live.teams);
     hub.emit('live', hub.state);
   } catch (e) {
@@ -94,7 +115,7 @@ async function load() {
     if (e.status === 403) return backToLogin('Alleen leiding heeft toegang tot deze pagina.');
     console.error(e);
     $('hike-name').textContent = 'Laden mislukt, opnieuw proberen…';
-    setTimeout(load, 5000);
+    if (!retryTimer) retryTimer = setTimeout(() => { retryTimer = null; load(); }, 5000);
   }
 }
 
@@ -102,14 +123,15 @@ async function load() {
 const socket = connectSocket();
 let firstConnect = true;
 socket.on('connect', () => { if (firstConnect) { firstConnect = false; return; } load(); });
-socket.on('connect_error', (err) => { if (/auth|token|401/i.test(err?.message ?? '')) backToLogin('Log opnieuw in.'); });
+socket.on('connect_error', (err) => { if (/niet ingelogd|auth|token|401/i.test(err?.message ?? '')) backToLogin('Log opnieuw in.'); });
 
 socket.on('location', (loc) => {
   const st = hub.state;
+  if (loading) return; // na de load is de toestand toch actueel
   if (!st) { load(); return; }
   if (loc.kind === 'team') {
     let team = st.teams.get(loc.id);
-    if (!team) { load(); return; }
+    if (!team) { load(); return; } // onbekend team: single-flight herladen
     team.lastFix = { lat: loc.lat, lon: loc.lon, accuracy: loc.accuracy, ts: loc.ts };
     mapApi.updateTeamPosition(loc.id, team.lastFix);
   } else if (loc.kind === 'leiding') {

@@ -24,3 +24,4 @@ body.leiding { display: flex; flex-direction: column; }
 .cp-popup h3 { margin: 0 0 .3rem; font-size: 1rem; }
 .cp-popup ul { margin: 0; padding: 0; list-style: none; }
 .cp-popup .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .3rem; }
+.filters button.c-geel[aria-pressed="true"] { color: #111; }

@@ -23,7 +23,7 @@ async function withServer(fn) {
     let json = null; try { json = JSON.parse(text); } catch { /* svg */ }
     return { status: r.status, body: json, text, type: r.headers.get('content-type') };
   };
-  try { await fn({ base, call, repo, clock }); } finally {
+  try { await fn({ base, call, repo, clock, io }); } finally {
     io.close(); await new Promise((r) => httpServer.close(() => r()));
   }
 }
@@ -169,4 +169,17 @@ test('team create/delete only in concept; edits blocked when finished', () => wi
   await call('POST', `/api/hikes/${hikeId}/finish`);
   r = await call('POST', `/api/teams/${teamId}/new-code`);
   assert.equal(r.status, 409); assert.deepEqual(r.body, { error: 'Hike is afgerond' });
+}));
+
+test('activate/finish/reopen emit `hike` to all leiding sockets', () => withServer(async ({ call, repo, io }) => {
+  const sent = [];
+  const origTo = io.to.bind(io);
+  io.to = (room) => { const b = origTo(room); return { emit: (evt, msg) => { sent.push({ room, evt, msg }); return b.emit(evt, msg); } }; };
+  const { hikeId } = await readyHike(call, repo);
+  await call('POST', `/api/hikes/${hikeId}/activate`);
+  await call('POST', `/api/hikes/${hikeId}/finish`);
+  await call('POST', `/api/hikes/${hikeId}/reopen`);
+  const hikeEvents = sent.filter((s) => s.evt === 'hike');
+  assert.deepEqual(hikeEvents.map((s) => [s.room, s.msg.id, s.msg.status]),
+    [['leiding', hikeId, 'active'], ['leiding', hikeId, 'finished'], ['leiding', hikeId, 'active']]);
 }));
