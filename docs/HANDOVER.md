@@ -1,16 +1,39 @@
 # Overdracht — Hike Tracker
 
-Datum: 2026-12-02 · Fase: **brainstorm en plan afgerond, Funnel actief, development nog niet gestart**
+Datum: 2026-12-02 (bijgewerkt ~21:00) · Fase: **development afgerond (Task 1–25), productiestack draait, klaar voor test met echte telefoons**
 
-## Waar staan we
+## Eindstatus (development-sessie, autonoom uitgevoerd)
 | Fase | Status | Document |
 |---|---|---|
 | Brainstorm / ontwerp | ✅ afgerond en goedgekeurd | `docs/superpowers/specs/2026-12-02-hike-tracker-design.md` |
-| Bouwplan | ✅ afgerond, 25 taken met Definition of Done | `docs/superpowers/plans/2026-12-02-hike-tracker.md` |
-| Development | ⏳ nog niet gestart — begint bij **Task 1** | — |
-| Uitrol | ⏳ door gebruiker, na Task 24 | `docs/DEPLOY.md` (wordt in Task 24 geschreven) |
+| Bouwplan | ✅ alle 25 taken af; DoD afgevinkt (behalve "echte route", wacht op jou) | `docs/superpowers/plans/2026-12-02-hike-tracker.md` |
+| Development | ✅ Task 1–25 af, elke taak gereviewd (spec + kwaliteit) + eindreview over alles | git log op `main` |
+| Tests | ✅ `npm test`: 250 tests, 250 geslaagd | `test/` |
+| Validatie | ✅ 94 spec-eisen: 81 ✅, 13 ⚠️ (vooral: alleen op echte telefoon te testen), 0 ❌ | `docs/VALIDATION.md` |
+| Beslissingen | ✅ alle zelfstandige keuzes vastgelegd | `docs/DECISIONS.md` |
+| Uitrol | ✅ Docker-stack `hike-tracker` draait **healthy** op 127.0.0.1:3000, gebouwd vanaf de definitieve code; `https://homebound.duiker-fahrenheit.ts.net/api/health` → `{"ok":true}` | `docs/DEPLOY.md` |
 
-Er is nog **geen applicatiecode**; de repo bevat alleen documentatie.
+**Status per taak:** 1 basis+health · 2 geo · 3 GPX · 4 OSM-graaf · 5 kruispunten · 6 afstrepen/overslaan · 7 klok ·
+8 meldingsregel · 9 database · 10 inloggen · 11 hikes/teams-API · 12 GPX-upload/checkpoint-editor-API · 13 locaties/realtime ·
+14 tijdbediening/correcties · 15 meldingenloop · 16 resultaten/export · 17 demoroute Abcoude + simulator · 18 frontend/PWA ·
+19 patrouillescherm · 20 live kaart · 21 teampaneel/meldingen · 22 beheer · 23 geschiedenis · 24 Docker/DEPLOY · 25 eindvalidatie — **allemaal ✅**.
+
+**Belangrijkste inhoudelijke bijsturingen tijdens de bouw** (details in `docs/DECISIONS.md`):
+- Kruispuntdetectie robuuster gemaakt op echte OSM-data (best passende arm, gesplitste rotondes, stoepen/oversteekplaatsen tellen niet als zijarm).
+- Afstrepen gebruikt nu **routevoortgang** (map matching): een checkpoint op een later routedeel dat vlakbij ligt (heen-en-terug, lus) telt niet meer te vroeg; rotonde-checkpoints worden gehaald via straal + afstand tot route. Getest met GPS-ruis 3–8 m op de demoroute.
+- Extra hike-instellingen (onder "Geavanceerd" in Beheer): `maxSpeedMps`, `progressSlackM`, `progressWindowM`.
+- "Hervat na Stop" vanuit pauze telt de tussentijd als pauze; "Hervat alle" heropent geen gefinishte teams.
+- QR-code leidt nu naar `/?code=…` (werkt ook op een telefoon met een oude sessie).
+
+## Wat jij nu moet doen (zie ook `docs/VALIDATION.md` → "Acties voor de gebruiker")
+1. **Test met echte telefoons (iOS + Android) via `https://homebound.duiker-fahrenheit.ts.net`**: QR scannen, locatietoestemming, scherm-aan, offline buffer. Meet de nauwkeurigheid (Beheer toont mediaan/p90) en stel de afstreepstraal bij.
+2. **Leidingcode**: staat in `.env` in de projectmap (niet in git). Wijzigen kan daar; daarna `docker compose up -d` (zie DEPLOY §1). `TOKEN_SECRET` staat in hetzelfde bestand — niet delen.
+3. **Echte route kiezen**: GPX uploaden in Beheer, kruispunten controleren op de luchtfoto, en de route als extra testfixture laten toevoegen (open DoD-punt Task 25).
+4. **Dag van de hike**: volg de checklist in `docs/DEPLOY.md` §7 (incl. controleren dat de QR-URL met `https://homebound…/?code=` begint en dat alle teams na vertrek op *Loopt* staan).
+5. Overpass (kaartdata) was vandaag af en toe onbereikbaar (502): bij een fout later opnieuw "Kruispunten berekenen" of checkpoints handmatig plaatsen.
+6. Een paar kleine restpunten staan als "Bekende beperkingen" in `docs/VALIDATION.md` (o.a. parkeerplaatsingangen tellen als kruispunt; vrijliggende fietspaden geven soms twee checkpoints naast de weg — in de editor te verwijderen/verplaatsen).
+
+## Oorspronkelijke stand vóór development
 
 ## Belangrijkste besluiten (en waarom)
 - **PWA met Screen Wake Lock** voor patrouilles i.p.v. native app/Traccar. Een website kan geen locatie
@@ -55,9 +78,7 @@ Open een nieuwe sessie in deze map en geef als opdracht bijvoorbeeld:
 > Vink per taak de DoD af en push na elke taak.
 
 ## Open punten / acties voor de gebruiker
-- Uitvoeringsmethode is gekozen: subagent-driven (implementer Opus 5.5 low, reviewer Opus 5.5 high).
-- Later: zodra een echte route gekozen is, de GPX aanleveren; die wordt dan als extra test toegevoegd.
-- Na Task 25: test met echte telefoons buiten (nauwkeurigheid meten → afstreepstraal bijstellen).
+- Zie bovenaan "Wat jij nu moet doen".
 - ✅ Bevestigd: max. 4 patrouilles; "Hervat na Stop" telt de tussenliggende tijd mee.
 - ✅ Tailscale Funnel aangezet en goedgekeurd.
 
