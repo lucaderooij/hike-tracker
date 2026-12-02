@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { openDb } from '../server/db/index.js';
 import { createRepo } from '../server/db/repo.js';
 import { createAlertLoop } from '../server/services/alertLoop.js';
+import { createTracking } from '../server/services/tracking.js';
 import { createApp } from '../server/app.js';
 import { loadConfig } from '../server/config.js';
 
@@ -18,8 +19,9 @@ function setup({ active = true } = {}) {
   const clock = { t: T0 };
   const emits = [];
   const realtime = { emitAlert: (h, a) => emits.push({ h, a }) };
-  const mk = () => createAlertLoop({ repo, realtime, now: () => clock.t });
-  return { repo, hikeId, teamId, clock, emits, mk, at: (min) => { clock.t = T0 + min * M; } };
+  const tracking = createTracking({ repo, realtime, now: () => clock.t });
+  const mk = () => createAlertLoop({ repo, realtime, tracking, now: () => clock.t });
+  return { repo, tracking, hikeId, teamId, clock, emits, mk, at: (min) => { clock.t = T0 + min * M; } };
 }
 
 test('5:00 een alert, 5:01 geen, herstart 5:02 geen, 10:00 n=2', () => {
@@ -71,9 +73,28 @@ test('geen actieve hike -> niets; laatste checkpoint gehaald -> niets', () => {
   s2.at(30); l2.tick(); assert.equal(s2.emits.length, 0);
 });
 
-test('start/stop gebruiken interval', () => {
-  const s = setup(); const loop = createAlertLoop({ repo: s.repo, realtime: { emitAlert() {} }, now: () => s.clock.t, intervalMs: 10 });
-  loop.start(); loop.stop();
+test('start draait tick op interval, stop houdt op', async () => {
+  const s = setup();
+  const loop = createAlertLoop({ repo: s.repo, realtime: { emitAlert: (h, a) => s.emits.push({ h, a }) }, tracking: s.tracking, now: () => s.clock.t, intervalMs: 5 });
+  s.at(5); loop.start();
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(s.emits.length, 1);
+  loop.stop(); s.at(10);
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(s.emits.length, 1);
+});
+
+test('tick gooit nooit, ook niet bij DB-fout', () => {
+  const repo = { getActiveHike() { throw new Error('db weg'); } };
+  const loop = createAlertLoop({ repo, realtime: {}, tracking: {}, now: () => 0 });
+  const orig = console.error; console.error = () => {};
+  try { assert.doesNotThrow(() => loop.tick()); } finally { console.error = orig; }
+});
+
+test('R4: laatste checkpoint via override op hit -> geen alert', () => {
+  const s = setup(); const loop = s.mk();
+  s.repo.setOverride({ teamId: s.teamId, checkpointSeq: 2, status: 'hit', by: 'Anna', at: T0 });
+  s.at(30); loop.tick(); assert.equal(s.emits.length, 0);
 });
 
 test('POST /api/alerts/:id/dismiss', async () => {
