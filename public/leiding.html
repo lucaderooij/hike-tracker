@@ -16,15 +16,25 @@
     <h1 id="hike-name">Laden…</h1>
     <label class="share-toggle"><input type="checkbox" id="share-loc"> Deel mijn locatie</label>
     <span id="share-status" class="share-status" aria-live="polite"></span>
+    <button type="button" id="sound-btn" class="sound-btn" aria-pressed="false">Geluid aan</button>
   </header>
+  <div id="toasts" class="toasts" aria-live="assertive"></div>
+  <nav id="view-tabs" class="view-tabs" role="tablist">
+    <button type="button" role="tab" data-view="map" aria-selected="true">Kaart</button>
+    <button type="button" role="tab" data-view="teams" aria-selected="false">Teams</button>
+    <button type="button" role="tab" data-view="alerts" aria-selected="false">Meldingen <span id="alert-count" class="badge" hidden></span></button>
+  </nav>
   <div id="no-hike" class="no-hike" hidden>
     <p>Er is geen actieve hike.</p>
     <p><a href="/beheer.html">Naar beheer</a></p>
   </div>
   <div id="filters" class="filters" role="group" aria-label="Filter checkpoints"></div>
-  <main class="leiding-main">
+  <main id="leiding-main" class="leiding-main" data-view="map">
     <div id="map" class="map"></div>
-    <aside id="panel" class="panel" hidden></aside>
+    <aside id="panel" class="panel">
+      <section id="alerts-section" class="panel-alerts"></section>
+      <section id="teams-section" class="panel-teams"></section>
+    </aside>
   </main>
   <script src="/vendor/leaflet/leaflet.js"></script>
   <script src="/socket.io/socket.io.js"></script>

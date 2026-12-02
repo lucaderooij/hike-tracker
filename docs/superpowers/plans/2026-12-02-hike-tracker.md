@@ -574,7 +574,7 @@ Inhoud:
 - Checkpointstatus handmatig wijzigen via popup op kaart (selectbox 5 statussen + "automatisch").
 - Meldingen: toast bovenin "⚠ Rood: 5 min geen checkpoint" + geluid (Web Audio piep) + lijst open meldingen met "Gezien"-knop; geluid pas na eerste klik ("Geluid aan").
 
-- [ ] **Step 1:** Implementeren.
+- [x] **Step 1:** Implementeren.
 - [ ] **Step 2: Verify (Claude, simulator met `--stall`):** melding verschijnt binnen 10 s na 5 min (gebruik in dev een hike met `alertMinutes: 1`), wegklikken werkt voor alle leiding-tabs; Pauze → klok staat stil, Hervat → loopt verder; correctie −2:00 verandert eindtijd en klassement; override zet kwadrant om.
 - [ ] **Step 3: Commit** `feat: leiding team panel, timing controls and alerts`
 

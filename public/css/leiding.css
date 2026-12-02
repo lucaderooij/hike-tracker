@@ -25,3 +25,58 @@ body.leiding { display: flex; flex-direction: column; }
 .cp-popup ul { margin: 0; padding: 0; list-style: none; }
 .cp-popup .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .3rem; }
 .filters button.c-geel[aria-pressed="true"] { color: #111; }
+/* ---- Task 21: paneel, tabs, meldingen ---- */
+.sound-btn { min-height: 40px; padding: 0 .7rem; border-radius: 20px; border: 1px solid #fff; background: transparent; color: #fff; font-weight: 600; }
+.sound-btn[aria-pressed="true"] { background: #fff; color: #1f4d3a; }
+.view-tabs { display: flex; background: #e8efe9; }
+.view-tabs button { flex: 1; min-height: 44px; border: 0; background: none; font-weight: 600; font-size: 1rem; border-bottom: 3px solid transparent; }
+.view-tabs button[aria-selected="true"] { border-bottom-color: #1f4d3a; }
+.badge { display: inline-block; min-width: 1.3em; padding: 0 .3em; border-radius: 10px; background: #d62828; color: #fff; font-size: .8rem; }
+.toasts { position: fixed; top: .5rem; left: 50%; transform: translateX(-50%); z-index: 2000; display: flex; flex-direction: column; gap: .4rem; width: min(94vw, 420px); }
+.toast { display: flex; align-items: center; gap: .6rem; justify-content: space-between; background: #fff7d6; border: 1px solid #d9b100; border-left: 8px solid #999; border-radius: 6px; padding: .5rem .7rem; box-shadow: 0 2px 8px rgba(0,0,0,.3); font-weight: 600; }
+.panel { box-sizing: border-box; padding: .5rem .75rem 1rem; background: #fff; }
+.panel h2 { font-size: 1rem; margin: .8rem 0 .4rem; }
+.panel button { min-height: 40px; padding: 0 .7rem; border-radius: 6px; border: 1px solid #1f4d3a; background: #fff; color: #1f4d3a; font-weight: 600; }
+.panel button:disabled { opacity: .35; border-color: #999; color: #666; }
+.btn-row { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .4rem; }
+.muted { color: #666; font-size: .85rem; }
+.panel-msg { min-height: 1.2em; margin: .3rem 0; font-size: .9rem; }
+.panel-msg.error { color: #b00020; }
+.team-card { border: 1px solid #ddd; border-left: 8px solid #999; border-radius: 6px; padding: .5rem .6rem; margin-bottom: .5rem; }
+.team-card.not-started { background: #f4f4f4; }
+.team-head { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; }
+.clock-status { font-weight: 600; font-size: .85rem; padding: 1px 6px; border-radius: 10px; background: #eee; }
+.clock-status[data-status="running"] { background: #d7f0dc; }
+.clock-status[data-status="paused"] { background: #fde7c4; }
+.clock-status[data-status="finished"] { background: #dbe6ff; }
+.clock-status[data-status="not_started"] { background: #ffd9d9; }
+.clock-time { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; }
+.rank-row { border-bottom: 1px solid #e3e3e3; padding: .45rem 0; }
+.rank-head { display: flex; gap: .4rem; align-items: center; font-weight: 600; }
+.rank-name { flex: 1; }
+.rank-times { font-variant-numeric: tabular-nums; margin: .2rem 0; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.corr-list { margin: .2rem 0; padding-left: 1rem; font-size: .9rem; }
+.corr-list li { display: flex; gap: .4rem; align-items: center; }
+.panel .link-btn { min-height: 32px; border: 0; color: #b00020; text-decoration: underline; padding: 0 .3rem; }
+.corr-form { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; font-size: .9rem; }
+.corr-form input, .corr-form select { min-height: 36px; font-size: 1rem; }
+.corr-form input[placeholder="reden"] { flex: 1 1 8rem; min-width: 6rem; }
+.alert-list { list-style: none; margin: 0; padding: 0; }
+.alert-list li { display: flex; align-items: center; gap: .5rem; padding: .3rem 0; border-bottom: 1px solid #eee; }
+.alert-text { flex: 1; }
+.cp-override { display: block; margin: .15rem 0 .35rem 1rem; min-height: 32px; }
+/* Telefoon: tabwissel Kaart | Teams | Meldingen */
+@media (max-width: 899px) {
+  .leiding-main { flex-direction: column; }
+  .leiding-main .panel { width: auto; max-height: none; border: 0; flex: 1 1 auto; overflow-y: auto; }
+  .leiding-main[data-view="map"] .panel { display: none; }
+  .leiding-main:not([data-view="map"]) .map { display: none; }
+  .leiding-main[data-view="teams"] .panel-alerts { display: none; }
+  .leiding-main[data-view="alerts"] .panel-teams { display: none; }
+}
+@media (min-width: 900px) {
+  .view-tabs { display: none; }
+  .leiding-main .panel { width: 380px; flex: none; }
+}
+.panel[hidden], .view-tabs[hidden] { display: none !important; }

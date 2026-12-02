@@ -146,6 +146,22 @@ export function createMap(container) {
 
   const teamList = () => [...teams.values()].map((t) => t.team);
 
+  let overrideHandler = null;
+  /** Selectbox voor handmatige checkpointstatus (Task 21); '' = automatisch. */
+  function overrideSelect(teamId, seq, current) {
+    const sel = document.createElement('select');
+    sel.className = 'cp-override'; sel.setAttribute('aria-label', 'Status wijzigen');
+    const opts = [['', 'Status wijzigen…'], ...Object.entries(STATUS_LABELS), ['auto', 'Automatisch']];
+    for (const [v, l] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = l; sel.append(o); }
+    sel.value = '';
+    sel.addEventListener('change', () => {
+      const v = sel.value; if (!v) return;
+      overrideHandler(teamId, seq, v === 'auto' ? null : v);
+    });
+    return sel;
+  }
+  function setOverrideHandler(fn) { overrideHandler = fn; }
+
   function popupFor(cp) {
     const box = document.createElement('div'); box.className = 'cp-popup';
     const h = document.createElement('h3'); h.textContent = `Checkpoint ${cp.seq + 1}`; box.append(h);
@@ -157,7 +173,9 @@ export function createMap(container) {
         const li = document.createElement('li');
         const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = hexOf(col);
         const txt = document.createElement('span'); txt.textContent = `${t.team.name}: ${STATUS_LABELS[st] ?? st}`;
-        li.append(dot, txt); ul.append(li);
+        li.append(dot, txt);
+        if (overrideHandler) li.append(overrideSelect(t.team.id, cp.seq, st));
+        ul.append(li);
       }
     }
     if (!ul.children.length) { const li = document.createElement('li'); li.textContent = 'Geen teams'; ul.append(li); }
@@ -276,10 +294,11 @@ export function createMap(container) {
   }
 
   /** Teams en leiding wissen (bij herladen van /live). */
-  function reset() {
+  /** refit: kaart opnieuw op de route passen (alleen bij een andere hike), anders zoom/pan behouden. */
+  function reset({ refit = false } = {}) {
     teams.forEach((t) => { t.trail.remove(); t.marker?.remove(); }); teams.clear();
     leiding.forEach((l) => l.marker.remove()); leiding.clear();
-    fitted = false;
+    if (refit) fitted = false;
   }
 
   // Elke 15 s sporen inkorten en verouderde stippen doorschijnend maken.
@@ -288,5 +307,5 @@ export function createMap(container) {
     leiding.forEach((l) => applyStale(l.marker, l.ts));
   }, 15000);
 
-  return { map, setRoute, setCheckpoints, setTeamFilter, updateTeam, updateTeamPosition, updateLeidingPosition, setStatuses, seedTrail, reset, batch };
+  return { map, setOverrideHandler, setRoute, setCheckpoints, setTeamFilter, updateTeam, updateTeamPosition, updateLeidingPosition, setStatuses, seedTrail, reset, batch };
 }

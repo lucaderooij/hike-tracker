@@ -2,6 +2,7 @@ import { apiFetch, connectSocket, getToken } from '../shared/api.js';
 import { TEAM_COLORS } from '../shared/colors.js';
 import { startSending } from '../shared/geoSender.js';
 import { createMap } from './map.js';
+import { createPanel } from './panel.js';
 
 const COLOR_NAMES = { rood: 'Rood', geel: 'Geel', blauw: 'Blauw', groen: 'Groen' };
 const RECHECK_MS = 30000;
@@ -38,6 +39,25 @@ if (!getToken()) backToLoginAndHalt('Log in als leiding.');
 const mapApi = createMap($('map'));
 hub.map = mapApi;
 let filter = null;
+
+// ---- Paneel (Task 21) ----
+mapApi.setOverrideHandler(async (teamId, seq, status) => {
+  try { await apiFetch(`/api/teams/${teamId}/checkpoints/${seq}`, { method: 'PUT', body: { status } }); }
+  catch (e) { alert(e.message); }
+});
+createPanel({
+  teams: $('teams-section'), alerts: $('alerts-section'), toasts: $('toasts'), soundBtn: $('sound-btn'),
+  onAlertCount: (n) => { const b = $('alert-count'); b.hidden = !n; b.textContent = String(n); },
+}, hub, apiFetch);
+const mainEl = $('leiding-main');
+for (const b of document.querySelectorAll('#view-tabs [data-view]')) {
+  b.addEventListener('click', () => {
+    mainEl.dataset.view = b.dataset.view;
+    for (const x of document.querySelectorAll('#view-tabs [data-view]')) x.setAttribute('aria-selected', String(x === b));
+    setTimeout(() => mapApi.map.invalidateSize(), 0);
+  });
+}
+matchMedia('(min-width: 900px)').addEventListener('change', () => setTimeout(() => mapApi.map.invalidateSize(), 0));
 let recheckTimer = null;
 
 function renderFilters(teams) {
@@ -63,6 +83,7 @@ function renderFilters(teams) {
 function showNoHike(on) {
   $('no-hike').hidden = !on;
   $('filters').hidden = on;
+  $('panel').hidden = on; $('view-tabs').hidden = on;
   if (on) $('hike-name').textContent = 'Leiding';
   if (on && !recheckTimer) recheckTimer = setInterval(load, RECHECK_MS);
   if (!on) { clearInterval(recheckTimer); recheckTimer = null; }
@@ -87,11 +108,31 @@ function load() {
   });
 }
 
+let lastHikeId = null;
+let pending = []; // [evt, msg] ontvangen tijdens een load
+
+/** Werkt hub.state bij voor progress/clock/totals; true als het team bekend is. */
+function applyEvent(evt, m) {
+  const team = hub.state?.teams.get(m.teamId);
+  if (!team) return false;
+  if (evt === 'progress') { team.statuses = m.statuses; team.lastHitAt = m.lastHitAt; }
+  else if (evt === 'clock') team.clock = m.clock;
+  else if (evt === 'totals') { team.corrections = m.corrections; team.totalMs = m.totalMs; }
+  return true;
+}
+function onTeamEvent(evt, m) {
+  if (loading) pending.push([evt, m]);
+  applyEvent(evt, m);
+  if (evt === 'progress') mapApi.setStatuses(m.teamId, m.statuses);
+  hub.emit(evt, m);
+}
+
 async function doLoad() {
+  pending = [];
   try {
     const hikes = await apiFetch('/api/hikes');
     const active = (hikes ?? []).find((h) => h.status === 'active');
-    if (!active) { hub.state = null; mapApi.reset(); mapApi.setCheckpoints([]); mapApi.setRoute([]); showNoHike(true); hub.emit('live', null); return; }
+    if (!active) { hub.state = null; lastHikeId = null; mapApi.reset({ refit: true }); mapApi.setCheckpoints([]); mapApi.setRoute([]); showNoHike(true); hub.emit('live', null); return; }
     const [live, tracks] = await Promise.all([
       apiFetch(`/api/hikes/${active.id}/live`),
       apiFetch(`/api/hikes/${active.id}/tracks`).catch(() => ({ teams: [] })),
@@ -100,7 +141,11 @@ async function doLoad() {
     $('hike-name').textContent = live.hike.name;
     document.title = `Leiding - ${live.hike.name}`;
     hub.state = { hike: live.hike, checkpoints: live.checkpoints, teams: new Map(live.teams.map((t) => [t.id, t])), leiding: live.leiding, openAlerts: live.openAlerts };
-    mapApi.reset();
+    // Events die tijdens het laden binnenkwamen zijn nieuwer dan de snapshot: opnieuw toepassen.
+    for (const [evt, msg] of pending) applyEvent(evt, msg);
+    pending = [];
+    mapApi.reset({ refit: live.hike.id !== lastHikeId });
+    lastHikeId = live.hike.id;
     mapApi.batch(() => {
       mapApi.setRoute(live.hike.route ?? []);
       mapApi.setCheckpoints(live.checkpoints);
@@ -139,19 +184,9 @@ socket.on('location', (loc) => {
   }
   hub.emit('location', loc);
 });
-socket.on('progress', (p) => {
-  const team = hub.state?.teams.get(p.teamId);
-  if (team) { team.statuses = p.statuses; team.lastHitAt = p.lastHitAt; }
-  mapApi.setStatuses(p.teamId, p.statuses);
-  hub.emit('progress', p);
-});
-socket.on('clock', (c) => {
-  const team = hub.state?.teams.get(c.teamId);
-  if (team) team.clock = c.clock;
-  hub.emit('clock', c);
-});
+for (const evt of ['progress', 'clock', 'totals']) socket.on(evt, (m) => onTeamEvent(evt, m));
 socket.on('hike', (h) => { hub.emit('hike', h); load(); });
-for (const evt of ['totals', 'alert', 'alertDismissed']) socket.on(evt, (msg) => hub.emit(evt, msg));
+for (const evt of ['alert', 'alertDismissed']) socket.on(evt, (msg) => hub.emit(evt, msg));
 
 // ---- Eigen locatie delen ----
 let sender = null;

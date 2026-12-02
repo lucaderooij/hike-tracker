@@ -1,0 +1,317 @@
+// Leiding-zijpaneel (Task 21): teamkaarten, klokknoppen, klassement met correcties en meldingen.
+// Alle door gebruikers ingevoerde tekst (teamnamen, redenen) via textContent.
+import { TEAM_COLORS } from '../shared/colors.js';
+import { formatAgo, formatDuration, formatTime } from '../shared/format.js';
+
+const COLOR_NAMES = { rood: 'Rood', geel: 'Geel', blauw: 'Blauw', groen: 'Groen' };
+const CLOCK_LABELS = { not_started: 'Nog niet gestart', running: 'Loopt', paused: 'Gepauzeerd', finished: 'Gefinisht' };
+const COLOR_ORDER = ['rood', 'geel', 'blauw', 'groen'];
+
+function el(tag, props = {}, ...children) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  e.append(...children.filter((c) => c != null));
+  return e;
+}
+
+/** Geldige klokacties per status (zelfde regels als server canApply; alleen voor knoppen). */
+export function validActions(status) {
+  return {
+    start: status === 'not_started',
+    pause: status === 'running',
+    resume: status === 'paused' || status === 'finished',
+    stop: status === 'running' || status === 'paused',
+  };
+}
+
+function signed(ms) {
+  const s = Math.round(Math.abs(ms) / 1000);
+  return `${ms < 0 ? '−' : '+'}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** 'mm:ss' of 'm' -> seconden; null bij ongeldige invoer. */
+export function parseMmSs(str) {
+  const m = /^\s*(\d{1,4})(?::([0-5]?\d))?\s*$/.exec(str ?? '');
+  if (!m) return null;
+  return Number(m[1]) * 60 + Number(m[2] ?? 0);
+}
+
+/**
+ * @param {{teams: HTMLElement, alerts: HTMLElement, toasts: HTMLElement, soundBtn: HTMLElement}} els
+ * @param hub  event-hub uit main.js
+ * @param api  apiFetch
+ */
+export function createPanel(els, hub, api) {
+  const clockAt = new Map(); // teamId -> ontvangsttijd van team.clock (lokaal)
+  const cards = new Map();   // teamId -> refs
+  const forms = new Map();   // teamId -> correctieformulier (hergebruikt, focus blijft)
+  const dirty = new Set();
+  let rankingRefs = [];
+  let alerts = [];           // open meldingen {id, teamId, teamName, color, minutes, createdAt}
+  let audio = null;
+  const msg = el('p', { class: 'panel-msg', 'aria-live': 'polite' });
+
+  const teamsOf = () => {
+    const st = hub.state;
+    if (!st) return [];
+    return [...st.teams.values()].sort((a, b) => COLOR_ORDER.indexOf(a.color) - COLOR_ORDER.indexOf(b.color));
+  };
+  const elapsed = (t, now = Date.now()) => {
+    const c = t.clock; if (!c) return 0;
+    return c.elapsedMs + (c.status === 'running' ? now - (clockAt.get(t.id) ?? now) : 0);
+  };
+  const corrSum = (t) => (t.corrections ?? []).reduce((s, c) => s + c.deltaMs, 0);
+  const finalMs = (t, now) => elapsed(t, now) + corrSum(t);
+
+  function say(text, isError = false) {
+    msg.textContent = text; msg.classList.toggle('error', isError);
+    clearTimeout(say.t); say.t = setTimeout(() => { msg.textContent = ''; }, 6000);
+  }
+
+  async function call(path, body, method = 'POST') {
+    try { return await api(path, { method, body }); } catch (e) { say(e.message, true); return null; }
+  }
+
+  // ---- Klok ----
+  async function teamClock(t, action) {
+    if (action === 'stop' && !confirm(`Klok van ${t.name} stoppen?`)) return;
+    const r = await call(`/api/teams/${t.id}/clock`, { action });
+    if (r?.clock) { t.clock = r.clock; clockAt.set(t.id, Date.now()); renderAll(); }
+  }
+  async function hikeClock(action) {
+    const st = hub.state; if (!st) return;
+    const r = await call(`/api/hikes/${st.hike.id}/clock`, { action });
+    if (r) say(r.applied?.length ? `Toegepast op ${r.applied.length} team(s).` : 'Geen teams om dit op toe te passen.');
+  }
+
+  // ---- Teamkaarten ----
+  function buildCard(t) {
+    const r = {};
+    r.name = el('strong');
+    r.clock = el('span', { class: 'clock-status' });
+    r.time = el('span', { class: 'clock-time' });
+    r.update = el('div', { class: 'muted' });
+    r.counts = el('div');
+    r.last = el('div', { class: 'muted' });
+    r.btns = {};
+    const labels = { start: 'Start', pause: 'Pauze', resume: 'Hervat', stop: 'Stop' };
+    const row = el('div', { class: 'btn-row' });
+    for (const [a, l] of Object.entries(labels)) {
+      r.btns[a] = el('button', { type: 'button', text: l, onclick: () => { const cur = hub.state?.teams.get(t.id); if (cur) teamClock(cur, a); } });
+      row.append(r.btns[a]);
+    }
+    r.root = el('article', { class: 'team-card' },
+      el('div', { class: 'team-head' }, r.name, r.clock, r.time), r.update, r.counts, r.last, row);
+    return r;
+  }
+
+  function updateCard(t, now = Date.now()) {
+    const r = cards.get(t.id); if (!r) return;
+    r.root.style.borderLeftColor = TEAM_COLORS[t.color] ?? '#999';
+    r.name.textContent = t.name;
+    const status = t.clock?.status ?? 'not_started';
+    r.clock.textContent = CLOCK_LABELS[status] ?? status;
+    r.root.classList.toggle('not-started', status === 'not_started');
+    r.clock.dataset.status = status;
+    r.time.textContent = status === 'not_started' ? '' : formatDuration(elapsed(t, now));
+    r.update.textContent = t.lastFix
+      ? `Laatste update: ${formatAgo(now - t.lastFix.ts)}${t.lastFix.accuracy != null ? ` (±${Math.round(t.lastFix.accuracy)} m)` : ''}`
+      : 'Nog geen locatie ontvangen';
+    const s = t.statuses ?? [];
+    const hit = s.filter((x) => x === 'hit').length;
+    const skipped = s.filter((x) => x === 'skipped_open' || x === 'skipped_approved').length;
+    const rejected = s.filter((x) => x === 'rejected').length;
+    r.counts.textContent = `Gehaald ${hit} · Overgeslagen ${skipped} · Afgekeurd ${rejected}`;
+    let lastSeq = -1;
+    s.forEach((x, i) => { if (x === 'hit') lastSeq = i; });
+    r.last.textContent = lastSeq >= 0
+      ? `Laatst gehaald: checkpoint ${lastSeq + 1}${t.lastHitAt ? ` · ${formatAgo(now - t.lastHitAt)}` : ''}`
+      : 'Nog geen checkpoint gehaald';
+    const v = validActions(status);
+    for (const [a, b] of Object.entries(r.btns)) b.disabled = !v[a];
+  }
+
+  // ---- Klassement ----
+  function formFor(t) {
+    let f = forms.get(t.id);
+    if (f) return f;
+    const sign = el('select', { 'aria-label': 'Teken' }, el('option', { value: '+', text: '+' }), el('option', { value: '-', text: '−' }));
+    const time = el('input', { type: 'text', inputmode: 'numeric', placeholder: 'mm:ss', size: '5', 'aria-label': 'Tijd (mm:ss)' });
+    const reason = el('input', { type: 'text', placeholder: 'reden', 'aria-label': 'Reden' });
+    f = el('form', { class: 'corr-form' }, el('span', { text: 'Correctie:' }), sign, time, reason, el('button', { type: 'submit', text: 'Toevoegen' }));
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const secs = parseMmSs(time.value);
+      if (secs == null || secs === 0) { say('Correctie moet een tijd hebben (mm:ss)', true); return; }
+      if (!reason.value.trim()) { say('Reden is verplicht', true); return; }
+      const r = await call(`/api/teams/${t.id}/corrections`, { deltaSeconds: sign.value === '-' ? -secs : secs, reason: reason.value.trim() });
+      if (r) { time.value = ''; reason.value = ''; say('Correctie opgeslagen.'); }
+    });
+    forms.set(t.id, f);
+    return f;
+  }
+
+  function renderRanking() {
+    const now = Date.now();
+    const list = teamsOf().sort((a, b) => {
+      const fa = a.clock?.status === 'finished', fb = b.clock?.status === 'finished';
+      if (fa !== fb) return fa ? -1 : 1;
+      return finalMs(a, now) - finalMs(b, now);
+    });
+    rankingRefs = [];
+    rankingBox.replaceChildren();
+    list.forEach((t, i) => {
+      const measured = el('span'); const final = el('strong');
+      rankingRefs.push({ t, measured, final });
+      const corr = el('ul', { class: 'corr-list' });
+      for (const c of t.corrections ?? []) {
+        corr.append(el('li', {}, el('span', { text: `${signed(c.deltaMs)} ${c.reason}` }),
+          el('button', { type: 'button', class: 'link-btn', text: 'Verwijder', 'aria-label': 'Correctie verwijderen', onclick: async () => {
+            if (!confirm(`Correctie ${signed(c.deltaMs)} (${c.reason}) verwijderen?`)) return;
+            await call(`/api/corrections/${c.id}`, undefined, 'DELETE'); // 'totals'-event werkt alle tabs bij
+          } })));
+      }
+      const status = t.clock?.status ?? 'not_started';
+      rankingBox.append(el('div', { class: 'rank-row' },
+        el('div', { class: 'rank-head' },
+          el('span', { class: 'rank-pos', text: status === 'finished' ? `${i + 1}.` : '–' }),
+          el('span', { class: 'swatch', style: `background:${TEAM_COLORS[t.color] ?? '#999'}` }),
+          el('span', { class: 'rank-name', text: t.name }),
+          el('span', { class: 'muted', text: CLOCK_LABELS[status] ?? status })),
+        el('div', { class: 'rank-times' }, el('span', { text: 'Gemeten: ' }), measured, el('span', { text: ' · Eindtijd: ' }), final),
+        corr.children.length ? corr : null,
+        formFor(t)));
+    });
+    if (!list.length) rankingBox.append(el('p', { class: 'muted', text: 'Geen teams' }));
+    tickRanking(now);
+  }
+  function tickRanking(now) {
+    for (const r of rankingRefs) {
+      const st = r.t.clock?.status ?? 'not_started';
+      r.measured.textContent = st === 'not_started' ? '—' : formatDuration(elapsed(r.t, now));
+      r.final.textContent = st === 'not_started' ? '—' : formatDuration(finalMs(r.t, now));
+    }
+  }
+
+  // ---- Meldingen ----
+  function beep() {
+    if (!audio) return;
+    try {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(audio.destination);
+      g.gain.setValueAtTime(0.3, audio.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.6);
+      o.start(); o.stop(audio.currentTime + 0.6);
+    } catch { /* geen geluid */ }
+  }
+  const alertText = (a) => `⚠ ${a.teamName}: ${a.minutes} min geen checkpoint`;
+  function toast(a) {
+    const box = el('div', { class: 'toast', role: 'alert' }, el('span', { text: alertText(a) }),
+      el('button', { type: 'button', text: 'Gezien', onclick: () => dismiss(a.id) }));
+    box.style.borderLeftColor = TEAM_COLORS[a.color] ?? '#999';
+    box.dataset.alertId = String(a.id);
+    els.toasts.append(box);
+    setTimeout(() => box.remove(), 30000);
+  }
+  async function dismiss(id) {
+    const r = await call(`/api/alerts/${id}/dismiss`, {});
+    if (r) removeAlert(id);
+  }
+  function removeAlert(id) {
+    alerts = alerts.filter((a) => a.id !== id);
+    for (const t of els.toasts.querySelectorAll(`[data-alert-id="${id}"]`)) t.remove();
+    renderAlerts();
+  }
+  function renderAlerts() {
+    els.alerts.replaceChildren(el('h2', { text: 'Meldingen' }));
+    if (!alerts.length) { els.alerts.append(el('p', { class: 'muted', text: 'Geen open meldingen' })); }
+    const ul = el('ul', { class: 'alert-list' });
+    for (const a of [...alerts].reverse()) {
+      const li = el('li', {}, el('span', { class: 'swatch', style: `background:${TEAM_COLORS[a.color] ?? '#999'}` }),
+        el('span', { class: 'alert-text', text: `${alertText(a)} (${formatTime(a.createdAt)})` }),
+        el('button', { type: 'button', text: 'Gezien', onclick: () => dismiss(a.id) }));
+      ul.append(li);
+    }
+    if (alerts.length) els.alerts.append(ul);
+    els.onAlertCount?.(alerts.length);
+  }
+
+  els.soundBtn.addEventListener('click', () => {
+    try {
+      audio ??= new (globalThis.AudioContext || globalThis.webkitAudioContext)();
+      audio.resume?.();
+      els.soundBtn.textContent = 'Geluid staat aan'; els.soundBtn.setAttribute('aria-pressed', 'true');
+      beep();
+    } catch { say('Geluid wordt niet ondersteund', true); }
+  });
+
+  // ---- Opbouw ----
+  const allRow = el('div', { class: 'btn-row all-row' },
+    el('button', { type: 'button', text: 'Start alle', onclick: () => hikeClock('start') }),
+    el('button', { type: 'button', text: 'Pauzeer alle', onclick: () => hikeClock('pause') }),
+    el('button', { type: 'button', text: 'Hervat alle', onclick: () => hikeClock('resume') }));
+  const cardBox = el('div', { class: 'cards' });
+  const rankingBox = el('div', { class: 'ranking' });
+  els.teams.replaceChildren(el('h2', { text: 'Teams' }), allRow, msg, cardBox, el('h2', { text: 'Klassement' }), rankingBox);
+
+  function renderAll() {
+    const now = Date.now();
+    const list = teamsOf();
+    for (const id of [...cards.keys()]) if (!hub.state?.teams.has(id)) cards.delete(id);
+    for (const t of list) if (!cards.has(t.id)) cards.set(t.id, buildCard(t));
+    cardBox.replaceChildren(...list.map((t) => cards.get(t.id).root));
+    if (!list.length) cardBox.append(el('p', { class: 'muted', text: 'Geen teams in deze hike' }));
+    for (const t of list) updateCard(t, now);
+    renderRanking();
+  }
+
+  let rankTimer = null;
+  const scheduleRanking = () => { if (!rankTimer) rankTimer = setTimeout(() => { rankTimer = null; renderRanking(); }, 300); };
+
+  function onLive(st) {
+    const now = Date.now();
+    clockAt.clear();
+    if (st) for (const t of st.teams.values()) clockAt.set(t.id, now);
+    const names = new Map(st ? [...st.teams.values()].map((t) => [t.id, t]) : []);
+    const per = st?.hike?.settings?.alertMinutes ?? 5;
+    alerts = (st?.openAlerts ?? []).map((a) => ({
+      id: a.id, teamId: a.teamId, teamName: a.teamName ?? names.get(a.teamId)?.name ?? '?',
+      color: a.color ?? names.get(a.teamId)?.color, minutes: a.minutes ?? (a.n ?? 1) * per, createdAt: a.createdAt,
+    }));
+    renderAll(); renderAlerts();
+  }
+  hub.on('live', onLive);
+  hub.on('location', (loc) => { if (loc.kind === 'team') dirty.add(loc.id); });
+  hub.on('progress', (p) => { dirty.add(p.teamId); });
+  hub.on('clock', (c) => { clockAt.set(c.teamId, Date.now()); dirty.add(c.teamId); scheduleRanking(); });
+  hub.on('totals', (m) => {
+    const t = hub.state?.teams.get(m.teamId); if (!t) return;
+    t.corrections = m.corrections; t.totalMs = m.totalMs; scheduleRanking();
+  });
+  hub.on('alert', (a) => {
+    if (alerts.some((x) => x.id === a.id)) return;
+    alerts.push(a); renderAlerts(); toast(a); beep();
+  });
+  hub.on('alertDismissed', (m) => removeAlert(m.id));
+
+  // Zware updates gedrosseld: hooguit elke 500 ms alleen de gewijzigde kaarten.
+  setInterval(() => {
+    if (!dirty.size) return;
+    const now = Date.now();
+    for (const id of dirty) { const t = hub.state?.teams.get(id); if (t) updateCard(t, now); }
+    dirty.clear();
+  }, 500);
+  // Elke seconde: 'x s geleden' en lopende klokken bijwerken (alleen tekst).
+  setInterval(() => {
+    const now = Date.now();
+    for (const t of teamsOf()) updateCard(t, now);
+    tickRanking(now);
+  }, 1000);
+
+  onLive(hub.state);
+  return { renderAll };
+}
