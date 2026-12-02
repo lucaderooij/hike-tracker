@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "public/css/leiding.css"
+        ],
+        "createdAt": "2026-12-02T19:22:31.854Z",
+        "reason": "Claude: the left border on .team-card/.toast carries the patrol's team colour (rood/geel/blauw/groen), the colour coding the user asked for per patrol; functional, not decoration"
+      }
+    ]
+  }
+}
