@@ -71,6 +71,16 @@ for (const off of [6, 7, 8]) {
   fx.snap_bocht_na_kruising = { overpass: { elements: [way(10, res, [[1, -100, 0], [2, 0, 0], [3, 5, 0], [4, ...end]]), way(11, fw, [[2, 0, 0], [5, 0, 100]])] },
     route: route([[-100, 0], [0, 0], [5, 0], end]) };
 }
+// --- Fix-ronde 2: oprit/privé-vork onder kleine hoek, veldkruising vlak bij een T-knoop ---
+const polar = (deg, r = 100) => [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)];
+for (const [name, tags, deg] of [['snap_oprit_vork20', { highway: 'service', service: 'driveway' }, -20], ['snap_prive_vork28', { highway: 'footway', access: 'private' }, -28]]) {
+  fx[name] = { overpass: { elements: [way(10, res, [[1, -100, 0], [2, 0, 0], [3, 100, 0]]), way(11, tags, [[2, 0, 0], [4, ...polar(deg)]])] },
+    route: route([[-100, 0], [0, 0], [100, 0]]) };
+}
+fx.snap_bocht60_oprit27 = { overpass: { elements: [way(10, res, [[1, -100, 0], [2, 0, 0], [3, ...polar(-60)]]),
+  way(11, { highway: 'service', service: 'driveway' }, [[2, 0, 0], [4, ...polar(-33)]])] }, route: route([[-100, 0], [0, 0], polar(-60)]) };
+fx.veld_bij_T = { overpass: { elements: [way(10, fw, [[1, 0, -100], [2, 0, 8], [3, 0, 100]]), way(11, fw, [[2, 0, 8], [4, 100, 8]])] },
+  route: route([[-100, 0], [100, 0]]) };
 ROT = 37;
 fx.rot37_rechtdoor_T = T(fw);
 fx.rot37_rotonde = rotonde();

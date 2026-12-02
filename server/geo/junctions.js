@@ -186,22 +186,28 @@ export function findJunctions(routePoints, overpassJson, opts = {}) {
     const armPts = arms.map((a) => walkArm(id, a.neighbor));
     const armB = armPts.map((pts) => bearXY(N, pts.at(-1)));
     for (const { d } of passages(N)) {
-      suppress.push({ p: N, d });
       const hasIn = d - LOOK_M >= 0, hasOut = d + LOOK_M <= total;
       const inB = hasIn ? bearXY(N, pointAt(d - LOOK_M)) : null;  // omgekeerde inkomende richting
       const outB = hasOut ? bearXY(N, pointAt(d + LOOK_M)) : null;
       const sIn = d - NEAREST_SAMPLE_M >= 0 ? pointAt(d - NEAREST_SAMPLE_M) : null;
       const sOut = d + NEAREST_SAMPLE_M <= total ? pointAt(d + NEAREST_SAMPLE_M) : null;
-      const fits = (k, b, s) => b === null || (angleDiffDeg(armB[k], b) <= ARM_TOL_DEG && !(s && followsOther(armPts[k], armB[k], s)));
-      let ok = false;
-      for (let a = 0; a < arms.length && !ok; a++) {
-        if (!fits(a, inB, sIn)) continue;
-        for (let b = 0; b < arms.length && !ok; b++) {
-          if (b === a || !fits(b, outB, sOut)) continue;
-          ok = arms.some((arm, c) => c !== a && c !== b && arm.cls === 'countable');
-        }
-      }
-      if (ok) checkpoints.push({ lat: node.lat, lon: node.lon, routeDistanceM: d, source: 'osm-node', osmNodeId: id, osmWayId: null });
+      // best passende arm (kleinste hoek) als in-arm, daarna best passende ándere arm als uit-arm
+      const bestArm = (b, s, skip) => {
+        let best = -1, bestDiff = Infinity;
+        arms.forEach((_, k) => {
+          if (k === skip) return;
+          const diff = angleDiffDeg(armB[k], b);
+          if (diff <= ARM_TOL_DEG && diff < bestDiff && !(s && followsOther(armPts[k], armB[k], s))) { best = k; bestDiff = diff; }
+        });
+        return best;
+      };
+      const a = inB === null ? -1 : bestArm(inB, sIn, -1);
+      const b = outB === null ? -1 : bestArm(outB, sOut, a);
+      const ok = (inB === null || a >= 0) && (outB === null || b >= 0)
+        && arms.some((arm, c) => c !== a && c !== b && arm.cls === 'countable');
+      if (!ok) continue;
+      suppress.push({ p: N, d });
+      checkpoints.push({ lat: node.lat, lon: node.lon, routeDistanceM: d, source: 'osm-node', osmNodeId: id, osmWayId: null });
     }
   }
 

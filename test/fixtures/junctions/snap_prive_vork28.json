@@ -1,0 +1,68 @@
+{
+ "overpass": {
+  "elements": [
+   {
+    "type": "way",
+    "id": 10,
+    "tags": {
+     "highway": "residential"
+    },
+    "nodes": [
+     1,
+     2,
+     3
+    ],
+    "geometry": [
+     {
+      "lat": 52.27,
+      "lon": 4.968530381
+     },
+     {
+      "lat": 52.27,
+      "lon": 4.97
+     },
+     {
+      "lat": 52.27,
+      "lon": 4.971469619
+     }
+    ]
+   },
+   {
+    "type": "way",
+    "id": 11,
+    "tags": {
+     "highway": "footway",
+     "access": "private"
+    },
+    "nodes": [
+     2,
+     4
+    ],
+    "geometry": [
+     {
+      "lat": 52.27,
+      "lon": 4.97
+     },
+     {
+      "lat": 52.269577795,
+      "lon": 4.971297596
+     }
+    ]
+   }
+  ]
+ },
+ "route": [
+  {
+   "lat": 52.27,
+   "lon": 4.968530381
+  },
+  {
+   "lat": 52.27,
+   "lon": 4.97
+  },
+  {
+   "lat": 52.27,
+   "lon": 4.971469619
+  }
+ ]
+}

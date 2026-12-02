@@ -111,3 +111,13 @@ test('rot37: geroteerde T-kruising en rotonde', () => {
   assert.equal(r[0].source, 'roundabout');
   assert.ok(haversineM(r[0], load('rot37_rotonde').centroid) <= 1);
 });
+
+// --- Fix-ronde 2 ---
+test('snap_oprit_vork20: oprit splitst 20° af van rechte weg -> 0', () => assert.equal(run('snap_oprit_vork20').length, 0));
+test('snap_prive_vork28: privépad splitst 28° af -> 0', () => assert.equal(run('snap_prive_vork28').length, 0));
+test('snap_bocht60_oprit27: bocht 60° met oprit 27° naast uitgaande richting -> 0', () => assert.equal(run('snap_bocht60_oprit27').length, 0));
+test('veld_bij_T: veldroute kruist pad 8 m van een T-knoop -> 1 crossing', () => {
+  const cps = run('veld_bij_T');
+  assert.equal(cps.length, 1);
+  assert.equal(cps[0].source, 'crossing');
+});
