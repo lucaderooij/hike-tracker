@@ -153,13 +153,13 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 - Privéterrein: de query haalt ook gesloten ways/relaties op met `access` ∈ {private, no} en (`landuse` | `leisure` | `amenity` | `barrier`) (`out geom`). `privateAreas(overpassJson) -> Polygon[]`; een way waarvan het middelpunt binnen zo'n polygoon ligt wordt `uncountable` (tenzij zelf expliciet `access=yes|permissive` of `foot=yes|designated`).
 - `buildGraph(overpassJson) -> {nodes: Map<id,{lat,lon}>, adj: Map<id, Array<{neighbor:id, wayId, cls}>>}` — per way met `cls !== 'excluded'` elke opeenvolgende node-pair als twee-richtingskant; dubbele kanten (zelfde buur via ander way) blijven één arm (de "beste" cls: countable > uncountable).
 
-- [ ] **Step 1: Failing tests:** classifyWay voor elk tag-voorbeeld uit de lijst hierboven + `highway=footway` → countable, `highway=service`+`service=driveway` → uncountable, `highway=proposed` → excluded; buildGraph op kleine hand-gemaakte Overpass-JSON (T-kruising: 3 ways op node 1) → `adj.get(1).length === 3`; excluded way levert geen kanten; pad met middelpunt in een `landuse=residential`+`access=private` polygoon → uncountable, maar met `foot=designated` → countable; query bevat bbox in volgorde S,W,N,E.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `feat: OSM way classification and graph`
+- [x] **Step 1: Failing tests:** classifyWay voor elk tag-voorbeeld uit de lijst hierboven + `highway=footway` → countable, `highway=service`+`service=driveway` → uncountable, `highway=proposed` → excluded; buildGraph op kleine hand-gemaakte Overpass-JSON (T-kruising: 3 ways op node 1) → `adj.get(1).length === 3`; excluded way levert geen kanten; pad met middelpunt in een `landuse=residential`+`access=private` polygoon → uncountable, maar met `foot=designated` → countable; query bevat bbox in volgorde S,W,N,E.
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 5: Commit** `feat: OSM way classification and graph`
 
 **DoD**
-- [ ] Elke tag-regel uit spec §5 stap 2 heeft een eigen test.
-- [ ] `fetchOverpass` wordt in tests nooit echt aangeroepen (geïnjecteerd).
+- [x] Elke tag-regel uit spec §5 stap 2 heeft een eigen test.
+- [x] `fetchOverpass` wordt in tests nooit echt aangeroepen (geïnjecteerd).
 
 ---
 

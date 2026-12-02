@@ -1,23 +1,15 @@
 import { loadConfig } from './config.js';
 import { createApp } from './app.js';
+import { fetchOverpass as postOverpass } from './geo/osm.js';
 
 const FALLBACK_OVERPASS = 'https://overpass.kumi.systems/api/interpreter';
 const config = loadConfig(process.env);
 
-async function postOverpass(url, query) {
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ data: query }),
-  });
-  if (!res.ok) throw new Error(`Overpass ${res.status}`);
-  return res.json();
-}
-
 async function fetchOverpass(query) {
   try {
     return await postOverpass(config.overpassUrl, query);
-  } catch {
+  } catch (err) {
+    console.warn(`Overpass primair faalde (${err.cause?.message ?? err.message}), fallback naar kumi`);
     return postOverpass(FALLBACK_OVERPASS, query);
   }
 }
