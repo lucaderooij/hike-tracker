@@ -1,0 +1,28 @@
+<!-- @dsCard height=300 -->
+<style>
+html,body{margin:0;background:var(--grond)}
+.cover{position:relative;width:960px;height:300px;background:var(--grond);overflow:hidden;font-family:var(--font-tekst)}
+.naam{position:absolute;left:44px;bottom:86px;margin:0;width:420px;font:400 76px/.95 var(--font-display);color:var(--inkt)}
+.tag{position:absolute;left:46px;bottom:40px;margin:0;width:420px;font-size:14px;line-height:20px;color:var(--inkt-zacht)}
+.b-den{fill:var(--den)}.b-mos{fill:var(--mos)}.b-blad{fill:var(--blad)}.b-diep{fill:var(--bos-laag-4)}.b-mz{fill:var(--mos-zacht)}.b-vlak{fill:var(--vlak)}
+</style>
+<div class="cover">
+<!--
+blocks: den 200×300 slab (radius-xl top), bos-laag-4 132×196, mos 132×96, mos-zacht 168×140, blad disc ⌀56
+arrangement: one tall den slab bleeding off the bottom, satellites stepped like forest layers rising left→right
+pattern: "soft, friendly, large radii + a literal motif (pine)" → stacked pine-tier triangles cut from the ground; radii radius-xl 32 / radius-l 22, gaps ruimte-4 16
+steps: ruimte-4 16, ruimte-6 28; radii radius-l 22, radius-xl 32, radius-rond
+-->
+<svg width="960" height="300" viewBox="0 0 960 300" aria-hidden="true" style="position:absolute;inset:0">
+  <rect class="b-mz" x="500" y="176" width="168" height="140" rx="22"/>
+  <rect class="b-mos" x="684" y="220" width="132" height="96" rx="22"/>
+  <rect class="b-diep" x="684" y="8" width="132" height="196" rx="32"/>
+  <rect class="b-den" x="832" y="-32" width="160" height="360" rx="32"/>
+  <circle class="b-blad" cx="584" cy="116" r="28"/>
+  <path class="b-vlak" d="M750 40 l-34 50 h18 l-28 42 h22 l-30 46 h104 l-30 -46 h22 l-28 -42 h18 z"/>
+  <path class="b-mz" d="M904 70 l-40 58 h20 l-32 48 h26 l-34 52 h120 l-34 -52 h26 l-32 -48 h20 z" opacity=".9"/>
+  <path class="b-den" d="M584 196 l-26 38 h14 l-22 32 h16 l-24 36 h84 l-24 -36 h16 l-22 -32 h14 z"/>
+</svg>
+<h1 class="naam">Hike Tracker</h1>
+<p class="tag">Bospad · rustig groen voor patrouille en leiding</p>
+</div>

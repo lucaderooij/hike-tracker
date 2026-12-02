@@ -1,0 +1,12 @@
+<!-- @dsCard group="Basis" height=300 subtitle="Label boven, ruime raakvlakken, code-variant" -->
+<style>
+html, body { margin: 0; background: var(--grond); }
+.wrap{padding:24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px}
+</style>
+<div class="ht">
+<div class="wrap">
+  <div class="ht-veld"><label class="ht-veld__label" for="a">Teamcode</label><input id="a" class="ht-invoer ht-invoer--code" value="VOS7K2" autocomplete="off"><span class="ht-veld__hulp">Staat op het briefje of de QR-code van je patrouille.</span></div>
+  <div class="ht-veld"><label class="ht-veld__label" for="b">Naam</label><input id="b" class="ht-invoer" placeholder="Bijv. Akela"></div>
+  <div class="ht-veld"><label class="ht-veld__label" for="c">Leidingcode</label><input id="c" class="ht-invoer" type="password" value="geheim12" aria-invalid="true"><span class="ht-veld__fout">Deze code klopt niet.</span></div>
+  <div class="ht-veld"><label class="ht-veld__label" for="d">Afstreepstraal (m)</label><input id="d" class="ht-invoer ht-num" type="number" value="15"><span class="ht-veld__hulp">5–50 m. Mediaan nauwkeurigheid vorige hike: 6 m.</span></div>
+</div></div>
