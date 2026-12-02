@@ -28,14 +28,17 @@ Er is nog **geen applicatiecode**; de repo bevat alleen documentatie.
   (Tailscale is al geïnstalleerd en ingelogd op deze pc, naam `homebound`).
 
 ## Werkafspraken voor de development-sessie
-- **Validatie gebeurt door Claude, niet in de Docker-omgeving van de gebruiker.** Claude test met
-  `npm test`, lokaal `node server/index.js`, `scripts/simulate.js` en de ingebouwde browser.
-  Claude voert geen `docker`-commando's uit.
+- **Validatie gebeurt door Claude, niet in Docker.** Claude test met `npm test`, lokaal
+  `PORT=3001 node server/index.js`, `scripts/simulate.js` en de ingebouwde browser.
+- **Docker mag Claude wel gebruiken om de stack op te zetten** (bouwen, starten, status/logs) in Task 24.
+  Publiek zetten via Tailscale Funnel pas na bevestiging van de gebruiker.
+- **Kruispunten worden getest met een demoroute** (Amsterdamse Bos, gegenereerd over echte OSM-paden,
+  Task 17), omdat er nog geen echte route gekozen is.
 - Elke taak heeft een DoD in het plan; pas af als alles aantoonbaar is afgevinkt.
 - Na elke taak: commit + push naar GitHub.
 
 ## Omgeving (gecontroleerd op 2026-12-02)
-- Windows 11, Node 24.22, npm 11.19, git 2.56, Docker Desktop 29.8 (alleen voor uitrol door gebruiker).
+- Windows 11, Node 24.22, npm 11.19, git 2.56, Docker Desktop 29.8 (voor de productiestack, niet voor validatie).
 - Repository: https://github.com/lucaderooij/hike-tracker (privé), branch `main`.
 
 ## Zo start je de development-sessie
@@ -45,9 +48,21 @@ Open een nieuwe sessie in deze map en geef als opdracht bijvoorbeeld:
 > superpowers:subagent-driven-development (of executing-plans). Vink per taak de DoD af en push na elke taak.
 
 ## Open punten / acties voor de gebruiker
-- Kies een uitvoeringsmethode bij start: *subagent-driven* (grondigst, aanbevolen voor dit plan met
-  25 onderling afhankelijke taken) of *native* (sneller/goedkoper).
-- Voor Task 5/22: een echte GPX van een te lopen route aanleveren (anders gebruikt Claude een demo-route).
-- Na Task 24: Tailscale Funnel aanzetten in de Tailscale-beheerconsole en zelf `docker compose up -d --build`.
+- Uitvoeringsmethode: *subagent-driven* (aanbevolen) of *native*; zie de uitleg hieronder.
+- Later: zodra een echte route gekozen is, de GPX aanleveren; die wordt dan als extra test toegevoegd.
+- Bij Task 24: Tailscale Funnel aanzetten in de Tailscale-beheerconsole en bevestigen dat de app publiek mag.
 - Na Task 25: test met echte telefoons buiten (nauwkeurigheid meten → afstreepstraal bijstellen).
 - Aannames om te bevestigen: max. 4 patrouilles; "Hervat na Stop" telt de tussenliggende tijd mee.
+
+## Subagent-driven of alles in één sessie?
+| | Subagent-driven | Native (één sessie) |
+|---|---|---|
+| Wie bouwt | Per taak een nieuwe agent met alleen spec + die taak | Eén sessie bouwt alle 25 taken achter elkaar |
+| Controle | Na elke taak checkt een aparte reviewer tegen spec en DoD, vóór de volgende taak | Pas aan het eind één review over alles |
+| Context | Elke agent begint fris; geen ruis van 24 eerdere taken | Context groeit en wordt samengevat; details van eerdere taken vervagen |
+| Kosten/tijd | Hoger (elke taak en review leest opnieuw in) | Lager en sneller |
+| Fouten | Vroeg gevonden, vóórdat latere taken erop bouwen | Laat gevonden; een fout in Task 5-8 kan doorwerken in 13-25 |
+
+**Advies: subagent-driven**, omdat de kern (kruispunten, overslaanregel, klok) vroeg in het plan zit en
+alles daarna erop bouwt, en omdat de DoD per taak dan door een onafhankelijke reviewer wordt gecontroleerd
+in plaats van door dezelfde sessie die het bouwde.

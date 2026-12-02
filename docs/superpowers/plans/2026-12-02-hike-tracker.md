@@ -12,7 +12,9 @@
 
 ## Global Constraints
 
-- **Validatie gebeurt door Claude zelf, niet in de Docker-omgeving van de gebruiker.** Claude valideert met `npm test`, door de server lokaal te starten met `node server/index.js` op `http://localhost:3000`, met `scripts/simulate.js`, en door de UI te controleren in de ingebouwde browser van de Claude-app. Claude bouwt of start **geen** Docker-containers/images; Docker-bestanden worden alleen geschreven en de gebruiker rolt zelf uit.
+- **Validatie gebeurt door Claude zelf, niet in de Docker-omgeving.** Claude valideert met `npm test`, door de server lokaal te starten met `PORT=3001 node server/index.js` (`http://localhost:3001`), met `scripts/simulate.js`, en door de UI te controleren in de ingebouwde browser van de Claude-app. Geen enkel DoD-punt (behalve de opzet-checks in Task 24) wordt afgevinkt op basis van de container.
+- **Docker mag Claude wel gebruiken om de stack op te zetten**: images bouwen, `docker compose up -d`, containerstatus en logs bekijken. De productiestack draait op poort 3000; de lokale validatieserver op 3001, zodat ze elkaar niet storen.
+- **Publiek zetten (Tailscale Funnel) gebeurt pas na expliciete bevestiging van de gebruiker in de chat.**
 - Node.js ≥ 24, `"type": "module"`, geen native npm-modules (SQLite via `node:sqlite`).
 - Alleen deze runtime-dependencies: `express`, `socket.io`, `leaflet`, `fast-xml-parser`, `qrcode`. Geen frontend-framework, geen bundler.
 - Alle UI-teksten in het Nederlands; mobiel-eerst.
@@ -81,7 +83,7 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 
 **DoD**
 - [ ] `npm test` groen, 3 tests.
-- [ ] `LEIDING_CODE=a TOKEN_SECRET=b node server/index.js` start; `curl http://localhost:3000/api/health` geeft `{"ok":true}`.
+- [ ] `PORT=3001 LEIDING_CODE=a TOKEN_SECRET=b node server/index.js` start; `curl http://localhost:3001/api/health` geeft `{"ok":true}`.
 - [ ] Geen andere dependencies dan de 5 toegestane in `package.json`.
 
 ---
@@ -125,7 +127,7 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 
 **DoD**
 - [ ] Tests groen voor trk, rte, multi-segment, leeg en ongeldig.
-- [ ] Een echte GPX-export (bv. uit Komoot/Garmin, in fixtures) wordt zonder fout ingelezen.
+- [ ] Een GPX in het formaat van een echte export (Komoot/Garmin-stijl, met `<metadata>`, `<ele>`, `<time>`, namespaces) wordt zonder fout ingelezen.
 
 ---
 
@@ -186,7 +188,8 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 **DoD**
 - [ ] Alle 9 fixture-tests groen.
 - [ ] Checkpoints van bron `osm-node` liggen exact op OSM-node-coördinaten.
-- [ ] Handmatige check door Claude: script draait `findJunctions` op een echte GPX + live Overpass (eenmalig, niet in `npm test`) en het aantal/de ligging is plausibel op de kaart (bekeken in Task 22).
+- [ ] Regressietest op de **demoroute** (gemaakt in Task 17; deze test wordt daar toegevoegd zodra de fixtures bestaan): `findJunctions(demo-route.gpx, demo-overpass.json)` geeft >= 8 checkpoints, elk `osm-node`-checkpoint ligt exact op een node uit de fixture, en geen enkel checkpoint heeft alleen `service=driveway`/`access=private` zijarmen.
+- [ ] Visuele controle van de demoroute-kruispunten op luchtfoto in Task 22.
 
 ---
 
@@ -436,15 +439,19 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 
 ### Task 17: Simulator (ontwikkeltool)
 
-**Files:** Create `scripts/simulate.js`, `test/fixtures/demo-route.gpx` (echte route met minstens 8 kruispunten, bv. in een park/bos in NL)
+**Files:** Create `scripts/simulate.js`, `scripts/make-demo-route.js`, `test/fixtures/demo-route.gpx`, `test/fixtures/demo-overpass.json`, `test/junctions.demo.test.js`
+
+**Demoroute** (er is nog geen echte route gekozen): `node scripts/make-demo-route.js` haalt eenmalig Overpass-data op voor het **Amsterdamse Bos** (bbox ca. 52.300,4.835 -> 52.320,4.865), bewaart die als `demo-overpass.json`, en bouwt met Dijkstra over de `countable` paden (Task 4-graaf) een rondwandeling van ca. 5-7 km door 4 vaste tussenpunten; resultaat als `demo-route.gpx` (start = finish, zodat ook Review Focus 1 meegetest wordt). Beide bestanden worden gecommit, zodat tests offline en reproduceerbaar zijn. De regressietest uit de DoD van Task 5 komt in `test/junctions.demo.test.js`.
 
 **Interfaces — Produces:** `node scripts/simulate.js --url http://localhost:3000 --codes ABC123,DEF456 --gpx test/fixtures/demo-route.gpx [--speed 10] [--noise 5] [--skip 3-4] [--stall 2:400]` — logt per team in, loopt de route met ~5 km/u × speed, ruis in meters (accuracy gelijk aan ruis+3), `--skip` laat team 2 een omweg nemen die checkpoints 3–4 mist, `--stall team:seconden` laat een team stilstaan (voor meldingen).
 
-- [ ] **Step 1:** Implementeren (geen unit-test; dit ís het validatiegereedschap).
-- [ ] **Step 2: Verify:** server lokaal starten, demo-hike via API aanmaken (curl), simulator met `--speed 20` → server-log/`/live` toont hits voor alle teams en een gefinishte klok.
-- [ ] **Step 3: Commit** `chore: location simulator`
+- [ ] **Step 1:** `make-demo-route.js` implementeren en draaien; fixtures committen; `test/junctions.demo.test.js` schrijven en groen krijgen.
+- [ ] **Step 2:** `simulate.js` implementeren (geen unit-test; dit is het validatiegereedschap).
+- [ ] **Step 3: Verify:** server lokaal starten, demo-hike via API aanmaken (curl), simulator met `--speed 20` → server-log/`/live` toont hits voor alle teams en een gefinishte klok.
+- [ ] **Step 4: Commit** `chore: demo route and location simulator`
 
 **DoD**
+- [ ] `demo-route.gpx` is een rondroute van 5-7 km die alleen over bestaande OSM-paden loopt; `junctions.demo.test.js` groen.
 - [ ] Simulator laat 4 teams tegelijk lopen zonder fouten.
 - [ ] `--skip` geeft in `/results` `skipped_approved` voor het betreffende team; `--stall` leidt tot een melding.
 
@@ -578,19 +585,26 @@ Inhoud (spec §4b): lijst alle hikes (nieuwste eerst, datum, status, teams, snel
 
 ---
 
-### Task 24: Docker-stack en uitroldocumentatie (alleen schrijven)
+### Task 24: Docker-stack opzetten en uitroldocumentatie
 
 **Files:** Create `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `docs/DEPLOY.md`, `README.md`
 
 - `Dockerfile`: `node:24-alpine`, `npm ci --omit=dev`, `USER node`, `EXPOSE 3000`, `CMD ["node","server/index.js"]`, healthcheck op `/api/health`.
 - `docker-compose.yml`: project `hike-tracker`, service `hike-tracker`, `ports: ["127.0.0.1:3000:3000"]`, `env_file: .env`, volume `hike-data:/app/data`, `restart: unless-stopped`.
 - `docs/DEPLOY.md` (NL): `.env` invullen; `docker compose up -d --build`; Tailscale Funnel eenmalig aanzetten in de beheerconsole; `tailscale funnel --bg 3000`; slaapstand uit; checklist "dag van de hike" (pc aan, Docker Desktop + Tailscale draaien, testlogin met één telefoon, hike activeren).
-- **Claude voert geen `docker` commando's uit** (Global Constraints). Validatie van deze taak = inhoudelijke review + `npm ci --omit=dev && node server/index.js` lokaal (zelfde startcommando als de container).
+- Claude zet de stack zelf op (Docker is toegestaan voor opzetten). De **functionele** validatie blijft lokaal (Global Constraints); in Docker worden alleen opzet-checks gedaan.
+- `.env` voor productie: Claude genereert `TOKEN_SECRET` (random 32 bytes) en een `LEIDING_CODE`, zet ze alleen in `.env` (niet in de chat) en vertelt de gebruiker waar die staat. `.env` wordt nooit gecommit.
 
-- [ ] **Step 1:** Bestanden schrijven. **Step 2: Verify:** `npm ci --omit=dev` slaagt; server start met productie-dependencies. **Step 3: Commit** `chore: docker stack and deploy guide`
+- [ ] **Step 1:** Bestanden schrijven.
+- [ ] **Step 2: Verify lokaal:** `npm ci --omit=dev` slaagt; `PORT=3001 node server/index.js` start met alleen productie-dependencies.
+- [ ] **Step 3: Opzetten:** `docker compose up -d --build`; `docker compose ps` toont `healthy`; `curl http://localhost:3000/api/health` geeft `{"ok":true}`; na `docker compose restart` bestaat een vooraf aangemaakte hike nog (volume `hike-data`).
+- [ ] **Step 4: Publiek (alleen na bevestiging gebruiker):** gebruiker zet Funnel aan in de Tailscale-beheerconsole; daarna `tailscale funnel --bg 3000`; `https://homebound.<tailnet>.ts.net/api/health` bereikbaar.
+- [ ] **Step 5: Commit** `chore: docker stack and deploy guide`
 
 **DoD**
 - [ ] Startcommando uit Dockerfile werkt lokaal met alleen productie-dependencies.
+- [ ] Stack `hike-tracker` draait, container `healthy`, data overleeft herstart (opzet-check, geen functionele validatie).
+- [ ] Publieke URL werkt, of staat expliciet als open actie voor de gebruiker als Funnel nog niet is aangezet.
 - [ ] `DEPLOY.md` beschrijft elke stap die de gebruiker zelf moet doen, inclusief Funnel aanzetten.
 
 ---
@@ -604,4 +618,5 @@ Inhoud (spec §4b): lijst alle hikes (nieuwste eerst, datum, status, teams, snel
 
 **DoD**
 - [ ] `docs/VALIDATION.md` heeft voor elke spec-eis een resultaat; open punten expliciet genoemd.
-- [ ] Test op echte telefoons (via Tailscale Funnel) staat als **actie voor de gebruiker** in `VALIDATION.md`, want dat valt buiten Claude's validatie.
+- [ ] Test op echte telefoons (via Tailscale Funnel) staat als **actie voor de gebruiker** in `VALIDATION.md`, want dat valt buiten de validatie door Claude.
+- [ ] Echte route (zodra gekozen): als nieuwe fixture opnemen en de kruispunten-controle uit Task 22 herhalen; staat als open actie in `VALIDATION.md`.

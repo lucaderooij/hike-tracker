@@ -11,8 +11,10 @@ worden per patrouille afgestreept, patrouilletijden worden gemeten en hikes gear
 ## Werkafspraken
 - **Validatie doet Claude zelf**: `npm test`, server lokaal starten met `node server/index.js`
   (localhost:3000), `scripts/simulate.js`, en UI-controle in de ingebouwde browser van de Claude-app.
-  **Niet** valideren in de Docker-omgeving van de gebruiker: geen `docker build`/`docker compose`/containers
-  starten. Docker-bestanden worden alleen geschreven; de gebruiker rolt zelf uit.
+  Validatieserver: `PORT=3001`. **Niet** valideren in Docker.
+- **Docker mag wel voor opzetten**: images bouwen, `docker compose up -d`, status/logs bekijken. Productiestack op
+  poort 3000. Publiek zetten via Tailscale Funnel alleen na expliciete bevestiging van de gebruiker.
+- Er is nog geen echte route: kruispunten worden getest met de demoroute (Amsterdamse Bos, Task 17).
 - Een taak is pas af als alle DoD-punten in het plan aantoonbaar zijn afgevinkt; vink ze af in het plan
   en commit dat mee.
 - TDD voor alle logica onder `server/` (`node --test`).
