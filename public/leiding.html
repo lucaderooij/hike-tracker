@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f4d3a">
+  <title>Hike Tracker - Leiding</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/leiding.css">
+</head>
+<body class="leiding">
+  <header class="leiding-bar">
+    <h1 id="hike-name">Laden…</h1>
+    <label class="share-toggle"><input type="checkbox" id="share-loc"> Deel mijn locatie</label>
+    <span id="share-status" class="share-status" aria-live="polite"></span>
+  </header>
+  <div id="no-hike" class="no-hike" hidden>
+    <p>Er is geen actieve hike.</p>
+    <p><a href="/beheer.html">Naar beheer</a></p>
+  </div>
+  <div id="filters" class="filters" role="group" aria-label="Filter checkpoints"></div>
+  <main class="leiding-main">
+    <div id="map" class="map"></div>
+    <aside id="panel" class="panel" hidden></aside>
+  </main>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/leiding/main.js"></script>
+</body>
+</html>

@@ -553,7 +553,7 @@ Weergave (spec §4):
 - Checkpoints: modus **Alle teams** = genummerd rondje met 4 kwadranten (SVG `divIcon`) per teamkleur: vol = `hit`, leeg = `pending`, gearceerd = `skipped_open`, vol + ✓ = `skipped_approved`, zwart ✕ = `rejected`. **Filterknoppen** Alle/Rood/Geel/Blauw/Groen → groot rondje in statuskleur voor dat team.
 - Popup op checkpoint: nummer + status per team.
 
-- [ ] **Step 1:** Implementeren.
+- [x] **Step 1:** Implementeren.
 - [ ] **Step 2: Verify (Claude, ingebouwde browser + simulator 4 teams, `--skip 3-4`):** stippen bewegen live; sporen in juiste kleur; kwadranten vullen per team; team met skip toont gearceerd → ✓ na 3 op rij; filterknoppen werken; screenshot gemaakt en bekeken.
 - [ ] **Step 3: Commit** `feat: leiding live map`
 
