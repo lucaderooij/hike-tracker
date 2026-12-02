@@ -530,12 +530,12 @@ Inhoud (spec §4 + §6b), **geen kaart en geen checkpoints**:
 - Startknop "Start tracking" (nodig voor toestemming + wake lock), instructie "Laat dit scherm open staan en vergrendel je telefoon niet."; waarschuwing "Scherm is uit geweest — tracking was onderbroken" na `visibilitychange` terug naar zichtbaar.
 
 - [x] **Step 1:** Implementeren.
-- [ ] **Step 2: Verify (Claude, ingebouwde browser, mobiel 375×812):** `window.__geoProvider` injecteren met een fake die posities langs de demo-route levert; scherm toont tijdstip + nauwkeurigheid die verversen; via leiding-API `start` → melding verschijnt en klok loopt; `stop` → eindtijd zichtbaar; offline zetten (provider blijft leveren, fetch faalt) → "Nog te versturen" loopt op en loopt terug naar 0 na online.
-- [ ] **Step 3: Commit** `feat: patrol screen`
+- [x] **Step 2: Verify (Claude, ingebouwde browser, mobiel 375×812):** `window.__geoProvider` injecteren met een fake die posities langs de demo-route levert; scherm toont tijdstip + nauwkeurigheid die verversen; via leiding-API `start` → melding verschijnt en klok loopt; `stop` → eindtijd zichtbaar; offline zetten (provider blijft leveren, fetch faalt) → "Nog te versturen" loopt op en loopt terug naar 0 na online.
+- [x] **Step 3: Commit** `feat: patrol screen`
 
 **DoD**
-- [ ] Alle elementen hierboven zichtbaar en kloppend in de browsercheck.
-- [ ] Geen kaart- of checkpointdata in de netwerkresponses voor de teamrol.
+- [x] Alle elementen hierboven zichtbaar en kloppend in de browsercheck.
+- [x] Geen kaart- of checkpointdata in de netwerkresponses voor de teamrol.
 
 ---
 
