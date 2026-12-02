@@ -8,17 +8,34 @@ const fail = (status, message) => { throw new HttpError(status, message); };
 const SNAP_M = 25;
 const CP_LOCKED = 'Checkpoints kunnen alleen in concept worden aangepast';
 
-/** Afstand langs de route tot de projectie van p op de polyline. */
-export function routeDistance(route, p) {
-  if (!route?.length) return 0;
-  if (route.length === 1) return 0;
+/** Alle projecties van p op de route: {d (langs route), dist}, gesorteerd op d. */
+export function routeCandidates(route, p, toleranceM = 12) {
+  if (!route?.length || route.length === 1) return [{ d: 0, dist: route?.length ? haversineM(p, route[0]) : 0 }];
   const cum = polylineLengths(route);
-  let best = { dist: Infinity, d: 0 };
+  const all = [];
   for (let i = 1; i < route.length; i++) {
     const { dist, t } = distPointSegmentM(p, route[i - 1], route[i]);
-    if (dist < best.dist) best = { dist, d: cum[i - 1] + t * (cum[i] - cum[i - 1]) };
+    all.push({ d: cum[i - 1] + t * (cum[i] - cum[i - 1]), dist });
   }
-  return best.d;
+  const best = Math.min(...all.map((c) => c.dist));
+  return all.filter((c) => c.dist <= best + toleranceM).sort((a, b) => a.d - b.d);
+}
+
+/**
+ * Passage-bewuste afstand langs de route.
+ * - near: kies de kandidaat het dichtst bij deze routeafstand (verplaatsen).
+ * - after: eerste kandidaat ná deze routeafstand (toevoegen met afterSeq).
+ * - anders: vroegste kandidaat, behalve bij een rondroute (start binnen radiusM van finish) als p binnen
+ *   radiusM van de finish ligt: dan de volledige lengte.
+ */
+export function routeDistance(route, p, { toleranceM = 12, radiusM = 15, near, after } = {}) {
+  const cands = routeCandidates(route, p, toleranceM);
+  if (near != null) return cands.reduce((a, c) => (Math.abs(c.d - near) < Math.abs(a.d - near) ? c : a)).d;
+  if (after != null) return (cands.find((c) => c.d > after) ?? cands.at(-1)).d;
+  if (route?.length > 1 && haversineM(route[0], route.at(-1)) <= radiusM && haversineM(p, route.at(-1)) <= radiusM) {
+    return polylineLengths(route).at(-1);
+  }
+  return cands[0].d;
 }
 
 const coord = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -29,7 +46,8 @@ const readLatLon = (body = {}) => {
 };
 
 export function createCheckpointService({ repo, now, fetchOverpass }) {
-  const cache = new Map(); // hikeId -> {json, graph}
+  const cache = new Map(); // hikeId -> graph
+  const opts = (h) => ({ toleranceM: h.settings?.matchToleranceM ?? 12, radiusM: h.settings?.radiusM ?? 15 });
   const getHike = (id) => repo.getHike(Number(id)) ?? fail(404, 'Niet gevonden');
   const conceptHike = (id) => {
     const h = getHike(id);
@@ -44,7 +62,7 @@ export function createCheckpointService({ repo, now, fetchOverpass }) {
     cps.forEach((c, i) => repo.updateCheckpoint(c.id, { seq: i }));
   };
   const snapNode = (hikeId, p) => {
-    const graph = cache.get(hikeId)?.graph;
+    const graph = cache.get(hikeId);
     if (!graph) return null;
     let best = null;
     for (const [id, n] of graph.nodes) {
@@ -59,6 +77,9 @@ export function createCheckpointService({ repo, now, fetchOverpass }) {
   };
 
   return {
+    /** Vergeet de gecachte Overpass-graaf (bij verwijderen van een hike). */
+    forget(hikeId) { cache.delete(Number(hikeId)); },
+
     uploadGpx(hikeId, text, actor) {
       const hike = getHike(hikeId);
       if (hike.status !== 'concept') fail(409, 'Route kan alleen in concept worden aangepast');
@@ -84,7 +105,10 @@ export function createCheckpointService({ repo, now, fetchOverpass }) {
       const cps = findJunctions(hike.route, json,
         { matchToleranceM: hike.settings.matchToleranceM, mergeM: hike.settings.mergeM });
       const fresh = conceptHike(hike.id); // status kan tijdens await gewijzigd zijn
-      cache.set(fresh.id, { json, graph: buildGraph(json) });
+      if (fresh.routeLengthM !== hike.routeLengthM || fresh.route?.length !== hike.route.length) {
+        fail(409, 'Route is intussen gewijzigd, bereken opnieuw');
+      }
+      cache.set(fresh.id, buildGraph(json));
       repo.transaction(() => {
         repo.replaceCheckpoints(fresh.id, cps.map((c, i) => ({ ...c, seq: i })));
         renumber(fresh.id);
@@ -95,13 +119,20 @@ export function createCheckpointService({ repo, now, fetchOverpass }) {
 
     add(hikeId, body = {}, actor) {
       const hike = conceptHike(hikeId);
+      if (!hike.route?.length) fail(400, 'Upload eerst een route');
       let p = readLatLon(body), source = 'manual', osmNodeId = null;
+      let after;
+      if (body.afterSeq != null) {
+        if (!Number.isInteger(body.afterSeq)) fail(400, 'Ongeldige afterSeq');
+        const ref = repo.listCheckpoints(hike.id).find((c) => c.seq === body.afterSeq) ?? fail(400, 'Ongeldige afterSeq');
+        after = ref.routeDistanceM ?? 0;
+      }
       if (body.snap) {
         const n = snapNode(hike.id, p);
         if (n) { p = { lat: n.lat, lon: n.lon }; source = 'osm-node'; osmNodeId = n.id; }
       }
       return repo.transaction(() => {
-        const id = repo.addCheckpoint(hike.id, { seq: 1e6, ...p, routeDistanceM: routeDistance(hike.route, p), source, osmNodeId });
+        const id = repo.addCheckpoint(hike.id, { seq: 1e6, ...p, routeDistanceM: routeDistance(hike.route, p, { ...opts(hike), after }), source, osmNodeId });
         renumber(hike.id);
         repo.log(hike.id, actor, 'checkpoint.add', { id, ...p, source, osmNodeId }, now());
         return { id };
@@ -112,7 +143,7 @@ export function createCheckpointService({ repo, now, fetchOverpass }) {
       const { cp, hike } = getCp(id);
       const p = readLatLon(body);
       repo.transaction(() => {
-        repo.updateCheckpoint(cp.id, { ...p, routeDistanceM: routeDistance(hike.route, p), source: 'manual', osmNodeId: null });
+        repo.updateCheckpoint(cp.id, { ...p, routeDistanceM: routeDistance(hike.route, p, { ...opts(hike), near: cp.routeDistanceM ?? 0 }), source: 'manual', osmNodeId: null });
         renumber(hike.id);
         repo.log(hike.id, actor, 'checkpoint.move', { id: cp.id, from: { lat: cp.lat, lon: cp.lon }, to: p }, now());
       });

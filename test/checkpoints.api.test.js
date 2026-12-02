@@ -124,3 +124,42 @@ test('overpass error -> 502 with message', () => withServer(async ({ call, repo 
   assert.equal(r.status, 502); assert.equal(r.body.error, 'Kaartdata (Overpass) niet bereikbaar');
   assert.equal(repo.listCheckpoints(id).length, 0);
 }, { overpass: async () => { throw new Error('Kaartdata (Overpass) niet bereikbaar'); } }));
+
+// Heen-en-terug (start = finish): 0 -> ~300 m oost -> terug.
+const outBack = [4.96, 4.9622, 4.9644, 4.9622, 4.96].map((lon) => ({ lat: 52.27, lon }));
+
+test('passage-aware projection on an out-and-back loop', () => withServer(async ({ call, repo }) => {
+  const id = await newHike(call);
+  assert.equal((await call('POST', `/api/hikes/${id}/checkpoints`, { lat: 52.27, lon: 4.961 })).body.error, 'Upload eerst een route');
+  const up = await call('POST', `/api/hikes/${id}/gpx`, gpx(outBack), 'application/gpx+xml');
+  const L = up.body.lengthM;
+  const turn = (await call('POST', `/api/hikes/${id}/checkpoints`, { lat: 52.27, lon: 4.9644 })).body.id;
+  const out = (await call('POST', `/api/hikes/${id}/checkpoints`, { lat: 52.27, lon: 4.9611 })).body.id;
+  assert.ok(repo.getCheckpoint(out).routeDistanceM < L / 2, 'zonder hint: vroegste passage');
+  // finish van de rondroute -> laatste seq
+  const fin = (await call('POST', `/api/hikes/${id}/checkpoints`, { lat: 52.27, lon: 4.96 })).body.id;
+  let cps = repo.listCheckpoints(id); seqsOk(cps);
+  assert.equal(cps.at(-1).id, fin); assert.ok(Math.abs(cps.at(-1).routeDistanceM - L) < 0.5);
+  // afterSeq: terugweg
+  const turnSeq = repo.getCheckpoint(turn).seq;
+  const back = (await call('POST', `/api/hikes/${id}/checkpoints`, { lat: 52.27, lon: 4.9611, afterSeq: turnSeq })).body.id;
+  const bd = repo.getCheckpoint(back).routeDistanceM;
+  assert.ok(bd > L / 2 && bd < L - 10, `terugpassage ${bd}`);
+  cps = repo.listCheckpoints(id); seqsOk(cps);
+  assert.equal(cps.findIndex((c) => c.id === back), cps.findIndex((c) => c.id === fin) - 1);
+  // 1 m verslepen -> blijft op de terugpassage
+  await call('PATCH', `/api/checkpoints/${back}`, { lat: 52.27, lon: 4.96111 });
+  assert.ok(repo.getCheckpoint(back).routeDistanceM > L / 2);
+  seqsOk(repo.listCheckpoints(id));
+  assert.equal((await call('POST', `/api/hikes/${id}/checkpoints`, { lat: 52.27, lon: 4.961, afterSeq: 99 })).status, 400);
+}));
+
+let raceRepo = null, raceHike = null;
+test('compute: route changed during Overpass fetch -> 409', () => withServer(async ({ call, repo }) => {
+  raceRepo = repo;
+  raceHike = await newHike(call);
+  await call('POST', `/api/hikes/${raceHike}/gpx`, gpx(fixture.route), 'application/gpx+xml');
+  const r = await call('POST', `/api/hikes/${raceHike}/checkpoints/compute`);
+  assert.equal(r.status, 409); assert.equal(r.body.error, 'Route is intussen gewijzigd, bereken opnieuw');
+  assert.equal(repo.listCheckpoints(raceHike).length, 0);
+}, { overpass: async () => { raceRepo.setRoute(raceHike, outBack, 600); return fixture.overpass; } }));
