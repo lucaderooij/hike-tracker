@@ -94,19 +94,22 @@ function applyClock(c, serverNow) {
   renderClock();
 }
 
+/** Live regions alleen bij een echte wijziging aanraken. */
+function setText(el, v) { if (el.textContent !== v) el.textContent = v; }
+
 function renderClock() {
   if (!clock) return;
   const el = $('clock');
   const label = $('clock-label');
   el.classList.remove('small');
   el.replaceChildren();
-  label.textContent = '';
+  let lbl = '';
   if (clock.status === 'running') {
     el.textContent = formatDuration(base.elapsed + Math.max(0, serverNowEst() - base.at));
-    if (clock.startedAt) label.textContent = `Gestart om ${formatTime(clock.startedAt)}`;
+    if (clock.startedAt) lbl = `Gestart om ${formatTime(clock.startedAt)}`;
   } else if (clock.status === 'paused') {
     el.textContent = formatDuration(clock.elapsedMs);
-    label.textContent = 'Gepauzeerd';
+    lbl = 'Gepauzeerd';
   } else if (clock.status === 'finished') {
     const top = document.createElement('span');
     top.className = 'clock-pre';
@@ -118,6 +121,7 @@ function renderClock() {
     el.textContent = 'Nog niet gestart';
     el.classList.add('small');
   }
+  setText(label, lbl);
 }
 
 async function sync() {
@@ -135,16 +139,19 @@ async function sync() {
     if (seq !== syncSeq) return;
     syncOk = false;
     if (e.status === 401) backToLogin('Je sessie is verlopen of de teamcode is gewijzigd. Log opnieuw in.');
-    else if (e.status === 403) fatal(e.message || 'Deze hike is niet actief');
+    else if (e.status === 403) { stopTracking(); fatal(e.message || 'Deze hike is niet actief'); }
     else fatal('Geen verbinding met de server');
   }
 }
 
 function renderStatus() {
   const wakeOk = !!wake?.active();
-  $('st-track').textContent = !tracking ? 'niet actief' : lastStatus?.authRequired ? 'gepauzeerd' : 'actief';
+  setText($('st-track'), !tracking ? 'niet actief' : lastStatus?.authRequired ? 'gepauzeerd' : 'actief');
   $('wake-warning').hidden = !wake || wakeOk || document.visibilityState !== 'visible';
-  $('start').hidden = tracking && !!wake && (wakeOk || !wake.supported());
+  const needTap = tracking && !wakeOk && (!wake || wake.supported());
+  $('start').hidden = tracking && !needTap;
+  $('start').textContent = tracking ? 'Scherm aan houden' : 'Start tracking';
+  $('wake-hint').hidden = !needTap;
   const s = lastStatus;
   if (!s) {
     const conn = $('st-conn');
@@ -181,12 +188,19 @@ function startTracking(withGesture) {
   }
   tracking = true;
   setFlag('tracking');
-  if (withGesture && !wake) {
-    wake = keepAwake();
-    wake.onChange(renderStatus);
+  if (withGesture) {
+    if (!wake) { wake = keepAwake(); wake.onChange(renderStatus); } else if (!wake.active()) wake.acquire();
   }
-  // Zonder tik (auto-hervatten) blijft de knop staan: "Tracking hervatten" = scherm-aan opnieuw inschakelen.
-  $('start').textContent = 'Tracking hervatten';
+  renderStatus();
+}
+
+/** Hike niet actief / geen toegang: zender stoppen en niet automatisch hervatten. */
+function stopTracking() {
+  sender?.stop();
+  sender = null;
+  lastStatus = null;
+  tracking = false;
+  try { localStorage.removeItem(flagKey('tracking')); } catch { /* negeren */ }
   renderStatus();
 }
 
@@ -197,7 +211,6 @@ function resumeIfNeeded() {
     if (cached) applyTeam(cached.team, cached.hike);
   } catch { /* negeren */ }
   if (getFlag('tracking')) {
-    $('start').textContent = 'Tracking hervatten';
     // GPS mag direct verder als toestemming al gegeven is; de wake lock vraagt een tik.
     if (window.__geoProvider) startTracking(false);
     else {

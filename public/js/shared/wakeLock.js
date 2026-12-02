@@ -14,5 +14,5 @@ export function keepAwake() {
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') acquire(); });
   acquire();
-  return { active: () => !!sentinel, supported: () => 'wakeLock' in navigator, onChange(cb) { listeners.push(cb); } };
+  return { acquire, active: () => !!sentinel, supported: () => 'wakeLock' in navigator, onChange(cb) { listeners.push(cb); } };
 }
