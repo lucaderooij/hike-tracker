@@ -17,6 +17,7 @@ const SETTING_RULES = {
   mergeM: { min: 0, max: 50, msg: 'Samenvoegafstand moet tussen 0 en 50 m liggen' },
   maxSpeedMps: { min: 1, max: 100, msg: 'Maximale snelheid moet tussen 1 en 100 m/s liggen' },
   progressSlackM: { min: 0, max: 1000, msg: 'Voortgangsmarge moet tussen 0 en 1000 m liggen' },
+  progressWindowM: { min: 0, max: 500, msg: 'Voortgangsvenster moet tussen 0 en 500 m liggen' },
   maxAccuracyM: { min: 1, max: 200, msg: 'Maximale onnauwkeurigheid moet tussen 1 en 200 m liggen' },
   matchToleranceM: { min: 1, max: 200, msg: 'Matchtolerantie moet tussen 1 en 200 m liggen' },
 };

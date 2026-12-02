@@ -319,12 +319,136 @@ test('R15: return-passage checkpoint 7 m from outbound is not hit on the way out
   assert.deepEqual(computeProgress(6, s.repo.listHits(s.teamId).map((h) => h.checkpointSeq)).statuses, Array(6).fill('hit'));
 });
 
-test('progress gate speed comes from hike settings (fast simulation)', () => {
-  const slow = straight();
-  slow.tracking.ingest(slow.team, walk(0, 10, 9_000_000, 10_000)); // ~11 m/s
+test('fast walk along the route is hit (map-matched); time gate (hike setting) only for unmatched fixes', () => {
+  const onRoute = straight();
+  onRoute.tracking.ingest(onRoute.team, walk(0, 10, 9_000_000, 10_000)); // ~11 m/s, gematcht
+  assert.deepEqual(statuses(onRoute), ['hit', 'hit', 'hit']);
+  // route 1 km oostelijk: fixes matchen niet → R15-tijdpoort met de hike-instelling
+  const mk = () => setup({ route: [{ lat: 52.3, lon: LON + 0.015 }, { lat: 52.31, lon: LON + 0.015 }], routeLengthM: 1112,
+    cps: [2, 5, 8].map((i, seq) => ({ seq, ...at(i), routeDistanceM: i * 111.2 })) });
+  const slow = mk();
+  slow.tracking.ingest(slow.team, walk(0, 10, 9_000_000, 10_000));
   assert.equal(slow.repo.listHits(slow.teamId).length, 0);
-  const fast = straight();
+  const fast = mk();
   fast.repo.updateHike(fast.hikeId, { settings: { maxSpeedMps: 30 } });
   fast.tracking.ingest(fast.team, walk(0, 10, 9_000_000, 10_000));
   assert.deepEqual(statuses(fast), ['hit', 'hit', 'hit']);
+});
+
+// ---- R17: map-matched routevoortgang + rotondestraal ----
+import { readFileSync } from 'node:fs';
+import { parseGpx } from '../server/geo/gpx.js';
+import { findJunctions } from '../server/geo/junctions.js';
+import { routeIndex } from '../server/geo/route.js';
+
+const O = { lat: 52.3, lon: 4.95 };
+const M = (n, e) => ({ lat: O.lat + n / 111195, lon: O.lon + e / (111195 * Math.cos(O.lat * Math.PI / 180)) });
+const lerp = (a, b, f) => ({ lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f });
+/** Fixes langs een polyline met snelheid v (m/s), stap stepS; stops: [{atM, s}] (stilstaan op afstand atM). */
+const T0 = 1e12 - 4e7; // binnen 24 u vóór de nep-now (1e12)
+function walkLine(points, { v = 1.3, stepS = 5, t0 = T0, stops = [] } = {}) {
+  const { pts, cum } = routeIndex(points);
+  const posAt = (d) => { let i = cum.findIndex((c) => c >= d); if (i <= 0) return pts[i < 0 ? pts.length - 1 : 0];
+    return lerp(pts[i - 1], pts[i], (d - cum[i - 1]) / (cum[i] - cum[i - 1] || 1)); };
+  const out = []; let d = 0, t = t0; const todo = stops.map((s) => ({ ...s }));
+  while (d <= cum.at(-1)) {
+    out.push({ ...posAt(d), accuracy: 5, ts: t });
+    t += stepS * 1000;
+    const st = todo.find((s) => d >= s.atM && s.s > 0);
+    if (st) st.s -= stepS; else d += v * stepS;
+  }
+  out.push({ ...pts.at(-1), accuracy: 5, ts: t });
+  return out;
+}
+function setupLine(routePts, cps, settings = {}) {
+  const { cum } = routeIndex(routePts);
+  const s = setup({ route: routePts, routeLengthM: cum.at(-1), cps });
+  if (Object.keys(settings).length) s.repo.updateHike(s.hikeId, { settings });
+  s.clock.t = 1e12; // alle fixes in het verleden
+  return s;
+}
+const allStatuses = (s, n) => computeProgress(n, s.repo.listHits(s.teamId).map((h) => h.checkpointSeq)).statuses;
+const ingestAll = (s, fixes) => { for (let i = 0; i < fixes.length; i += 400) s.tracking.ingest(s.team, fixes.slice(i, i + 400)); };
+
+test('R17: roundabout centroid 20 m off-route is hit when the route passes the ring', () => {
+  const route = [M(0, 0), M(1000, 0)];
+  const cps = [{ seq: 0, ...M(300, 0), routeDistanceM: 300, source: 'osm-node' },
+    { seq: 1, ...M(500, 20), routeDistanceM: 500, source: 'roundabout' },
+    { seq: 2, ...M(800, 0), routeDistanceM: 800, source: 'osm-node' }];
+  const s = setupLine(route, cps);
+  ingestAll(s, walkLine(route));
+  assert.deepEqual(allStatuses(s, 3), ['hit', 'hit', 'hit']);
+  const plain = setupLine(route, cps.map((c) => ({ ...c, source: 'osm-node' })));
+  ingestAll(plain, walkLine(route));
+  assert.equal(allStatuses(plain, 3)[1], 'skipped_open'); // zonder rotondestraal niet gehaald
+});
+
+test('R17: lollipop — later-passage checkpoint 12–24 m from an earlier passage is not hit early, even after a pause', () => {
+  // passage A noordwaarts op e=0; later passage zuidwaarts op e=24 tussen n=240 en n=150
+  const route = [M(0, 0), M(300, 0), M(300, 60), M(240, 60), M(240, 24), M(150, 24)];
+  const cps = [{ seq: 0, ...M(100, 0), routeDistanceM: 100 }, { seq: 1, ...M(280, 0), routeDistanceM: 280 },
+    { seq: 2, ...M(180, 24), routeDistanceM: 516 }];
+  const s = setupLine(route, cps);
+  const fixes = [];
+  let t = T0;
+  for (let n = 0; n <= 180; n += 6) { fixes.push({ ...M(n, 0), accuracy: 5, ts: t }); t += 5000; }
+  for (let i = 0; i < 80; i++) { fixes.push({ ...M(180, 12), accuracy: 5, ts: t }); t += 5000; } // 400 s pauze, 12 m van cp 2
+  s.tracking.ingest(s.team, fixes);
+  assert.deepEqual(s.repo.listHits(s.teamId).map((h) => h.checkpointSeq), [0]);
+  ingestAll(s, walkLine([M(180, 0), ...route.slice(1)], { t0: t }));
+  assert.deepEqual(allStatuses(s, 3), ['hit', 'hit', 'hit']);
+});
+
+test('R17: shortcut skipping 2 checkpoints still hits the rejoin checkpoint (skipped_open)', () => {
+  const route = [M(0, 0), M(1000, 0), M(1000, 1000)];
+  const cps = Array.from({ length: 13 }, (_, k) => { const d = 150 * (k + 1);
+    return { seq: k, ...(d <= 1000 ? M(d, 0) : M(1000, d - 1000)), routeDistanceM: d }; });
+  const s = setupLine(route, cps);
+  const pre = walkLine([M(0, 0), M(800, 0)]);
+  const t1 = pre.at(-1).ts + 5000;
+  const cut = walkLine([M(800, 0), M(1000, 150)], { t0: t1 });
+  const post = walkLine([M(1000, 150), M(1000, 1000)], { t0: cut.at(-1).ts + 5000 });
+  ingestAll(s, [...pre, ...cut, ...post.slice(0, 20)]);
+  const mid = allStatuses(s, 13);
+  assert.deepEqual(mid.slice(0, 8), ['hit', 'hit', 'hit', 'hit', 'hit', 'skipped_open', 'skipped_open', 'hit']);
+  ingestAll(s, post.slice(20));
+  const end = allStatuses(s, 13);
+  assert.equal(end.filter((x) => x === 'hit').length, 11);
+  assert.deepEqual(end.slice(5, 7), ['skipped_approved', 'skipped_approved']);
+});
+
+test('R17: 800 m shortcut on a sparse route — later checkpoints are still hit', () => {
+  const route = [M(0, 0), M(2000, 0), M(2000, 2000)];
+  const cps = Array.from({ length: 26 }, (_, k) => { const d = 150 * (k + 1);
+    return { seq: k, ...(d <= 2000 ? M(d, 0) : M(2000, d - 2000)), routeDistanceM: d }; });
+  const s = setupLine(route, cps);
+  const pre = walkLine([M(0, 0), M(1600, 0)]);
+  const cut = walkLine([M(1600, 0), M(2000, 400)], { t0: pre.at(-1).ts + 5000 });
+  const post = walkLine([M(2000, 400), M(2000, 2000)], { t0: cut.at(-1).ts + 5000 });
+  ingestAll(s, [...pre, ...cut, ...post]);
+  const st = allStatuses(s, 26);
+  assert.deepEqual(st.slice(15), Array(11).fill('hit'));
+  assert.deepEqual(st.slice(10, 15), Array(5).fill('skipped_approved'));
+});
+
+test('R17: manual hit override re-anchors detection', () => {
+  const run = (override) => {
+    const s = straight();
+    s.repo.updateHike(s.hikeId, { settings: { lookahead: 1 } });
+    if (override) s.repo.setOverride({ teamId: s.teamId, checkpointSeq: 1, status: 'hit', by: 'Anna', at: 9_000_000 });
+    s.tracking.ingest(s.team, [fix(at(7), 9_100_000), fix(at(9), 9_160_000)]);
+    return s.repo.listHits(s.teamId).map((h) => h.checkpointSeq);
+  };
+  assert.deepEqual(run(false), []);
+  assert.deepEqual(run(true), [2]);
+});
+
+test('R17: demo route (Abcoude) walk with a 300 s stop at cp 20 hits every checkpoint', () => {
+  const g = parseGpx(readFileSync(new URL('./fixtures/demo-route.gpx', import.meta.url), 'utf8'));
+  const cps = findJunctions(g.points, JSON.parse(readFileSync(new URL('./fixtures/demo-overpass.json', import.meta.url), 'utf8')),
+    { matchToleranceM: 12, mergeM: 5 });
+  const s = setupLine(g.points, cps);
+  ingestAll(s, walkLine(g.points, { v: 1.3, stepS: 3, stops: [{ atM: cps[20].routeDistanceM, s: 300 }] }));
+  const st = allStatuses(s, cps.length);
+  assert.deepEqual(st.map((x, i) => (x === 'hit' ? null : `${i}:${x}`)).filter(Boolean), []);
 });

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeProgress, applyOverrides, detectHits, MAX_SPEED_MPS, PROGRESS_SLACK_M } from '../server/logic/progress.js';
+import { computeProgress, applyOverrides, detectHits, MAX_SPEED_MPS, PROGRESS_SLACK_M, inProgressWindow } from '../server/logic/progress.js';
+import { routeIndex, matchProgress, passageCandidates, distToRouteM } from '../server/geo/route.js';
 
 test('consecutive hits', () => {
   assert.deepEqual(computeProgress(5, [0, 1, 2]), {
@@ -81,4 +82,32 @@ test('R15 gate: far-ahead checkpoint blocked early, allowed later', () => {
   assert.deepEqual(detectHits({ ...first, curr: { ...at(0, 20), ts: 200_000 } }), [0]);
   // zonder referentie: geen poort (bestaand gedrag)
   assert.deepEqual(detectHits({ ...base, prev: at(0, -20), curr: at(0, 20), checkpoints: [{ ...cp(0, 0, 0), routeDistanceM: 5000 }], lastHit: -1 }), [0]);
+});
+
+test('R17: progress window replaces the time gate for matched fixes; hitRadiusM per checkpoint', () => {
+  const c = { ...cp(5, 0, 0), routeDistanceM: 900 };
+  const args = { ...base, prev: at(0, -20), curr: { ...at(0, 20), ts: 1000 }, checkpoints: [c], lastHit: 4,
+    lastHitDistanceM: 100, lastHitAt: 0, refAt: 0 };
+  assert.deepEqual(detectHits(args), []); // tijdpoort (geen match)
+  assert.deepEqual(detectHits({ ...args, progressPrev: 880, progressCurr: 890 }), [5]); // in venster, geen tijdpoort
+  assert.deepEqual(detectHits({ ...args, progressPrev: 300, progressCurr: 310 }), []); // buiten venster
+  assert.deepEqual(detectHits({ ...args, progressPrev: 300, progressCurr: 310, progressWindowM: 600 }), [5]);
+  const far = { ...cp(0, 20, 0), routeDistanceM: 10 };
+  const a2 = { ...base, prev: at(0, -20), curr: at(0, 20), lastHit: -1 };
+  assert.deepEqual(detectHits({ ...a2, checkpoints: [far] }), []);
+  assert.deepEqual(detectHits({ ...a2, checkpoints: [{ ...far, hitRadiusM: 25 }] }), [0]);
+  assert.equal(inProgressWindow({ routeDistanceM: 50 }, { progressPrev: 100, progressCurr: 200, progressWindowM: 40 }), false);
+  assert.equal(inProgressWindow({ routeDistanceM: 240 }, { progressPrev: 100, progressCurr: 200, progressWindowM: 40 }), true);
+});
+
+test('R17: matchProgress takes the smallest passage >= P - 20 m', () => {
+  // heen (e=0) en terug (e=7) langs dezelfde lijn, 1000 m elk
+  const route = [at(0, 0), at(1000, 0), at(1000, 7), at(0, 7)];
+  const idx = routeIndex(route);
+  const p = at(300, 3);
+  assert.ok(Math.abs(matchProgress(idx, p, 0) - 300) < 2);
+  assert.ok(Math.abs(matchProgress(idx, p, 900) - 1707) < 3);
+  assert.equal(matchProgress(idx, at(300, 200), 0), null);
+  assert.equal(passageCandidates(idx, p, 25).length, 2);
+  assert.ok(Math.abs(distToRouteM(idx, at(500, 30)) - 23) < 1);
 });

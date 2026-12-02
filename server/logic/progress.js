@@ -41,17 +41,34 @@ export function progressAllowed(cp, { lastHitDistanceM, lastHitAt, refAt, lastHi
   return cp.routeDistanceM - refDist <= maxSpeedMps * Math.max(0, ts - refTime) / 1000 + progressSlackM;
 }
 
+export const PROGRESS_WINDOW_M = 40;
+
+/** R17: checkpoint ligt binnen het voortgangsvenster [min(Pprev,Pcurr) − W, max(Pprev,Pcurr) + W]. */
+export function inProgressWindow(cp, { progressPrev, progressCurr, progressWindowM = PROGRESS_WINDOW_M }) {
+  if (cp.routeDistanceM == null) return true;
+  const a = progressPrev ?? progressCurr;
+  return cp.routeDistanceM >= Math.min(a, progressCurr) - progressWindowM
+    && cp.routeDistanceM <= Math.max(a, progressCurr) + progressWindowM;
+}
+
+/**
+ * Afstrepen (spec §6). Optioneel:
+ * - progressCurr (gematchte routevoortgang van curr, R17) → vensterregel, geen tijdpoort;
+ *   progressCurr null/undefined (geen routematch) → tijdpoort R15 als terugval.
+ * - cp.hitRadiusM overschrijft radiusM per checkpoint (rotondes).
+ */
 export function detectHits({ prev, curr, checkpoints, lastHit, radiusM, lookahead, maxAccuracyM,
-  lastHitDistanceM, lastHitAt, refAt, maxSpeedMps, progressSlackM }) {
+  lastHitDistanceM, lastHitAt, refAt, maxSpeedMps, progressSlackM, progressPrev, progressCurr, progressWindowM }) {
   if (!curr || curr.accuracy > maxAccuracyM) return [];
+  const win = progressCurr != null ? { progressPrev, progressCurr, progressWindowM } : null;
   const gate = { lastHitDistanceM, lastHitAt, refAt, lastHit, ts: curr.ts, maxSpeedMps, progressSlackM };
   const usePrev = prev != null && !(prev.accuracy > maxAccuracyM);
   const inRange = new Set();
   for (const cp of checkpoints) {
     if (cp.seq <= lastHit || cp.seq > lastHit + lookahead) continue;
-    if (!progressAllowed(cp, gate)) continue;
+    if (win ? !inProgressWindow(cp, win) : !progressAllowed(cp, gate)) continue;
     const d = usePrev ? distPointSegmentM(cp, prev, curr).dist : haversineM(cp, curr);
-    if (d <= radiusM) inRange.add(cp.seq);
+    if (d <= (cp.hitRadiusM ?? radiusM)) inRange.add(cp.seq);
   }
   if (inRange.size === 0) return [];
   const out = [];

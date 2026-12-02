@@ -3,6 +3,7 @@ import { haversineM } from '../geo/geo.js';
 import { computeProgress, applyOverrides, detectHits } from '../logic/progress.js';
 import { clockState } from '../logic/clock.js';
 import { DEFAULT_SETTINGS } from '../db/repo.js';
+import { routeIndex, distToRouteM, matchProgress } from '../geo/route.js';
 
 export const MAX_FIXES = 500;
 const FUTURE_SLACK_MS = 60_000;
@@ -39,7 +40,22 @@ function resumeAfterStopAt(events) {
 export function createTracking({ repo, realtime, now = Date.now }) {
   const storedOutsideFinish = (teamId, s, since, finish) => !finish || repo.listFixes({ hikeId: repo.getTeam(teamId).hikeId, teamId, since })
     .some((f) => f.accuracy <= s.maxAccuracyM && haversineM(f, finish) > s.radiusM);
-  const lastHitOf = (teamId) => repo.listHits(teamId).reduce((m, h) => Math.max(m, h.checkpointSeq), -1);
+  // R17: routeindex + checkpoints met effectieve straal (rotonde: radiusM + afstand tot route), per hike gecachet.
+  const hikeCache = new Map();
+  const prepared = (hike, cps, radiusM) => {
+    const key = JSON.stringify([hike.routeLengthM, (hike.route ?? []).length, radiusM,
+      cps.map((c) => [c.id, c.seq, c.lat, c.lon, c.source, c.routeDistanceM])]);
+    const hit = hikeCache.get(hike.id);
+    if (hit?.key === key) return hit;
+    const index = routeIndex(hike.route);
+    const eff = cps.map((c) => (c.source === 'roundabout' && index.pts.length
+      ? { ...c, hitRadiusM: radiusM + distToRouteM(index, c) } : c));
+    const v = { key, index, cps: eff };
+    hikeCache.set(hike.id, v);
+    return v;
+  };
+  // R17: gematchte routevoortgang P per team (geheugen; bij herstart/afwijking opnieuw vanaf het anker).
+  const progressCache = new Map();
 
   function progressOf(team, cps) {
     const hits = repo.listHits(team.id);
@@ -70,6 +86,7 @@ export function createTracking({ repo, realtime, now = Date.now }) {
     const route = (hike.route ?? []).map(pt);
     const start = route[0], finish = route.at(-1);
     const half = 0.5 * (hike.routeLengthM ?? 0);
+    const prep = prepared(hike, cps, s.radiusM);
 
     let hitsChanged = false, clockChanged = false, accepted = [];
     repo.transaction(() => {
@@ -85,24 +102,35 @@ export function createTracking({ repo, realtime, now = Date.now }) {
       // Na Hervat-na-Stop pas weer auto-finish na een nauwkeurige fix buiten de finishcirkel.
       const resumeAt = resumeAfterStopAt(events);
       let finishArmed = resumeAt == null || storedOutsideFinish(team.id, s, resumeAt, finish);
-      // R15-referentie: tijd van laatste hit, anders klokstart, anders eerste nauwkeurige fix.
-      const storedHits = repo.listHits(team.id);
-      let lastHitAt = storedHits.length ? Math.max(...storedHits.map((h) => h.at)) : null;
-      let refAt = clockState(events, t).startedAt
-        ?? repo.listFixes({ hikeId: hike.id, teamId: team.id }).find(isGood)?.ts ?? null;
+      // Anker: laatst gehaalde checkpoint, ook via een handmatige 'hit'-override (leiding herstelt een team).
+      let lastHit = -1, lastHitAt = null;
+      for (const h of repo.listHits(team.id)) if (h.checkpointSeq > lastHit) { lastHit = h.checkpointSeq; lastHitAt = h.at; }
+      for (const o of repo.listOverrides(team.id)) {
+        if (o.status === 'hit' && o.checkpointSeq > lastHit) { lastHit = o.checkpointSeq; lastHitAt = o.at; }
+      }
+      const anchorM = () => cpBySeq.get(lastHit)?.routeDistanceM ?? 0;
+      // R17: routevoortgang P (geheugen, geldig zolang de laatste opgeslagen fix dezelfde is).
+      const cached = progressCache.get(team.id);
+      let P = Math.max(cached && prev && cached.ts === prev.ts ? cached.P : 0, anchorM());
+      const firstGoodTs = repo.firstGoodFix(team.id, s.maxAccuracyM)?.ts ?? null;
       repo.insertFixes(accepted.map((f) => ({ ...f, hikeId: hike.id, teamId: team.id, receivedAt: t })));
-      let lastHit = lastHitOf(team.id);
+      const set = (k) => s[k] ?? DEFAULT_SETTINGS[k];
+      let firstGood = firstGoodTs;
       for (const curr of accepted) {
         // Afstrepen ook vóór klokstart (patrouille kan het startpunt missen) — zie DECISIONS.
-        if (refAt == null && isGood(curr)) refAt = curr.ts;
-        for (const seq of detectHits({ prev, curr, checkpoints: cps, lastHit, radiusM: s.radiusM,
+        if (firstGood == null && isGood(curr)) firstGood = curr.ts;
+        const matched = isGood(curr)
+          ? matchProgress(prep.index, curr, P, { maxDistM: 2 * set('matchToleranceM'), backM: 20 }) : null;
+        // Gematcht: vensterregel (geen tijdpoort). Niet gematcht: R15-tijdpoort als terugval.
+        for (const seq of detectHits({ prev, curr, checkpoints: prep.cps, lastHit, radiusM: s.radiusM,
           lookahead: s.lookahead, maxAccuracyM: s.maxAccuracyM,
-          lastHitDistanceM: cpBySeq.get(lastHit)?.routeDistanceM ?? 0, lastHitAt, refAt,
-          maxSpeedMps: s.maxSpeedMps ?? DEFAULT_SETTINGS.maxSpeedMps,
-          progressSlackM: s.progressSlackM ?? DEFAULT_SETTINGS.progressSlackM })) {
+          progressPrev: P, progressCurr: matched, progressWindowM: set('progressWindowM'),
+          lastHitDistanceM: anchorM(), lastHitAt, refAt: clockState(events, curr.ts).startedAt ?? firstGood,
+          maxSpeedMps: set('maxSpeedMps'), progressSlackM: set('progressSlackM') })) {
           repo.insertHit({ teamId: team.id, checkpointSeq: seq, at: curr.ts });
           lastHit = seq; lastHitAt = curr.ts; hitsChanged = true;
         }
+        P = Math.max(P, matched ?? P, anchorM());
         const status = clockState(events, curr.ts).status;
         const good = isGood(curr);
         const record = (type) => {
@@ -124,6 +152,7 @@ export function createTracking({ repo, realtime, now = Date.now }) {
         prev = curr;
         if (good) prevGood = curr;
       }
+      progressCache.set(team.id, { P, ts: accepted.at(-1).ts });
     });
 
     const clock = clockState(repo.listClockEvents(team.id), t);

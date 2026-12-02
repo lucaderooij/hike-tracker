@@ -1,6 +1,6 @@
 export const DEFAULT_SETTINGS = Object.freeze({
   radiusM: 15, alertMinutes: 5, lookahead: 8, mergeM: 5, maxAccuracyM: 50, matchToleranceM: 12,
-  maxSpeedMps: 3, progressSlackM: 75,
+  maxSpeedMps: 3, progressSlackM: 75, progressWindowM: 40,
 });
 
 const parse = (s) => (s == null ? null : JSON.parse(s));
@@ -138,6 +138,9 @@ export function createRepo(db) {
       if (since != null) { where.push('ts >= ?'); args.push(since); }
       return all(`SELECT * FROM fixes WHERE ${where.join(' AND ')} ORDER BY ts, id`, ...args).map(fixRow);
     },
+    /** Eerste fix van een team met accuracy <= maxAcc. */
+    firstGoodFix: (teamId, maxAcc) => fixRow(one(
+      'SELECT * FROM fixes WHERE team_id = ? AND accuracy <= ? ORDER BY ts, id LIMIT 1', teamId, maxAcc)),
     /** Laatste fix van een team met accuracy <= maxAcc (optioneel vanaf ts since). */
     lastGoodFix: (teamId, maxAcc, since = -Infinity) => fixRow(one(
       'SELECT * FROM fixes WHERE team_id = ? AND accuracy <= ? AND ts >= ? ORDER BY ts DESC, id DESC LIMIT 1',
