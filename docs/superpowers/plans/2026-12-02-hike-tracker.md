@@ -181,7 +181,7 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 5b. **Ongelijkvloers telt nooit:** sla een kruising uit stap 5 over als de gekruiste way `bridge`/`tunnel` (≠ `no`) of `layer` ≠ 0 heeft, of als de way die de route op dat punt volgt (dichtstbijzijnde way binnen `matchToleranceM` met richting < 25° van de route) dat heeft. Bruggen en onderdoorgangen leveren dus geen checkpoint op (ze delen ook geen node, dus stap 2–4 vinden ze al niet).
 6. Sorteer op `routeDistanceM`; voeg opeenvolgende checkpoints samen die < `mergeM` van elkaar liggen (houd `osm-node` boven `crossing`, anders de eerste). Nummer `seq`.
 
-- [ ] **Step 1: Failing tests** (elk met eigen fixture):
+- [x] **Step 1: Failing tests** (elk met eigen fixture):
   - `rechtdoor_T`: route loopt rechtdoor over een T-kruising met countable zijpad → 1 checkpoint precies op node-coördinaat (afstand < 0,01 m), `source 'osm-node'`.
   - `oprit`: zelfde maar zijarm `service=driveway` → 0 checkpoints.
   - `prive_pad`: zijarm `access=private` → 0 checkpoints.
@@ -194,12 +194,12 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
   - `brug`: route volgt een `bridge=yes`-way over een countable pad zonder gedeelde node → 0 checkpoints; route volgt dat pad onder een brug door → 0 checkpoints.
   - `doodlopend`: zijstraat die doodloopt is wél een countable arm → 1 checkpoint.
   - Resultaat altijd gesorteerd, `seq` 0..n−1.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement** volgens algoritme. **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `feat: junction detection on route`
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement** volgens algoritme. **Step 4: Run** → PASS.
+- [x] **Step 5: Commit** `feat: junction detection on route`
 
 **DoD**
-- [ ] Alle 12 fixture-tests groen.
-- [ ] Checkpoints van bron `osm-node` liggen exact op OSM-node-coördinaten.
+- [x] Alle 12 fixture-tests groen.
+- [x] Checkpoints van bron `osm-node` liggen exact op OSM-node-coördinaten.
 - [ ] Regressietest op de **demoroute** (gemaakt in Task 17; deze test wordt daar toegevoegd zodra de fixtures bestaan): `findJunctions(demo-route.gpx, demo-overpass.json)` voldoet aan alle scenario's S1–S9 van de demoroute Abcoude (Task 17), elk `osm-node`-checkpoint ligt exact op een node uit de fixture, en geen enkel checkpoint heeft alleen `service=driveway`/`access=private` zijarmen.
 - [ ] Visuele controle van de demoroute-kruispunten op luchtfoto in Task 22.
 
