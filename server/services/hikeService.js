@@ -101,6 +101,7 @@ export function createHikeService({ repo, now }) {
 
     update(id, body = {}, actor) {
       const hike = getHike(id);
+      if (hike.status === 'finished') fail(409, 'Hike is afgerond');
       const patch = {};
       if (body.name !== undefined) patch.name = cleanName(body.name, 'Naam is verplicht');
       if (body.date !== undefined) patch.date = typeof body.date === 'string' && body.date.trim() ? body.date.trim() : null;

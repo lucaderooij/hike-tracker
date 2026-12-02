@@ -123,3 +123,16 @@ test('R10: at most one active hike (unique index)', () => {
   repo.setHikeStatus(b, 'finished', 9);
   assert.equal(repo.getHike(b).status, 'finished');
 });
+
+test('R10: inner transaction throws, outer catches and commits', () => {
+  const { repo, hikeId } = setup();
+  repo.transaction(() => {
+    repo.updateHike(hikeId, { name: 'Buiten' });
+    try {
+      repo.transaction(() => { repo.updateHike(hikeId, { date: 'binnen' }); throw new Error('x'); });
+    } catch { /* bewust */ }
+  });
+  assert.equal(repo.getHike(hikeId).name, 'Buiten');
+  assert.equal(repo.getHike(hikeId).date, '2026-12-05');
+  assert.equal(repo.transaction(() => repo.transaction(() => 1)), 1);
+});

@@ -61,6 +61,9 @@ test('lifecycle concept -> active -> finished -> active -> finished; second acti
     const tl = await call('POST', '/api/auth/team', { code });
     assert.equal(tl.status, 403);
     assert.equal((await call('POST', `/api/hikes/${hikeId}/finish`)).status, 409);
+    const pf = await call('PATCH', `/api/hikes/${hikeId}`, { name: 'Nee' });
+    assert.equal(pf.status, 409); assert.deepEqual(pf.body, { error: 'Hike is afgerond' });
+    assert.equal(repo.getHike(hikeId).name, 'Abcoude');
     const list = await call('GET', '/api/hikes');
     assert.deepEqual(list.body.find((h) => h.id === hikeId).fastest, { teamName: 'Rood team', totalMs: 60_000 });
     assert.equal(list.body.find((h) => h.id === hikeId).teamCount, 1);

@@ -39,18 +39,19 @@ export function createRepo(db) {
   // Nestbare transactie: alleen de buitenste doet BEGIN/COMMIT/ROLLBACK, binnenste gebruiken SAVEPOINTs.
   let depth = 0;
   const tx = (fn) => {
+    const outer = depth === 0;
     const sp = `sp${depth}`;
-    db.exec(depth === 0 ? 'BEGIN' : `SAVEPOINT ${sp}`);
+    db.exec(outer ? 'BEGIN' : `SAVEPOINT ${sp}`);
     depth++;
     try {
       const r = fn();
-      depth--;
-      db.exec(depth === 0 ? 'COMMIT' : `RELEASE ${sp}`);
+      db.exec(outer ? 'COMMIT' : `RELEASE ${sp}`);
       return r;
     } catch (e) {
-      depth--;
-      db.exec(depth === 0 ? 'ROLLBACK' : `ROLLBACK TO ${sp}; RELEASE ${sp}`);
+      db.exec(outer ? 'ROLLBACK' : `ROLLBACK TO ${sp}; RELEASE ${sp}`);
       throw e;
+    } finally {
+      depth--;
     }
   };
   const ins = (sql, ...args) => num(db.prepare(sql).run(...args).lastInsertRowid);
