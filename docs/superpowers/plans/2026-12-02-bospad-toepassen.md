@@ -53,25 +53,25 @@ Elke regel heeft een controle in de DoD van de taak die het betreffende scherm b
   - `public/js/shared/ui.js`: `export function decorate(root = document): void`. Vult elk `[data-icon="naam"]` met `icon(naam)` en elk `[data-bos="kop|kaart|klein"]` met `BOS[…]`, en elk `[data-logo]` met `LOGO`. Idempotent (tweede aanroep verandert niets).
   - `colors.js`: `TEAM_COLORS` met de nieuwe waarden, plus `export const TEAM_ON = { rood: '#fff', geel: '#1b2a20', blauw: '#fff', groen: '#1b2a20' }` en `export const LEIDING_COLOR = '#6b7568'`.
 
-- [ ] **Step 1: Schrijf `test/design.parity.test.js`** met deze tests:
+- [x] **Step 1: Schrijf `test/design.parity.test.js`** met deze tests:
   - `"bospad.css is up to date with the design system"`: importeer `buildAppCss()` uit `export-app.mjs` en vergelijk met `readFileSync('public/css/bospad.css')`: gelijk.
   - `"bospad.css loads no remote fonts"`: geen `fonts.googleapis`, geen `@import url(http`.
   - `"every font file referenced by bospad.css exists in public/fonts"`.
   - `"TEAM_COLORS equals the team tokens"`: voor rood/geel/blauw/groen gelijk aan `tokens.json` `team-<kleur>`.
   - `"TEAM_ON gives readable text on every team colour"`: contrast (WCAG-formule) `TEAM_ON[k]` op `TEAM_COLORS[k]` ≥ 4,5.
   - `"icons.js and bos.js match the generator"`: gelijk aan `buildIconsJs()` / `buildBosJs()`.
-- [ ] **Step 2: Schrijf `test/ui.ids.test.js`**: voor elk paar (JS-bestand(en) → HTML-pagina): `login.js→index.html`, `patrol.js→patrol.html`, `leiding/*.js→leiding.html`, `beheer.js→beheer.html`, `geschiedenis.js→geschiedenis.html`, `hike.js→hike.html`. Elke id uit `$('x')` of `getElementById('x')` moet als `id="x"` in de HTML staan. Ids die de JS zelf aanmaakt mogen in een expliciete allowlist in de test, met een opmerking waarom. Deze test moet **nu al** slagen (het is een vangnet voor Task 2–7).
-- [ ] **Step 3: Draai `node --test test/design.parity.test.js`**. Verwacht: FAIL (module/bestanden bestaan niet).
-- [ ] **Step 4: Schrijf `export-app.mjs`**: exporteert `buildAppCss()`, `buildIconsJs()`, `buildBosJs()` (pure functies, hergebruik `tok`/`tokensCss`/`ic`/`logo` uit `build.mjs` en `forest` uit `forest.mjs`; maak `build.mjs` daarvoor importeerbaar zonder bijwerkingen als dat nog niet zo is). Als main: schrijft de bestanden en kopieert `docs/design-system/fonts/*.woff2` en `OFL-*.txt` naar `public/fonts/`. Draai het en commit de uitvoer.
-- [ ] **Step 5: `ui.js`, `colors.js`, `sw.js`** (`CACHE = 'ht-shell-v6'`, SHELL + `/css/bospad.css`, de 6 woff2, `/js/shared/{icons,bos,ui}.js`), manifest (`theme_color` `#2c5a42`, `background_color` `#e8ebdc`), `theme-color`-meta per pagina (dag `#e8ebdc`, patrouille `#0d1812`).
-- [ ] **Step 6: `npm test`**. Verwacht: alles groen, inclusief de nieuwe tests.
-- [ ] **Step 7: Commit + push** `feat(ui): Bospad-fundament (fonts, bospad.css, iconen, bos, paritytest)`.
+- [x] **Step 2: Schrijf `test/ui.ids.test.js`**: voor elk paar (JS-bestand(en) → HTML-pagina): `login.js→index.html`, `patrol.js→patrol.html`, `leiding/*.js→leiding.html`, `beheer.js→beheer.html`, `geschiedenis.js→geschiedenis.html`, `hike.js→hike.html`. Elke id uit `$('x')` of `getElementById('x')` moet als `id="x"` in de HTML staan. Ids die de JS zelf aanmaakt mogen in een expliciete allowlist in de test, met een opmerking waarom. Deze test moet **nu al** slagen (het is een vangnet voor Task 2–7).
+- [x] **Step 3: Draai `node --test test/design.parity.test.js`**. Verwacht: FAIL (module/bestanden bestaan niet).
+- [x] **Step 4: Schrijf `export-app.mjs`**: exporteert `buildAppCss()`, `buildIconsJs()`, `buildBosJs()` (pure functies, hergebruik `tok`/`tokensCss`/`ic`/`logo` uit `build.mjs` en `forest` uit `forest.mjs`; maak `build.mjs` daarvoor importeerbaar zonder bijwerkingen als dat nog niet zo is). Als main: schrijft de bestanden en kopieert `docs/design-system/fonts/*.woff2` en `OFL-*.txt` naar `public/fonts/`. Draai het en commit de uitvoer.
+- [x] **Step 5: `ui.js`, `colors.js`, `sw.js`** (`CACHE = 'ht-shell-v6'`, SHELL + `/css/bospad.css`, de 6 woff2, `/js/shared/{icons,bos,ui}.js`), manifest (`theme_color` `#2c5a42`, `background_color` `#e8ebdc`), `theme-color`-meta per pagina (dag `#e8ebdc`, patrouille `#0d1812`).
+- [x] **Step 6: `npm test`**. Verwacht: alles groen, inclusief de nieuwe tests.
+- [x] **Step 7: Commit + push** `feat(ui): Bospad-fundament (fonts, bospad.css, iconen, bos, paritytest)`.
 
 **DoD**
-- [ ] `npm test` groen; `design.parity` en `ui.ids` slagen.
-- [ ] `curl localhost:3001/css/bospad.css` en `/fonts/young-serif-latin.woff2` geven 200 (server lokaal).
-- [ ] Geen enkel bestand in `public/` verwijst naar `fonts.googleapis.com` (`grep -r`).
-- [ ] Pagina's zien er nog uit zoals voorheen (bospad.css is nog nergens gekoppeld); geen consolefouten.
+- [x] `npm test` groen; `design.parity` en `ui.ids` slagen.
+- [x] `curl localhost:3001/css/bospad.css` en `/fonts/young-serif-latin.woff2` geven 200 (server lokaal).
+- [x] Geen enkel bestand in `public/` verwijst naar `fonts.googleapis.com` (`grep -r`).
+- [x] Pagina's zien er nog uit zoals voorheen (bospad.css is nog nergens gekoppeld); geen consolefouten.
 
 ---
 

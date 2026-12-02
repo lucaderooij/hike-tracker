@@ -1,4 +1,4 @@
-const CACHE = 'ht-shell-v5';
+const CACHE = 'ht-shell-v6';
 const SHELL = [
   '/', '/index.html', '/css/app.css', '/manifest.webmanifest',
   '/js/login.js', '/js/sw-register.js', '/patrol.html', '/js/patrol.js',
@@ -8,6 +8,8 @@ const SHELL = [
   '/leiding.html', '/js/leiding/main.js', '/js/leiding/map.js', '/js/leiding/panel.js', '/css/leiding.css',
   '/beheer.html', '/js/beheer.js', '/css/beheer.css',
   '/geschiedenis.html', '/js/geschiedenis.js', '/hike.html', '/js/hike.js',
+  '/css/bospad.css', '/js/shared/icons.js', '/js/shared/bos.js', '/js/shared/ui.js',
+  '/fonts/atkinson-hyperlegible-mono-latin-ext.woff2', '/fonts/atkinson-hyperlegible-mono-latin.woff2', '/fonts/atkinson-hyperlegible-next-latin-ext.woff2', '/fonts/atkinson-hyperlegible-next-latin.woff2', '/fonts/young-serif-latin-ext.woff2', '/fonts/young-serif-latin.woff2',
 ];
 const NET_TIMEOUT_MS = 4000;
 

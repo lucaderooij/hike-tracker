@@ -1,0 +1,52 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { buildAppCss, buildIconsJs, buildBosJs } from '../docs/design-system/tools/export-app.mjs';
+import { TEAM_COLORS, TEAM_ON } from '../public/js/shared/colors.js';
+
+const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const tokens = JSON.parse(read('docs/design-system/tokens.json'));
+
+test('bospad.css is up to date with the design system', () => {
+  assert.equal(read('public/css/bospad.css'), buildAppCss());
+});
+
+test('bospad.css loads no remote fonts', () => {
+  const css = read('public/css/bospad.css');
+  assert.ok(!css.includes('fonts.googleapis'));
+  assert.ok(!/@import\s+url\(\s*["']?http/i.test(css));
+});
+
+test('every font file referenced by bospad.css exists in public/fonts', () => {
+  const urls = [...read('public/css/bospad.css').matchAll(/url\("?(\/fonts\/[^")]+)"?\)/g)].map((m) => m[1]);
+  assert.ok(urls.length >= 6);
+  for (const u of urls) assert.ok(existsSync(new URL('../public' + u, import.meta.url)), u);
+});
+
+test('TEAM_COLORS equals the team tokens', () => {
+  for (const k of ['rood', 'geel', 'blauw', 'groen']) {
+    const t = tokens.color.tokens.find((x) => x.name === `team-${k}`);
+    assert.equal(TEAM_COLORS[k].toLowerCase(), t.value.toLowerCase(), k);
+  }
+});
+
+function lum(hex) {
+  let h = hex.replace('#', '');
+  if (h.length === 3) h = [...h].map((c) => c + c).join('');
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+test('TEAM_ON gives readable text on every team colour', () => {
+  for (const k of ['rood', 'geel', 'blauw', 'groen']) {
+    assert.ok(contrast(TEAM_ON[k], TEAM_COLORS[k]) >= 4.5, `${k}: ${contrast(TEAM_ON[k], TEAM_COLORS[k])}`);
+  }
+});
+
+test('icons.js and bos.js match the generator', () => {
+  assert.equal(read('public/js/shared/icons.js'), buildIconsJs());
+  assert.equal(read('public/js/shared/bos.js'), buildBosJs());
+  assert.equal(buildBosJs(), buildBosJs());
+});
