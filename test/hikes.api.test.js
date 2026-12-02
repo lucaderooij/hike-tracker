@@ -186,7 +186,7 @@ test('activate/finish/reopen emit `hike` to all leiding sockets', () => withServ
     [['leiding', hikeId, 'active'], ['leiding', hikeId, 'finished'], ['leiding', hikeId, 'active']]);
 }));
 
-test('accuracy: median/p90 per team from fixes; n=0 gives nulls; delete forgets cache', () =>
+test('accuracy: median/p90 per team from fixes; n=0 gives nulls; unknown hike 404', () =>
   withServer(async ({ call, repo }) => {
     const { hikeId, teamId } = await readyHike(call, repo);
     const t2 = (await call('POST', `/api/hikes/${hikeId}/teams`, { name: 'Geel', color: 'geel' })).body.id;

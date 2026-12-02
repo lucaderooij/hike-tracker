@@ -1,4 +1,4 @@
-import { apiFetch, getToken } from './shared/api.js';
+import { getToken } from './shared/api.js';
 import { TEAM_COLORS } from './shared/colors.js';
 
 const $ = (id) => document.getElementById(id);
@@ -10,6 +10,7 @@ const SETTINGS = ['radiusM', 'alertMinutes', 'lookahead', 'mergeM',
 function toLogin(msg) {
   try { sessionStorage.setItem('ht_login_msg', msg); } catch { /* negeren */ }
   location.href = '/';
+  throw new Error('Niet ingelogd'); // stopt verdere uitvoering
 }
 if (!getToken()) toLogin('Log in als leiding.');
 
@@ -21,13 +22,22 @@ function say(text, isError = false) {
   if (text && !isError) msgTimer = setTimeout(() => { el.hidden = true; }, 4000);
 }
 /** API-aanroep; fouten tonen (Nederlandse servermelding) en null teruggeven. */
-async function api(path, opts) {
-  try { return await apiFetch(path, opts); } catch (e) {
+async function request(path, { method = 'GET', body, type } = {}) {
+  const headers = { Authorization: `Bearer ${getToken()}` };
+  if (body !== undefined) headers['Content-Type'] = type ?? 'application/json';
+  const res = await fetch(path, { method, headers,
+    body: body === undefined ? undefined : (type ? body : JSON.stringify(body)) });
+  const text = await res.text();
+  let data = null; try { data = text ? JSON.parse(text) : null; } catch { /* geen json */ }
+  if (!res.ok) throw Object.assign(new Error(data?.error || `Fout ${res.status}`), { status: res.status });
+  return data ?? {};
+}
+/** onError(e) mag een eigen melding tonen en true teruggeven. */
+async function api(path, opts = {}, onError) {
+  try { return await request(path, opts); } catch (e) {
     if (e.status === 401) toLogin('Je sessie is verlopen. Log opnieuw in.');
-    else if (e.status === 403) toLogin('Alleen leiding heeft toegang tot beheer.');
-    else say(e.status ? e.message : 'Geen verbinding met de server', true);
-    if (e.status === 502) say(`${e.message} — De kruispunten kunnen niet automatisch berekend worden. `
-      + 'Je kunt checkpoints handmatig plaatsen door op de kaart te klikken.', true);
+    if (e.status === 403) toLogin('Alleen leiding heeft toegang tot beheer.');
+    if (!onError?.(e)) say(e.status ? e.message : 'Geen verbinding met de server', true);
     return null;
   }
 }
@@ -68,12 +78,15 @@ async function showList() {
 /* ---------------- detail ---------------- */
 let state = null; // {hike, checkpoints, teams}
 let map, routeLine, cpLayer;
+let reloadSeq = 0, dragging = false, pendingRender = false, computing = false;
+const dirty = new Set(); // formulieren met onopgeslagen wijzigingen
 
 async function reload() {
+  const my = ++reloadSeq;
   const d = await api(`/api/hikes/${hikeId}`);
-  if (!d) return false;
+  if (!d || my !== reloadSeq) return !!d; // alleen de nieuwste reload rendert
   state = d;
-  render();
+  if (dragging) pendingRender = true; else render();
   return true;
 }
 
@@ -84,7 +97,7 @@ function render() {
   $('d-title').textContent = hike.name;
   const badge = $('d-status'); badge.textContent = STATUS[st]; badge.className = `status ${st}`;
   const meta = $('meta-form');
-  if (document.activeElement?.form !== meta) { meta.name.value = hike.name; meta.date.value = hike.date ?? ''; }
+  if (!dirty.has(meta)) { meta.name.value = hike.name; meta.date.value = hike.date ?? ''; }
   const finished = st === 'finished';
   for (const i of meta.elements) i.disabled = finished;
   $('btn-activate').hidden = st !== 'concept';
@@ -100,15 +113,15 @@ function render() {
   // route
   $('route-tools').hidden = st !== 'concept';
   $('editor-help').textContent = st === 'concept'
-    ? (hike.route ? 'Klik op de kaart om een checkpoint toe te voegen (wordt naar het dichtstbijzijnde kruispunt '
-      + 'gesnapt), sleep een nummer om het te verplaatsen, klik erop om het te verwijderen.'
+    ? (hike.route ? 'Klik op de kaart (binnen 50 m van de route) om een checkpoint toe te voegen; het wordt naar het '
+      + 'dichtstbijzijnde kruispunt gesnapt. Sleep een nummer om het te verplaatsen, klik erop voor details/verwijderen.'
       : 'Upload eerst een GPX-bestand met de route.')
     : 'Checkpoints kunnen alleen in een concept-hike worden aangepast (alleen-lezen).';
   renderMap();
 
   // settings
   const sf = $('settings-form');
-  for (const k of SETTINGS) if (sf[k] && document.activeElement !== sf[k]) sf[k].value = hike.settings?.[k] ?? '';
+  if (!dirty.has(sf)) for (const k of SETTINGS) if (sf[k]) sf[k].value = hike.settings?.[k] ?? '';
   for (const i of sf.elements) i.disabled = finished;
 
   // teams
@@ -121,16 +134,25 @@ function render() {
   $('team-form').hidden = st !== 'concept' || teams.length >= 4;
 }
 
-const qrUrls = new Map();
-async function loadQr(teamId, img, force = false) {
-  if (!force && qrUrls.has(teamId)) { img.src = qrUrls.get(teamId); return; }
+const qrUrls = new Map(); // teamId -> {code, url}
+function dropQr(teamId) {
+  const q = qrUrls.get(teamId);
+  if (q) { URL.revokeObjectURL(q.url); qrUrls.delete(teamId); }
+}
+async function loadQr(t, img) {
+  const q = qrUrls.get(t.id);
+  if (q?.code === t.code) { img.src = q.url; return; }
   try {
-    const r = await fetch(`/api/teams/${teamId}/qr.svg`, { headers: { Authorization: `Bearer ${getToken()}` } });
-    if (!r.ok) return;
+    const r = await fetch(`/api/teams/${t.id}/qr.svg`, { headers: { Authorization: `Bearer ${getToken()}` } });
+    if (!r.ok) throw new Error(`Fout ${r.status}`);
     const url = URL.createObjectURL(await r.blob());
-    if (qrUrls.has(teamId)) URL.revokeObjectURL(qrUrls.get(teamId));
-    qrUrls.set(teamId, url); img.src = url;
-  } catch { /* offline */ }
+    const cur = qrUrls.get(t.id);
+    if (cur?.code === t.code) { URL.revokeObjectURL(url); img.src = cur.url; return; } // overlap
+    dropQr(t.id);
+    qrUrls.set(t.id, { code: t.code, url }); img.src = url;
+  } catch (e) {
+    img.replaceWith(el('span', { className: 'qr qr-error', textContent: `QR laden mislukt (${e.message})` }));
+  }
 }
 
 function teamItem(t, st) {
@@ -141,14 +163,14 @@ function teamItem(t, st) {
     await reload();
   });
   const img = el('img', { className: 'qr', alt: `QR-code voor ${t.name}` });
-  loadQr(t.id, img);
+  loadQr(t, img);
   const code = el('code', { className: 'code', textContent: t.code });
   const actions = el('div', { className: 'actions' });
   if (st !== 'finished') {
     const nc = el('button', { type: 'button', textContent: 'Nieuwe code' });
     nc.addEventListener('click', async () => {
       if (!confirm(`Nieuwe code voor ${t.name}? De oude code en QR werken dan niet meer.`)) return;
-      if (await api(`/api/teams/${t.id}/new-code`, { method: 'POST' })) { qrUrls.delete(t.id); await reload(); }
+      if (await api(`/api/teams/${t.id}/new-code`, { method: 'POST' })) { dropQr(t.id); await reload(); }
     });
     actions.append(nc);
   }
@@ -156,7 +178,7 @@ function teamItem(t, st) {
     const del = el('button', { type: 'button', className: 'danger', textContent: 'Verwijderen' });
     del.addEventListener('click', async () => {
       if (!confirm(`Team ${t.name} verwijderen?`)) return;
-      if (await api(`/api/teams/${t.id}`, { method: 'DELETE' })) await reload();
+      if (await api(`/api/teams/${t.id}`, { method: 'DELETE' })) { dropQr(t.id); await reload(); }
     });
     actions.append(del);
   }
@@ -166,7 +188,7 @@ function teamItem(t, st) {
 }
 
 function cpIcon(seq, editable) {
-  return L.divIcon({ className: `cp-marker${editable ? ' editable' : ''}`, html: `<span>${Number(seq)}</span>`,
+  return L.divIcon({ className: `cp-marker${editable ? ' editable' : ''}`, html: `<span>${Number(seq) + 1}</span>`,
     iconSize: [26, 26], iconAnchor: [13, 13] });
 }
 
@@ -180,12 +202,41 @@ function initMap() {
   L.control.layers({ 'Kaart (OSM)': osm, 'Luchtfoto (PDOK)': pdok }).addTo(map);
   map.setView([52.2, 4.98], 13);
   cpLayer = L.layerGroup().addTo(map);
-  map.on('click', async (ev) => {
-    if (state?.hike.status !== 'concept' || !state.hike.route) return;
-    const r = await api(`/api/hikes/${hikeId}/checkpoints`, { method: 'POST',
-      body: { lat: ev.latlng.lat, lon: ev.latlng.lng, snap: true } });
-    if (r) { say('Checkpoint toegevoegd'); await reload(); }
+  // Popup sluiten door op de kaart te klikken en dubbelklik-zoom mogen geen checkpoint toevoegen.
+  let popupAt = 0, clickTimer = null;
+  map.on('popupopen popupclose', () => { popupAt = Date.now(); });
+  map.on('dblclick', () => { clearTimeout(clickTimer); clickTimer = null; });
+  map.on('click', (ev) => {
+    if (Date.now() - popupAt < 400 || map.getContainer().querySelector('.leaflet-popup')) return;
+    clearTimeout(clickTimer);
+    clickTimer = setTimeout(() => { clickTimer = null; addAt(ev.latlng); }, 300);
   });
+}
+
+/** Afstand (m) van een punt tot de routelijn. */
+function distToRoute(latlng) {
+  const route = state.hike.route ?? [];
+  const p = map.latLngToLayerPoint(latlng);
+  let best = Infinity, bestPt = null;
+  for (let i = 1; i < route.length; i++) {
+    const a = map.latLngToLayerPoint(route[i - 1]), b = map.latLngToLayerPoint(route[i]);
+    const c = L.LineUtil.closestPointOnSegment(p, a, b), d = c.distanceTo(p);
+    if (d < best) { best = d; bestPt = c; }
+  }
+  return bestPt ? map.distance(latlng, map.layerPointToLatLng(bestPt)) : Infinity;
+}
+
+async function addAt(latlng) {
+  if (state?.hike.status !== 'concept' || !state.hike.route || computing || dragging) return;
+  const d = distToRoute(latlng);
+  if (d > 50 && !confirm(`Dit punt ligt ${Math.round(d)} m van de route. Toch een checkpoint toevoegen?`)) return;
+  const r = await api(`/api/hikes/${hikeId}/checkpoints`, { method: 'POST',
+    body: { lat: latlng.lat, lon: latlng.lng, snap: true } });
+  if (!r) return;
+  await reload();
+  const cp = state.checkpoints.find((c) => c.id === r.id);
+  if (cp?.source === 'manual') say('Checkpoint toegevoegd, maar geen kruispunt in de buurt gevonden: geplaatst op de aangeklikte plek.', true);
+  else say('Checkpoint toegevoegd');
 }
 
 let fitted = false;
@@ -198,9 +249,9 @@ function renderMap() {
   cpLayer.clearLayers();
   const editable = hike.status === 'concept';
   for (const cp of checkpoints) {
-    const m = L.marker([cp.lat, cp.lon], { icon: cpIcon(cp.seq, editable), draggable: editable, title: `Checkpoint ${cp.seq}` });
+    const m = L.marker([cp.lat, cp.lon], { icon: cpIcon(cp.seq, editable), draggable: editable, title: `Checkpoint ${cp.seq + 1}` });
     const box = el('div', { className: 'cp-popup' },
-      el('strong', { textContent: `Checkpoint ${cp.seq}` }),
+      el('strong', { textContent: `Checkpoint ${cp.seq + 1}` }),
       el('div', { textContent: `Bron: ${SOURCE[cp.source] ?? cp.source ?? '-'}` }),
       cp.routeDistanceM != null ? el('div', { textContent: `Op ${(cp.routeDistanceM / 1000).toFixed(2)} km` }) : null);
     if (editable) {
@@ -211,8 +262,11 @@ function renderMap() {
       box.append(del);
     }
     m.bindPopup(box);
+    m.on('dragstart', () => { dragging = true; });
     m.on('dragend', async () => {
       const p = m.getLatLng();
+      dragging = false;
+      if (pendingRender) { pendingRender = false; render(); }
       if (await api(`/api/checkpoints/${cp.id}`, { method: 'PATCH', body: { lat: p.lat, lon: p.lng } })) say('Checkpoint verplaatst');
       await reload();
     });
@@ -225,10 +279,13 @@ async function loadAccuracy() {
   let src = state.hike, acc = await api(`/api/hikes/${hikeId}/accuracy`);
   let teams = state.teams;
   if (!acc?.teams.some((t) => t.n > 0)) {
-    const prev = (await api('/api/hikes'))?.find((h) => h.status === 'finished' && h.id !== hikeId);
-    if (prev) {
-      const [a2, d2] = await Promise.all([api(`/api/hikes/${prev.id}/accuracy`), api(`/api/hikes/${prev.id}`)]);
-      if (a2) { acc = a2; src = prev; teams = d2?.teams ?? []; }
+    const prevs = ((await api('/api/hikes')) ?? []).filter((h) => h.status === 'finished' && h.id !== hikeId);
+    for (const prev of prevs) {
+      const a2 = await api(`/api/hikes/${prev.id}/accuracy`);
+      if (!a2?.teams.some((t) => t.n > 0)) continue;
+      const d2 = await api(`/api/hikes/${prev.id}`);
+      acc = a2; src = prev; teams = d2?.teams ?? [];
+      break;
     }
   }
   $('acc-caption').textContent = src.id === hikeId
@@ -245,11 +302,12 @@ async function loadAccuracy() {
 }
 
 function wireDetail() {
+  for (const id of ['meta-form', 'settings-form']) $(id).addEventListener('input', (ev) => dirty.add(ev.currentTarget));
   $('meta-form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const f = ev.target;
     if (await api(`/api/hikes/${hikeId}`, { method: 'PATCH', body: { name: f.name.value, date: f.date.value } })) {
-      say('Opgeslagen'); f.name.blur(); f.date.blur(); await reload();
+      say('Opgeslagen'); dirty.delete(f); await reload();
     }
   });
   const lifecycle = (id, action, confirmText, after) => $(id).addEventListener('click', async () => {
@@ -268,20 +326,23 @@ function wireDetail() {
     if (!file) return;
     const text = await file.text();
     ev.target.value = '';
-    try {
-      const r = await fetch(`/api/hikes/${hikeId}/gpx`, { method: 'POST', body: text,
-        headers: { 'Content-Type': 'application/gpx+xml', Authorization: `Bearer ${getToken()}` } });
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok) return say(data.error ?? `Fout ${r.status}`, true);
-      say(`Route geladen: ${data.points} punten, ${(data.lengthM / 1000).toFixed(1)} km. Bereken nu de kruispunten.`);
-      fitted = false; await reload();
-    } catch { say('Geen verbinding met de server', true); }
+    if (state.checkpoints.length
+      && !confirm('Er zijn al checkpoints: bestaande checkpoints worden verwijderd. Nieuwe route uploaden?')) return;
+    const data = await api(`/api/hikes/${hikeId}/gpx`, { method: 'POST', body: text, type: 'application/gpx+xml' });
+    if (!data) return;
+    say(`Route geladen: ${data.points} punten, ${(data.lengthM / 1000).toFixed(1)} km. Bereken nu de kruispunten.`);
+    fitted = false; await reload();
   });
   $('btn-compute').addEventListener('click', async (ev) => {
     if (state.checkpoints.length && !confirm('Bestaande checkpoints worden vervangen. Doorgaan?')) return;
-    ev.target.disabled = true; say('Kruispunten berekenen…');
-    const r = await api(`/api/hikes/${hikeId}/checkpoints/compute`, { method: 'POST' });
-    ev.target.disabled = false;
+    ev.target.disabled = true; computing = true; say('Kruispunten berekenen…');
+    const r = await api(`/api/hikes/${hikeId}/checkpoints/compute`, { method: 'POST' }, (e) => {
+      if (e.status !== 502) return false;
+      say(`${e.message} — De kruispunten kunnen niet automatisch berekend worden. `
+        + 'Je kunt checkpoints handmatig plaatsen door op de kaart te klikken.', true);
+      return true;
+    });
+    ev.target.disabled = false; computing = false;
     if (r) { say(`${r.count} kruispunten berekend`); await reload(); }
   });
 
@@ -289,7 +350,9 @@ function wireDetail() {
     ev.preventDefault();
     const settings = {};
     for (const k of SETTINGS) { const v = ev.target[k]?.value; if (v !== '' && v != null) settings[k] = Number(v); }
-    if (await api(`/api/hikes/${hikeId}`, { method: 'PATCH', body: { settings } })) { say('Instellingen opgeslagen'); await reload(); }
+    if (await api(`/api/hikes/${hikeId}`, { method: 'PATCH', body: { settings } })) {
+      say('Instellingen opgeslagen'); dirty.delete(ev.target); await reload();
+    }
   });
 
   $('team-form').addEventListener('submit', async (ev) => {
