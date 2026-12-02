@@ -108,15 +108,15 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 - `polylineLengths(points) -> number[]` (cumulatieve afstand per punt, eerste = 0)
 - `bearingDeg(a, b) -> number` (0–360), `angleDiffDeg(a, b) -> number` (0–180)
 
-- [ ] **Step 1: Failing tests:** Amsterdam Centraal (52.3791, 4.9003) → Dam (52.3731, 4.8926) ≈ 830 m ±10; punt 10 m ten noorden van midden van een oost-westsegment → dist ≈ 10 ±0.2, t ≈ 0.5; twee kruisende segmenten → intersection niet null en dichtbij verwacht punt (<0.5 m); evenwijdige segmenten 20 m uit elkaar → `distSegmentSegmentM` ≈ 20; `angleDiffDeg(350, 10) === 20`; `polylineLengths` van 3 punten stijgend, laatste ≈ som.
-- [ ] **Step 2: Run** `node --test test/geo.test.js` → FAIL.
-- [ ] **Step 3: Implement** (alle segmentberekeningen in lokale XY via `makeProjector`).
-- [ ] **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `feat: geo utilities`
+- [x] **Step 1: Failing tests:** Amsterdam Centraal (52.3791, 4.9003) → Dam (52.3731, 4.8926) ≈ 830 m ±10; punt 10 m ten noorden van midden van een oost-westsegment → dist ≈ 10 ±0.2, t ≈ 0.5; twee kruisende segmenten → intersection niet null en dichtbij verwacht punt (<0.5 m); evenwijdige segmenten 20 m uit elkaar → `distSegmentSegmentM` ≈ 20; `angleDiffDeg(350, 10) === 20`; `polylineLengths` van 3 punten stijgend, laatste ≈ som.
+- [x] **Step 2: Run** `node --test test/geo.test.js` → FAIL.
+- [x] **Step 3: Implement** (alle segmentberekeningen in lokale XY via `makeProjector`).
+- [x] **Step 4: Run** → PASS.
+- [x] **Step 5: Commit** `feat: geo utilities`
 
 **DoD**
-- [ ] Alle geo-tests groen; afwijking haversine < 0,5% t.o.v. referentie.
-- [ ] Geen afhankelijkheid buiten Node-core.
+- [x] Alle geo-tests groen; afwijking haversine < 0,5% t.o.v. referentie.
+- [x] Geen afhankelijkheid buiten Node-core.
 
 ---
 

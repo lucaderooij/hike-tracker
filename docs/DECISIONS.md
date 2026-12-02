@@ -12,3 +12,4 @@ Per beslissing: datum/tijd · taak · beslissing · reden · verworpen alternati
 | 2026-12-02 | 11 | Instellingen worden gevalideerd: afstreepstraal 5–50 m, meldingsdrempel 1–60 min, vooruitkijkvenster 1–50, samenvoegafstand 0–50 m | Spec noemt alleen 5–50 m; ontwikkeltest gebruikt `alertMinutes: 1` | Alleen straal valideren | grenzen in hikeService aanpassen |
 | 2026-12-02 | 17, 20 | Simulator-optie `--skip` heeft altijd de vorm `team:a-b` (ook in Task 20) | Plan gebruikte beide vormen | Beide vormen ondersteunen | n.v.t. |
 | 2026-12-02 | 18 | Lokale browservalidatie op poort 3001 i.p.v. 3000 | Global Constraints: 3000 is de productiestack | Poort 3000 | n.v.t. |
+| 2026-12-02 | 2 | Haversine-test Amsterdam CS→Dam gebruikt referentie ≈ 847 m (onafhankelijk berekend, tolerantie 0,5%) i.p.v. 830 m ±10 | Coördinaten liggen 667 m (N-Z) en 522 m (O-W) uit elkaar → 847 m; 830 m is onjuist | Test op 830 m laten falen of tolerantie oprekken | testwaarde aanpassen |
