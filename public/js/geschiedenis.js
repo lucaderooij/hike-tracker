@@ -24,7 +24,7 @@ async function load() {
     $('msg').textContent = e.message; $('msg').hidden = false; $('msg').classList.add('error'); return;
   }
   // Nieuwste eerst (datum, dan id); server sorteert al zo, hier nogmaals voor de zekerheid.
-  hikes.sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')) || b.id - a.id);
+  hikes.sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')) || (b.createdAt ?? b.id) - (a.createdAt ?? a.id));
   $('empty').hidden = hikes.length > 0;
   const ul = $('hikes'); ul.replaceChildren();
   for (const h of hikes) {

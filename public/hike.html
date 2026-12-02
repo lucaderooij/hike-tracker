@@ -12,7 +12,8 @@
   <link rel="stylesheet" href="/css/beheer.css">
   <style>
     body.beheer main h2 { font-size: 1.25rem; }
-    body.beheer main #hike-name { font-size: 1.75rem; margin-bottom: .3rem; }
+    body.beheer main #hike-name { font-size: 1.75rem; margin-top: 0; margin-bottom: .3rem; }
+    .hk-back { color: inherit; font-weight: 700; text-decoration: none; }
     .hk-head { display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: center; }
     .status-badge { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .8rem; font-weight: 600; background: #e5e7eb; }
     .status-badge.active { background: #dcfce7; color: #166534; }
@@ -46,13 +47,13 @@
 </head>
 <body class="beheer">
   <header class="beheer-bar">
-    <h1><a href="/geschiedenis.html">Geschiedenis</a></h1>
+    <a class="hk-back" href="/geschiedenis.html">← Geschiedenis</a>
     <nav><a href="/leiding.html">Live kaart</a> <a id="beheer-link" href="/beheer.html">Beheer</a></nav>
   </header>
   <p id="msg" class="msg" role="status" aria-live="polite" hidden></p>
   <main>
     <section class="card">
-      <h2 id="hike-name">Laden…</h2>
+      <h1 id="hike-name">Laden…</h1>
       <div class="hk-head"><span id="hike-date"></span><span id="hike-status" class="status-badge"></span></div>
       <div class="btn-row" style="margin-top:.6rem">
         <button type="button" id="csv-btn">Exporteer CSV</button>

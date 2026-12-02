@@ -34,6 +34,8 @@ function formatDate(d) {
   const dt = new Date(`${d}T12:00:00`);
   return Number.isNaN(dt.getTime()) ? d : dt.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
+const tip = (name) => { const s = node('span'); s.textContent = name ?? ''; return s; };
+const GAP_MS = 2 * 60 * 1000;
 const signed = (ms) => (ms >= 1000 ? '+' : '') + formatDuration(ms);
 
 /** Leesbare Nederlandse omschrijving van een actielog-regel. */
@@ -60,33 +62,33 @@ function describeAction(entry, teamName) {
     case 'team.new-code': return `Nieuwe code voor ${tn()}`;
     case 'correction.add': return `Correctie ${signed(d.deltaMs ?? 0)} voor ${tn()}${d.reason ? `: ${d.reason}` : ''}`;
     case 'correction.delete': return `Correctie ${signed(d.deltaMs ?? 0)} voor ${tn()} verwijderd`;
-    case 'override.set': return `Checkpoint ${(d.seq ?? 0) + 1} voor ${tn()}: ${CP_LABELS[d.status] ?? d.status}`;
+    case 'override.set': return `Checkpoint ${(d.seq ?? 0) + 1} voor ${tn()}: ${d.status ? CP_LABELS[d.status] ?? d.status : 'automatisch (override verwijderd)'}`;
     case 'alert.dismiss': return `Melding van ${tn()} afgehandeld`;
     default: return a;
   }
 }
 
-/** Positie op tijdstip t (lineaire interpolatie tussen fixes); null vóór de eerste fix. */
+/** Positie op tijdstip t (lineaire interpolatie); null vóór de eerste fix; stale na de laatste fix of in een gat > 2 min. */
 function positionAt(fixes, t) {
   if (!fixes.length || t < fixes[0][2]) return null;
   let lo = 0; let hi = fixes.length - 1;
-  if (t >= fixes[hi][2]) return [fixes[hi][0], fixes[hi][1]];
+  if (t >= fixes[hi][2]) return { p: [fixes[hi][0], fixes[hi][1]], stale: t > fixes[hi][2] };
   while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (fixes[mid][2] <= t) lo = mid; else hi = mid; }
   const a = fixes[lo]; const b = fixes[hi]; const f = (t - a[2]) / Math.max(1, b[2] - a[2]);
-  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  return { p: [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], stale: b[2] - a[2] > GAP_MS };
 }
 
 /** Download met Bearer-token, opslaan via blob + <a download>. */
 async function download(path, fallbackName) {
   try {
     const res = await fetch(path, { headers: { Authorization: `Bearer ${getToken()}` } });
-    if (res.status === 401) return toLogin();
+    if (res.status === 401 || res.status === 403) return toLogin();
     if (!res.ok) throw new Error(`Download mislukt (${res.status})`);
     const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? fallbackName;
     const url = URL.createObjectURL(await res.blob());
     const a = document.createElement('a'); a.href = url; a.download = name;
     document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (e) { say(e.message); }
 }
 
@@ -126,35 +128,42 @@ function buildMap(data, tracks) {
     if (!t.fixes.length) continue;
     const hex = hexOf(t.color);
     const ll = t.fixes.map((f) => [f[0], f[1]]);
-    L.polyline(ll, { color: hex, weight: 3, opacity: 0.75 }).bindTooltip(t.name).addTo(map);
+    L.polyline(ll, { color: hex, weight: 3, opacity: 0.75 }).bindTooltip(tip(t.name)).addTo(map);
     bounds.extend(ll);
     tMin = Math.min(tMin, t.fixes[0][2]); tMax = Math.max(tMax, t.fixes[t.fixes.length - 1][2]);
-    const dot = L.circleMarker(ll[0], { radius: 8, color: '#111', weight: 2, fillColor: hex, fillOpacity: 1 }).bindTooltip(t.name);
+    const dot = L.circleMarker(ll[0], { radius: 8, color: '#111', weight: 2, fillColor: hex, fillOpacity: 1 }).bindTooltip(tip(t.name));
     dots.push({ team: t, dot });
   }
   if (bounds.isValid()) map.fitBounds(bounds, { padding: [20, 20] }); else map.setView([52.2, 5.3], 7);
 
   const slider = $('slider'); const play = $('play-btn');
   if (!dots.length) { $('no-tracks').hidden = false; slider.disabled = true; play.disabled = true; return; }
-  slider.min = String(tMin); slider.max = String(tMax); slider.value = String(tMax);
+  // Tijd in een JS-variabele: de range-waarde kan naar een stap afronden.
+  let cur = tMax;
+  slider.step = 'any'; slider.min = String(tMin); slider.max = String(tMax); slider.value = String(tMax);
   const show = () => {
-    const t = Number(slider.value);
+    const t = cur;
+    slider.value = String(t);
     $('slider-time').textContent = formatTime(t);
     for (const { team, dot } of dots) {
       const p = positionAt(team.fixes, t);
-      if (p) { dot.setLatLng(p); if (!map.hasLayer(dot)) dot.addTo(map); } else if (map.hasLayer(dot)) dot.remove();
+      if (p) {
+        dot.setLatLng(p.p); dot.setStyle({ fillOpacity: p.stale ? 0.3 : 1, opacity: p.stale ? 0.4 : 1 });
+        if (!map.hasLayer(dot)) dot.addTo(map);
+      } else if (map.hasLayer(dot)) dot.remove();
     }
   };
-  slider.addEventListener('input', show);
+  slider.addEventListener('input', () => { cur = Number(slider.value); show(); });
   let timer = null;
   const stopPlay = () => { clearInterval(timer); timer = null; play.textContent = '▶'; play.setAttribute('aria-label', 'Afspelen'); };
   play.addEventListener('click', () => {
     if (timer) return stopPlay();
-    if (Number(slider.value) >= tMax) slider.value = String(tMin);
-    const step = Math.max(1000, (tMax - tMin) / 600); // ca. 60 s afspeelduur
+    const step = (tMax - tMin) / 600; // 600 ticks × 100 ms = ca. 60 s afspeelduur
+    if (cur >= tMax - step) cur = tMin; // aan het eind: opnieuw vanaf het begin
+    show();
     timer = setInterval(() => {
-      const v = Math.min(tMax, Number(slider.value) + step); slider.value = String(v); show();
-      if (v >= tMax) stopPlay();
+      cur = Math.min(tMax, cur + step); show();
+      if (cur >= tMax) stopPlay();
     }, 100);
     play.textContent = '❚❚'; play.setAttribute('aria-label', 'Pauzeren');
   });
@@ -205,6 +214,12 @@ function renderCheckpointResults(data) {
 }
 
 function renderLog(data) {
+  const hikeDay = data.hike.date;
+  const stamp = (ts) => {
+    const d = new Date(ts); const p = (n) => String(n).padStart(2, '0');
+    const day = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    return day === hikeDay ? formatTime(ts) : `${d.toLocaleDateString('nl-NL')} ${formatTime(ts)}`;
+  };
   const byId = new Map(data.teams.map((t) => [t.id, t.name]));
   const teamName = (id) => byId.get(id);
   const alertText = (a) => {
@@ -219,7 +234,7 @@ function renderLog(data) {
   const ul = $('log'); ul.replaceChildren();
   if (!items.length) ul.append(node('li', 'Geen meldingen of acties.'));
   for (const it of items) {
-    const li = node('li'); const time = node('time', formatTime(it.at)); time.dateTime = new Date(it.at).toISOString();
+    const li = node('li'); const time = node('time', stamp(it.at)); time.dateTime = new Date(it.at).toISOString();
     li.append(time, node('span', it.text));
     if (it.actor) li.append(node('span', ` — ${it.actor}`, 'actor'));
     ul.append(li);

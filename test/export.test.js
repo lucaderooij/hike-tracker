@@ -63,7 +63,7 @@ async function withServer(fn) {
   clock(t1, 0, 3_000_000); clock(t2, 0, 2_000_000);
   repo.insertCorrection({ teamId: t2, deltaMs: 1_500_000, at: 1 }); // t2 total 3.5M > t1 3M
   repo.insertHit({ teamId: t1, checkpointSeq: 0, at: 100 });
-  repo.insertFixes([{ hikeId, teamId: t2, lat: 52, lon: 4.9, accuracy: 10, ts: 0, receivedAt: 1 }, { hikeId, teamId: t2, lat: 52, lon: 4.9, accuracy: 80, ts: 9000, receivedAt: 1 }]);
+  repo.insertFixes([{ hikeId, teamId: t2, lat: 52, lon: 4.9, accuracy: 10, ts: 0, receivedAt: 1 }, { hikeId, teamId: t2, lat: 52, lon: 4.9, accuracy: 80, ts: 9000, receivedAt: 1 }, { hikeId, teamId: t3, lat: 52, lon: 4.9, accuracy: null, ts: 0, receivedAt: 1 }]);
   repo.insertFixes(Array.from({ length: 12 }, (_, i) => ({ hikeId, teamId: t1, lat: 52, lon: 4.9, accuracy: 5, ts: i * 1000, receivedAt: 1 })));
   try { await fn({ base, get, hikeId, t1, t2, t3 }); } finally {
     io.close(); await new Promise((r) => httpServer.close(() => r()));
@@ -146,4 +146,9 @@ test('tracks skip fixes with accuracy > maxAccuracyM', () => withServer(async ({
   const b = await (await get(`/api/hikes/${hikeId}/tracks`)).json();
   const t = b.teams.find((x) => x.id === t2);
   assert.deepEqual(t.fixes.map((f) => f[2]), [0]);
+}));
+
+test('tracks keep fixes without accuracy', () => withServer(async ({ get, hikeId, t3 }) => {
+  const b = await (await get(`/api/hikes/${hikeId}/tracks`)).json();
+  assert.equal(b.teams.find((x) => x.id === t3).fixes.length, 1);
 }));
