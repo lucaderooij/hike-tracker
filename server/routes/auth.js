@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { signToken, safeEqual, setTokenCookie, requireRole, codeFingerprint } from '../auth.js';
+import { signToken, safeEqual, setTokenCookie, requireRole, requireActiveTeam, codeFingerprint } from '../auth.js';
 
 export function authRouter({ repo, config }) {
   const r = Router();
@@ -27,6 +27,6 @@ export function authRouter({ repo, config }) {
     res.json({ token, name });
   });
 
-  r.get('/me', requireRole(), (req, res) => res.json(req.user));
+  r.get('/me', requireRole(), requireActiveTeam, (req, res) => res.json(req.user));
   return r;
 }

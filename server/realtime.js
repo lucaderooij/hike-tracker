@@ -17,6 +17,7 @@ export function createRealtime(io, { verifyToken: verify = verifyToken, secret, 
   io.on('connection', (socket) => {
     const user = socket.data.user;
     if (user.role === 'team') { socket.join(`team:${user.teamId}`); return; }
+    socket.join('leiding');
     const active = repo?.getActiveHike();
     if (active) socket.join(`hike:${active.id}`);
     socket.on('join', (msg) => {
@@ -27,7 +28,14 @@ export function createRealtime(io, { verifyToken: verify = verifyToken, secret, 
     });
   });
   const hikeRoom = (id) => io.to(`hike:${id}`);
+  let activeId = repo?.getActiveHike()?.id ?? null;
   return {
+    /** Verplaatst alle leiding-sockets naar de room van de (nieuwe) actieve hike; null = alleen verlaten. */
+    setActiveHike(id) {
+      if (activeId != null && activeId !== id) io.in('leiding').socketsLeave(`hike:${activeId}`);
+      if (id != null) io.in('leiding').socketsJoin(`hike:${id}`);
+      activeId = id ?? null;
+    },
     emitLocation: (hikeId, loc) => hikeRoom(hikeId).emit('location', loc),
     emitProgress: (hikeId, p) => hikeRoom(hikeId).emit('progress', p),
     emitClock: (hikeId, teamId, clock) => io.to([`hike:${hikeId}`, `team:${teamId}`]).emit('clock', { teamId, clock }),

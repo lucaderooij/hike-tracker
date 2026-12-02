@@ -227,3 +227,71 @@ test('DoD: leiding socket gets location, team socket gets clock after ingest', (
     assert.deepEqual(teamLoc, []);
     await assert.rejects(connect('garbage'));
   }));
+
+// ---- fix round 1 ----
+const clockOf = (s) => clockState(s.repo.listClockEvents(s.teamId), s.clock.t);
+
+test('auto-start not missed when an inaccurate fix sits between start circle and outside', () => {
+  const s = straight();
+  s.tracking.ingest(s.team, [fix(at(0), 9_000_000)]);
+  s.tracking.ingest(s.team, [fix(at(1), 9_010_000, 80)]);
+  s.tracking.ingest(s.team, [fix(at(2), 9_020_000), fix(at(3), 9_030_000)]);
+  const st = clockOf(s);
+  assert.equal(st.status, 'running'); assert.equal(st.startedAt, 9_020_000);
+});
+
+test('no false auto-start from an inaccurate fix inside the start circle', () => {
+  const s = straight();
+  s.tracking.ingest(s.team, [fix(at(0), 9_000_000, 120), fix(at(1), 9_010_000)]);
+  assert.equal(clockOf(s).status, 'not_started');
+});
+
+test('auto clock actions logged per event with detail', () => {
+  const s = straight();
+  s.tracking.ingest(s.team, walk(0, 10, 9_000_000));
+  const log = s.repo.listLog(s.hikeId).filter((l) => l.action.startsWith('clock.'));
+  assert.deepEqual(log.map((l) => [l.action, l.actor, l.detail]), [
+    ['clock.start', 'auto', { teamId: s.teamId, type: 'start', at: 9_010_000 }],
+    ['clock.stop', 'auto', { teamId: s.teamId, type: 'stop', at: 9_100_000 }]]);
+});
+
+test('after Hervat-na-Stop no auto-stop until a good fix outside the finish circle', () => {
+  const s = straight();
+  s.tracking.ingest(s.team, walk(0, 10, 9_000_000));
+  assert.equal(clockOf(s).status, 'finished');
+  s.repo.insertClockEvent({ teamId: s.teamId, type: 'resume', at: 9_200_000, by: 'Anna' });
+  s.tracking.ingest(s.team, [fix(at(10), 9_210_000)]);
+  s.tracking.ingest(s.team, [fix(at(10), 9_220_000), fix(at(10), 9_230_000, 90)]);
+  assert.equal(clockOf(s).status, 'running');
+  s.tracking.ingest(s.team, [fix(at(8), 9_240_000)]);
+  s.tracking.ingest(s.team, [fix(at(10), 9_250_000)]);
+  const st = clockOf(s);
+  assert.equal(st.status, 'finished'); assert.equal(st.finishedAt, 9_250_000);
+});
+
+test('fixes older than 24 h are dropped', () => {
+  const s = straight();
+  const r = s.tracking.ingest(s.team, [fix(at(0), s.clock.t - 25 * 3_600_000), fix(at(0), s.clock.t - 1000)]);
+  assert.equal(r.accepted, 1);
+});
+
+test('GET /api/auth/me rejects a revoked team token', () => withServer(async ({ post, get, leiding, team, teamId }) => {
+  assert.equal((await get('/api/auth/me', team)).status, 200);
+  await post(`/api/teams/${teamId}/new-code`, {}, leiding);
+  assert.equal((await get('/api/auth/me', team)).status, 401);
+  assert.equal((await get('/api/auth/me', leiding)).status, 200);
+}));
+
+test('leiding socket connected while no hike active gets location after (re)activation', () => withServer(
+  async ({ base, post, leiding, team, hikeId, sockets }) => {
+    assert.equal((await post(`/api/hikes/${hikeId}/finish`, {}, leiding)).status, 200);
+    const ls = await new Promise((resolve, reject) => {
+      const s = ioc(base, { auth: { token: leiding }, transports: ['websocket'], reconnection: false });
+      sockets.push(s); s.on('connect', () => resolve(s)); s.on('connect_error', reject);
+    });
+    await new Promise((r) => setTimeout(r, 50));
+    assert.equal((await post(`/api/hikes/${hikeId}/reopen`, {}, leiding)).status, 200);
+    const got = new Promise((r) => ls.on('location', r));
+    assert.equal((await post('/api/locations', { fixes: [fix(at(0), 9_000_000)] }, team)).status, 200);
+    assert.equal((await got).kind, 'team');
+  }));

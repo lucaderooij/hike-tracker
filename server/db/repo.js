@@ -137,6 +137,10 @@ export function createRepo(db) {
       if (since != null) { where.push('ts >= ?'); args.push(since); }
       return all(`SELECT * FROM fixes WHERE ${where.join(' AND ')} ORDER BY ts, id`, ...args).map(fixRow);
     },
+    /** Laatste fix van een team met accuracy <= maxAcc (optioneel vanaf ts since). */
+    lastGoodFix: (teamId, maxAcc, since = -Infinity) => fixRow(one(
+      'SELECT * FROM fixes WHERE team_id = ? AND accuracy <= ? AND ts >= ? ORDER BY ts DESC, id DESC LIMIT 1',
+      teamId, maxAcc, since)),
     lastFix: (teamId) => fixRow(one('SELECT * FROM fixes WHERE team_id = ? ORDER BY ts DESC, id DESC LIMIT 1', teamId)),
 
     /** Laatste fix per leidingnaam in een hike. */

@@ -38,7 +38,7 @@ const cleanName = (v, msg, max = 80) => {
   return s;
 };
 
-export function createHikeService({ repo, now }) {
+export function createHikeService({ repo, now, realtime }) {
   const getHike = (id) => repo.getHike(Number(id)) ?? fail(404, 'Niet gevonden');
   const getTeam = (id) => repo.getTeam(Number(id)) ?? fail(404, 'Niet gevonden');
 
@@ -119,6 +119,7 @@ export function createHikeService({ repo, now }) {
       if (!hike.route || !repo.listTeams(hike.id).length) fail(400, 'Route of teams ontbreken');
       ensureNoOtherActive(hike.id);
       repo.transaction(() => { setStatus(hike.id, 'active'); repo.log(hike.id, actor, 'activate', null, now()); });
+      realtime?.setActiveHike(hike.id);
     },
 
     finish(id, actor) {
@@ -137,6 +138,7 @@ export function createHikeService({ repo, now }) {
         repo.setHikeStatus(hike.id, 'finished', at);
         repo.log(hike.id, actor, 'finish', { stoppedTeams: stopped }, at);
       });
+      realtime?.setActiveHike(null);
     },
 
     reopen(id, actor) {
@@ -144,6 +146,7 @@ export function createHikeService({ repo, now }) {
       if (hike.status !== 'finished') fail(409, 'Alleen een afgeronde hike kan heropend worden');
       ensureNoOtherActive(hike.id);
       repo.transaction(() => { setStatus(hike.id, 'active'); repo.log(hike.id, actor, 'reopen', null, now()); });
+      realtime?.setActiveHike(hike.id);
     },
 
     remove(id) {

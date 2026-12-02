@@ -6,24 +6,38 @@ import { clockState } from '../logic/clock.js';
 export const MAX_FIXES = 500;
 const FUTURE_SLACK_MS = 60_000;
 const NO_CP_FINISH_MS = 10 * 60_000;
+const MAX_AGE_MS = 24 * 3_600_000;
 
 const pt = (p) => (Array.isArray(p) ? { lat: p[0], lon: p[1] } : p);
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 
-/** Valideert ruwe fixes; ongeldige vallen weg, ts wordt begrensd op now+60 s. */
+/** Valideert ruwe fixes; ongeldige (ook ouder dan 24 u) vallen weg, ts wordt begrensd op now+60 s. */
 export function cleanFixes(raw, nowMs) {
   const out = [];
   for (const f of Array.isArray(raw) ? raw : []) {
     if (!f || typeof f !== 'object') continue;
     const { lat, lon, accuracy, ts } = f;
     if (!finite(lat) || lat < -90 || lat > 90 || !finite(lon) || lon < -180 || lon > 180) continue;
-    if (!finite(accuracy) || accuracy < 0 || !finite(ts)) continue;
+    if (!finite(accuracy) || accuracy < 0 || !finite(ts) || ts < nowMs - MAX_AGE_MS) continue;
     out.push({ lat, lon, accuracy, ts: Math.min(ts, nowMs + FUTURE_SLACK_MS) });
   }
   return out.sort((a, b) => a.ts - b.ts);
 }
 
+/** Tijdstip van de laatste 'resume' die een stop herriep (klok was finished), anders null. */
+function resumeAfterStopAt(events) {
+  const sorted = [...events].sort((a, b) => a.at - b.at);
+  let at = null;
+  for (let i = 0; i < sorted.length; i++) {
+    const e = sorted[i];
+    if (e.type === 'resume' && clockState(sorted.slice(0, i), e.at).status === 'finished') at = e.at;
+  }
+  return at;
+}
+
 export function createTracking({ repo, realtime, now = Date.now }) {
+  const storedOutsideFinish = (teamId, s, since, finish) => !finish || repo.listFixes({ hikeId: repo.getTeam(teamId).hikeId, teamId, since })
+    .some((f) => f.accuracy <= s.maxAccuracyM && haversineM(f, finish) > s.radiusM);
   const lastHitOf = (teamId) => repo.listHits(teamId).reduce((m, h) => Math.max(m, h.checkpointSeq), -1);
 
   function progressOf(team, cps) {
@@ -61,10 +75,17 @@ export function createTracking({ repo, realtime, now = Date.now }) {
       let prev = repo.lastFix(team.id);
       accepted = prev ? fixes.filter((f) => f.ts > prev.ts) : fixes;
       if (!accepted.length) return;
-      repo.insertFixes(accepted.map((f) => ({ ...f, hikeId: hike.id, teamId: team.id, receivedAt: t })));
-      let lastHit = lastHitOf(team.id);
       const events = repo.listClockEvents(team.id);
       const cpBySeq = new Map(cps.map((c) => [c.seq, c]));
+      const isGood = (f) => f.accuracy <= s.maxAccuracyM;
+      const inFinish = (f) => finish && haversineM(f, finish) <= s.radiusM;
+      // Laatste nauwkeurige opgeslagen fix (vóór deze batch): start/finish kijken alleen naar nauwkeurige fixes.
+      let prevGood = prev ? repo.lastGoodFix(team.id, s.maxAccuracyM) : null;
+      // Na Hervat-na-Stop pas weer auto-finish na een nauwkeurige fix buiten de finishcirkel.
+      const resumeAt = resumeAfterStopAt(events);
+      let finishArmed = resumeAt == null || storedOutsideFinish(team.id, s, resumeAt, finish);
+      repo.insertFixes(accepted.map((f) => ({ ...f, hikeId: hike.id, teamId: team.id, receivedAt: t })));
+      let lastHit = lastHitOf(team.id);
       for (const curr of accepted) {
         // Afstrepen ook vóór klokstart (patrouille kan het startpunt missen) — zie DECISIONS.
         for (const seq of detectHits({ prev, curr, checkpoints: cps, lastHit, radiusM: s.radiusM,
@@ -73,24 +94,26 @@ export function createTracking({ repo, realtime, now = Date.now }) {
           lastHit = seq; hitsChanged = true;
         }
         const status = clockState(events, curr.ts).status;
-        const good = curr.accuracy <= s.maxAccuracyM;
-        if (status === 'not_started' && start && prev && good
-          && haversineM(prev, start) <= s.radiusM && haversineM(curr, start) > s.radiusM) {
-          const ev = { teamId: team.id, type: 'start', at: curr.ts, by: 'auto' };
+        const good = isGood(curr);
+        const record = (type) => {
+          const ev = { teamId: team.id, type, at: curr.ts, by: 'auto' };
           repo.insertClockEvent(ev); events.push(ev); clockChanged = true;
-        } else if (status === 'running' && finish && good && haversineM(curr, finish) <= s.radiusM) {
+          repo.log(hike.id, 'auto', `clock.${type}`, { teamId: team.id, type, at: curr.ts }, t);
+        };
+        if (good && !inFinish(curr)) finishArmed = true;
+        if (status === 'not_started' && start && prevGood && good
+          && haversineM(prevGood, start) <= s.radiusM && haversineM(curr, start) > s.radiusM) {
+          record('start');
+        } else if (status === 'running' && finishArmed && good && inFinish(curr)) {
           const lastCp = cpBySeq.get(lastHit);
           const enough = cps.length
             ? lastCp != null && (lastCp.routeDistanceM ?? 0) >= half
             : clockState(events, curr.ts).elapsedMs >= NO_CP_FINISH_MS;
-          if (enough) {
-            const ev = { teamId: team.id, type: 'stop', at: curr.ts, by: 'auto' };
-            repo.insertClockEvent(ev); events.push(ev); clockChanged = true;
-          }
+          if (enough) record('stop');
         }
         prev = curr;
+        if (good) prevGood = curr;
       }
-      if (clockChanged) repo.log(hike.id, 'auto', 'clock.auto', { teamId: team.id }, t);
     });
 
     const clock = clockState(repo.listClockEvents(team.id), t);
