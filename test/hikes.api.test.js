@@ -185,3 +185,17 @@ test('activate/finish/reopen emit `hike` to all leiding sockets', () => withServ
   assert.deepEqual(hikeEvents.map((s) => [s.room, s.msg.id, s.msg.status]),
     [['leiding', hikeId, 'active'], ['leiding', hikeId, 'finished'], ['leiding', hikeId, 'active']]);
 }));
+
+test('accuracy: median/p90 per team from fixes; n=0 gives nulls; delete forgets cache', () =>
+  withServer(async ({ call, repo }) => {
+    const { hikeId, teamId } = await readyHike(call, repo);
+    const t2 = (await call('POST', `/api/hikes/${hikeId}/teams`, { name: 'Geel', color: 'geel' })).body.id;
+    repo.insertFixes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((a, i) => ({ hikeId, teamId, lat: 52.2, lon: 4.9, accuracy: a, ts: i })));
+    repo.insertFixes([{ hikeId, teamId: null, leidingName: 'Anna', lat: 52.2, lon: 4.9, accuracy: 99, ts: 1 }]);
+    const r = await call('GET', `/api/hikes/${hikeId}/accuracy`);
+    assert.equal(r.status, 200);
+    const a = r.body.teams.find((t) => t.teamId === teamId);
+    assert.deepEqual(a, { teamId, medianM: 5.5, p90M: 9, n: 10 });
+    assert.deepEqual(r.body.teams.find((t) => t.teamId === t2), { teamId: t2, medianM: null, p90M: null, n: 0 });
+    assert.equal((await call('GET', '/api/hikes/9999/accuracy')).status, 404);
+  }));

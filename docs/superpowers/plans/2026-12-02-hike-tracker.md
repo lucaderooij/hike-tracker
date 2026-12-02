@@ -595,7 +595,7 @@ Inhoud (spec §4 Beheer + §4b):
 - Teams: naam + kleurkeuze (alleen vrije kleuren), code, QR-code, "Nieuwe code".
 - Knoppen: Activeren, Afronden (bevestiging), Heropenen, Verwijderen (bevestiging, niet bij actief).
 
-- [ ] **Step 1:** Implementeren (incl. endpoint `GET /api/hikes/:id/accuracy` → `{teams:[{teamId, medianM, p90M, n}]}` met test in `test/hikes.api.test.js`).
+- [x] **Step 1:** Implementeren (incl. endpoint `GET /api/hikes/:id/accuracy` → `{teams:[{teamId, medianM, p90M, n}]}` met test in `test/hikes.api.test.js`).
 - [ ] **Step 2: Verify (Claude, ingebouwde browser, live Overpass, `test/fixtures/demo-route.gpx`):** kruispunten liggen op kaart-kruisingen (luchtfotolaag), geen checkpoints op opritten; toevoegen/verplaatsen/verwijderen hernummert; QR scant naar juiste URL (decoderen via screenshot-inspectie of URL in SVG-title); activeren/afronden/heropenen werken.
 - [ ] **Step 3: Commit** `feat: admin pages for hikes, checkpoints and teams`
 

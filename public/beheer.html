@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f4d3a">
+  <title>Hike Tracker - Beheer</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/beheer.css">
+</head>
+<body class="beheer">
+  <header class="beheer-bar">
+    <h1><a href="/beheer.html">Beheer</a></h1>
+    <nav><a href="/leiding.html">Live kaart</a> <a href="/geschiedenis.html">Geschiedenis</a></nav>
+  </header>
+  <p id="msg" class="msg" role="status" aria-live="polite" hidden></p>
+
+  <main id="list-view">
+    <section class="card">
+      <h2>Nieuwe hike</h2>
+      <form id="new-hike" class="grid-form">
+        <label>Naam <input name="name" required maxlength="80"></label>
+        <label>Datum <input name="date" type="date"></label>
+        <label>Kopie van <select name="copyFrom"><option value="">— geen —</option></select></label>
+        <button type="submit">Aanmaken</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2>Hikes</h2>
+      <ul id="hike-list" class="hike-list"></ul>
+    </section>
+  </main>
+
+  <main id="detail-view" hidden>
+    <p><a href="/beheer.html">&larr; Alle hikes</a></p>
+    <section class="card">
+      <h2><span id="d-title"></span> <span id="d-status" class="status"></span></h2>
+      <form id="meta-form" class="grid-form">
+        <label>Naam <input name="name" required maxlength="80"></label>
+        <label>Datum <input name="date" type="date"></label>
+        <button type="submit">Opslaan</button>
+      </form>
+      <div class="actions">
+        <button type="button" id="btn-activate">Activeren</button>
+        <button type="button" id="btn-finish">Afronden</button>
+        <button type="button" id="btn-reopen">Heropenen</button>
+        <button type="button" id="btn-delete" class="danger">Verwijderen</button>
+      </div>
+      <p id="status-help" class="help"></p>
+    </section>
+
+    <section class="card">
+      <h2>Route en checkpoints <span id="cp-count" class="pill"></span></h2>
+      <div id="route-tools" class="actions">
+        <label class="file">GPX-bestand <input type="file" id="gpx-file" accept=".gpx,application/gpx+xml"></label>
+        <button type="button" id="btn-compute">Kruispunten berekenen</button>
+      </div>
+      <p id="editor-help" class="help"></p>
+      <div id="map" class="editor-map"></div>
+    </section>
+
+    <section class="card">
+      <h2>Instellingen</h2>
+      <form id="settings-form" class="settings">
+        <label>Afstreepstraal (m) <input name="radiusM" type="number" min="5" max="50" step="1" required></label>
+        <p class="help">Hoe dichtbij (in meter) een patrouille bij een kruispunt moet komen om het af te strepen.
+          Kies ongeveer de p90 van de gemeten GPS-nauwkeurigheid hieronder: te klein mist kruispunten, te groot streept
+          kruispunten af die net naast de route liggen.</p>
+        <table class="acc"><caption id="acc-caption">Gemeten nauwkeurigheid</caption>
+          <thead><tr><th>Team</th><th>Mediaan</th><th>p90</th><th>Metingen</th></tr></thead>
+          <tbody id="acc-body"></tbody></table>
+        <label>Meldingsdrempel (min) <input name="alertMinutes" type="number" min="1" max="60" step="1" required></label>
+        <p class="help">Na hoeveel minuten zonder nieuw kruispunt de leiding een melding krijgt.</p>
+        <label>Vooruitkijkvenster (checkpoints) <input name="lookahead" type="number" min="1" max="50" step="1" required></label>
+        <p class="help">Hoeveel checkpoints vooruit een patrouille mag afstrepen (bij afsnijden of overslaan).</p>
+        <label>Samenvoegafstand (m) <input name="mergeM" type="number" min="0" max="50" step="1" required></label>
+        <p class="help">Kruispunten die dichter dan dit bij elkaar liggen worden bij het berekenen samengevoegd.</p>
+        <details>
+          <summary>Geavanceerd</summary>
+          <label>Max. GPS-onnauwkeurigheid (m) <input name="maxAccuracyM" type="number" min="1" max="200" step="1"></label>
+          <p class="help">Locaties die onnauwkeuriger zijn dan dit worden genegeerd voor het afstrepen.</p>
+          <label>Matchtolerantie route (m) <input name="matchToleranceM" type="number" min="1" max="200" step="1"></label>
+          <p class="help">Hoe ver een punt van de route mag liggen om nog als "op de route" te gelden.</p>
+          <label>Max. snelheid (m/s) <input name="maxSpeedMps" type="number" min="1" max="100" step="0.5"></label>
+          <p class="help">Sneller dan dit kan een patrouille niet over de route vooruitgaan; voorkomt afstrepen van
+            latere routedelen die toevallig dichtbij liggen.</p>
+          <label>Voortgangsmarge (m) <input name="progressSlackM" type="number" min="0" max="1000" step="1"></label>
+          <p class="help">Extra afstand die bovenop snelheid &times; tijd mag worden overbrugd.</p>
+          <label>Voortgangsvenster (m) <input name="progressWindowM" type="number" min="0" max="500" step="1"></label>
+          <p class="help">Een checkpoint telt alleen als het binnen deze afstand van de gemeten voortgang op de route ligt.</p>
+        </details>
+        <button type="submit">Instellingen opslaan</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Teams <span id="team-count" class="pill"></span></h2>
+      <ul id="team-list" class="team-list"></ul>
+      <form id="team-form" class="grid-form">
+        <label>Naam <input name="name" required maxlength="40"></label>
+        <label>Kleur <select name="color" required></select></label>
+        <button type="submit">Team toevoegen</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="/js/beheer.js"></script>
+</body>
+</html>
