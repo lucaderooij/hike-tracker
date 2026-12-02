@@ -48,7 +48,7 @@ Patrouilles zien niets van kaart of voortgang; hun telefoon is alleen een "zende
 | Supabase/Firebase | Timer/logica versnipperd over cloud-functies, niet lokaal | ❌ |
 
 **Hosting:** Docker Compose-stack op deze pc. Publieke HTTPS via **Tailscale Funnel**
-(al geïnstalleerd en ingelogd op deze pc) → vaste URL `https://homebound.<tailnet>.ts.net`,
+(al geïnstalleerd en ingelogd op deze pc) → vaste URL `https://homebound.duiker-fahrenheit.ts.net` (Funnel actief sinds 2026-12-02),
 geen poort openzetten of domein nodig. Alternatief: Cloudflare Tunnel (vereist eigen domein).
 
 ## 4. Rollen en schermen
@@ -253,8 +253,13 @@ Ja, met deze randvoorwaarden:
 - Geluid voor melding, icoontjes.
 - Bewaartermijn: alles blijft bewaard; een hike kan door leiding verwijderd worden (met bevestiging).
 
-## 10. Mijn aannames (te controleren)
-- Maximaal **4 patrouilles** (één per kleur).
+## 10. Aannames
+
+Bevestigd door gebruiker (2026-12-02):
+- Maximaal **4 patrouilles** (één per kleur). ✅
+- **Hervat na Stop** telt de tijd tussen Stop en Hervat **mee** (alsof er nooit gestopt is). ✅
+
+Overige aannames (mijn keuzes):
 - Afstreepstraal standaard 15 m; bijstelbaar na het zien van de gemeten nauwkeurigheid.
 - Vooruitkijkvenster 8 checkpoints; samenvoegafstand 5 m.
 - Afgekeurd = er komt een nieuw gat voordat de reeks van 3 rond is.

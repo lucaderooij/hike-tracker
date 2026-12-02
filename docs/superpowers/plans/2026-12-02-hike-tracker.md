@@ -28,6 +28,8 @@
 - Hike-statussen: `concept` → `active` → `finished` (heropenen: `finished` → `active`). Max. één `active` hike tegelijk.
 - Checkpoint-statussen: `pending`, `hit`, `skipped_open`, `skipped_approved`, `rejected`.
 - Klokstatussen: `not_started`, `running`, `paused`, `finished`.
+- Bevestigd door gebruiker: max. 4 patrouilles; Hervat na Stop telt de tussenliggende tijd mee.
+- Publieke URL (Tailscale Funnel, al actief): `https://homebound.duiker-fahrenheit.ts.net` → `127.0.0.1:3000` (productiestack).
 - Servertijd is de bron van waarheid voor klok en meldingen; tijden in de database als epoch-milliseconden.
 - Elke taak eindigt met een commit; commitberichten eindigen met `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Elke taak heeft een **Definition of Done (DoD)**: een taak is pas af als elk DoD-punt aantoonbaar is afgevinkt (commando + uitkomst, of browsercheck). Vink de DoD-punten af in dit bestand en commit dat mee.
@@ -632,13 +634,13 @@ Inhoud (spec §4b): lijst alle hikes (nieuwste eerst, datum, status, teams, snel
 - [ ] **Step 1:** Bestanden schrijven.
 - [ ] **Step 2: Verify lokaal:** `npm ci --omit=dev` slaagt; `PORT=3001 node server/index.js` start met alleen productie-dependencies.
 - [ ] **Step 3: Opzetten:** `docker compose up -d --build`; `docker compose ps` toont `healthy`; `curl http://localhost:3000/api/health` geeft `{"ok":true}`; na `docker compose restart` bestaat een vooraf aangemaakte hike nog (volume `hike-data`).
-- [ ] **Step 4: Publiek (alleen na bevestiging gebruiker):** gebruiker zet Funnel aan in de Tailscale-beheerconsole; daarna `tailscale funnel --bg 3000`; `https://homebound.<tailnet>.ts.net/api/health` bereikbaar.
+- [ ] **Step 4: Publiek:** Tailscale Funnel is al actief (2026-12-02): `https://homebound.duiker-fahrenheit.ts.net` → `http://127.0.0.1:3000`. Controleer alleen met `tailscale funnel status` dat dit nog zo is en dat `https://homebound.duiker-fahrenheit.ts.net/api/health` `{"ok":true}` geeft zodra de stack draait. Funnel niet uit- of omzetten zonder bevestiging van de gebruiker.
 - [ ] **Step 5: Commit** `chore: docker stack and deploy guide`
 
 **DoD**
 - [ ] Startcommando uit Dockerfile werkt lokaal met alleen productie-dependencies.
 - [ ] Stack `hike-tracker` draait, container `healthy`, data overleeft herstart (opzet-check, geen functionele validatie).
-- [ ] Publieke URL werkt, of staat expliciet als open actie voor de gebruiker als Funnel nog niet is aangezet.
+- [ ] `https://homebound.duiker-fahrenheit.ts.net/api/health` geeft `{"ok":true}`.
 - [ ] `DEPLOY.md` beschrijft elke stap die de gebruiker zelf moet doen, inclusief Funnel aanzetten.
 
 ---

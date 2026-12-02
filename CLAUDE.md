@@ -13,7 +13,7 @@ worden per patrouille afgestreept, patrouilletijden worden gemeten en hikes gear
   (localhost:3001), `scripts/simulate.js`, en UI-controle in de ingebouwde browser van de Claude-app.
   **Niet** valideren in Docker.
 - **Docker mag wel voor opzetten**: images bouwen, `docker compose up -d`, status/logs bekijken. Productiestack op
-  poort 3000. Publiek zetten via Tailscale Funnel alleen na expliciete bevestiging van de gebruiker.
+  poort 3000. Tailscale Funnel is al actief: `https://homebound.duiker-fahrenheit.ts.net` → `127.0.0.1:3000`; niet wijzigen zonder bevestiging.
 - Er is nog geen echte route: kruispunten worden getest met de demoroute door **Abcoude** met scenario's S1–S9 (Task 17).
 - **Uitvoering: subagent-driven.** Implementer-subagents: `model: "opus"`, `effort: "low"`. Reviewer-subagents
   (per taak en eindreview): `model: "opus"`, `effort: "high"`. Bij elke Agent-aanroep expliciet meegeven.

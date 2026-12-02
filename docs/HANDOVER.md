@@ -1,6 +1,6 @@
 # Overdracht — Hike Tracker
 
-Datum: 2026-12-02 · Fase: **brainstorm en plan afgerond, development nog niet gestart**
+Datum: 2026-12-02 · Fase: **brainstorm en plan afgerond, Funnel actief, development nog niet gestart**
 
 ## Waar staan we
 | Fase | Status | Document |
@@ -25,7 +25,8 @@ Er is nog **geen applicatiecode**; de repo bevat alleen documentatie.
   start/pauze/hervat/stop, correcties met reden). Patrouille ziet alleen gemeten tijd.
 - **Hikes als sessies** (concept → actief → afgerond, max. één actief) met geschiedenispagina en export.
 - **Hosting op deze pc** in een eigen Docker Compose-stack, publiek via **Tailscale Funnel**
-  (Tailscale is al geïnstalleerd en ingelogd op deze pc, naam `homebound`).
+  (Tailscale op deze pc, naam `homebound`). **Funnel is actief** sinds 2026-12-02:
+  `https://homebound.duiker-fahrenheit.ts.net` → `http://127.0.0.1:3000`. Tot de stack draait (Task 24) geeft die URL een 502.
 
 ## Werkafspraken voor de development-sessie
 - **Validatie gebeurt door Claude, niet in Docker.** Claude test met `npm test`, lokaal
@@ -56,9 +57,9 @@ Open een nieuwe sessie in deze map en geef als opdracht bijvoorbeeld:
 ## Open punten / acties voor de gebruiker
 - Uitvoeringsmethode is gekozen: subagent-driven (implementer Opus 5.5 low, reviewer Opus 5.5 high).
 - Later: zodra een echte route gekozen is, de GPX aanleveren; die wordt dan als extra test toegevoegd.
-- Bij Task 24: Tailscale Funnel aanzetten in de Tailscale-beheerconsole en bevestigen dat de app publiek mag.
 - Na Task 25: test met echte telefoons buiten (nauwkeurigheid meten → afstreepstraal bijstellen).
-- Aannames om te bevestigen: max. 4 patrouilles; "Hervat na Stop" telt de tussenliggende tijd mee.
+- ✅ Bevestigd: max. 4 patrouilles; "Hervat na Stop" telt de tussenliggende tijd mee.
+- ✅ Tailscale Funnel aangezet en goedgekeurd.
 
 ## Subagent-driven of alles in één sessie?
 | | Subagent-driven | Native (één sessie) |
