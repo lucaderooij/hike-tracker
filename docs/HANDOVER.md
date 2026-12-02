@@ -73,3 +73,29 @@ Open een nieuwe sessie in deze map en geef als opdracht bijvoorbeeld:
 **Advies: subagent-driven**, omdat de kern (kruispunten, overslaanregel, klok) vroeg in het plan zit en
 alles daarna erop bouwt, en omdat de DoD per taak dan door een onafhankelijke reviewer wordt gecontroleerd
 in plaats van door dezelfde sessie die het bouwde.
+
+## Autonoom werken (gebruiker is urenlang niet bereikbaar)
+De development-sessie werkt **zelfstandig door tot Task 25 af is**. Uitgangspunt: zelf beslissen, vastleggen,
+doorgaan. Vraag de gebruiker alleen om input als het **uiterst nodig** is.
+
+**Wel stoppen en vragen (alleen dan):**
+1. Er zijn geheimen, wachtwoorden, betaalgegevens of accounts van de gebruiker nodig.
+2. Een actie is onomkeerbaar of raakt iets buiten deze repo: data van de gebruiker verwijderen,
+   force-push/geschiedenis herschrijven, Tailscale/Funnel of systeeminstellingen wijzigen,
+   de repo publiek maken.
+3. Een spec-eis blijkt onmogelijk én elk alternatief verandert duidelijk wat leiding of patrouilles zien of doen.
+4. Alle resterende taken zijn geblokkeerd (na ≥ 3 verschillende oplossingspogingen per blokkade).
+   Bij één geblokkeerde taak: eerst doorgaan met taken die er niet van afhangen.
+
+**Niet stoppen, maar zelf oplossen en vastleggen in `docs/DECISIONS.md`:**
+- Onduidelijkheden in spec of plan → kies wat het beste past bij de bedoeling van de spec (§1 en anti-doelen).
+- Reviewer vindt een probleem → laat de implementer het fixen en opnieuw reviewen; spec-twijfel → beslissen + loggen.
+- Externe dienst (Overpass) faalt → opnieuw proberen met backoff, alternatieve endpoint
+  (`https://overpass.kumi.systems/api/interpreter`), of later in de taak opnieuw.
+- Testscenario in Abcoude niet te vinden → dichtstbijzijnde alternatief kiezen, loggen.
+
+**Formaat `docs/DECISIONS.md`:** per beslissing: datum/tijd, taak, beslissing, reden, verworpen alternatief,
+"terugdraaien = …". De gebruiker leest dit bestand na terugkomst.
+
+**Bij het einde (of als een stopreden optreedt):** `docs/HANDOVER.md` bijwerken met status per taak,
+open punten en wat de gebruiker moet doen; alles committen en pushen.

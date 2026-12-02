@@ -23,3 +23,5 @@ worden per patrouille afgestreept, patrouilletijden worden gemeten en hikes gear
 - UI-teksten in het Nederlands, mobiel-eerst.
 - Alleen dependencies: express, socket.io, leaflet, fast-xml-parser, qrcode. Node ≥ 24, ESM, `node:sqlite`.
 - Eén commit per taak; push naar `origin main` na elke afgeronde taak.
+- **Autonoom werken**: de gebruiker is vaak urenlang niet bereikbaar. Zelf beslissen, vastleggen in
+  `docs/DECISIONS.md` en doorgaan. Alleen stoppen in de gevallen uit `docs/HANDOVER.md` → "Autonoom werken".
