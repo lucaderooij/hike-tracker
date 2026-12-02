@@ -193,6 +193,9 @@ server gestuurde stand, zodat een haperende verbinding de klok niet laat verspri
 **Finish**
 - Automatisch: de klok stopt zodra de patrouille binnen de afstreepstraal van het
   **laatste punt van de route** (finish) komt — los van de checkpoints.
+  Om rondroutes (start = finish) niet direct te laten stoppen telt dit pas als de patrouille
+  ≥ 50% van de route heeft afgelegd (laatst gehaalde checkpoint ligt op ≥ 50% van de
+  routelengte), of — bij een route zonder checkpoints — als de klok ≥ 10 min loopt.
 - Handmatig: knop *Stop* per team.
 - Patrouille ziet meteen **"Gefinisht — eindtijd 1:27:43"**.
 
@@ -206,7 +209,8 @@ finish. Bonustijd/correcties ziet de patrouille niet.
 - **Correcties na afloop** (en ook tijdens): regel toevoegen met ± minuten/seconden en een
   reden, bv. "−2:00 bonus opdracht" of "+5:00 straf". Meerdere regels per team, te verwijderen.
   Eindtijd = gemeten tijd + som van correcties.
-- Handmatige *Stop* is te herroepen (*Hervat*) als hij per ongeluk gegeven is.
+- Handmatige *Stop* is te herroepen (*Hervat*) als hij per ongeluk gegeven is; de tijd tussen
+  Stop en Hervat telt dan gewoon mee (alsof er nooit gestopt is).
 - Alle tijdacties worden gelogd (wie, wanneer).
 
 **Samenhang met de 5-minutenmelding**: tijdens pauze, vóór start en na finish geen melding;
