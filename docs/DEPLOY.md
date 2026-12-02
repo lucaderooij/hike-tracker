@@ -61,14 +61,14 @@ De database staat in het volume `hike-tracker_hike-data` en blijft behouden.
 ## 4. Back-up van de data
 
 De database (SQLite met WAL) staat in het volume `hike-tracker_hike-data`. Stop de stack altijd even tijdens een
-back-up, zodat alle data in het databasebestand staat. De back-up gebruikt het eigen image `hike-tracker:latest`
+back-up, zodat de back-up consistent is (alle WAL-data staat dan in het databasebestand). De back-up gebruikt het eigen image `hike-tracker:latest`
 (geen download nodig) en schrijft een gedateerd bestand in de huidige map (de repo-map; `*.tgz` is git-ignored).
 
 PowerShell:
 
 ```
 docker compose stop
-docker run --rm --user root -v hike-tracker_hike-data:/data -v "${PWD}:/backup" hike-tracker:latest tar czf "/backup/hike-backup-$(Get-Date -Format yyyyMMdd).tgz" -C /data .
+docker run --rm --user root -v hike-tracker_hike-data:/data -v "${PWD}:/backup" hike-tracker:latest tar czf "/backup/hike-backup-$(Get-Date -Format yyyyMMdd-HHmm).tgz" -C /data .
 docker compose start
 ```
 
@@ -76,19 +76,19 @@ cmd.exe (aanhalingstekens zijn nodig vanwege de spatie in het pad):
 
 ```
 docker compose stop
-for /f %d in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd"') do docker run --rm --user root -v hike-tracker_hike-data:/data -v "%cd%:/backup" hike-tracker:latest tar czf /backup/hike-backup-%d.tgz -C /data .
+for /f %d in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmm"') do docker run --rm --user root -v hike-tracker_hike-data:/data -v "%cd%:/backup" hike-tracker:latest tar czf /backup/hike-backup-%d.tgz -C /data .
 docker compose start
 ```
 
 Maak een back-up vóór en na elke hike. Hikes zijn daarnaast los te exporteren via Geschiedenis.
 
-Terugzetten (vervang de datum door die van de back-up):
+Terugzetten (vervang datum en tijd door die van de back-up):
 
 PowerShell:
 
 ```
 docker compose stop
-docker run --rm --user root -v hike-tracker_hike-data:/data -v "${PWD}:/backup" hike-tracker:latest sh -c "rm -rf /data/* && tar xzf /backup/hike-backup-20261202.tgz -C /data && chown -R node:node /data"
+docker run --rm --user root -v hike-tracker_hike-data:/data -v "${PWD}:/backup" hike-tracker:latest sh -c "rm -rf /data/* && tar xzf /backup/hike-backup-20261202-1830.tgz -C /data && chown -R node:node /data"
 docker compose start
 ```
 
@@ -96,7 +96,7 @@ cmd.exe:
 
 ```
 docker compose stop
-docker run --rm --user root -v hike-tracker_hike-data:/data -v "%cd%:/backup" hike-tracker:latest sh -c "rm -rf /data/* && tar xzf /backup/hike-backup-20261202.tgz -C /data && chown -R node:node /data"
+docker run --rm --user root -v hike-tracker_hike-data:/data -v "%cd%:/backup" hike-tracker:latest sh -c "rm -rf /data/* && tar xzf /backup/hike-backup-20261202-1830.tgz -C /data && chown -R node:node /data"
 docker compose start
 ```
 
@@ -136,8 +136,13 @@ Staat `tailscale` niet in PATH: `& "C:\Program Files\Tailscale\tailscale.exe" fu
 4. Open https://homebound.duiker-fahrenheit.ts.net/api/health op een telefoon via **4G (niet wifi)** → `{"ok":true}`.
 5. Testlogin met één telefoon: leiding inloggen, kaart en route zichtbaar.
 6. Hike controleren (route, checkpoints, patrouilles) en **activeren**.
-7. Teamcodes/QR-codes uitdelen; laat elke patrouille inloggen en controleer dat hun positie op de kaart verschijnt.
-8. Na afloop: hike beëindigen, exporteren en een back-up maken (sectie 4).
+7. Open Beheer via de publieke Funnel-URL (niet via localhost) en controleer bij één team dat de QR-URL (de
+   `<title>` van de SVG, of scan hem) begint met `https://homebound.duiker-fahrenheit.ts.net/?code=`.
+8. Teamcodes/QR-codes uitdelen; laat elke patrouille inloggen en controleer dat hun positie op de kaart verschijnt.
+   **Eén telefoon per patrouille**: twee telefoons op dezelfde code sturen door elkaar heen locaties.
+9. Na vertrek: controleer dat elk team op *Loopt* staat (oranje kaart = nog niet gestart), anders **Start** of
+   **Start alle** — een team dat niet loopt krijgt geen 5-minutenmeldingen.
+10. Na afloop: hike beëindigen, exporteren en een back-up maken (sectie 4).
 
 ## 8. Problemen oplossen
 

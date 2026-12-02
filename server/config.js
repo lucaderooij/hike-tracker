@@ -1,8 +1,10 @@
 export function loadConfig(env = process.env) {
   if (!env.LEIDING_CODE) throw new Error('LEIDING_CODE ontbreekt');
   if (!env.TOKEN_SECRET) throw new Error('TOKEN_SECRET ontbreekt');
+  const port = env.PORT ? Number(env.PORT) : 3000;
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`Ongeldige PORT: ${env.PORT} (geheel getal 1–65535)`);
   return {
-    port: env.PORT ? Number(env.PORT) : 3000,
+    port,
     dataDir: env.DATA_DIR || './data',
     leidingCode: env.LEIDING_CODE,
     tokenSecret: env.TOKEN_SECRET,

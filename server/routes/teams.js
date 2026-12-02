@@ -25,7 +25,7 @@ export function teamsRouter(deps) {
   r.get('/:id/qr.svg', async (req, res, next) => {
     try {
       const team = svc.getTeam(req.params.id);
-      const url = `${req.protocol}://${req.get('host')}/patrol.html?code=${encodeURIComponent(team.code)}`;
+      const url = `${req.protocol}://${req.get('host')}/?code=${encodeURIComponent(team.code)}`;
       const svg = await QRCode.toString(url, { type: 'svg', margin: 2 });
       // <title> met de URL: handig voor verificatie en toegankelijkheid.
       const out = svg.replace(/^\s*(<svg[^>]*>)/, `$1<title>${esc(url)}</title>`);

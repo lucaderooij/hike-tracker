@@ -31,7 +31,10 @@ if (LOCAL && new URLSearchParams(location.search).has('fakegeo') && !window.__ge
   };
 }
 
-if (!getToken()) location.replace('/index.html');
+// QR-code (oude of doorgestuurde link) met ?code=: altijd via de loginpagina opnieuw inloggen met die code.
+const qrCode = new URLSearchParams(location.search).get('code');
+if (qrCode) location.replace('/?code=' + encodeURIComponent(qrCode));
+else if (!getToken()) location.replace('/index.html');
 
 /** Team-id uit de token-payload (zelfde decodering als geoSender.identityOf), werkt zonder netwerk. */
 function tokenTeamId() {

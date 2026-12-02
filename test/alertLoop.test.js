@@ -20,7 +20,7 @@ function setup({ active = true } = {}) {
   const emits = [];
   const realtime = { emitAlert: (h, a) => emits.push({ h, a }) };
   const tracking = createTracking({ repo, realtime, now: () => clock.t });
-  const mk = () => createAlertLoop({ repo, realtime, tracking, now: () => clock.t });
+  const mk = () => createAlertLoop({ repo, realtime, tracking, now: () => clock.t, startupGraceMs: 0 });
   return { repo, tracking, hikeId, teamId, clock, emits, mk, at: (min) => { clock.t = T0 + min * M; } };
 }
 
@@ -75,7 +75,7 @@ test('geen actieve hike -> niets; laatste checkpoint gehaald -> niets', () => {
 
 test('start draait tick op interval, stop houdt op', async () => {
   const s = setup();
-  const loop = createAlertLoop({ repo: s.repo, realtime: { emitAlert: (h, a) => s.emits.push({ h, a }) }, tracking: s.tracking, now: () => s.clock.t, intervalMs: 5 });
+  const loop = createAlertLoop({ repo: s.repo, realtime: { emitAlert: (h, a) => s.emits.push({ h, a }) }, tracking: s.tracking, now: () => s.clock.t, intervalMs: 5, startupGraceMs: 0 });
   s.at(5); loop.start();
   await new Promise((r) => setTimeout(r, 40));
   assert.equal(s.emits.length, 1);
@@ -124,4 +124,22 @@ test('POST /api/alerts/:id/dismiss', async () => {
     assert.equal(repo.listAlerts(hikeId)[0].dismissedAt, 42);
     assert.ok(repo.listLog(hikeId).some((l) => l.action === 'alert.dismiss'));
   } finally { io.close(); await new Promise((r) => httpServer.close(() => r())); }
+});
+
+test('handmatige hit-override reset de meldreferentie', () => {
+  const s = setup(); const loop = s.mk();
+  s.repo.setOverride({ teamId: s.teamId, checkpointSeq: 0, status: 'hit', by: 'Anna', at: T0 + 4 * M });
+  s.at(5); loop.tick(); assert.equal(s.emits.length, 0);
+  s.at(9); loop.tick(); assert.equal(s.emits.length, 1);
+  assert.equal(s.tracking.progressOf(s.repo.getTeam(s.teamId), s.repo.listCheckpoints(s.hikeId)).lastHitAt, T0 + 4 * M);
+});
+
+test('startupGraceMs: geen meldingen in de eerste periode na start van de loop', () => {
+  const s = setup();
+  s.at(12);
+  const loop = createAlertLoop({ repo: s.repo, realtime: { emitAlert: (h, a) => s.emits.push({ h, a }) }, tracking: s.tracking, now: () => s.clock.t });
+  loop.tick(); assert.equal(s.emits.length, 0);
+  s.at(12 + 89 / 60); loop.tick(); assert.equal(s.emits.length, 0);
+  s.at(12 + 90 / 60); loop.tick(); assert.equal(s.emits.length, 1);
+  assert.equal(s.emits[0].a.minutes, 10);
 });

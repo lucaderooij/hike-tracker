@@ -40,7 +40,10 @@ export function exportRouter({ repo, tracking, now = Date.now }) {
   r.get('/teams/:id/track.gpx', leiding, handle((req, res) => {
     const team = repo.getTeam(Number(req.params.id));
     if (!team) throw new HttpError(404, 'Niet gevonden');
-    const fixes = repo.listFixes({ hikeId: team.hikeId, teamId: team.id });
+    // Zelfde filter als /tracks: onnauwkeurige fixes weg, fixes zonder accuracy houden.
+    const maxAcc = repo.getHike(team.hikeId)?.settings?.maxAccuracyM ?? 50;
+    const fixes = repo.listFixes({ hikeId: team.hikeId, teamId: team.id })
+      .filter((f) => f.accuracy == null || f.accuracy <= maxAcc);
     res.set('Content-Type', 'application/gpx+xml; charset=utf-8')
       .set('Content-Disposition', `attachment; filename="${slug(team.name, 'team')}.gpx"`)
       .send(buildTeamGpx(team, fixes));

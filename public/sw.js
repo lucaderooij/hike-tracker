@@ -1,11 +1,15 @@
-const CACHE = 'ht-shell-v4';
+const CACHE = 'ht-shell-v5';
 const SHELL = [
   '/', '/index.html', '/css/app.css', '/manifest.webmanifest',
   '/js/login.js', '/js/sw-register.js', '/patrol.html', '/js/patrol.js',
   '/js/shared/api.js', '/js/shared/format.js', '/js/shared/colors.js', '/js/shared/wakeLock.js', '/js/shared/geoSender.js', '/socket.io/socket.io.js',
   '/vendor/leaflet/leaflet.js', '/vendor/leaflet/leaflet.css',
   '/icons/icon-192.png', '/icons/icon-512.png',
+  '/leiding.html', '/js/leiding/main.js', '/js/leiding/map.js', '/js/leiding/panel.js', '/css/leiding.css',
+  '/beheer.html', '/js/beheer.js', '/css/beheer.css',
+  '/geschiedenis.html', '/js/geschiedenis.js', '/hike.html', '/js/hike.js',
 ];
+const NET_TIMEOUT_MS = 4000;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -33,8 +37,17 @@ self.addEventListener('fetch', (e) => {
   // Nooit onderscheppen: API en realtime.
   if (url.pathname.startsWith('/api/') || (url.pathname.startsWith('/socket.io/') && url.pathname !== '/socket.io/socket.io.js')) return;
   const isHtml = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname === '/';
-  // Network-first voor alles (verse JS/CSS na een update), cache als fallback offline.
-  e.respondWith(fetch(req).then((res) => store(req, res))
-    .catch(() => caches.match(req, { ignoreSearch: true })
-      .then((r) => r || (isHtml ? caches.match('/index.html') : Response.error()))));
+  // Network-first met time-out (slecht bereik in het veld): na ~4 s de cache; het netwerkantwoord
+  // werkt de cache nog steeds bij als het later binnenkomt.
+  const network = fetch(req).then((res) => store(req, res));
+  e.waitUntil(network.catch(() => {}));
+  const fallback = () => caches.match(req, { ignoreSearch: true })
+    .then((r) => r || (isHtml ? caches.match('/index.html') : null));
+  e.respondWith(new Promise((resolve) => {
+    let done = false;
+    const finish = (r) => { if (!done && r) { done = true; resolve(r); } };
+    const timer = setTimeout(() => fallback().then(finish), NET_TIMEOUT_MS);
+    network.then((r) => { clearTimeout(timer); finish(r); })
+      .catch(() => { clearTimeout(timer); fallback().then((r) => { finish(r); if (!done) { done = true; resolve(Response.error()); } }); });
+  }));
 });

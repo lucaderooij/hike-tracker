@@ -98,6 +98,13 @@ const speedSetting = (speed) => Math.min(100, Math.ceil(3 * speed));
 
 async function setupHike(o, gpxXml, fallbackCps) {
   const { token } = await api(o.url, 'POST', '/api/auth/leiding', { body: { code: o.leidingCode, name: 'Simulator' } });
+  // Eerst controleren op een andere actieve hike, zodat er bij een afbreuk geen wees-hike achterblijft.
+  for (const h of await api(o.url, 'GET', "/api/hikes", { token })) {
+    if (h.status !== 'active') continue;
+    if (!o.forceFinishActive) throw new Error(`hike ${h.id} is al actief; rond die af of gebruik --force-finish-active`);
+    await api(o.url, 'POST', `/api/hikes/${h.id}/finish`, { token });
+    console.log(`[setup] vorige actieve hike ${h.id} afgerond (--force-finish-active)`);
+  }
   const { id } = await api(o.url, 'POST', '/api/hikes', { token, body: { name: `Simulatie ${new Date().toISOString().slice(0, 16)}` } });
   await api(o.url, 'POST', `/api/hikes/${id}/gpx`, { token, body: gpxXml, raw: true, type: 'application/gpx+xml' });
   try {
@@ -121,12 +128,6 @@ async function setupHike(o, gpxXml, fallbackCps) {
   const settings = { maxSpeedMps: speedSetting(o.speed), ...(o.settings ?? {}) };
   await api(o.url, 'PATCH', `/api/hikes/${id}`, { token, body: { settings } });
   console.log(`[setup] instellingen ${JSON.stringify(settings)}`);
-  for (const h of await api(o.url, "GET", "/api/hikes", { token })) {
-    if (h.status !== 'active') continue;
-    if (!o.forceFinishActive) throw new Error(`hike ${h.id} is al actief; rond die af of gebruik --force-finish-active`);
-    await api(o.url, 'POST', `/api/hikes/${h.id}/finish`, { token });
-    console.log(`[setup] vorige actieve hike ${h.id} afgerond (--force-finish-active)`);
-  }
   await api(o.url, 'POST', `/api/hikes/${id}/activate`, { token });
   const detail = await api(o.url, 'GET', `/api/hikes/${id}`, { token });
   console.log(`[setup] hike ${id} actief, ${detail.checkpoints.length} checkpoints, codes: ${codes.join(',')}`);
@@ -306,8 +307,8 @@ function grondig(checkpoints, ctx, route, speed) {
 
 // ---------- team ----------
 class TeamSim {
-  constructor({ o, login, line, behaviour, maxAccuracyM }) {
-    Object.assign(this, { o, token: login.token, team: login.team, line, b: behaviour, maxAccuracyM });
+  constructor({ o, login, line, behaviour }) {
+    Object.assign(this, { o, token: login.token, team: login.team, line, b: behaviour });
     this.simT = 0; this.moved = 0; this.standFixes = 3; this.buffer = []; this.sent = 0; this.lastPct = -1;
     this.failures = 0; this.nextTry = 0; this.fatal = null;
     this.stallLeftWall = null; this.stalled = false; this.done = false; this.badFixes = []; this.finishFixes = 2;

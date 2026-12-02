@@ -228,6 +228,14 @@ test('DoD: leiding socket gets location, team socket gets clock after ingest', (
     await assert.rejects(connect('garbage'));
   }));
 
+test('socket handshake: alleen auth.token, geen cookie-fallback (CSWSH)', () => withServer(
+  async ({ base, leiding, sockets }) => {
+    const s = ioc(base, { transports: ['websocket'], reconnection: false,
+      extraHeaders: { cookie: `ht_token=${leiding}`, origin: 'https://evil.example' } });
+    sockets.push(s);
+    await assert.rejects(new Promise((resolve, reject) => { s.on('connect', resolve); s.on('connect_error', reject); }));
+  }));
+
 // ---- fix round 1 ----
 const clockOf = (s) => clockState(s.repo.listClockEvents(s.teamId), s.clock.t);
 

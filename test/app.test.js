@@ -30,3 +30,26 @@ test('loadConfig picks up OVERPASS_FILE (dev/test only), absent by default', () 
   assert.equal(loadConfig({ LEIDING_CODE: 'x', TOKEN_SECRET: 'y' }).overpassFile, null);
   assert.equal(loadConfig({ LEIDING_CODE: 'x', TOKEN_SECRET: 'y', OVERPASS_FILE: 'a.json' }).overpassFile, 'a.json');
 });
+
+test('security headers: nosniff, referrer-policy, no x-powered-by', async () => {
+  const config = loadConfig({ LEIDING_CODE: 'x', TOKEN_SECRET: 'y' });
+  const { httpServer, io } = createApp({ db: null, config });
+  await new Promise((r) => httpServer.listen(0, r));
+  try {
+    const res = await fetch(`http://localhost:${httpServer.address().port}/api/health`);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(res.headers.get('referrer-policy'), 'same-origin');
+    assert.equal(res.headers.get('x-powered-by'), null);
+  } finally {
+    io.close();
+    await new Promise((r) => httpServer.close(() => r()));
+  }
+});
+
+test('loadConfig: PORT must be an integer 1-65535', () => {
+  const base = { LEIDING_CODE: 'x', TOKEN_SECRET: 'y' };
+  assert.equal(loadConfig({ ...base, PORT: '3011' }).port, 3011);
+  for (const p of ['abc', '0', '65536', '3.5', '-1']) {
+    assert.throws(() => loadConfig({ ...base, PORT: p }), /PORT/);
+  }
+});

@@ -104,6 +104,7 @@ export function createPanel(els, hub, api) {
     r.clock = el('span', { class: 'clock-status' });
     r.time = el('span', { class: 'clock-time' });
     r.update = el('div', { class: 'muted' });
+    r.warn = el('div', { class: 'start-warn', hidden: true, text: 'Nog niet gestart — controleer of de klok moet starten' });
     r.counts = el('div');
     r.last = el('div', { class: 'muted' });
     r.btns = {};
@@ -114,8 +115,19 @@ export function createPanel(els, hub, api) {
       row.append(r.btns[a]);
     }
     r.root = el('article', { class: 'team-card' },
-      el('div', { class: 'team-head' }, r.name, r.clock, r.time), r.update, r.counts, r.last, row);
+      el('div', { class: 'team-head' }, r.name, r.clock, r.time), r.warn, r.update, r.counts, r.last, row);
     return r;
+  }
+
+  /** Loopt er een ander team, of is het eerste team al ≥ 5 min geleden gestart? */
+  function othersStarted(t, now) {
+    let first = Infinity;
+    for (const o of hub.state?.teams.values() ?? []) {
+      if (o.id === t.id) continue;
+      if (o.clock?.status === 'running') return true;
+      if (o.clock?.startedAt) first = Math.min(first, o.clock.startedAt);
+    }
+    return now - first >= 5 * 60000;
   }
 
   function updateCard(t, now = Date.now()) {
@@ -125,10 +137,14 @@ export function createPanel(els, hub, api) {
     const status = t.clock?.status ?? 'not_started';
     r.clock.textContent = CLOCK_LABELS[status] ?? status;
     r.root.classList.toggle('not-started', status === 'not_started');
+    // Spec §6b: een team dat nooit automatisch start krijgt geen meldingen -> zichtbaar markeren.
+    const warn = status === 'not_started' && othersStarted(t, now);
+    r.root.classList.toggle('start-warning', warn);
+    r.warn.hidden = !warn;
     r.clock.dataset.status = status;
     r.time.textContent = status === 'not_started' ? '' : formatDuration(elapsed(t, now));
     r.update.textContent = t.lastFix
-      ? `Laatste update: ${formatAgo(now - t.lastFix.ts)}${t.lastFix.accuracy != null ? ` (±${Math.round(t.lastFix.accuracy)} m)` : ''}`
+      ? `Laatste update: ${formatAgo(Math.max(0, now - t.lastFix.ts))}${t.lastFix.accuracy != null ? ` (±${Math.round(t.lastFix.accuracy)} m)` : ''}`
       : 'Nog geen locatie ontvangen';
     const s = t.statuses ?? [];
     const hit = s.filter((x) => x === 'hit').length;

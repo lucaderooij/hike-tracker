@@ -3,8 +3,10 @@
 import { alertDue } from '../logic/alerts.js';
 import { clockState } from '../logic/clock.js';
 
-export function createAlertLoop({ repo, realtime, tracking, now = Date.now, intervalMs = 5000 }) {
+export function createAlertLoop({ repo, realtime, tracking, now = Date.now, intervalMs = 5000, startupGraceMs = 90000 }) {
   let timer = null;
+  // Na een herstart eerst even niets melden (geen meldingsburst; patrouilles uploaden hun buffer eerst).
+  const graceUntil = now() + startupGraceMs;
 
   function checkTeam(hike, team, cps, t) {
     const clockEvents = repo.listClockEvents(team.id);
@@ -31,6 +33,7 @@ export function createAlertLoop({ repo, realtime, tracking, now = Date.now, inte
       const hike = repo.getActiveHike();
       if (!hike) return;
       const t = now();
+      if (t < graceUntil) return;
       const cps = repo.listCheckpoints(hike.id);
       for (const team of repo.listTeams(hike.id)) {
         try { checkTeam(hike, team, cps, t); } catch (e) { console.error('alertLoop', e); }

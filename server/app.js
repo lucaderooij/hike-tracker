@@ -21,6 +21,11 @@ const leafletDir = fileURLToPath(new URL('../node_modules/leaflet/dist', import.
 export function createApp({ db, config, fetchOverpass, now = Date.now } = {}) {
   const app = express();
   app.set('trust proxy', true); // Tailscale Funnel: X-Forwarded-Proto
+  app.disable('x-powered-by');
+  app.use((req, res, next) => {
+    res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin' });
+    next();
+  });
   app.use(express.json());
   const repo = db ? createRepo(db) : null;
   const httpServer = createServer(app);

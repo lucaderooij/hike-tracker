@@ -64,8 +64,11 @@ export function createTracking({ repo, realtime, now = Date.now }) {
     const hits = repo.listHits(team.id);
     const seqs = [...hits].sort((a, b) => a.at - b.at || a.id - b.id).map((h) => h.checkpointSeq);
     const { statuses } = computeProgress(cps.length, seqs);
-    const ov = new Map(repo.listOverrides(team.id).map((o) => [o.checkpointSeq, o.status]));
-    return { statuses: applyOverrides(statuses, ov), lastHitAt: hits.length ? Math.max(...hits.map((h) => h.at)) : null };
+    const ovList = repo.listOverrides(team.id);
+    const ov = new Map(ovList.map((o) => [o.checkpointSeq, o.status]));
+    // Meldreferentie: laatste automatische hit of handmatige 'hit'-override, wat het laatst was.
+    const hitTimes = [...hits.map((h) => h.at), ...ovList.filter((o) => o.status === 'hit').map((o) => o.at)];
+    return { statuses: applyOverrides(statuses, ov), lastHitAt: hitTimes.length ? Math.max(...hitTimes) : null };
   }
 
   function ingestLeiding(user, fixes, t) {

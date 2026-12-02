@@ -152,3 +152,10 @@ test('tracks keep fixes without accuracy', () => withServer(async ({ get, hikeId
   const b = await (await get(`/api/hikes/${hikeId}/tracks`)).json();
   assert.equal(b.teams.find((x) => x.id === t3).fixes.length, 1);
 }));
+
+test('track.gpx skips fixes with accuracy > maxAccuracyM, keeps null accuracy', () => withServer(async ({ get, t2, t3 }) => {
+  const g2 = await (await get(`/api/teams/${t2}/track.gpx`)).text();
+  assert.equal(g2.match(/<trkpt/g).length, 1);
+  const g3 = await (await get(`/api/teams/${t3}/track.gpx`)).text();
+  assert.equal(g3.match(/<trkpt/g).length, 1);
+}));

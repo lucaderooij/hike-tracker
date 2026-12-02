@@ -1,10 +1,10 @@
-// Socket.IO: auth via token (handshake.auth.token of cookie); leiding -> room hike:<id>, team -> room team:<id>.
-import { verifyToken, parseCookies, COOKIE_NAME, checkActiveTeam } from './auth.js';
+// Socket.IO: auth alleen via handshake.auth.token (geen cookie: voorkomt cross-site WebSocket-hijacking); leiding -> room hike:<id>, team -> room team:<id>.
+import { verifyToken, checkActiveTeam } from './auth.js';
 
 export function createRealtime(io, { verifyToken: verify = verifyToken, secret, repo } = {}) {
   io.use((socket, next) => {
     const hs = socket.handshake;
-    const token = hs.auth?.token ?? parseCookies(hs.headers?.cookie)[COOKIE_NAME];
+    const token = hs.auth?.token;
     const user = verify(token, secret);
     if (!user || (user.role !== 'leiding' && user.role !== 'team')) return next(new Error('Niet ingelogd'));
     if (user.role === 'team') {
