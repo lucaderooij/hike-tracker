@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { loadConfig } from './config.js';
 import { openDb } from './db/index.js';
 import { createApp } from './app.js';
+import { createAlertLoop } from './services/alertLoop.js';
 import { fetchOverpass as postOverpass } from './geo/osm.js';
 
 const FALLBACK_OVERPASS = 'https://overpass.kumi.systems/api/interpreter';
@@ -20,7 +21,10 @@ async function fetchOverpass(query) {
 mkdirSync(config.dataDir, { recursive: true });
 const db = openDb(join(config.dataDir, 'hike-tracker.db'));
 
-const { httpServer } = createApp({ db, config, fetchOverpass });
+const { app, httpServer } = createApp({ db, config, fetchOverpass });
+// Loop draait altijd; tick() doet niets zolang er geen actieve hike is.
+const alertLoop = createAlertLoop(app.locals.deps);
 httpServer.listen(config.port, () => {
   console.log(`Hike Tracker luistert op poort ${config.port}`);
+  alertLoop.start();
 });

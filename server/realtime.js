@@ -40,6 +40,7 @@ export function createRealtime(io, { verifyToken: verify = verifyToken, secret, 
     emitProgress: (hikeId, p) => hikeRoom(hikeId).emit('progress', p),
     emitClock: (hikeId, teamId, clock) => io.to([`hike:${hikeId}`, `team:${teamId}`]).emit('clock', { teamId, clock }),
     emitAlert: (hikeId, alert) => hikeRoom(hikeId).emit('alert', alert),
+    emitAlertDismissed: (hikeId, payload) => hikeRoom(hikeId).emit('alertDismissed', payload),
     emitHike: (hikeId, hike) => hikeRoom(hikeId).emit('hike', hike),
     // Alleen naar de leiding (hike-room): patrouilles zien geen correcties (spec §6b).
     emitTotals: (hikeId, totals) => hikeRoom(hikeId).emit('totals', totals),

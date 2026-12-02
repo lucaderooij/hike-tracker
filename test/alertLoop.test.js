@@ -1,0 +1,106 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { openDb } from '../server/db/index.js';
+import { createRepo } from '../server/db/repo.js';
+import { createAlertLoop } from '../server/services/alertLoop.js';
+import { createApp } from '../server/app.js';
+import { loadConfig } from '../server/config.js';
+
+const M = 60000, T0 = 1_000_000;
+
+function setup({ active = true } = {}) {
+  const repo = createRepo(openDb(':memory:'));
+  const hikeId = repo.createHike({ name: 'T' });
+  repo.replaceCheckpoints(hikeId, [0, 1, 2].map((seq) => ({ seq, lat: 52 + seq / 1000, lon: 4.9, routeDistanceM: seq * 100 })));
+  const teamId = repo.createTeam({ hikeId, name: 'Rood', color: 'rood', code: 'AAAAAA' });
+  if (active) repo.setHikeStatus(hikeId, 'active', T0);
+  repo.insertClockEvent({ teamId, type: 'start', at: T0 });
+  const clock = { t: T0 };
+  const emits = [];
+  const realtime = { emitAlert: (h, a) => emits.push({ h, a }) };
+  const mk = () => createAlertLoop({ repo, realtime, now: () => clock.t });
+  return { repo, hikeId, teamId, clock, emits, mk, at: (min) => { clock.t = T0 + min * M; } };
+}
+
+test('5:00 een alert, 5:01 geen, herstart 5:02 geen, 10:00 n=2', () => {
+  const s = setup(); const loop = s.mk();
+  s.at(4.9); loop.tick(); assert.equal(s.emits.length, 0);
+  s.at(5); loop.tick();
+  assert.equal(s.emits.length, 1);
+  const a = s.emits[0].a;
+  assert.deepEqual(a, { id: a.id, teamId: s.teamId, teamName: 'Rood', color: 'rood', minutes: 5, createdAt: T0 + 5 * M });
+  assert.equal(s.emits[0].h, s.hikeId);
+  s.at(5 + 1 / 60); loop.tick(); assert.equal(s.emits.length, 1);
+  const loop2 = s.mk(); s.at(5 + 2 / 60); loop2.tick(); assert.equal(s.emits.length, 1);
+  assert.equal(s.repo.listAlerts(s.hikeId).length, 1);
+  s.at(10); loop2.tick();
+  assert.equal(s.emits.length, 2); assert.equal(s.emits[1].a.minutes, 10);
+  assert.equal(s.repo.listAlerts(s.hikeId).at(-1).n, 2);
+});
+
+test('sprong n 0 -> 2 (server down) geeft een alert', () => {
+  const s = setup(); const loop = s.mk();
+  s.at(11); loop.tick(); loop.tick();
+  assert.equal(s.emits.length, 1); assert.equal(s.emits[0].a.minutes, 10);
+});
+
+test('hit op 6:00 reset referentie: volgende pas op 11:00', () => {
+  const s = setup(); const loop = s.mk();
+  s.at(5); loop.tick(); assert.equal(s.emits.length, 1);
+  s.repo.insertHit({ teamId: s.teamId, checkpointSeq: 0, at: T0 + 6 * M });
+  s.at(10); loop.tick(); assert.equal(s.emits.length, 1);
+  s.at(10.99); loop.tick(); assert.equal(s.emits.length, 1);
+  s.at(11); loop.tick(); assert.equal(s.emits.length, 2);
+  assert.equal(s.emits[1].a.minutes, 5);
+});
+
+test('pauze stelt melding uit; tijdens pauze geen melding', () => {
+  const s = setup(); const loop = s.mk();
+  s.repo.insertClockEvent({ teamId: s.teamId, type: 'pause', at: T0 + 3 * M });
+  s.at(20); loop.tick(); assert.equal(s.emits.length, 0);
+  s.repo.insertClockEvent({ teamId: s.teamId, type: 'resume', at: T0 + 20 * M });
+  s.at(21.9); loop.tick(); assert.equal(s.emits.length, 0);
+  s.at(22); loop.tick(); assert.equal(s.emits.length, 1);
+});
+
+test('geen actieve hike -> niets; laatste checkpoint gehaald -> niets', () => {
+  const s = setup({ active: false }); const loop = s.mk();
+  s.at(30); loop.tick(); assert.equal(s.emits.length, 0);
+  const s2 = setup(); const l2 = s2.mk();
+  s2.repo.insertHit({ teamId: s2.teamId, checkpointSeq: 2, at: T0 + M });
+  s2.at(30); l2.tick(); assert.equal(s2.emits.length, 0);
+});
+
+test('start/stop gebruiken interval', () => {
+  const s = setup(); const loop = createAlertLoop({ repo: s.repo, realtime: { emitAlert() {} }, now: () => s.clock.t, intervalMs: 10 });
+  loop.start(); loop.stop();
+});
+
+test('POST /api/alerts/:id/dismiss', async () => {
+  const config = loadConfig({ LEIDING_CODE: 'L', TOKEN_SECRET: 's' });
+  const db = openDb(':memory:');
+  const { app, httpServer, io } = createApp({ db, config, fetchOverpass: async () => ({}), now: () => 42 });
+  const repo = createRepo(db);
+  const rt = app.locals.deps.realtime; const emits = [];
+  rt.emitAlertDismissed = ((orig) => (...a) => { emits.push(a); return orig(...a); })(rt.emitAlertDismissed);
+  await new Promise((r) => httpServer.listen(0, r));
+  const base = `http://localhost:${httpServer.address().port}`;
+  try {
+    const hikeId = repo.createHike({ name: 'T' });
+    const teamId = repo.createTeam({ hikeId, name: 'Rood', color: 'rood', code: 'AAAAAA' });
+    const id = repo.insertAlert({ teamId, refAt: 0, n: 1, createdAt: 1 });
+    const post = async (p, tok) => (await fetch(base + p, { method: 'POST', headers: tok ? { authorization: `Bearer ${tok}` } : {} })).status;
+    assert.equal(await post(`/api/alerts/${id}/dismiss`), 401);
+    const { token } = await (await fetch(base + '/api/auth/leiding', { method: 'POST',
+      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'L', name: 'Anna' }) })).json();
+    assert.equal(await post('/api/alerts/9999/dismiss', token), 404);
+    assert.equal(await post(`/api/alerts/${id}/dismiss`, token), 200);
+    const a = repo.listAlerts(hikeId)[0];
+    assert.equal(a.dismissedAt, 42); assert.equal(a.dismissedBy, 'Anna');
+    assert.deepEqual(emits, [[hikeId, { id }]]);
+    assert.equal(repo.listAlerts(hikeId, { open: true }).length, 0);
+    assert.equal(await post(`/api/alerts/${id}/dismiss`, token), 200);
+    assert.equal(repo.listAlerts(hikeId)[0].dismissedAt, 42);
+    assert.ok(repo.listLog(hikeId).some((l) => l.action === 'alert.dismiss'));
+  } finally { io.close(); await new Promise((r) => httpServer.close(() => r())); }
+});

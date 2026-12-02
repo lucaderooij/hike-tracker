@@ -183,6 +183,9 @@ export function createRepo(db) {
       return all(`SELECT a.* FROM alerts a JOIN teams t ON t.id = a.team_id
         WHERE t.hike_id = ? ${openSql} ORDER BY a.created_at, a.id`, hikeId).map(alertRow);
     },
+    getAlert: (id) => { const r = one('SELECT * FROM alerts WHERE id = ?', id); return r && alertRow(r); },
+    maxAlertN: (teamId, refAt) =>
+      one('SELECT MAX(n) AS m FROM alerts WHERE team_id = ? AND ref_at = ?', teamId, refAt)?.m ?? 0,
     dismissAlert(id, by, at) {
       db.prepare('UPDATE alerts SET dismissed_at = ?, dismissed_by = ? WHERE id = ?').run(at, by ?? null, id);
     },

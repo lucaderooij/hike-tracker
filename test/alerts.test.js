@@ -45,3 +45,12 @@ test('finished-vlag (laatste checkpoint gehaald) -> nooit', () => {
 test('not_started -> nooit, n=0', () => {
   assert.deepEqual(alertDue({ ...base, clockEvents: [], now: 30 * M }), { due: false, n: 0, refAt: null });
 });
+test('R9: tijdens pauze nooit due, ook bij n >= 1', () => {
+  const ev = [{ type: 'start', at: 0 }, { type: 'pause', at: 7 * M }];
+  const r = alertDue({ ...base, clockEvents: ev, now: 20 * M });
+  assert.equal(r.n, 1); assert.equal(r.due, false);
+});
+test('R9: alreadySentForSinceRef default 0', () => {
+  const { alreadySentForSinceRef, ...rest } = base;
+  assert.equal(alertDue({ ...rest, clockEvents: started, now: 5 * M }).due, true);
+});

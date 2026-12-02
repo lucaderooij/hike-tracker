@@ -420,12 +420,12 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 - `createAlertLoop({repo, realtime, now, intervalMs = 5000}) -> {tick(): void, start(), stop()}` — per team van de actieve hike: `alertDue` met `alreadySentForSinceRef` = max `n` uit `alerts` met `ref_at` = huidige referentie (zo geen dubbele meldingen na herstart); bij due → `insertAlert` + `emitAlert({id, teamId, teamName, color, minutes: n*alertMinutes, createdAt})`.
 - `POST /api/alerts/:id/dismiss` (leiding) → `dismissed_at/by`; emit `alertDismissed {id}`.
 
-- [ ] **Step 1: Failing tests** met fake `now` (Review Focus 4): na 5:00 één alert; tweede `tick` op 5:01 geen nieuwe; nieuwe loop-instantie (herstart) op 5:02 geen nieuwe; 10:00 → n=2; hit op 6:00 reset referentie (pas weer op 11:00); pauze stelt melding uit.
-- [ ] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** `feat: alert loop`
+- [x] **Step 1: Failing tests** met fake `now` (Review Focus 4): na 5:00 één alert; tweede `tick` op 5:01 geen nieuwe; nieuwe loop-instantie (herstart) op 5:02 geen nieuwe; 10:00 → n=2; hit op 6:00 reset referentie (pas weer op 11:00); pauze stelt melding uit.
+- [x] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** `feat: alert loop`
 
 **DoD**
-- [ ] Geen dubbele meldingen na herstart (test).
-- [ ] `server/index.js` start de loop alleen als er een actieve hike is (controleert per tick).
+- [x] Geen dubbele meldingen na herstart (test).
+- [x] `server/index.js` start de loop alleen als er een actieve hike is (controleert per tick).
 
 ---
 
