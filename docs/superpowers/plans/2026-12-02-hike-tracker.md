@@ -200,7 +200,7 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 **DoD**
 - [x] Alle 12 fixture-tests groen.
 - [x] Checkpoints van bron `osm-node` liggen exact op OSM-node-coördinaten.
-- [ ] Regressietest op de **demoroute** (gemaakt in Task 17; deze test wordt daar toegevoegd zodra de fixtures bestaan): `findJunctions(demo-route.gpx, demo-overpass.json)` voldoet aan alle scenario's S1–S9 van de demoroute Abcoude (Task 17), elk `osm-node`-checkpoint ligt exact op een node uit de fixture, en geen enkel checkpoint heeft alleen `service=driveway`/`access=private` zijarmen.
+- [x] Regressietest op de **demoroute** (gemaakt in Task 17; deze test wordt daar toegevoegd zodra de fixtures bestaan): `findJunctions(demo-route.gpx, demo-overpass.json)` voldoet aan alle scenario's S1–S9 van de demoroute Abcoude (Task 17), elk `osm-node`-checkpoint ligt exact op een node uit de fixture, en geen enkel checkpoint heeft alleen `service=driveway`/`access=private` zijarmen.
 - [ ] Visuele controle van de demoroute-kruispunten op luchtfoto in Task 22.
 
 ---
@@ -480,14 +480,14 @@ Kan een scenario in Abcoude echt niet gevonden worden, dan meldt de implementer 
 - `--offline team:from-to` — in dat venster geen uploads; daarna in één batch (test buffer + volgorde).
 - `--scenario grondig` = vaste combinatie voor de eindvalidatie: **rood** loopt perfect; **geel** slaat 2 checkpoints in de dorpskern over via een andere straat en haalt daarna 3 op rij (→ `skipped_approved`); **blauw** heeft 60 s slechte GPS, 120 s offline en blijft 6 min stilstaan (→ melding, gebufferde punten correct verwerkt); **groen** slaat 1 checkpoint over, haalt er 1, slaat er weer 1 over en haalt dan 3 op rij (→ eerste `rejected`, tweede `skipped_approved`).
 
-- [ ] **Step 1:** `make-demo-route.js` implementeren en draaien; fixtures committen; `test/junctions.demo.test.js` schrijven en groen krijgen.
+- [x] **Step 1:** `make-demo-route.js` implementeren en draaien; fixtures committen; `test/junctions.demo.test.js` schrijven en groen krijgen.
 - [ ] **Step 2:** `simulate.js` implementeren (geen unit-test; dit is het validatiegereedschap).
 - [ ] **Step 3: Verify:** server lokaal starten, demo-hike via API aanmaken (curl), simulator met `--speed 20` → server-log/`/live` toont hits voor alle teams en een gefinishte klok.
 - [ ] **Step 4: Commit** `chore: demo route and location simulator`
 
 **DoD**
-- [ ] `demo-route.gpx` is een rondroute van 6–9 km door Abcoude die alleen over bestaande OSM-paden loopt.
-- [ ] Scenariorapport toont S1–S9 allemaal aanwezig; `junctions.demo.test.js` groen met één test per scenario.
+- [x] `demo-route.gpx` is een rondroute van 6–9 km door Abcoude die alleen over bestaande OSM-paden loopt.
+- [x] Scenariorapport toont S1–S9 allemaal aanwezig; `junctions.demo.test.js` groen met één test per scenario.
 - [ ] Simulator laat 4 teams tegelijk lopen zonder fouten.
 - [ ] `--scenario grondig` levert in `/results` precies de verwachte statussen per team (rood alles `hit`; geel `skipped_approved`; groen 1× `rejected` + 1× `skipped_approved`; blauw ≥ 1 melding en geen hits tijdens slechte GPS).
 
