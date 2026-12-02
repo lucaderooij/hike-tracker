@@ -57,6 +57,8 @@ export function createTimingService({ repo, realtime, tracking, now = Date.now }
         for (const team of repo.listTeams(hike.id)) {
           const events = repo.listClockEvents(team.id);
           if (!canApply(events, action).ok) continue;
+          // Hervat alle: alleen gepauzeerde teams, nooit gefinishte (eindtijd zou stil doorlopen).
+          if (action === 'resume' && clockState(events, t).status !== 'paused') continue;
           const at = eventTime(events, t);
           tMax = Math.max(tMax, at);
           repo.insertClockEvent({ teamId: team.id, type: action, at, by });

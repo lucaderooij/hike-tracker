@@ -80,3 +80,5 @@ body.leiding { display: flex; flex-direction: column; }
   .leiding-main .panel { width: 380px; flex: none; }
 }
 .panel[hidden], .view-tabs[hidden] { display: none !important; }
+.sound-btn.attention { background: #f2c200; color: #111; border-color: #f2c200; animation: ht-pulse 1s infinite alternate; }
+@keyframes ht-pulse { to { opacity: .6; } }

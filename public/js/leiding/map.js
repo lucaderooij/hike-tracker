@@ -195,7 +195,8 @@ export function createMap(container) {
   function renderCheckpoints() {
     cpMarkers.forEach((m, i) => {
       m.setIcon(iconFor(checkpoints[i]));
-      if (m.isPopupOpen()) m.getPopup().update(); // inhoud is een functie: opnieuw opbouwen
+      // Niet herbouwen terwijl de leiding een status kiest (select heeft focus).
+      if (m.isPopupOpen() && !m.getPopup().getElement()?.contains(document.activeElement)) m.getPopup().update(); // inhoud is een functie: opnieuw opbouwen
     });
   }
 

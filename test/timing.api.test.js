@@ -184,3 +184,13 @@ test('totals (correcties) alleen naar leiding-socket, niet naar team-socket', ()
     assert.equal(emits.filter((e) => e.name === 'emitTotals').length, 3);
   } finally { team.close(); lei.close(); }
 }));
+
+test('hike clock: resume-all skips finished teams', () => withServer(async ({ call, repo, hikeId, t1, t2 }) => {
+  repo.setHikeStatus(hikeId, 'active');
+  await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'start' });
+  await call('POST', `/api/teams/${t1}/clock`, { action: 'stop' });
+  await call('POST', `/api/teams/${t2}/clock`, { action: 'pause' });
+  assert.deepEqual((await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'resume' })).body.applied, [t2]);
+  const live = (await call('GET', `/api/hikes/${hikeId}/live`)).body;
+  assert.equal(live.teams.find((t) => t.id === t1).clock.status, 'finished');
+}));

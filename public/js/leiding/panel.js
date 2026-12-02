@@ -36,9 +36,10 @@ function signed(ms) {
 
 /** 'mm:ss' of 'm' -> seconden; null bij ongeldige invoer. */
 export function parseMmSs(str) {
-  const m = /^\s*(\d{1,4})(?::([0-5]?\d))?\s*$/.exec(str ?? '');
+  const m = /^\s*([+\-−]?)\s*(\d{1,4})(?::([0-5]?\d))?\s*$/.exec(str ?? '');
   if (!m) return null;
-  return Number(m[1]) * 60 + Number(m[2] ?? 0);
+  const v = Number(m[2]) * 60 + Number(m[3] ?? 0);
+  return { secs: v, sign: m[1] === '' ? null : (m[1] === '+' ? 1 : -1) };
 }
 
 /**
@@ -74,7 +75,14 @@ export function createPanel(els, hub, api) {
   }
 
   async function call(path, body, method = 'POST') {
-    try { return await api(path, { method, body }); } catch (e) { say(e.message, true); return null; }
+    try { return await api(path, { method, body }) ?? {}; } catch (e) { say(e.message, true); return null; }
+  }
+  /** Knop uitschakelen zolang het verzoek loopt (geen dubbele klik). */
+  const busy = new Set();
+  async function guarded(key, btn, fn) {
+    if (busy.has(key)) return;
+    busy.add(key); if (btn) btn.disabled = true;
+    try { await fn(); } finally { busy.delete(key); if (btn) btn.disabled = false; }
   }
 
   // ---- Klok ----
@@ -102,7 +110,7 @@ export function createPanel(els, hub, api) {
     const labels = { start: 'Start', pause: 'Pauze', resume: 'Hervat', stop: 'Stop' };
     const row = el('div', { class: 'btn-row' });
     for (const [a, l] of Object.entries(labels)) {
-      r.btns[a] = el('button', { type: 'button', text: l, onclick: () => { const cur = hub.state?.teams.get(t.id); if (cur) teamClock(cur, a); } });
+      r.btns[a] = el('button', { type: 'button', text: l, onclick: () => { const cur = hub.state?.teams.get(t.id); if (cur) guarded(`clock${t.id}`, null, () => teamClock(cur, a)).then(() => updateCard(cur)); } });
       row.append(r.btns[a]);
     }
     r.root = el('article', { class: 'team-card' },
@@ -133,7 +141,7 @@ export function createPanel(els, hub, api) {
       ? `Laatst gehaald: checkpoint ${lastSeq + 1}${t.lastHitAt ? ` · ${formatAgo(now - t.lastHitAt)}` : ''}`
       : 'Nog geen checkpoint gehaald';
     const v = validActions(status);
-    for (const [a, b] of Object.entries(r.btns)) b.disabled = !v[a];
+    for (const [a, b] of Object.entries(r.btns)) b.disabled = !v[a] || busy.has(`clock${t.id}`);
   }
 
   // ---- Klassement ----
@@ -146,34 +154,40 @@ export function createPanel(els, hub, api) {
     f = el('form', { class: 'corr-form' }, el('span', { text: 'Correctie:' }), sign, time, reason, el('button', { type: 'submit', text: 'Toevoegen' }));
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const secs = parseMmSs(time.value);
+      const p = parseMmSs(time.value);
+      const secs = p?.secs;
+      if (p && p.sign != null) sign.value = p.sign > 0 ? '+' : '-';
       if (secs == null || secs === 0) { say('Correctie moet een tijd hebben (mm:ss)', true); return; }
       if (!reason.value.trim()) { say('Reden is verplicht', true); return; }
-      const r = await call(`/api/teams/${t.id}/corrections`, { deltaSeconds: sign.value === '-' ? -secs : secs, reason: reason.value.trim() });
-      if (r) { time.value = ''; reason.value = ''; say('Correctie opgeslagen.'); }
+      await guarded(`corr${t.id}`, f.querySelector('button'), async () => {
+        const r = await call(`/api/teams/${t.id}/corrections`, { deltaSeconds: sign.value === '-' ? -secs : secs, reason: reason.value.trim() });
+        if (r) { time.value = ''; reason.value = ''; sign.value = '+'; say('Correctie opgeslagen.'); }
+      });
     });
     forms.set(t.id, f);
     return f;
   }
 
   function renderRanking() {
+    // Niet herbouwen terwijl er in een correctieformulier getypt wordt: later opnieuw proberen.
+    if (rankingBox.contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName)) { scheduleRanking(1000); return; }
     const now = Date.now();
+    const rank = (t) => ({ finished: 0, running: 1, paused: 1, not_started: 2 }[t.clock?.status ?? 'not_started'] ?? 1);
     const list = teamsOf().sort((a, b) => {
-      const fa = a.clock?.status === 'finished', fb = b.clock?.status === 'finished';
-      if (fa !== fb) return fa ? -1 : 1;
+      if (rank(a) !== rank(b)) return rank(a) - rank(b);
       return finalMs(a, now) - finalMs(b, now);
     });
     rankingRefs = [];
     rankingBox.replaceChildren();
     list.forEach((t, i) => {
-      const measured = el('span'); const final = el('strong');
-      rankingRefs.push({ t, measured, final });
+      const measured = el('span'); const final = el('strong'); const paused = el('span');
+      rankingRefs.push({ t, measured, final, paused });
       const corr = el('ul', { class: 'corr-list' });
       for (const c of t.corrections ?? []) {
         corr.append(el('li', {}, el('span', { text: `${signed(c.deltaMs)} ${c.reason}` }),
-          el('button', { type: 'button', class: 'link-btn', text: 'Verwijder', 'aria-label': 'Correctie verwijderen', onclick: async () => {
+          el('button', { type: 'button', class: 'link-btn', text: 'Verwijder', 'aria-label': 'Correctie verwijderen', onclick: (e) => {
             if (!confirm(`Correctie ${signed(c.deltaMs)} (${c.reason}) verwijderen?`)) return;
-            await call(`/api/corrections/${c.id}`, undefined, 'DELETE'); // 'totals'-event werkt alle tabs bij
+            guarded(`del${c.id}`, e.currentTarget, () => call(`/api/corrections/${c.id}`, undefined, 'DELETE')); // 'totals'-event werkt alle tabs bij
           } })));
       }
       const status = t.clock?.status ?? 'not_started';
@@ -183,6 +197,7 @@ export function createPanel(els, hub, api) {
           el('span', { class: 'swatch', style: `background:${TEAM_COLORS[t.color] ?? '#999'}` }),
           el('span', { class: 'rank-name', text: t.name }),
           el('span', { class: 'muted', text: CLOCK_LABELS[status] ?? status })),
+        el('div', { class: 'rank-times muted' }, el('span', { text: `Start: ${t.clock?.startedAt ? formatTime(t.clock.startedAt) : '—'} · Pauzeduur: ` }), paused),
         el('div', { class: 'rank-times' }, el('span', { text: 'Gemeten: ' }), measured, el('span', { text: ' · Eindtijd: ' }), final),
         corr.children.length ? corr : null,
         formFor(t)));
@@ -195,13 +210,16 @@ export function createPanel(els, hub, api) {
       const st = r.t.clock?.status ?? 'not_started';
       r.measured.textContent = st === 'not_started' ? '—' : formatDuration(elapsed(r.t, now));
       r.final.textContent = st === 'not_started' ? '—' : formatDuration(finalMs(r.t, now));
+      const c = r.t.clock;
+      r.paused.textContent = !c || st === 'not_started' ? '—' : formatDuration(c.pausedMs + (st === 'paused' ? now - (clockAt.get(r.t.id) ?? now) : 0));
     }
   }
 
   // ---- Meldingen ----
   function beep() {
-    if (!audio) return;
+    if (!audio) { els.soundBtn.classList.add('attention'); return; }
     try {
+      audio.resume?.();
       const o = audio.createOscillator(), g = audio.createGain();
       o.frequency.value = 880; o.connect(g); g.connect(audio.destination);
       g.gain.setValueAtTime(0.3, audio.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.6);
@@ -211,15 +229,13 @@ export function createPanel(els, hub, api) {
   const alertText = (a) => `⚠ ${a.teamName}: ${a.minutes} min geen checkpoint`;
   function toast(a) {
     const box = el('div', { class: 'toast', role: 'alert' }, el('span', { text: alertText(a) }),
-      el('button', { type: 'button', text: 'Gezien', onclick: () => dismiss(a.id) }));
+      el('button', { type: 'button', text: 'Gezien', onclick: (e) => dismiss(a.id, e.currentTarget) }));
     box.style.borderLeftColor = TEAM_COLORS[a.color] ?? '#999';
     box.dataset.alertId = String(a.id);
     els.toasts.append(box);
-    setTimeout(() => box.remove(), 30000);
   }
-  async function dismiss(id) {
-    const r = await call(`/api/alerts/${id}/dismiss`, {});
-    if (r) removeAlert(id);
+  function dismiss(id, btn) {
+    return guarded(`alert${id}`, btn, async () => { if (await call(`/api/alerts/${id}/dismiss`, {})) removeAlert(id); });
   }
   function removeAlert(id) {
     alerts = alerts.filter((a) => a.id !== id);
@@ -233,7 +249,7 @@ export function createPanel(els, hub, api) {
     for (const a of [...alerts].reverse()) {
       const li = el('li', {}, el('span', { class: 'swatch', style: `background:${TEAM_COLORS[a.color] ?? '#999'}` }),
         el('span', { class: 'alert-text', text: `${alertText(a)} (${formatTime(a.createdAt)})` }),
-        el('button', { type: 'button', text: 'Gezien', onclick: () => dismiss(a.id) }));
+        el('button', { type: 'button', text: 'Gezien', onclick: (e) => dismiss(a.id, e.currentTarget) }));
       ul.append(li);
     }
     if (alerts.length) els.alerts.append(ul);
@@ -244,6 +260,7 @@ export function createPanel(els, hub, api) {
     try {
       audio ??= new (globalThis.AudioContext || globalThis.webkitAudioContext)();
       audio.resume?.();
+      els.soundBtn.classList.remove('attention');
       els.soundBtn.textContent = 'Geluid staat aan'; els.soundBtn.setAttribute('aria-pressed', 'true');
       beep();
     } catch { say('Geluid wordt niet ondersteund', true); }
@@ -270,7 +287,7 @@ export function createPanel(els, hub, api) {
   }
 
   let rankTimer = null;
-  const scheduleRanking = () => { if (!rankTimer) rankTimer = setTimeout(() => { rankTimer = null; renderRanking(); }, 300); };
+  function scheduleRanking(ms = 300) { if (!rankTimer) rankTimer = setTimeout(() => { rankTimer = null; renderRanking(); }, ms); }
 
   function onLive(st) {
     const now = Date.now();

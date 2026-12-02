@@ -120,6 +120,12 @@ function applyEvent(evt, m) {
   else if (evt === 'totals') { team.corrections = m.corrections; team.totalMs = m.totalMs; }
   return true;
 }
+/** Meldingen die tijdens een load binnenkwamen in de nieuwe snapshot verwerken. */
+function applyAlertEvent(evt, m) {
+  const st = hub.state; if (!st) return;
+  if (evt === 'alert') { if (!st.openAlerts.some((a) => a.id === m.id)) st.openAlerts.push(m); }
+  else st.openAlerts = st.openAlerts.filter((a) => a.id !== m.id);
+}
 function onTeamEvent(evt, m) {
   if (loading) pending.push([evt, m]);
   applyEvent(evt, m);
@@ -142,7 +148,7 @@ async function doLoad() {
     document.title = `Leiding - ${live.hike.name}`;
     hub.state = { hike: live.hike, checkpoints: live.checkpoints, teams: new Map(live.teams.map((t) => [t.id, t])), leiding: live.leiding, openAlerts: live.openAlerts };
     // Events die tijdens het laden binnenkwamen zijn nieuwer dan de snapshot: opnieuw toepassen.
-    for (const [evt, msg] of pending) applyEvent(evt, msg);
+    for (const [evt, msg] of pending) (evt === 'alert' || evt === 'alertDismissed' ? applyAlertEvent : applyEvent)(evt, msg);
     pending = [];
     mapApi.reset({ refit: live.hike.id !== lastHikeId });
     lastHikeId = live.hike.id;
@@ -186,7 +192,7 @@ socket.on('location', (loc) => {
 });
 for (const evt of ['progress', 'clock', 'totals']) socket.on(evt, (m) => onTeamEvent(evt, m));
 socket.on('hike', (h) => { hub.emit('hike', h); load(); });
-for (const evt of ['alert', 'alertDismissed']) socket.on(evt, (msg) => hub.emit(evt, msg));
+for (const evt of ['alert', 'alertDismissed']) socket.on(evt, (msg) => { if (loading) pending.push([evt, msg]); else applyAlertEvent(evt, msg); hub.emit(evt, msg); });
 
 // ---- Eigen locatie delen ----
 let sender = null;
