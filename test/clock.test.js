@@ -1,0 +1,96 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { clockState, canApply, runningMsBetween, totalWithCorrections } from '../server/logic/clock.js';
+
+const S = 1000;
+const ev = (type, s) => ({ type, at: s * S });
+
+test('not_started: lege klok', () => {
+  assert.deepEqual(clockState([], 100 * S), { status: 'not_started', elapsedMs: 0, pausedMs: 0, startedAt: null, finishedAt: null });
+});
+
+test('start → pause → resume: pauze telt niet', () => {
+  const e = [ev('start', 0), ev('pause', 60), ev('resume', 120)];
+  const s = clockState(e, 180 * S);
+  assert.equal(s.status, 'running');
+  assert.equal(s.elapsedMs, 120000);
+  assert.equal(s.pausedMs, 60000);
+  assert.equal(s.startedAt, 0);
+  assert.equal(s.finishedAt, null);
+});
+
+test('lopende pauze: status paused, pausedMs tot nu', () => {
+  const s = clockState([ev('start', 0), ev('pause', 60)], 100 * S);
+  assert.equal(s.status, 'paused');
+  assert.equal(s.elapsedMs, 60000);
+  assert.equal(s.pausedMs, 40000);
+});
+
+test('stop vanuit running: finished, elapsed bevriest', () => {
+  const e = [ev('start', 0), ev('pause', 60), ev('resume', 120), ev('stop', 200)];
+  const a = clockState(e, 200 * S), b = clockState(e, 999 * S);
+  assert.equal(a.status, 'finished');
+  assert.equal(a.elapsedMs, 140000);
+  assert.deepEqual(b, a);
+  assert.equal(a.finishedAt, 200000);
+});
+
+test('stop vanuit paused: pauze tot stop telt niet', () => {
+  const s = clockState([ev('start', 0), ev('pause', 60), ev('stop', 90)], 500 * S);
+  assert.equal(s.status, 'finished');
+  assert.equal(s.elapsedMs, 60000);
+  assert.equal(s.pausedMs, 30000);
+});
+
+test('Hervat na Stop: stop teruggedraaid, gat telt mee', () => {
+  const e = [ev('start', 0), ev('pause', 60), ev('resume', 120), ev('stop', 200), ev('resume', 260)];
+  const s = clockState(e, 300 * S);
+  assert.equal(s.status, 'running');
+  assert.equal(s.elapsedMs, 240000);
+  assert.equal(s.finishedAt, null);
+  const f = clockState([...e, ev('stop', 400)], 500 * S);
+  assert.equal(f.elapsedMs, 340000);
+  assert.equal(f.finishedAt, 400000);
+});
+
+test('events worden op at gesorteerd; ongeldige events genegeerd', () => {
+  const s = clockState([ev('resume', 120), ev('start', 0), ev('pause', 60), ev('pause', 70), ev('start', 80)], 180 * S);
+  assert.equal(s.elapsedMs, 120000);
+  assert.equal(s.startedAt, 0);
+  assert.equal(clockState([ev('pause', 10)], 50 * S).status, 'not_started');
+});
+
+test('canApply: toegestane overgangen', () => {
+  assert.equal(canApply([], 'start').ok, true);
+  assert.equal(canApply([ev('start', 0)], 'pause').ok, true);
+  assert.equal(canApply([ev('start', 0)], 'stop').ok, true);
+  assert.equal(canApply([ev('start', 0), ev('pause', 1)], 'resume').ok, true);
+  assert.equal(canApply([ev('start', 0), ev('pause', 1)], 'stop').ok, true);
+  assert.equal(canApply([ev('start', 0), ev('stop', 1)], 'resume').ok, true);
+});
+
+test('canApply: verboden overgangen met Nederlandse fouten', () => {
+  const run = [ev('start', 0)], pau = [ev('start', 0), ev('pause', 1)], fin = [ev('start', 0), ev('stop', 1)];
+  for (const t of ['pause', 'resume', 'stop']) assert.deepEqual(canApply([], t), { ok: false, error: 'Klok is nog niet gestart' });
+  assert.deepEqual(canApply([], 'pause'), { ok: false, error: 'Klok is nog niet gestart' });
+  for (const e of [run, pau, fin]) assert.deepEqual(canApply(e, 'start'), { ok: false, error: 'Klok is al gestart' });
+  assert.deepEqual(canApply(run, 'resume'), { ok: false, error: 'Klok loopt al' });
+  assert.deepEqual(canApply(pau, 'pause'), { ok: false, error: 'Klok is al gepauzeerd' });
+  assert.deepEqual(canApply(fin, 'pause'), { ok: false, error: 'Klok is al gestopt' });
+  assert.deepEqual(canApply(fin, 'stop'), { ok: false, error: 'Klok is al gestopt' });
+  assert.equal(canApply(run, 'bogus').ok, false);
+});
+
+test('runningMsBetween: pauze in venster telt niet', () => {
+  const e = [ev('start', 0), ev('pause', 60), ev('resume', 120)];
+  assert.equal(runningMsBetween(e, 30 * S, 150 * S), 60000);
+  assert.equal(runningMsBetween(e, 70 * S, 110 * S), 0);
+  assert.equal(runningMsBetween([ev('start', 0), ev('stop', 100)], 50 * S, 200 * S), 50000);
+  assert.equal(runningMsBetween([ev('start', 0), ev('stop', 100), ev('resume', 150)], 50 * S, 200 * S), 150000);
+  assert.equal(runningMsBetween([], 0, 100 * S), 0);
+});
+
+test('totalWithCorrections', () => {
+  assert.equal(totalWithCorrections(0, [{ deltaMs: -120000 }, { deltaMs: 300000 }]), 180000);
+  assert.equal(totalWithCorrections(5000, []), 5000);
+});

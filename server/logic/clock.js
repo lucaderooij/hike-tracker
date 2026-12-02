@@ -1,0 +1,78 @@
+// Patrouilleklok (pure logica): not_started → running ⇄ paused → finished.
+// elapsed = som van de lopende intervallen.
+//
+// Hervat na Stop: een 'resume' vanuit finished draait de stop terug. De klok loopt
+// daarna verder alsof de stop nooit gebeurd is: de tijd tussen stop en resume telt
+// WEL mee als lopende tijd (bevestigd door de gebruiker). Een stop vanuit paused
+// laat de pauze tot het stopmoment als pauze staan; vanaf het stopmoment loopt de klok.
+//
+// Foutteksten: 'Klok is al gestart' voor start in elke andere toestand dan not_started
+// (ook running), 'Klok loopt al' voor resume terwijl de klok loopt.
+
+const ERR_NOT_STARTED = 'Klok is nog niet gestart';
+
+function sorted(events) {
+  return events.map((e, i) => [e, i]).sort((a, b) => a[0].at - b[0].at || a[1] - b[1]).map(([e]) => e);
+}
+
+function transitionError(status, type) {
+  switch (type) {
+    case 'start':
+      return status === 'not_started' ? null : 'Klok is al gestart';
+    case 'pause':
+      if (status === 'running') return null;
+      return status === 'not_started' ? ERR_NOT_STARTED : status === 'paused' ? 'Klok is al gepauzeerd' : 'Klok is al gestopt';
+    case 'resume':
+      if (status === 'paused' || status === 'finished') return null;
+      return status === 'not_started' ? ERR_NOT_STARTED : 'Klok loopt al';
+    case 'stop':
+      if (status === 'running' || status === 'paused') return null;
+      return status === 'not_started' ? ERR_NOT_STARTED : 'Klok is al gestopt';
+    default:
+      return 'Onbekende klokactie';
+  }
+}
+
+// Loopt de events af (gesorteerd, ongeldige overgangen genegeerd) en levert
+// lopende- en pauze-intervallen; een open interval heeft end = null.
+function replay(events) {
+  let status = 'not_started', startedAt = null, finishedAt = null, mark = null;
+  const running = [], paused = [];
+  for (const e of sorted(events)) {
+    if (transitionError(status, e.type)) continue;
+    if (e.type === 'start') { startedAt = e.at; mark = e.at; status = 'running'; }
+    else if (e.type === 'pause') { running.push([mark, e.at]); mark = e.at; status = 'paused'; }
+    else if (e.type === 'stop') {
+      (status === 'running' ? running : paused).push([mark, e.at]);
+      finishedAt = e.at; status = 'finished';
+    } else if (e.type === 'resume') {
+      if (status === 'paused') paused.push([mark, e.at]);
+      // Hervat na Stop: lopen vanaf het stopmoment, dus het gat stop..resume telt mee.
+      mark = status === 'finished' ? finishedAt : e.at;
+      finishedAt = null; status = 'running';
+    }
+  }
+  if (status === 'running') running.push([mark, null]);
+  if (status === 'paused') paused.push([mark, null]);
+  return { status, startedAt, finishedAt, running, paused };
+}
+
+const sum = (ivs, now) => ivs.reduce((t, [a, b]) => t + Math.max(0, (b ?? now) - a), 0);
+
+export function clockState(events, now) {
+  const r = replay(events);
+  return { status: r.status, elapsedMs: sum(r.running, now), pausedMs: sum(r.paused, now), startedAt: r.startedAt, finishedAt: r.finishedAt };
+}
+
+export function canApply(events, type) {
+  const error = transitionError(replay(events).status, type);
+  return error ? { ok: false, error } : { ok: true };
+}
+
+export function runningMsBetween(events, from, to) {
+  return replay(events).running.reduce((t, [a, b]) => t + Math.max(0, Math.min(b ?? to, to) - Math.max(a, from)), 0);
+}
+
+export function totalWithCorrections(elapsedMs, corrections) {
+  return elapsedMs + corrections.reduce((t, c) => t + c.deltaMs, 0);
+}

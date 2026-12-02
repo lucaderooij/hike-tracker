@@ -243,13 +243,13 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 - `runningMsBetween(events, from: number, to: number) -> number` (lopende tijd binnen venster; voor meldingen)
 - `totalWithCorrections(elapsedMs: number, corrections: {deltaMs:number}[]) -> number`
 
-- [ ] **Step 1: Failing tests:** start 0, pause 60s, resume 120s, now 180s → elapsed 120 000, paused 60 000, status running; stop op 200s → finished, elapsed 140 000 en blijft gelijk bij later `now`; resume na stop op 260s, now 300s → running, elapsed 240 000 (stop teruggedraaid); `canApply([], 'pause').ok === false`; runningMsBetween met pauze in venster telt pauze niet; corrections −120 000 en +300 000 → totaal +180 000.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `feat: patrol clock state machine`
+- [x] **Step 1: Failing tests:** start 0, pause 60s, resume 120s, now 180s → elapsed 120 000, paused 60 000, status running; stop op 200s → finished, elapsed 140 000 en blijft gelijk bij later `now`; resume na stop op 260s, now 300s → running, elapsed 240 000 (stop teruggedraaid); `canApply([], 'pause').ok === false`; runningMsBetween met pauze in venster telt pauze niet; corrections −120 000 en +300 000 → totaal +180 000.
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 5: Commit** `feat: patrol clock state machine`
 
 **DoD**
-- [ ] Elke overgang uit spec §6b getest, inclusief verboden overgangen.
-- [ ] Hervat-na-Stop gedrag gedocumenteerd in een codecommentaar.
+- [x] Elke overgang uit spec §6b getest, inclusief verboden overgangen.
+- [x] Hervat-na-Stop gedrag gedocumenteerd in een codecommentaar.
 
 ---
 
