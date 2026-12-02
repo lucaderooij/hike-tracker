@@ -647,12 +647,12 @@ Inhoud (spec §4b): lijst alle hikes (nieuwste eerst, datum, status, teams, snel
 
 ### Task 25: Eindvalidatie (Claude)
 
-- [ ] **Step 1:** `npm test` → alles groen (noteer aantal tests).
-- [ ] **Step 2:** Volledige generale repetitie lokaal: hike aanmaken via UI met `demo-route.gpx`, 4 teams, activeren, simulator met `--scenario grondig` (4 teams, `alertMinutes: 1`), leidingscherm + patrouillescherm in ingebouwde browser naast elkaar, afronden, geschiedenis + exports controleren.
-- [ ] **Step 3:** Controleer elke regel van de spec (§4–§8) af in een tabel in `docs/VALIDATION.md` (eis → hoe gevalideerd → resultaat).
-- [ ] **Step 4: Commit** `docs: validation report`
+- [x] **Step 1:** `npm test` → alles groen (noteer aantal tests).
+- [x] **Step 2:** Volledige generale repetitie lokaal: hike aanmaken via UI met `demo-route.gpx`, 4 teams, activeren, simulator met `--scenario grondig` (4 teams, `alertMinutes: 1`), leidingscherm + patrouillescherm in ingebouwde browser naast elkaar, afronden, geschiedenis + exports controleren.
+- [x] **Step 3:** Controleer elke regel van de spec (§4–§8) af in een tabel in `docs/VALIDATION.md` (eis → hoe gevalideerd → resultaat).
+- [x] **Step 4: Commit** `docs: validation report`
 
 **DoD**
-- [ ] `docs/VALIDATION.md` heeft voor elke spec-eis een resultaat; open punten expliciet genoemd.
-- [ ] Test op echte telefoons (via Tailscale Funnel) staat als **actie voor de gebruiker** in `VALIDATION.md`, want dat valt buiten de validatie door Claude.
+- [x] `docs/VALIDATION.md` heeft voor elke spec-eis een resultaat; open punten expliciet genoemd.
+- [x] Test op echte telefoons (via Tailscale Funnel) staat als **actie voor de gebruiker** in `VALIDATION.md`, want dat valt buiten de validatie door Claude.
 - [ ] Echte route (zodra gekozen): als nieuwe fixture opnemen en de kruispunten-controle uit Task 22 herhalen; staat als open actie in `VALIDATION.md`.

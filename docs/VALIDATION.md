@@ -1,0 +1,192 @@
+# Validatierapport Hike Tracker (Task 25)
+
+Datum: 2026-12-02, code op commit `72d306a`.
+
+**Wat is gevalideerd:** elke eis uit het ontwerp (`docs/superpowers/specs/2026-12-02-hike-tracker-design.md`, §4–§8).
+
+**Hoe:**
+- `npm test`: **250 tests, 250 geslaagd, 0 mislukt** (~5,8 s, `node --test`).
+- **Generale repetitie** op een lokale server (`PORT=3001`, `OVERPASS_FILE` met vaste Abcoude-data). Hike "Demo Abcoude UI"
+  is volledig via Beheer in de ingebouwde browser opgezet: `demo-route.gpx` geüpload, 105 checkpoints berekend, 4 teams
+  met QR, `alertMinutes: 1`, geactiveerd. Daarna `scripts/simulate.js --scenario grondig --speed 20` tegen de 4 codes,
+  met leidingscherm (localhost) en patrouillescherm blauw (127.0.0.1, eigen opslag) naast elkaar. Afgerond, daarna
+  geschiedenis en exports (CSV, GPX) gecontroleerd.
+- **Luchtfoto-controle** (PDOK-laag) van de berekende kruispunten.
+- **Docker alleen voor opzetten**: image gebouwd vanaf een schone tree, container `healthy` op 127.0.0.1:3000,
+  `https://homebound.duiker-fahrenheit.ts.net/api/health` → `{"ok":true}`, security-headers gecontroleerd.
+  **De functionele validatie is niet in Docker gedaan.**
+- Test op echte telefoons valt buiten deze validatie: zie "Acties voor de gebruiker".
+
+Legenda: ✅ = aangetoond, ⚠️ = werkt met kanttekening, ❌ = niet gehaald.
+Testnamen verwijzen naar `test/<bestand>.test.js`; "Browser" = generale repetitie in de ingebouwde browser.
+
+## §4 Patrouille (PWA, telefoon)
+
+| Eis | Hoe gevalideerd | Resultaat |
+|---|---|---|
+| Aanmelden met teamcode; sessie blijft bewaard | `auth`: "team login: unknown 401, concept 403, active 200 + cookie, me works"; Browser: inloggen, herladen blijft ingelogd | ✅ |
+| QR-code vult de code in | Browser: QR-titel-URL `/?code=…` logt in; Beheer toont QR (`hikes.api`: "teams: … new code, qr") | ⚠️ Scannen met echte camera niet getest (actie gebruiker) |
+| Locatietoestemming + Wake Lock + instructie "scherm open laten" | Browser: wake-lock-hint en instructie zichtbaar | ⚠️ Echte toestemming/wake lock alleen op telefoon te testen |
+| Teamnaam, status tracking actief/gepauzeerd | Browser: patrouillescherm blauw tijdens repetitie | ✅ |
+| Tijdstip laatste verzonden locatie + "x s geleden" | Browser; `format.parity`: "formatAgo" | ✅ |
+| Nauwkeurigheid met kleur (groen ≤10, oranje ≤25, rood) | Browser: kleurwissel bij gesimuleerde slechte GPS (blauw) | ✅ |
+| Verbindingsstatus + aantal niet-verzonden punten | Browser: offline buffer 3 → 0 na herstel | ✅ |
+| Waarschuwing achtergrond / wake lock weggevallen | Browser: scherm-uit-waarschuwing getoond | ✅ |
+| Geen kaart, geen checkpoints, geen voortgang | Browser: patrouillescherm; `timing.api`: "totals (correcties) alleen naar leiding-socket" | ✅ |
+| `watchPosition` high accuracy, ~3 s, buffer met oorspronkelijke tijdstempel | Browser (offline buffer); `tracking`: "buffered fixes in reverse order give same result", "invalid fixes dropped, ts clamped" | ✅ |
+
+## §4 Leiding
+
+| Eis | Hoe gevalideerd | Resultaat |
+|---|---|---|
+| Aanmelden met leidingcode + naam | `auth`: "leiding login: wrong code 401, missing name 400, ok 200" | ✅ |
+| Leiding deelt eigen locatie (grijze stip) | `tracking`: "leiding fix is stored with leiding_name and not used for hits"; Browser | ✅ |
+| Kaart Leaflet/OSM + PDOK-luchtfoto | Browser: laagwisselaar, luchtfoto-controle | ✅ |
+| GPX-route als lijn | Browser | ✅ |
+| Patrouilles als stip in teamkleur + spoor ~15 min | Browser: live stippen en sporen tijdens simulator | ✅ |
+| Checkpoints genummerd; 4 kwadranten per teamstatus | Browser: kwadrant-iconen (gehaald/overgeslagen/afgekeurd zichtbaar) | ✅ |
+| Filter per team | Browser | ✅ |
+| Zijpaneel per team (laatste update, nauwkeurigheid, tellers, laatst gehaald) | Browser: tellers liepen live mee | ✅ |
+| Meldingen: toast + geluid + lijst, herhaling, wegklikbaar | Browser: "⚠ Blauwe Reigers: 1 min geen checkpoint" toast + lijst + "Geluid aan"; "Gezien" in tab A verwijdert in tab B; `alertLoop`: "POST /api/alerts/:id/dismiss" | ✅ |
+| Alleen tijdens actieve hike en voor gestarte, niet-gefinishte teams | `alerts`: "status finished -> nooit", "not_started -> nooit"; `alertLoop`: "geen actieve hike -> niets" | ✅ |
+| Handmatig corrigeren (gehaald/goedgekeurd/afgekeurd) | `timing.api`: "overrides: set hit visible in /live…"; `progress`: "applyOverrides wins"; Browser: override via popup | ✅ |
+
+## §4 Beheer
+
+| Eis | Hoe gevalideerd | Resultaat |
+|---|---|---|
+| Teams aanmaken (max 4, vaste kleuren), codes + QR | `hikes.api`: "teams: max 4, unique color, validation, edits, new code, qr"; `repo`: "second team with same color…"; Browser: 4 teams met QR | ✅ |
+| GPX uploaden → kruispunten berekenen | `checkpoints.api`: "full flow upload -> compute…", "invalid gpx -> 400, too large -> 413"; Browser: 105 checkpoints | ✅ |
+| Editor: toevoegen (snap naar OSM-knoop), verwijderen, verplaatsen | `checkpoints.api`: "full flow … add/patch/delete with renumbering"; Browser: toevoegen/slepen/verwijderen hernummert | ✅ |
+| Instellingen: straal 15 m (5–50), melding 5 min, vooruitkijk 8 | `repo`: "DEFAULT_SETTINGS values"; `hikes.api`: "settings validation and patch merge"; Browser: "Instellingen opgeslagen" | ✅ |
+| Hike activeren / afronden | `hikes.api`: "lifecycle …"; Browser | ✅ |
+| Nauwkeurigheid per team (mediaan/p90) | `hikes.api`: "accuracy: median/p90 per team from fixes…" | ✅ |
+
+## §4b Hikes en geschiedenis
+
+| Eis | Hoe gevalideerd | Resultaat |
+|---|---|---|
+| Alles hangt aan een hike (cascade) | `repo`: "deleting a hike cascades to teams and checkpoints" | ✅ |
+| Levenscyclus concept → actief → afgerond | `hikes.api`: "lifecycle concept -> active -> finished -> active -> finished…" | ✅ |
+| Kopie van eerdere hike (nieuwe codes) | `hikes.api`: "copyFrom copies route, checkpoints, settings, teams with new codes" | ✅ |
+| Maar één hike tegelijk actief | `hikes.api`: "…second activation 409", "reopen blocked when another hike is active"; `repo`: "R10: at most one active hike" | ✅ |
+| Alleen actieve hike accepteert teamcodes/locaties | `auth`: "concept 403"; `tracking`: "team of non-active hike -> 403" | ✅ |
+| Afronden: klokken stoppen, codes ongeldig, alleen-lezen | `hikes.api`: lifecycle + "team create/delete only in concept; edits blocked when finished"; Browser: patrouille "Gefinisht — eindtijd 0:05:47", detail read-only | ✅ |
+| Heropenen en opnieuw afronden | `hikes.api`: lifecycle; Browser | ✅ |
+| Geschiedenislijst: naam, datum, status, teams, snelste | Browser: "Snelste: Gele Gieren (0:02:14)" | ⚠️ Hikes zonder datum komen onderaan |
+| Detail: kaart, sporen, tijdschuif | Browser: schuif verplaatst stippen, ▶ speelt af; `export`: "tracks decimated" | ✅ |
+| Checkpoint-resultaat per team | Browser: grid per team; `export`: "results: rank by totalMs, counts…" | ✅ |
+| Tijden + klassement met correcties en redenen | Browser: correctie "bonus opdracht" in klassement | ✅ |
+| Log meldingen en handmatige acties | Browser: "Meldingen en acties"; `tracking`: "auto clock actions logged per event with detail" | ✅ |
+| Export CSV + GPX per team | `export`: "buildCsv: BOM, header, ; separator, CRLF, escaping", "track.gpx"; Browser: CSV met BOM/`;`/CRLF, GPX 1580 trkpt | ✅ |
+
+## §5 Kruispunten bepalen
+
+| Eis | Hoe gevalideerd | Resultaat |
+|---|---|---|
+| Checkpoint exact op OSM-knoop | `junctions`: "rechtdoor_T: 1 checkpoint exact op de node"; `junctions.demo`: "elk osm-node-checkpoint ligt exact op een knoop" | ✅ |
+| 1. Overpass: highway-wegen in bbox + 100 m | `osm`: "query has bbox S,W,N,E…", "routeBbox buffers", "fetchOverpass posts data…" | ✅ |
+| 2. Filter access/foot/service/highway/area/indoor | `osm`: classifyWay-reeks; `junctions`: "oprit", "prive_pad"; `junctions.demo`: S2 | ⚠️ Toegangswegen naar parkeerplaatsen (gewone `highway=service`) tellen mee (cp 87–89) |
+| 2. Wegen binnen privégebied | `osm`: "path in private area is uncountable…", "private multipolygon relation…" | ✅ |
+| 3. Map matching (≤ ~12 m, richting) | `junctions`: "gps_afwijking", "parallel_pad", "snap_stoep_*"; `junctions.demo`: "alleen over bestaande OSM-wegen" | ✅ |
+| 4. Kruispunt = ≥ 3 armen; dubbele passage = 2 checkpoints | `junctions`: "doodlopend", "snap_bocht60", "dubbele_passage", "snap_heen_terug"; `junctions.demo`: S5 | ⚠️ Apart gemapte fietspaden langs de weg geven twee checkpoints 6–9 m van de wegknoop (R13) |
+| 5. Route buiten paden → checkpoint op snijpunt | `junctions`: "veld_kruising", "veld_bij_T" | ✅ |
+| 5b. Rotonde = één checkpoint op het midden | `junctions`: "rotonde", "snap_rotonde_gesplitst"; `junctions.demo`: S3; luchtfoto: cp 78 op het midden | ⚠️ Rotonde omgeven door fietspaden: knoop-checkpoints i.p.v. één rotonde-checkpoint (R14) |
+| 5c. Ongelijkvloers nooit kruispunt | `junctions`: "brug"; `junctions.demo`: S4 (A2-brug) | ✅ |
+| 6. Samenvoegen < 5 m (instelbaar, 0 mag) | `junctions`: "samenvoegen: 3 m uit elkaar -> 1 (mergeM 5), 2 (mergeM 0)" | ✅ |
+| 7. Editor + hernummeren op routeafstand | `checkpoints.api`: "full flow…", "passage-aware projection on an out-and-back loop"; Browser | ✅ |
+| Overpass onbereikbaar → melding + handmatig plaatsen | `checkpoints.api`: "overpass error -> 502 with message"; handmatig toevoegen werkt zonder berekening | ✅ |
+| Demoroute-scenario's S1–S9 | `junctions.demo` S1–S9 + luchtfoto-controle | ✅ |
+
+## §6 Afstrepen, overslaan, 5-minutenmelding
+
+| Eis | Hoe gevalideerd | Resultaat |
+|---|---|---|
+| Afstrepen op lijnstuk tussen fixes binnen straal | `progress`: "detectHits: segment passes within 8 m though endpoints 30 m away"; `tracking`: "straight route with 3 checkpoints -> 3 hits" | ✅ |
+| Nauwkeurigheid > 50 m telt niet (wel op kaart) | `progress`: "detectHits: bad accuracy -> []"; `tracking`: "accuracy 80 on top of a checkpoint -> no hit" | ✅ |
+| Alleen na laatst gehaalde, binnen vooruitkijkvenster, laagste nummer | `progress`: "outside lookahead not hit", "4 and 6 in range -> [4]", "going back does not count"; `tracking`: R15/R17-tests (lollipop, 60 m-sprong) | ⚠️ Bij GPS-ruis σ ≥ 8 m af en toe een verkeerd getimede/gemiste hit (R17) |
+| Gat → overgeslagen (open) | `progress`: "first hit on seq 2 opens 0,1"; `tracking`: "R17: shortcut skipping 2 checkpoints…" | ✅ |
+| 3 op rij → goedgekeurd | `progress`: "skip approved after 3 in a row", "skip stays open with only 2 in a row"; Browser: geel 14–16 goedgekeurd | ✅ |
+| Nieuw gat vóór reeks van 3 → afgekeurd | `progress`: "new gap rejects open skips"; Browser: groen cp 15 afgekeurd | ✅ |
+| Eind hike: open blijft open (leiding beslist) | `progress` (geen automatische afsluiting); handmatige override | ✅ |
+| Vijf statussen | `progress`, `timing.api` overrides; Browser kwadranten | ✅ |
+| Timer vanaf laatste hit / eerste locatie na start | `alerts`: "referentie = lastHitAt"; `alertLoop`: "hit op 6:00 reset referentie" | ✅ |
+| > 5 min → melding aan alle leiding, herhaalt elke 5 min | `alerts`: "5:00 -> due n=1", "10:00 met al 1 verstuurd -> due n=2"; `alertLoop`: "5:00 een alert…"; Browser (1 min) | ✅ |
+| Stopt na laatste checkpoint of als hike stopt | `alerts`: "finished-vlag…"; `alertLoop`: "geen actieve hike -> niets…", "R4…override" | ⚠️ Team dat nooit automatisch start krijgt geen meldingen (oranje vlag + checklist) |
+
+## §6b Tijdmeting per patrouille
+
+| Eis | Hoe gevalideerd | Resultaat |
+|---|---|---|
+| Statussen niet gestart → loopt ⇄ gepauzeerd → gefinisht | `clock`: "canApply: toegestane overgangen", "…verboden overgangen" | ✅ |
+| Tijd = som loopt-intervallen | `clock`: "start → pause → resume: pauze telt niet", "stop vanuit paused…" | ✅ |
+| Server = bron van waarheid, telefoon rekent lokaal door | `tracking`: "POST /api/locations … returns clock", "DoD: … team socket gets clock"; Browser: klok liep vloeiend | ✅ |
+| Auto-start: in startcirkel en weer weg | `tracking`: "auto-start: in start circle then outside…", "auto-start not missed…", "no false auto-start…" | ✅ |
+| Handmatig Start / Start alle teams | `timing.api`: "team clock: start/pause/resume/stop…", "hike clock: start-all skips started teams…" | ✅ |
+| Melding "Jullie tijd is gestart!" (trilling) | Browser: banner gezien | ⚠️ Trilling alleen op telefoon te testen |
+| Auto-finish in finishcirkel, ≥ 50 % route of ≥ 10 min | `tracking`: "round route: finish 1 min after start -> no stop; after >50% and back -> stop"; Browser: alle 4 klokken automatisch gefinisht | ✅ |
+| Handmatige Stop | `timing.api`: "team clock…" | ✅ |
+| Patrouille ziet "Gefinisht — eindtijd …" | Browser: "Gefinisht — eindtijd 0:05:47" | ✅ |
+| Patrouillescherm: lopende tijd, "gepauzeerd", eindtijd; geen correcties | Browser: "Gepauzeerd"/"Loopt"; `timing.api`: "totals … niet naar team-socket" | ✅ |
+| Tijdenoverzicht / klassement op eindtijd na correctie | `export`: "results: rank by totalMs…"; Browser: ranking 1 Gele Gieren 0:02:14 | ✅ |
+| Start/Pauze/Hervat/Stop + Pauzeer/Hervat alle | `timing.api`: "hike clock: … pause-all/resume-all", "resume-all skips finished teams"; Browser | ✅ |
+| Correcties ± met reden, meerdere, verwijderbaar, ook na afloop | `timing.api`: "corrections: validation, finished allowed, totalMs, delete"; `clock`: "totalWithCorrections"; Browser | ✅ |
+| Stop herroepen met Hervat; gat telt mee | `clock`: "Hervat na Stop: stop teruggedraaid, gat telt mee", R8-tests; `timing.api`: "Hervat na handmatige Stop via API" | ✅ |
+| Alle tijdacties gelogd (wie, wanneer) | `timing.api`: "…+ emit + log"; `tracking`: "auto clock actions logged…" | ✅ |
+| Geen melding bij pauze/vóór start/na finish | `alerts`: "R9: tijdens pauze nooit due", "not_started -> nooit", "status finished -> nooit" | ✅ |
+
+## §7 Techniek
+
+| Eis | Hoe gevalideerd | Resultaat |
+|---|---|---|
+| Node 24, Express, Socket.IO, `node:sqlite`, één container | `package.json`; `app`: "GET /api/health"; Docker-image healthy | ✅ |
+| Socket.IO live + herverbinden | `tracking`: "leiding socket connected while no hike active gets location after (re)activation"; Browser: twee tabs synchroon | ✅ |
+| Vanilla JS, Leaflet, geen build-stap | Code-inspectie `public/` | ✅ |
+| PWA-manifest + service worker + IndexedDB-buffer | Headless Edge: SW registreert (`ht-shell-v5`); Browser: offline buffer | ⚠️ SW niet te verifiëren in de ingebouwde browser op localhost |
+| Teamcode 6 tekens, ondertekend token in cookie | `auth`: "generateTeamCode…", "signToken/verifyToken…", "tampered…"; `tracking`: "R11: team token rejected after new code" | ⚠️ Secure-cookie/Host via Funnel niet geverifieerd |
+| Leidingcode/geheimen via `.env` | `app`: "loadConfig({}) throws when secrets missing" | ✅ |
+| Opslag SQLite op Docker-volume | `docker-compose.yml` volume `hike-data`; container healthy | ✅ |
+| Compose: service `hike-tracker`, 127.0.0.1:3000, `restart: unless-stopped` | `docker compose` status | ✅ |
+| Publiek via Tailscale Funnel | `/api/health` via Funnel → `{"ok":true}`, headers nosniff/referrer-policy | ✅ |
+| Unit-tests kruispunten + afstreep/overslaan/melding | `junctions`, `junctions.demo`, `progress`, `alerts`, `alertLoop`; 250/250 | ✅ |
+
+## §8 Hosten op deze pc
+
+| Eis | Hoe gevalideerd | Resultaat |
+|---|---|---|
+| Capaciteit 4 patrouilles + ~10 leiding | Simulator 4 teams × elke paar s, speed 20, zonder problemen | ✅ |
+| Pc blijft aan; buffer na uitval | `DEPLOY.md` §6 + checklist §7; Browser: buffer 3 → 0; `alertLoop`: "sprong n 0 -> 2 (server down)…" | ⚠️ Slaapstand-instelling is actie voor de gebruiker |
+| HTTPS zonder open poorten, geen Tailscale op telefoon | Funnel-URL bereikbaar via HTTPS | ✅ |
+| Alleen met code iets mogelijk; codes per hike vernieuwbaar | `auth`: "requireRole: wrong role -> 403", "/api/auth/me without… -> 401"; `tracking`: "socket handshake: alleen auth.token…", "R11…" | ⚠️ Geen rate limiting op inloggen; leidingtokens verlopen niet |
+
+## Bekende beperkingen
+
+- **R13 Fietspaden langs de weg**: apart gemapte fietspaden geven twee checkpoints op 6–9 m van de wegknoop
+  (bv. Broekzijdselaan, Nieuwe Amsterdamsweg). Leiding kan er één verwijderen in de editor.
+- **R14 Rotonde met omliggende fietspaden**: dan ontstaan knoop-checkpoints in plaats van één rotonde-checkpoint.
+- **Toegangswegen naar parkeerplaatsen** (gewone `highway=service`, zonder `service=parking_aisle`) tellen als
+  kruispunt-arm (demo: cp 87–89).
+- **R17 restpunten afstrepen**: bij GPS-ruis σ ≥ 8 m af en toe een verkeerd getimed of gemist checkpoint; een
+  afsnijding die vlak naast een eerdere passage weer aansluit kan het aansluit-checkpoint missen; een late start op
+  een latere passage loopt achter.
+- **Service worker** is niet te verifiëren in de ingebouwde browser op localhost (wel in headless Edge geverifieerd).
+- **Secure-cookie / Host-header via Funnel** niet geverifieerd (zie `DEPLOY.md` §7, checklist).
+- **Geen rate limiting** op inloggen; vertrouwt op een sterke leidingcode.
+- **Leidingtokens verlopen niet**; intrekken door `TOKEN_SECRET` te wijzigen.
+- **Hikes zonder datum** komen onderaan in de geschiedenis.
+- `patrol.js` stopt niet direct na de `?code`-redirect (zeer klein venster).
+- **Eén telefoon per patrouille**.
+- **Team dat nooit automatisch start** krijgt geen meldingen; het leidingscherm toont een oranje vlag en de checklist
+  noemt het (dan handmatig *Start*).
+
+## Acties voor de gebruiker (open)
+
+1. **Test op echte telefoons** via `https://homebound.duiker-fahrenheit.ts.net`, zowel **iOS als Android**:
+   locatietoestemming, wake lock (scherm blijft aan), offline buffer (vliegtuigmodus aan/uit), QR scannen → inloggen.
+2. **GPS-nauwkeurigheid meten** tijdens een proefloop en de afstreepstraal instellen (Beheer toont mediaan/p90).
+3. **Checklist "dag van de hike"** in `docs/DEPLOY.md` §7 doorlopen, inclusief de QR-URL-controle via Funnel.
+4. **`LEIDING_CODE` wijzigen** indien gewenst: `.env` in de hoofdmap van de repo, daarna `docker compose up -d`.
+5. **Echte route (zodra gekozen)**: GPX uploaden, kruispunten op de luchtfoto in Beheer controleren, en de route
+   als nieuwe test-fixture opnemen en de kruispunten-controle uit Task 22 herhalen.
+6. **Overpass kan onbereikbaar zijn** (overpass-api.de gaf vandaag 502): later opnieuw proberen of checkpoints
+   handmatig plaatsen.
