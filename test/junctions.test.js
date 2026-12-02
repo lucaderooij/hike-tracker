@@ -76,3 +76,38 @@ test('resultaat altijd gesorteerd, seq 0..n-1', () => {
     }
   }
 });
+
+// --- Fix-ronde 1: op OSM-knopen gesnapte routes en niet-asparallelle geometrie ---
+test('snap_bocht60: bocht van 60° in een degree-2 knoop -> 0', () => assert.equal(run('snap_bocht60').length, 0));
+test('snap_heen_terug: heen-en-terug over een zijtak -> 2 osm-node, zelfde node', () => {
+  const cps = run('snap_heen_terug');
+  assert.equal(cps.length, 2);
+  assert.ok(cps.every((c) => c.source === 'osm-node' && c.osmNodeId === 2));
+  assert.ok(cps[1].routeDistanceM - cps[0].routeDistanceM > 100);
+});
+test('snap_rotonde_gesplitst: rotonde in 2 ways, ongelijke knopen -> 1 roundabout op het midden', () => {
+  const f = load('snap_rotonde_gesplitst');
+  const cps = run('snap_rotonde_gesplitst');
+  assert.equal(cps.length, 1);
+  assert.equal(cps[0].source, 'roundabout');
+  assert.ok(haversineM(cps[0], f.centroid) <= 1);
+});
+for (const off of [6, 7, 8]) {
+  test(`snap_stoep_${off}: apart gemapt trottoir op ${off} m met zijtak -> 0`, () => assert.equal(run(`snap_stoep_${off}`).length, 0));
+}
+test('snap_bocht_na_kruising: weg buigt 45° 5 m na de knoop -> 1 osm-node', () => {
+  const cps = run('snap_bocht_na_kruising');
+  assert.equal(cps.length, 1);
+  assert.equal(cps[0].source, 'osm-node');
+  assert.equal(cps[0].osmNodeId, 2);
+});
+test('rot37: geroteerde T-kruising en rotonde', () => {
+  const f = load('rot37_rechtdoor_T');
+  const t = run('rot37_rechtdoor_T');
+  assert.equal(t.length, 1);
+  assert.ok(haversineM(t[0], nodeCoord(f, 2)) < 0.01);
+  const r = run('rot37_rotonde');
+  assert.equal(r.length, 1);
+  assert.equal(r[0].source, 'roundabout');
+  assert.ok(haversineM(r[0], load('rot37_rotonde').centroid) <= 1);
+});
