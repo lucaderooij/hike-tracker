@@ -82,16 +82,16 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 - Produces: `createApp(deps: {db, config, fetchOverpass?, now?: () => number}) -> {app, httpServer, io}`; later taken registreren hier hun routes.
 - `package.json` scripts: `"test": "node --test"`, `"start": "node server/index.js"`, `"simulate": "node scripts/simulate.js"`.
 
-- [ ] **Step 1: Write failing test** `test/app.test.js`: `GET /api/health` → status 200, body `{ok: true}`; `loadConfig({})` gooit; `loadConfig({LEIDING_CODE:'x', TOKEN_SECRET:'y'}).port === 3000`. Start de app op poort 0 in de test (`httpServer.listen(0)`), gebruik `fetch`.
-- [ ] **Step 2: Run** `npm test` → FAIL (module ontbreekt).
-- [ ] **Step 3: Implement** config, app, index; `npm i express socket.io leaflet fast-xml-parser qrcode`. `.gitignore`: `node_modules/`, `data/`, `.env`. `.env.example` met `LEIDING_CODE`, `TOKEN_SECRET`, `PORT`, `DATA_DIR`.
-- [ ] **Step 4: Run** `npm test` → PASS.
-- [ ] **Step 5: Commit** `feat: project scaffold with health endpoint`
+- [x] **Step 1: Write failing test** `test/app.test.js`: `GET /api/health` → status 200, body `{ok: true}`; `loadConfig({})` gooit; `loadConfig({LEIDING_CODE:'x', TOKEN_SECRET:'y'}).port === 3000`. Start de app op poort 0 in de test (`httpServer.listen(0)`), gebruik `fetch`.
+- [x] **Step 2: Run** `npm test` → FAIL (module ontbreekt).
+- [x] **Step 3: Implement** config, app, index; `npm i express socket.io leaflet fast-xml-parser qrcode`. `.gitignore`: `node_modules/`, `data/`, `.env`. `.env.example` met `LEIDING_CODE`, `TOKEN_SECRET`, `PORT`, `DATA_DIR`.
+- [x] **Step 4: Run** `npm test` → PASS.
+- [x] **Step 5: Commit** `feat: project scaffold with health endpoint`
 
 **DoD**
-- [ ] `npm test` groen, 3 tests.
-- [ ] `PORT=3001 LEIDING_CODE=a TOKEN_SECRET=b node server/index.js` start; `curl http://localhost:3001/api/health` geeft `{"ok":true}`.
-- [ ] Geen andere dependencies dan de 5 toegestane in `package.json`.
+- [x] `npm test` groen, 3 tests.
+- [x] `PORT=3001 LEIDING_CODE=a TOKEN_SECRET=b node server/index.js` start; `curl http://localhost:3001/api/health` geeft `{"ok":true}`.
+- [x] Geen andere dependencies dan de 5 toegestane in `package.json`.
 
 ---
 
