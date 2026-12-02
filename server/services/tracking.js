@@ -84,14 +84,21 @@ export function createTracking({ repo, realtime, now = Date.now }) {
       // Na Hervat-na-Stop pas weer auto-finish na een nauwkeurige fix buiten de finishcirkel.
       const resumeAt = resumeAfterStopAt(events);
       let finishArmed = resumeAt == null || storedOutsideFinish(team.id, s, resumeAt, finish);
+      // R15-referentie: tijd van laatste hit, anders klokstart, anders eerste nauwkeurige fix.
+      const storedHits = repo.listHits(team.id);
+      let lastHitAt = storedHits.length ? Math.max(...storedHits.map((h) => h.at)) : null;
+      let refAt = clockState(events, t).startedAt
+        ?? repo.listFixes({ hikeId: hike.id, teamId: team.id }).find(isGood)?.ts ?? null;
       repo.insertFixes(accepted.map((f) => ({ ...f, hikeId: hike.id, teamId: team.id, receivedAt: t })));
       let lastHit = lastHitOf(team.id);
       for (const curr of accepted) {
         // Afstrepen ook vóór klokstart (patrouille kan het startpunt missen) — zie DECISIONS.
+        if (refAt == null && isGood(curr)) refAt = curr.ts;
         for (const seq of detectHits({ prev, curr, checkpoints: cps, lastHit, radiusM: s.radiusM,
-          lookahead: s.lookahead, maxAccuracyM: s.maxAccuracyM })) {
+          lookahead: s.lookahead, maxAccuracyM: s.maxAccuracyM,
+          lastHitDistanceM: cpBySeq.get(lastHit)?.routeDistanceM ?? 0, lastHitAt, refAt })) {
           repo.insertHit({ teamId: team.id, checkpointSeq: seq, at: curr.ts });
-          lastHit = seq; hitsChanged = true;
+          lastHit = seq; lastHitAt = curr.ts; hitsChanged = true;
         }
         const status = clockState(events, curr.ts).status;
         const good = isGood(curr);

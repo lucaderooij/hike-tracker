@@ -27,12 +27,28 @@ export function applyOverrides(statuses, overrides) {
   return statuses.map((s, i) => (overrides && overrides.has(i) ? overrides.get(i) : s));
 }
 
-export function detectHits({ prev, curr, checkpoints, lastHit, radiusM, lookahead, maxAccuracyM }) {
+// R15: routevoortgang-poort. Een checkpoint mag alleen gehaald worden als de afstand langs de route
+// sinds het laatst gehaalde checkpoint haalbaar is: Δroute ≤ MAX_SPEED_MPS × Δt + PROGRESS_SLACK_M.
+export const MAX_SPEED_MPS = 3;
+export const PROGRESS_SLACK_M = 75;
+
+/** Poort vóór de eerste hit: refDist 0, reftijd refAt. Zonder reftijd of routeDistanceM: geen poort. */
+export function progressAllowed(cp, { lastHitDistanceM, lastHitAt, refAt, lastHit, ts }) {
+  const refTime = lastHit >= 0 ? lastHitAt : refAt;
+  if (refTime == null || cp.routeDistanceM == null || !Number.isFinite(ts)) return true;
+  const refDist = lastHit >= 0 ? (lastHitDistanceM ?? 0) : 0;
+  return cp.routeDistanceM - refDist <= MAX_SPEED_MPS * Math.max(0, ts - refTime) / 1000 + PROGRESS_SLACK_M;
+}
+
+export function detectHits({ prev, curr, checkpoints, lastHit, radiusM, lookahead, maxAccuracyM,
+  lastHitDistanceM, lastHitAt, refAt }) {
   if (!curr || curr.accuracy > maxAccuracyM) return [];
+  const gate = { lastHitDistanceM, lastHitAt, refAt, lastHit, ts: curr.ts };
   const usePrev = prev != null && !(prev.accuracy > maxAccuracyM);
   const inRange = new Set();
   for (const cp of checkpoints) {
     if (cp.seq <= lastHit || cp.seq > lastHit + lookahead) continue;
+    if (!progressAllowed(cp, gate)) continue;
     const d = usePrev ? distPointSegmentM(cp, prev, curr).dist : haversineM(cp, curr);
     if (d <= radiusM) inRange.add(cp.seq);
   }

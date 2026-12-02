@@ -40,7 +40,7 @@ const straight = () => setup({
   cps: [2, 5, 8].map((i, seq) => ({ seq, ...at(i), routeDistanceM: i * 111.2 })),
 });
 const fix = (p, ts, accuracy = 5) => ({ lat: p.lat, lon: p.lon, accuracy, ts });
-const walk = (from, to, t0, step = 10_000) => {
+const walk = (from, to, t0, step = 60_000) => {
   const out = [];
   for (let i = from; i <= to; i++) out.push(fix(at(i), t0 + (i - from) * step));
   return out;
@@ -251,22 +251,22 @@ test('auto clock actions logged per event with detail', () => {
   s.tracking.ingest(s.team, walk(0, 10, 9_000_000));
   const log = s.repo.listLog(s.hikeId).filter((l) => l.action.startsWith('clock.'));
   assert.deepEqual(log.map((l) => [l.action, l.actor, l.detail]), [
-    ['clock.start', 'auto', { teamId: s.teamId, type: 'start', at: 9_010_000 }],
-    ['clock.stop', 'auto', { teamId: s.teamId, type: 'stop', at: 9_100_000 }]]);
+    ['clock.start', 'auto', { teamId: s.teamId, type: 'start', at: 9_060_000 }],
+    ['clock.stop', 'auto', { teamId: s.teamId, type: 'stop', at: 9_600_000 }]]);
 });
 
 test('after Hervat-na-Stop no auto-stop until a good fix outside the finish circle', () => {
   const s = straight();
   s.tracking.ingest(s.team, walk(0, 10, 9_000_000));
   assert.equal(clockOf(s).status, 'finished');
-  s.repo.insertClockEvent({ teamId: s.teamId, type: 'resume', at: 9_200_000, by: 'Anna' });
-  s.tracking.ingest(s.team, [fix(at(10), 9_210_000)]);
-  s.tracking.ingest(s.team, [fix(at(10), 9_220_000), fix(at(10), 9_230_000, 90)]);
+  s.repo.insertClockEvent({ teamId: s.teamId, type: 'resume', at: 9_700_000, by: 'Anna' });
+  s.tracking.ingest(s.team, [fix(at(10), 9_710_000)]);
+  s.tracking.ingest(s.team, [fix(at(10), 9_720_000), fix(at(10), 9_730_000, 90)]);
   assert.equal(clockOf(s).status, 'running');
-  s.tracking.ingest(s.team, [fix(at(8), 9_240_000)]);
-  s.tracking.ingest(s.team, [fix(at(10), 9_250_000)]);
+  s.tracking.ingest(s.team, [fix(at(8), 9_740_000)]);
+  s.tracking.ingest(s.team, [fix(at(10), 9_750_000)]);
   const st = clockOf(s);
-  assert.equal(st.status, 'finished'); assert.equal(st.finishedAt, 9_250_000);
+  assert.equal(st.status, 'finished'); assert.equal(st.finishedAt, 9_750_000);
 });
 
 test('fixes older than 24 h are dropped', () => {
@@ -295,3 +295,26 @@ test('leiding socket connected while no hike active gets location after (re)acti
     assert.equal((await post('/api/locations', { fixes: [fix(at(0), 9_000_000)] }, team)).status, 200);
     assert.equal((await got).kind, 'team');
   }));
+
+// ---- R15: heen-en-terug, terugweg 7 m naast de heenweg ----
+test('R15: return-passage checkpoint 7 m from outbound is not hit on the way out; full walk hits all', () => {
+  const E = 7 / (111195 * Math.cos(52.3 * Math.PI / 180));
+  const north = (m) => 52.3 + m / 111195;
+  const L = 1112;
+  const route = [{ lat: north(0), lon: LON }, { lat: north(L), lon: LON }, { lat: north(L), lon: LON + E }, { lat: north(0), lon: LON + E }];
+  const cps = [222, 556, 889].map((m, seq) => ({ seq, lat: north(m), lon: LON, routeDistanceM: m }));
+  // terugweg-cp's liggen 25 m "vóór" (zuidelijker dan) een heenweg-cp en 7 m oostelijk
+  [889, 556, 222].forEach((m, i) => cps.push({ seq: 3 + i, lat: north(m - 25), lon: LON + E, routeDistanceM: L + 7 + (L - (m - 25)) }));
+  const s = setup({ route, cps, routeLengthM: 2 * L + 7 });
+  s.clock.t = 20_000_000; // alle fixes in het verleden (geen ts-begrenzing)
+  const fixes = [];
+  let ts = 9_000_000;
+  const leg = (from, to, n) => { for (let i = 0; i <= n; i++) {
+    fixes.push({ lat: from.lat + (to.lat - from.lat) * i / n, lon: from.lon + (to.lon - from.lon) * i / n, accuracy: 5, ts });
+    ts += 7_000; } };
+  leg(route[0], route[1], 111); const outN = fixes.length; leg(route[2], route[3], 111);
+  s.tracking.ingest(s.team, fixes.slice(0, outN));
+  assert.deepEqual(s.repo.listHits(s.teamId).map((h) => h.checkpointSeq), [0, 1, 2]);
+  s.tracking.ingest(s.team, fixes.slice(outN));
+  assert.deepEqual(computeProgress(6, s.repo.listHits(s.teamId).map((h) => h.checkpointSeq)).statuses, Array(6).fill('hit'));
+});

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeProgress, applyOverrides, detectHits } from '../server/logic/progress.js';
+import { computeProgress, applyOverrides, detectHits, MAX_SPEED_MPS, PROGRESS_SLACK_M } from '../server/logic/progress.js';
 
 test('consecutive hits', () => {
   assert.deepEqual(computeProgress(5, [0, 1, 2]), {
@@ -67,4 +67,18 @@ test('detectHits: 4 and 5 both in range -> [4,5]', () => {
 test('detectHits: 4 and 6 in range -> [4]', () => {
   const cps = [cp(4, 2, 0), cp(5, 500, 0), cp(6, -2, 0)];
   assert.deepEqual(detectHits({ ...base, prev: null, curr: at(0, 0), checkpoints: cps, lastHit: 3 }), [4]);
+});
+
+test('R15 gate: far-ahead checkpoint blocked early, allowed later', () => {
+  const far = { ...cp(3, 0, 0), routeDistanceM: 900 };
+  const args = { ...base, prev: at(0, -20), checkpoints: [far], lastHit: 2, lastHitDistanceM: 300, lastHitAt: 1_000_000 };
+  assert.deepEqual(detectHits({ ...args, curr: { ...at(0, 20), ts: 1_000_000 + 60_000 } }), []);
+  const okMs = ((600 - PROGRESS_SLACK_M) / MAX_SPEED_MPS) * 1000;
+  assert.deepEqual(detectHits({ ...args, curr: { ...at(0, 20), ts: 1_000_000 + okMs } }), [3]);
+  // vóór de eerste hit: referentie 0 m op refAt
+  const first = { ...base, prev: at(0, -20), checkpoints: [{ ...cp(0, 0, 0), routeDistanceM: 500 }], lastHit: -1, refAt: 0 };
+  assert.deepEqual(detectHits({ ...first, curr: { ...at(0, 20), ts: 10_000 } }), []);
+  assert.deepEqual(detectHits({ ...first, curr: { ...at(0, 20), ts: 200_000 } }), [0]);
+  // zonder referentie: geen poort (bestaand gedrag)
+  assert.deepEqual(detectHits({ ...base, prev: at(0, -20), curr: at(0, 20), checkpoints: [{ ...cp(0, 0, 0), routeDistanceM: 5000 }], lastHit: -1 }), [0]);
 });
