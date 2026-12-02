@@ -1,0 +1,176 @@
+export const DEFAULT_SETTINGS = Object.freeze({
+  radiusM: 15, alertMinutes: 5, lookahead: 8, mergeM: 5, maxAccuracyM: 50, matchToleranceM: 12,
+});
+
+const parse = (s) => (s == null ? null : JSON.parse(s));
+const num = (v) => (typeof v === 'bigint' ? Number(v) : v);
+
+const hikeRow = (r) => r && {
+  id: r.id, name: r.name, date: r.date, status: r.status,
+  settings: parse(r.settings_json), route: parse(r.route_json), routeLengthM: r.route_length_m,
+  createdAt: r.created_at, finishedAt: r.finished_at,
+};
+const cpRow = (r) => r && {
+  id: r.id, hikeId: r.hike_id, seq: r.seq, lat: r.lat, lon: r.lon,
+  routeDistanceM: r.route_distance_m, source: r.source, osmNodeId: r.osm_node_id,
+};
+const teamRow = (r) => r && { id: r.id, hikeId: r.hike_id, name: r.name, color: r.color, code: r.code };
+const fixRow = (r) => r && {
+  id: r.id, hikeId: r.hike_id, teamId: r.team_id, leidingName: r.leiding_name,
+  lat: r.lat, lon: r.lon, accuracy: r.accuracy, ts: r.ts, receivedAt: r.received_at,
+};
+const hitRow = (r) => ({ id: r.id, teamId: r.team_id, checkpointSeq: r.checkpoint_seq, at: r.at });
+const ovRow = (r) => ({ teamId: r.team_id, checkpointSeq: r.checkpoint_seq, status: r.status, by: r.by, at: r.at });
+const clockRow = (r) => ({ id: r.id, teamId: r.team_id, type: r.type, at: r.at, by: r.by });
+const corrRow = (r) => ({ id: r.id, teamId: r.team_id, deltaMs: r.delta_ms, reason: r.reason, by: r.by, at: r.at });
+const alertRow = (r) => ({
+  id: r.id, teamId: r.team_id, refAt: r.ref_at, n: r.n, createdAt: r.created_at,
+  dismissedAt: r.dismissed_at, dismissedBy: r.dismissed_by,
+});
+const logRow = (r) => ({
+  id: r.id, hikeId: r.hike_id, actor: r.actor, action: r.action, detail: parse(r.detail_json), at: r.at,
+});
+
+const HIKE_COLS = { name: 'name', date: 'date', status: 'status', routeLengthM: 'route_length_m', finishedAt: 'finished_at' };
+const CP_COLS = { seq: 'seq', lat: 'lat', lon: 'lon', routeDistanceM: 'route_distance_m', source: 'source', osmNodeId: 'osm_node_id' };
+const TEAM_COLS = { name: 'name', color: 'color', code: 'code' };
+
+export function createRepo(db) {
+  const tx = (fn) => {
+    db.exec('BEGIN');
+    try {
+      const r = fn();
+      db.exec('COMMIT');
+      return r;
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+  };
+  const ins = (sql, ...args) => num(db.prepare(sql).run(...args).lastInsertRowid);
+  const one = (sql, ...args) => db.prepare(sql).get(...args) ?? null;
+  const all = (sql, ...args) => db.prepare(sql).all(...args);
+  const patchRow = (table, cols, id, patch) => {
+    const keys = Object.keys(patch).filter((k) => k in cols);
+    if (!keys.length) return;
+    db.prepare(`UPDATE ${table} SET ${keys.map((k) => `${cols[k]} = ?`).join(', ')} WHERE id = ?`)
+      .run(...keys.map((k) => patch[k] ?? null), id);
+  };
+  const insertCp = (hikeId, c) => ins(
+    'INSERT INTO checkpoints (hike_id, seq, lat, lon, route_distance_m, source, osm_node_id) VALUES (?,?,?,?,?,?,?)',
+    hikeId, c.seq, c.lat, c.lon, c.routeDistanceM ?? null, c.source ?? null, c.osmNodeId ?? null);
+
+  const repo = {
+    // hikes
+    createHike({ name, date = null, settings = {}, createdAt = Date.now() }) {
+      return ins('INSERT INTO hikes (name, date, status, settings_json, created_at) VALUES (?,?,?,?,?)',
+        name, date, 'concept', JSON.stringify({ ...DEFAULT_SETTINGS, ...settings }), createdAt);
+    },
+    getHike: (id) => hikeRow(one('SELECT * FROM hikes WHERE id = ?', id)),
+    listHikes: () => all('SELECT * FROM hikes ORDER BY created_at DESC, id DESC').map(hikeRow),
+    /** patch: {name?, date?, status?, routeLengthM?, finishedAt?, settings? (merged over current)} */
+    updateHike(id, patch) {
+      tx(() => {
+        patchRow('hikes', HIKE_COLS, id, patch);
+        if (patch.settings) {
+          const cur = repo.getHike(id);
+          if (cur) {
+            db.prepare('UPDATE hikes SET settings_json = ? WHERE id = ?')
+              .run(JSON.stringify({ ...cur.settings, ...patch.settings }), id);
+          }
+        }
+      });
+    },
+    getActiveHike: () => hikeRow(one("SELECT * FROM hikes WHERE status = 'active' ORDER BY id LIMIT 1")),
+    /** finished sets finished_at = at; any other status clears it. */
+    setHikeStatus(id, status, at = Date.now()) {
+      db.prepare('UPDATE hikes SET status = ?, finished_at = ? WHERE id = ?')
+        .run(status, status === 'finished' ? at : null, id);
+    },
+    deleteHike: (id) => { db.prepare('DELETE FROM hikes WHERE id = ?').run(id); },
+    setRoute(id, points, lengthM) {
+      db.prepare('UPDATE hikes SET route_json = ?, route_length_m = ? WHERE id = ?')
+        .run(points == null ? null : JSON.stringify(points), lengthM ?? null, id);
+    },
+
+    // checkpoints
+    replaceCheckpoints(hikeId, cps) {
+      tx(() => {
+        db.prepare('DELETE FROM checkpoints WHERE hike_id = ?').run(hikeId);
+        for (const c of cps) insertCp(hikeId, c);
+      });
+    },
+    listCheckpoints: (hikeId) => all('SELECT * FROM checkpoints WHERE hike_id = ? ORDER BY seq, id', hikeId).map(cpRow),
+    getCheckpoint: (id) => cpRow(one('SELECT * FROM checkpoints WHERE id = ?', id)),
+    addCheckpoint: (hikeId, cp) => insertCp(hikeId, cp),
+    updateCheckpoint: (id, patch) => patchRow('checkpoints', CP_COLS, id, patch),
+    deleteCheckpoint: (id) => { db.prepare('DELETE FROM checkpoints WHERE id = ?').run(id); },
+
+    // teams
+    createTeam: ({ hikeId, name, color, code }) =>
+      ins('INSERT INTO teams (hike_id, name, color, code) VALUES (?,?,?,?)', hikeId, name, color, code),
+    getTeam: (id) => teamRow(one('SELECT * FROM teams WHERE id = ?', id)),
+    listTeams: (hikeId) => all('SELECT * FROM teams WHERE hike_id = ? ORDER BY id', hikeId).map(teamRow),
+    getTeamByCode: (code) => teamRow(one('SELECT * FROM teams WHERE code = ?', code)),
+    updateTeam: (id, patch) => patchRow('teams', TEAM_COLS, id, patch),
+    deleteTeam: (id) => { db.prepare('DELETE FROM teams WHERE id = ?').run(id); },
+
+    // fixes
+    insertFixes(rows) {
+      const st = db.prepare(
+        'INSERT INTO fixes (hike_id, team_id, leiding_name, lat, lon, accuracy, ts, received_at) VALUES (?,?,?,?,?,?,?,?)');
+      return tx(() => rows.map((f) => num(st.run(f.hikeId, f.teamId ?? null, f.leidingName ?? null,
+        f.lat, f.lon, f.accuracy ?? null, f.ts, f.receivedAt ?? Date.now()).lastInsertRowid)));
+    },
+    listFixes({ hikeId, teamId, since } = {}) {
+      const where = ['hike_id = ?'];
+      const args = [hikeId];
+      if (teamId != null) { where.push('team_id = ?'); args.push(teamId); }
+      if (since != null) { where.push('ts >= ?'); args.push(since); }
+      return all(`SELECT * FROM fixes WHERE ${where.join(' AND ')} ORDER BY ts, id`, ...args).map(fixRow);
+    },
+    lastFix: (teamId) => fixRow(one('SELECT * FROM fixes WHERE team_id = ? ORDER BY ts DESC, id DESC LIMIT 1', teamId)),
+
+    // hits / overrides
+    insertHit: ({ teamId, checkpointSeq, at }) =>
+      ins('INSERT INTO hits (team_id, checkpoint_seq, at) VALUES (?,?,?)', teamId, checkpointSeq, at),
+    listHits: (teamId) => all('SELECT * FROM hits WHERE team_id = ? ORDER BY at, id', teamId).map(hitRow),
+    setOverride({ teamId, checkpointSeq, status, by = null, at }) {
+      db.prepare(`INSERT INTO overrides (team_id, checkpoint_seq, status, by, at) VALUES (?,?,?,?,?)
+        ON CONFLICT(team_id, checkpoint_seq) DO UPDATE SET status = excluded.status, by = excluded.by, at = excluded.at`)
+        .run(teamId, checkpointSeq, status, by, at);
+    },
+    listOverrides: (teamId) =>
+      all('SELECT * FROM overrides WHERE team_id = ? ORDER BY checkpoint_seq', teamId).map(ovRow),
+
+    // clock / corrections
+    insertClockEvent: ({ teamId, type, at, by = null }) =>
+      ins('INSERT INTO clock_events (team_id, type, at, by) VALUES (?,?,?,?)', teamId, type, at, by),
+    listClockEvents: (teamId) =>
+      all('SELECT * FROM clock_events WHERE team_id = ? ORDER BY at, id', teamId).map(clockRow),
+    insertCorrection: ({ teamId, deltaMs, reason = null, by = null, at }) =>
+      ins('INSERT INTO corrections (team_id, delta_ms, reason, by, at) VALUES (?,?,?,?,?)', teamId, deltaMs, reason, by, at),
+    deleteCorrection: (id) => { db.prepare('DELETE FROM corrections WHERE id = ?').run(id); },
+    listCorrections: (teamId) =>
+      all('SELECT * FROM corrections WHERE team_id = ? ORDER BY at, id', teamId).map(corrRow),
+
+    // alerts
+    insertAlert: ({ teamId, refAt, n, createdAt }) =>
+      ins('INSERT INTO alerts (team_id, ref_at, n, created_at) VALUES (?,?,?,?)', teamId, refAt, n, createdAt),
+    listAlerts(hikeId, { open } = {}) {
+      const openSql = open ? 'AND a.dismissed_at IS NULL' : '';
+      return all(`SELECT a.* FROM alerts a JOIN teams t ON t.id = a.team_id
+        WHERE t.hike_id = ? ${openSql} ORDER BY a.created_at, a.id`, hikeId).map(alertRow);
+    },
+    dismissAlert(id, by, at) {
+      db.prepare('UPDATE alerts SET dismissed_at = ?, dismissed_by = ? WHERE id = ?').run(at, by ?? null, id);
+    },
+
+    // action log
+    log: (hikeId, actor, action, detail = null, at = Date.now()) =>
+      ins('INSERT INTO action_log (hike_id, actor, action, detail_json, at) VALUES (?,?,?,?,?)',
+        hikeId, actor ?? null, action, detail == null ? null : JSON.stringify(detail), at),
+    listLog: (hikeId) => all('SELECT * FROM action_log WHERE hike_id = ? ORDER BY at, id', hikeId).map(logRow),
+  };
+  return repo;
+}

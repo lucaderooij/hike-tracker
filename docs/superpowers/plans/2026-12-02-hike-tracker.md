@@ -285,13 +285,13 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 - `createRepo(db) -> repo` met o.a.: `createHike({name,date,settings}) -> id`, `getHike(id)`, `listHikes()`, `updateHike(id, patch)`, `getActiveHike()`, `setHikeStatus(id, status, at)`, `deleteHike(id)`, `setRoute(id, points, lengthM)`, `replaceCheckpoints(hikeId, cps)`, `listCheckpoints(hikeId)`, `addCheckpoint`, `updateCheckpoint`, `deleteCheckpoint`, `createTeam({hikeId,name,color,code})`, `listTeams(hikeId)`, `getTeamByCode(code)`, `updateTeam`, `deleteTeam`, `insertFixes(rows)`, `listFixes({teamId?, hikeId, since?})`, `lastFix(teamId)`, `insertHit`, `listHits(teamId)`, `setOverride`, `listOverrides(teamId)`, `insertClockEvent`, `listClockEvents(teamId)`, `insertCorrection`, `deleteCorrection(id)`, `listCorrections(teamId)`, `insertAlert`, `listAlerts(hikeId, {open?})`, `dismissAlert(id, by, at)`, `log(hikeId, actor, action, detail)`, `listLog(hikeId)`.
 - `DEFAULT_SETTINGS` geëxporteerd uit `repo.js` (waarden uit Global Constraints).
 
-- [ ] **Step 1: Failing tests** op `:memory:`: hike aanmaken met default settings; tweede team met zelfde kleur in dezelfde hike → gooit; hike verwijderen verwijdert teams/checkpoints (cascade); `getActiveHike()` null zonder actieve; fixes terug in ts-volgorde.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
-- [ ] **Step 5: Commit** `feat: sqlite schema and repository`
+- [x] **Step 1: Failing tests** op `:memory:`: hike aanmaken met default settings; tweede team met zelfde kleur in dezelfde hike → gooit; hike verwijderen verwijdert teams/checkpoints (cascade); `getActiveHike()` null zonder actieve; fixes terug in ts-volgorde.
+- [x] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 5: Commit** `feat: sqlite schema and repository`
 
 **DoD**
-- [ ] Repo-tests groen; database-bestand verschijnt in `DATA_DIR` bij start van de server.
-- [ ] Geen SQL buiten `server/db/`.
+- [x] Repo-tests groen; database-bestand verschijnt in `DATA_DIR` bij start van de server.
+- [x] Geen SQL buiten `server/db/`.
 
 ---
 

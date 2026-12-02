@@ -1,4 +1,7 @@
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { loadConfig } from './config.js';
+import { openDb } from './db/index.js';
 import { createApp } from './app.js';
 import { fetchOverpass as postOverpass } from './geo/osm.js';
 
@@ -14,7 +17,10 @@ async function fetchOverpass(query) {
   }
 }
 
-const { httpServer } = createApp({ db: null, config, fetchOverpass });
+mkdirSync(config.dataDir, { recursive: true });
+const db = openDb(join(config.dataDir, 'hike-tracker.db'));
+
+const { httpServer } = createApp({ db, config, fetchOverpass });
 httpServer.listen(config.port, () => {
   console.log(`Hike Tracker luistert op poort ${config.port}`);
 });
