@@ -321,7 +321,8 @@ test('R15: return-passage checkpoint 7 m from outbound is not hit on the way out
 
 test('fast walk along the route is hit (map-matched); time gate (hike setting) only for unmatched fixes', () => {
   const onRoute = straight();
-  onRoute.tracking.ingest(onRoute.team, walk(0, 10, 9_000_000, 10_000)); // ~11 m/s, gematcht
+  onRoute.repo.updateHike(onRoute.hikeId, { settings: { maxSpeedMps: 30 } }); // simulatie ~11 m/s
+  onRoute.tracking.ingest(onRoute.team, walk(0, 10, 9_000_000, 10_000));
   assert.deepEqual(statuses(onRoute), ['hit', 'hit', 'hit']);
   // route 1 km oostelijk: fixes matchen niet → R15-tijdpoort met de hike-instelling
   const mk = () => setup({ route: [{ lat: 52.3, lon: LON + 0.015 }, { lat: 52.31, lon: LON + 0.015 }], routeLengthM: 1112,
@@ -340,6 +341,7 @@ import { readFileSync } from 'node:fs';
 import { parseGpx } from '../server/geo/gpx.js';
 import { findJunctions } from '../server/geo/junctions.js';
 import { routeIndex } from '../server/geo/route.js';
+import { haversineM } from '../server/geo/geo.js';
 
 const O = { lat: 52.3, lon: 4.95 };
 const M = (n, e) => ({ lat: O.lat + n / 111195, lon: O.lon + e / (111195 * Math.cos(O.lat * Math.PI / 180)) });
@@ -432,11 +434,12 @@ test('R17: 800 m shortcut on a sparse route — later checkpoints are still hit'
 });
 
 test('R17: manual hit override re-anchors detection', () => {
+  // onnauwkeurige fixes (30 m: wel afstrepen, niet matchen) — P kan het team niet verder helpen
   const run = (override) => {
     const s = straight();
     s.repo.updateHike(s.hikeId, { settings: { lookahead: 1 } });
     if (override) s.repo.setOverride({ teamId: s.teamId, checkpointSeq: 1, status: 'hit', by: 'Anna', at: 9_000_000 });
-    s.tracking.ingest(s.team, [fix(at(7), 9_100_000), fix(at(9), 9_160_000)]);
+    s.tracking.ingest(s.team, [fix(at(7.5), 9_200_000, 30), fix(at(8.5), 9_260_000, 30)]);
     return s.repo.listHits(s.teamId).map((h) => h.checkpointSeq);
   };
   assert.deepEqual(run(false), []);
@@ -451,4 +454,76 @@ test('R17: demo route (Abcoude) walk with a 300 s stop at cp 20 hits every check
   ingestAll(s, walkLine(g.points, { v: 1.3, stepS: 3, stops: [{ atM: cps[20].routeDistanceM, s: 300 }] }));
   const st = allStatuses(s, cps.length);
   assert.deepEqual(st.map((x, i) => (x === 'hit' ? null : `${i}:${x}`)).filter(Boolean), []);
+});
+
+// ---- R17 robuustheid: GPS-ruis, GPS-sprongen, laat aangezette telefoon (demo-route Abcoude) ----
+const demo = (() => {
+  const g = parseGpx(readFileSync(new URL('./fixtures/demo-route.gpx', import.meta.url), 'utf8'));
+  const cps = findJunctions(g.points, JSON.parse(readFileSync(new URL('./fixtures/demo-overpass.json', import.meta.url), 'utf8')),
+    { matchToleranceM: 12, mergeM: 5 });
+  const idx = routeIndex(g.points);
+  const posAt = (d) => { const { pts, cum } = idx; const i = cum.findIndex((c) => c >= d);
+    if (i < 0) return pts.at(-1); if (i === 0) return pts[0];
+    return lerp(pts[i - 1], pts[i], (d - cum[i - 1]) / (cum[i] - cum[i - 1] || 1)); };
+  return { pts: g.points, cps, L: idx.cum.at(-1), posAt };
+})();
+const prng = (seed) => { let x = seed; return () => ((x = (x * 16807) % 2147483647) / 2147483647); };
+const gauss = (r) => Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(2 * Math.PI * r());
+const offM = (p, n, e) => ({ lat: p.lat + n / 111195, lon: p.lon + e / (111195 * Math.cos(p.lat * Math.PI / 180)) });
+function demoPlan({ sigma = 0, seed = 1, from = 0, v = 1.3, stepS = 4 } = {}) {
+  const r = prng(seed); const out = []; let t = T0;
+  for (let d = from; d <= demo.L; d += v * stepS, t += stepS * 1000) {
+    out.push({ trueD: d, fix: { ...offM(demo.posAt(d), sigma * gauss(r), sigma * gauss(r)), accuracy: 5, ts: t } });
+  }
+  return out;
+}
+function demoRun(plan) {
+  const s = setupLine(demo.pts, demo.cps);
+  ingestAll(s, plan.map((x) => x.fix));
+  const trueAt = new Map(plan.map((x) => [x.fix.ts, x.trueD]));
+  const hits = s.repo.listHits(s.teamId);
+  const mistimed = hits.filter((h) => Math.abs(trueAt.get(h.at) - demo.cps[h.checkpointSeq].routeDistanceM) > 45)
+    .map((h) => `cp${h.checkpointSeq}`);
+  const st = computeProgress(demo.cps.length, [...hits].sort((a, b) => a.at - b.at || a.id - b.id).map((h) => h.checkpointSeq)).statuses;
+  return { st, mistimed, notHit: st.map((x, i) => (x === 'hit' ? null : i)).filter((x) => x != null) };
+}
+
+test('R17: demo route with GPS noise σ 5 m (4 seeds) — no mistimed hits, no skipped checkpoints', () => {
+  for (const seed of [1, 5, 9, 10]) {
+    const r = demoRun(demoPlan({ sigma: 5, seed }));
+    assert.deepEqual([seed, r.mistimed, r.notHit], [seed, [], []]);
+  }
+});
+
+test('R17: loop start — first 400 m of the demo route (route curls back within 24 m) hit in order under noise', () => {
+  const r = demoRun(demoPlan({ sigma: 5, seed: 3 }));
+  const early = demo.cps.filter((c) => c.routeDistanceM < 400).map((c) => c.seq);
+  assert.ok(early.length > 3);
+  assert.deepEqual(early.map((k) => r.st[k]), early.map(() => 'hit'));
+  assert.deepEqual(r.mistimed, []);
+});
+
+test('R17: a single 60 m GPS jump onto a later route section causes no early hits', () => {
+  const spots = [];
+  for (let d = 50; d < demo.L - 50; d += 10) {
+    for (let d2 = d + 150; d2 < demo.L; d2 += 5) {
+      const x = haversineM(demo.posAt(d), demo.posAt(d2));
+      if (x > 50 && x < 70) { spots.push([d, d2]); d += 300; break; }
+    }
+  }
+  assert.ok(spots.length >= 6);
+  for (const [d, d2] of spots) {
+    const plan = demoPlan();
+    const i = plan.findIndex((x) => x.trueD >= d);
+    plan[i] = { trueD: d, fix: { ...demo.posAt(d2), accuracy: 10, ts: plan[i].fix.ts } };
+    const r = demoRun(plan);
+    assert.deepEqual([d, d2, r.mistimed, r.notHit], [d, d2, [], []]);
+  }
+});
+
+test('R17: phone switched on 600 m into the route — later checkpoints are hit on time', () => {
+  const r = demoRun(demoPlan({ from: 600 }));
+  assert.deepEqual(r.mistimed, []);
+  const after = demo.cps.filter((c) => c.routeDistanceM > 640).map((c) => c.seq);
+  assert.deepEqual(after.map((k) => r.st[k]).filter((x) => x !== 'hit'), []);
 });

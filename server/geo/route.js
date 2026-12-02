@@ -37,10 +37,24 @@ export function passageCandidates(index, p, maxDistM) {
 }
 
 /**
- * Gematchte voortgang van p gegeven huidige voortgang P: kleinste kandidaat ≥ P − backM.
- * null = geen match (buiten de route of alleen passages achter P).
+ * Gematchte voortgang van p gegeven huidige voortgang P: per routesegment binnen maxDistM de projectie;
+ * de kleinste d met P − backM ≤ d ≤ P + maxAheadM. null = geen match (buiten de route, alleen achter P,
+ * of een onwaarschijnlijke sprong vooruit).
  */
-export function matchProgress(index, p, P, { maxDistM = 25, backM = 20 } = {}) {
-  const c = passageCandidates(index, p, maxDistM).find((k) => k.d >= P - backM);
-  return c ? c.d : null;
+export function matchProgress(index, p, P, opts = {}) {
+  return matchDetail(index, p, P, opts).d;
+}
+
+/** Als matchProgress, plus `ahead`: true als er alleen kandidaten verder dan P + maxAheadM waren (uitschieter). */
+export function matchDetail(index, p, P, { maxDistM = 25, backM = 20, maxAheadM = Infinity } = {}) {
+  const { pts, cum } = index;
+  let best = null, ahead = false;
+  for (let i = 1; i < pts.length; i++) {
+    const { dist, t } = distPointSegmentM(p, pts[i - 1], pts[i]);
+    if (dist > maxDistM) continue;
+    const d = cum[i - 1] + t * (cum[i] - cum[i - 1]);
+    if (d > P + maxAheadM) ahead = true;
+    else if (d >= P - backM && (best == null || d < best)) best = d;
+  }
+  return { d: best, ahead: best == null && ahead };
 }

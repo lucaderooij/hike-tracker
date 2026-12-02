@@ -58,20 +58,33 @@ export function inProgressWindow(cp, { progressPrev, progressCurr, progressWindo
  * - cp.hitRadiusM overschrijft radiusM per checkpoint (rotondes).
  */
 export function detectHits({ prev, curr, checkpoints, lastHit, radiusM, lookahead, maxAccuracyM,
-  lastHitDistanceM, lastHitAt, refAt, maxSpeedMps, progressSlackM, progressPrev, progressCurr, progressWindowM }) {
+  lastHitDistanceM, lastHitAt, refAt, maxSpeedMps, progressSlackM, progressPrev, progressCurr, progressWindowM,
+  lookaheadBase = lastHit }) {
   if (!curr || curr.accuracy > maxAccuracyM) return [];
   const win = progressCurr != null ? { progressPrev, progressCurr, progressWindowM } : null;
   const gate = { lastHitDistanceM, lastHitAt, refAt, lastHit, ts: curr.ts, maxSpeedMps, progressSlackM };
   const usePrev = prev != null && !(prev.accuracy > maxAccuracyM);
   const inRange = new Set();
   for (const cp of checkpoints) {
-    if (cp.seq <= lastHit || cp.seq > lastHit + lookahead) continue;
+    if (cp.seq <= lastHit || cp.seq > Math.max(lastHit, lookaheadBase) + lookahead) continue;
     if (win ? !inProgressWindow(cp, win) : !progressAllowed(cp, gate)) continue;
     const d = usePrev ? distPointSegmentM(cp, prev, curr).dist : haversineM(cp, curr);
     if (d <= (cp.hitRadiusM ?? radiusM)) inRange.add(cp.seq);
   }
   if (inRange.size === 0) return [];
   const out = [];
-  for (let s = Math.min(...inRange); inRange.has(s); s++) out.push(s);
+  const first = Math.min(...inRange);
+  // Checkpoints die langs de route binnen radiusM vóór het eerste geraakte liggen (bv. rotondemiddelpunt
+  // vlak voor de uitgang) tellen mee: die kunnen niet zinvol overgeslagen worden.
+  const bySeq = new Map(checkpoints.map((c) => [c.seq, c]));
+  const fd = bySeq.get(first)?.routeDistanceM;
+  const before = [];
+  for (let s = first - 1; s > lastHit && fd != null; s--) {
+    const c = bySeq.get(s);
+    if (c?.routeDistanceM == null || fd - c.routeDistanceM > radiusM) break;
+    before.unshift(s);
+  }
+  out.push(...before);
+  for (let s = first; inRange.has(s); s++) out.push(s);
   return out;
 }
