@@ -489,7 +489,7 @@ Kan een scenario in Abcoude echt niet gevonden worden, dan meldt de implementer 
 - [x] `demo-route.gpx` is een rondroute van 6–9 km door Abcoude die alleen over bestaande OSM-paden loopt.
 - [x] Scenariorapport toont S1–S9 allemaal aanwezig; `junctions.demo.test.js` groen met één test per scenario.
 - [x] Simulator laat 4 teams tegelijk lopen zonder fouten.
-- [ ] `--scenario grondig` levert in `/results` precies de verwachte statussen per team (rood alles `hit`; geel `skipped_approved`; groen 1× `rejected` + 1× `skipped_approved`; blauw ≥ 1 melding en geen hits tijdens slechte GPS).
+- [x] `--scenario grondig` levert in `/results` precies de verwachte statussen per team (rood alles `hit`; geel `skipped_approved`; groen 1× `rejected` + 1× `skipped_approved`; blauw ≥ 1 melding en geen hits tijdens slechte GPS).
 
 ---
 
