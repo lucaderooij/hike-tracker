@@ -2,6 +2,7 @@ import express from 'express';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 import { createRepo } from './db/repo.js';
+import { authRouter } from './routes/auth.js';
 
 export function createApp({ db, config, fetchOverpass, now = Date.now } = {}) {
   const app = express();
@@ -10,6 +11,7 @@ export function createApp({ db, config, fetchOverpass, now = Date.now } = {}) {
   app.locals.deps = { db, repo, config, fetchOverpass, now };
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
+  app.use('/api/auth', authRouter(app.locals.deps));
 
   const httpServer = createServer(app);
   const io = new Server(httpServer);

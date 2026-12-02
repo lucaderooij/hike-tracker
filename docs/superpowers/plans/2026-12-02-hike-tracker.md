@@ -308,12 +308,12 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 - `POST /api/auth/leiding {code, name}` → 200 `{token, name}`; 401 `{error:'Onjuiste leidingcode'}`; naam verplicht (400).
 - `GET /api/auth/me` → `req.user`.
 
-- [ ] **Step 1: Failing tests:** gemanipuleerd token → null; teamlogin op concept-hike → 403 met exacte tekst; leidinglogin zonder naam → 400; `/api/auth/me` zonder token → 401.
-- [ ] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** `feat: code based auth`
+- [x] **Step 1: Failing tests:** gemanipuleerd token → null; teamlogin op concept-hike → 403 met exacte tekst; leidinglogin zonder naam → 400; `/api/auth/me` zonder token → 401.
+- [x] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** `feat: code based auth`
 
 **DoD**
-- [ ] Alle foutpaden getest met exacte Nederlandse teksten.
-- [ ] Codes zonder verwarrende tekens (0/O/1/I).
+- [x] Alle foutpaden getest met exacte Nederlandse teksten.
+- [x] Codes zonder verwarrende tekens (0/O/1/I).
 
 ---
 
