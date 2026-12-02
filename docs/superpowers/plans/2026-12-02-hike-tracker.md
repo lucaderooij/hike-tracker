@@ -8,6 +8,11 @@
 
 **Tech Stack:** Node.js 24 (ESM, `node:test`, `node:sqlite`), express 5.x, socket.io 4.8.x, leaflet 1.9.x, fast-xml-parser 5.x, qrcode 1.5.x. Docker Compose + Tailscale Funnel voor productie.
 
+**Uitvoering (gekozen door gebruiker):** superpowers:subagent-driven-development.
+- **Implementer-subagents:** Agent-tool met `model: "opus"` (Opus 5.5) en `effort: "low"`.
+- **Reviewer-subagents** (spec-/DoD-review en code-review per taak, plus de eindreview over de hele branch): `model: "opus"` en `effort: "high"`.
+- De coördinerende sessie geeft deze waarden bij **elke** Agent-aanroep expliciet mee.
+
 **Spec:** `docs/superpowers/specs/2026-12-02-hike-tracker-design.md` — lees die eerst; dit plan verwijst naar de paragrafen (§).
 
 ## Global Constraints
@@ -162,14 +167,16 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 
 **Interfaces:**
 - Consumes: Task 2 (`geo.js`), Task 4 (`buildGraph`, `classifyWay`).
-- Produces: `findJunctions(routePoints: {lat,lon}[], overpassJson, opts = {matchToleranceM: 12, mergeM: 5}) -> Array<{seq:number, lat, lon, routeDistanceM:number, source:'osm-node'|'crossing', osmNodeId:number|null}>` gesorteerd op `routeDistanceM`, `seq` 0-based.
+- Produces: `findJunctions(routePoints: {lat,lon}[], overpassJson, opts = {matchToleranceM: 12, mergeM: 5}) -> Array<{seq:number, lat, lon, routeDistanceM:number, source:'osm-node'|'crossing'|'roundabout', osmNodeId:number|null, osmWayId:number|null}>` gesorteerd op `routeDistanceM`, `seq` 0-based.
 
 **Algoritme (niet bepaald door de tests, volg dit):**
 1. Graaf via `buildGraph`. Kandidaat = node met ≥ 3 armen.
 2. Per kandidaat alle **passages** zoeken: loop de route-segmenten af; aaneengesloten reeksen segmenten met afstand tot node ≤ `matchToleranceM` vormen één passage; positie = punt met minimale afstand → `routeDistanceM`.
 3. Passage telt als **doorgang** als: er een arm is waarvan de richting (node → punt 15 m langs die way, of de buurnode als die dichterbij ligt) binnen 35° ligt van de omgekeerde inkomende routerichting (bearing van routepunt op `routeDistanceM−15` naar node), én een andere arm binnen 35° van de uitgaande routerichting (node → routepunt op `routeDistanceM+15`), én er minstens één **overige arm** met `cls === 'countable'` is. Bij start/einde van de route (geen 15 m beschikbaar) alleen de beschikbare richting eisen.
 4. Checkpoint op de **exacte nodecoördinaat** (`source: 'osm-node'`).
+4b. **Rotondes:** passages over nodes van ways met `junction=roundabout|circular` die aaneengesloten (zelfde ring) op de route liggen, worden **één** checkpoint op het zwaartepunt van de ring (`source: 'roundabout'`, `osmWayId` = ring-way, `routeDistanceM` = eerste passage). Telt alleen als de ring ≥ 1 countable arm heeft die niet de in- of uitgaande routearm is.
 5. **Kruisingen zonder volgen:** voor elk routesegment × elke countable OSM-kant: `segmentIntersection`; tel mee als hoek tussen beide > 25° en er geen bestaand checkpoint binnen `matchToleranceM` ligt met `|routeDistance verschil| < 30 m` → `source: 'crossing'` op het snijpunt.
+5b. **Ongelijkvloers telt nooit:** sla een kruising uit stap 5 over als de gekruiste way `bridge`/`tunnel` (≠ `no`) of `layer` ≠ 0 heeft, of als de way die de route op dat punt volgt (dichtstbijzijnde way binnen `matchToleranceM` met richting < 25° van de route) dat heeft. Bruggen en onderdoorgangen leveren dus geen checkpoint op (ze delen ook geen node, dus stap 2–4 vinden ze al niet).
 6. Sorteer op `routeDistanceM`; voeg opeenvolgende checkpoints samen die < `mergeM` van elkaar liggen (houd `osm-node` boven `crossing`, anders de eerste). Nummer `seq`.
 
 - [ ] **Step 1: Failing tests** (elk met eigen fixture):
@@ -181,14 +188,17 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
   - `dubbele_passage`: route komt twee keer over dezelfde node → 2 checkpoints met verschillende `routeDistanceM`, zelfde `osmNodeId`.
   - `veld_kruising`: route steekt dwars een countable pad over zonder het te volgen → 1 checkpoint `source 'crossing'`.
   - `samenvoegen`: twee kruisingen 3 m uit elkaar → 1 checkpoint (mergeM 5); met `mergeM: 0` → 2.
+  - `rotonde`: route rijdt een rotonde met 4 armen op en neemt de 2e afslag → precies 1 checkpoint `source 'roundabout'` op het zwaartepunt (±1 m).
+  - `brug`: route volgt een `bridge=yes`-way over een countable pad zonder gedeelde node → 0 checkpoints; route volgt dat pad onder een brug door → 0 checkpoints.
+  - `doodlopend`: zijstraat die doodloopt is wél een countable arm → 1 checkpoint.
   - Resultaat altijd gesorteerd, `seq` 0..n−1.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement** volgens algoritme. **Step 4: Run** → PASS.
 - [ ] **Step 5: Commit** `feat: junction detection on route`
 
 **DoD**
-- [ ] Alle 9 fixture-tests groen.
+- [ ] Alle 12 fixture-tests groen.
 - [ ] Checkpoints van bron `osm-node` liggen exact op OSM-node-coördinaten.
-- [ ] Regressietest op de **demoroute** (gemaakt in Task 17; deze test wordt daar toegevoegd zodra de fixtures bestaan): `findJunctions(demo-route.gpx, demo-overpass.json)` geeft >= 8 checkpoints, elk `osm-node`-checkpoint ligt exact op een node uit de fixture, en geen enkel checkpoint heeft alleen `service=driveway`/`access=private` zijarmen.
+- [ ] Regressietest op de **demoroute** (gemaakt in Task 17; deze test wordt daar toegevoegd zodra de fixtures bestaan): `findJunctions(demo-route.gpx, demo-overpass.json)` voldoet aan alle scenario's S1–S9 van de demoroute Abcoude (Task 17), elk `osm-node`-checkpoint ligt exact op een node uit de fixture, en geen enkel checkpoint heeft alleen `service=driveway`/`access=private` zijarmen.
 - [ ] Visuele controle van de demoroute-kruispunten op luchtfoto in Task 22.
 
 ---
@@ -439,11 +449,34 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 
 ### Task 17: Simulator (ontwikkeltool)
 
-**Files:** Create `scripts/simulate.js`, `scripts/make-demo-route.js`, `test/fixtures/demo-route.gpx`, `test/fixtures/demo-overpass.json`, `test/junctions.demo.test.js`
+**Files:** Create `scripts/simulate.js`, `scripts/make-demo-route.js`, `test/fixtures/demo-route.gpx`, `test/fixtures/demo-overpass.json`, `test/fixtures/demo-scenarios.json`, `test/junctions.demo.test.js`
 
-**Demoroute** (er is nog geen echte route gekozen): `node scripts/make-demo-route.js` haalt eenmalig Overpass-data op voor het **Amsterdamse Bos** (bbox ca. 52.300,4.835 -> 52.320,4.865), bewaart die als `demo-overpass.json`, en bouwt met Dijkstra over de `countable` paden (Task 4-graaf) een rondwandeling van ca. 5-7 km door 4 vaste tussenpunten; resultaat als `demo-route.gpx` (start = finish, zodat ook Review Focus 1 meegetest wordt). Beide bestanden worden gecommit, zodat tests offline en reproduceerbaar zijn. De regressietest uit de DoD van Task 5 komt in `test/junctions.demo.test.js`.
+**Demoroute Abcoude** (er is nog geen echte route gekozen; de gebruiker wil dat de demoroute door het dorp **Abcoude** gaat en zoveel mogelijk omstandigheden test).
 
-**Interfaces — Produces:** `node scripts/simulate.js --url http://localhost:3000 --codes ABC123,DEF456 --gpx test/fixtures/demo-route.gpx [--speed 10] [--noise 5] [--skip 3-4] [--stall 2:400]` — logt per team in, loopt de route met ~5 km/u × speed, ruis in meters (accuracy gelijk aan ruis+3), `--skip` laat team 2 een omweg nemen die checkpoints 3–4 mist, `--stall team:seconden` laat een team stilstaan (voor meldingen).
+`node scripts/make-demo-route.js` haalt eenmalig Overpass-data op voor Abcoude en directe omgeving (bbox ca. 52.260,4.945 → 52.290,5.000), bewaart die als `demo-overpass.json`, en bouwt met Dijkstra over de graaf uit Task 4 een rondwandeling van ca. 6–9 km langs een vaste lijst tussenpunten (in het script als coördinaten vastgelegd, door de implementer gekozen zodat alle scenario's hieronder voorkomen). Het script schrijft `demo-route.gpx` en `demo-scenarios.json` (per scenario de betrokken OSM-node-/way-id's en de verwachte uitkomst) en drukt een scenariorapport af. Alle drie bestanden worden gecommit, zodat tests offline en reproduceerbaar zijn.
+
+Verplichte scenario's (elk ≥ 1 keer op de route, elk een eigen test in `test/junctions.demo.test.js`):
+
+| # | Scenario | Verwacht |
+|---|---|---|
+| S1 | **Dorpskern Abcoude**: dicht stratenpatroon met veel woonstraat-kruisingen | ≥ 6 checkpoints binnen de bebouwde kom, elk op een OSM-node |
+| S2 | **Opritten / privé**: route passeert nodes waar de enige zijarm een `service=driveway`, `parking_aisle` of `access=private` way is | geen checkpoint op die nodes |
+| S3 | **Rotonde** (bv. aan de rand van het dorp) | precies 1 checkpoint `roundabout` per passage |
+| S4 | **Brug of onderdoorgang** (bv. over het Gein/de Angstel, of onder spoor/A2 door) | geen checkpoint op het ongelijkvloerse kruispunt |
+| S5 | **Heen-en-terug-stuk**: route loopt een doodlopend stuk in en via dezelfde weg terug | het kruispunt aan het begin van dat stuk levert 2 checkpoints met hetzelfde `osmNodeId` |
+| S6 | **Buitengebied** (polder/dijk langs Gein of Angstel): lang stuk zonder zijwegen | ≥ 800 m route met hoogstens 1 checkpoint (gebruikt voor de 5-minutenmelding) |
+| S7 | **Mix van wegtypes**: voetpad/fietspad (`footway`/`cycleway`/`path`) én woonstraat (`residential`) | beide types komen als gevolgde way voor; kruispunten op beide worden gevonden |
+| S8 | **Oversteek van een doorgaande weg** gelijkvloers | 1 checkpoint op de kruising |
+| S9 | **Rondroute**: start = finish | eerste en laatste routepunt < 15 m van elkaar |
+
+Kan een scenario in Abcoude echt niet gevonden worden, dan meldt de implementer dat in het rapport en kiest het dichtstbijzijnde alternatief in dezelfde bbox; de reviewer controleert dat.
+
+**Interfaces — Produces:** `node scripts/simulate.js --url http://localhost:3001 --codes ABC123,DEF456,... --gpx test/fixtures/demo-route.gpx [--speed 10] [--noise 5] [--scenario grondig] [--skip team:3-4] [--stall team:400] [--bad-gps team:from-to] [--offline team:from-to]` — logt per team in en loopt de route met ~5 km/u × speed; ruis in meters (accuracy = ruis+3). Opties (tijden in gesimuleerde seconden vanaf start):
+- `--skip team:a-b` — team neemt een alternatieve straat (Dijkstra over de demo-graaf, zonder de nodes van checkpoints a..b) en sluit daarna weer aan.
+- `--stall team:s` — team staat `s` seconden stil op de helft van de route.
+- `--bad-gps team:from-to` — in dat venster accuracy 80 m en ruis 40 m (mag niets afstrepen).
+- `--offline team:from-to` — in dat venster geen uploads; daarna in één batch (test buffer + volgorde).
+- `--scenario grondig` = vaste combinatie voor de eindvalidatie: **rood** loopt perfect; **geel** slaat 2 checkpoints in de dorpskern over via een andere straat en haalt daarna 3 op rij (→ `skipped_approved`); **blauw** heeft 60 s slechte GPS, 120 s offline en blijft 6 min stilstaan (→ melding, gebufferde punten correct verwerkt); **groen** slaat 1 checkpoint over, haalt er 1, slaat er weer 1 over en haalt dan 3 op rij (→ eerste `rejected`, tweede `skipped_approved`).
 
 - [ ] **Step 1:** `make-demo-route.js` implementeren en draaien; fixtures committen; `test/junctions.demo.test.js` schrijven en groen krijgen.
 - [ ] **Step 2:** `simulate.js` implementeren (geen unit-test; dit is het validatiegereedschap).
@@ -451,9 +484,10 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 - [ ] **Step 4: Commit** `chore: demo route and location simulator`
 
 **DoD**
-- [ ] `demo-route.gpx` is een rondroute van 5-7 km die alleen over bestaande OSM-paden loopt; `junctions.demo.test.js` groen.
+- [ ] `demo-route.gpx` is een rondroute van 6–9 km door Abcoude die alleen over bestaande OSM-paden loopt.
+- [ ] Scenariorapport toont S1–S9 allemaal aanwezig; `junctions.demo.test.js` groen met één test per scenario.
 - [ ] Simulator laat 4 teams tegelijk lopen zonder fouten.
-- [ ] `--skip` geeft in `/results` `skipped_approved` voor het betreffende team; `--stall` leidt tot een melding.
+- [ ] `--scenario grondig` levert in `/results` precies de verwachte statussen per team (rood alles `hit`; geel `skipped_approved`; groen 1× `rejected` + 1× `skipped_approved`; blauw ≥ 1 melding en geen hits tijdens slechte GPS).
 
 ---
 
@@ -612,7 +646,7 @@ Inhoud (spec §4b): lijst alle hikes (nieuwste eerst, datum, status, teams, snel
 ### Task 25: Eindvalidatie (Claude)
 
 - [ ] **Step 1:** `npm test` → alles groen (noteer aantal tests).
-- [ ] **Step 2:** Volledige generale repetitie lokaal: hike aanmaken via UI met `demo-route.gpx`, 4 teams, activeren, simulator met 4 teams (`--skip 3-4` voor geel, `--stall` voor blauw, `alertMinutes: 1`), leidingscherm + patrouillescherm in ingebouwde browser naast elkaar, afronden, geschiedenis + exports controleren.
+- [ ] **Step 2:** Volledige generale repetitie lokaal: hike aanmaken via UI met `demo-route.gpx`, 4 teams, activeren, simulator met `--scenario grondig` (4 teams, `alertMinutes: 1`), leidingscherm + patrouillescherm in ingebouwde browser naast elkaar, afronden, geschiedenis + exports controleren.
 - [ ] **Step 3:** Controleer elke regel van de spec (§4–§8) af in een tabel in `docs/VALIDATION.md` (eis → hoe gevalideerd → resultaat).
 - [ ] **Step 4: Commit** `docs: validation report`
 

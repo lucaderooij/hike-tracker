@@ -32,8 +32,12 @@ Er is nog **geen applicatiecode**; de repo bevat alleen documentatie.
   `PORT=3001 node server/index.js`, `scripts/simulate.js` en de ingebouwde browser.
 - **Docker mag Claude wel gebruiken om de stack op te zetten** (bouwen, starten, status/logs) in Task 24.
   Publiek zetten via Tailscale Funnel pas na bevestiging van de gebruiker.
-- **Kruispunten worden getest met een demoroute** (Amsterdamse Bos, gegenereerd over echte OSM-paden,
-  Task 17), omdat er nog geen echte route gekozen is.
+- **Kruispunten worden getest met een demoroute door Abcoude** (gegenereerd over echte OSM-paden,
+  Task 17) met 9 scenario's: dorpskern, opritten/privé, rotonde, brug/onderdoorgang, heen-en-terug,
+  buitengebied, mix van wegtypes, oversteek doorgaande weg, rondroute. Simulator-scenario `grondig`
+  test overslaan/goedkeuren/afkeuren, slechte GPS, offline buffer en meldingen.
+- **Uitvoering: subagent-driven** (gekozen). Development door subagents met **Opus 5.5 op effort low**,
+  controle door reviewer-subagents met **Opus 5.5 op effort high**.
 - Elke taak heeft een DoD in het plan; pas af als alles aantoonbaar is afgevinkt.
 - Na elke taak: commit + push naar GitHub.
 
@@ -45,10 +49,12 @@ Er is nog **geen applicatiecode**; de repo bevat alleen documentatie.
 Open een nieuwe sessie in deze map en geef als opdracht bijvoorbeeld:
 
 > Lees `docs/HANDOVER.md`, de spec en het plan. Voer het plan uit vanaf Task 1 met
-> superpowers:subagent-driven-development (of executing-plans). Vink per taak de DoD af en push na elke taak.
+> superpowers:subagent-driven-development. Gebruik voor implementer-subagents model opus met effort low,
+> en voor reviewer-subagents (per taak en de eindreview) model opus met effort high.
+> Vink per taak de DoD af en push na elke taak.
 
 ## Open punten / acties voor de gebruiker
-- Uitvoeringsmethode: *subagent-driven* (aanbevolen) of *native*; zie de uitleg hieronder.
+- Uitvoeringsmethode is gekozen: subagent-driven (implementer Opus 5.5 low, reviewer Opus 5.5 high).
 - Later: zodra een echte route gekozen is, de GPX aanleveren; die wordt dan als extra test toegevoegd.
 - Bij Task 24: Tailscale Funnel aanzetten in de Tailscale-beheerconsole en bevestigen dat de app publiek mag.
 - Na Task 25: test met echte telefoons buiten (nauwkeurigheid meten → afstreepstraal bijstellen).

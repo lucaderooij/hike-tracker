@@ -14,7 +14,9 @@ worden per patrouille afgestreept, patrouilletijden worden gemeten en hikes gear
   **Niet** valideren in Docker.
 - **Docker mag wel voor opzetten**: images bouwen, `docker compose up -d`, status/logs bekijken. Productiestack op
   poort 3000. Publiek zetten via Tailscale Funnel alleen na expliciete bevestiging van de gebruiker.
-- Er is nog geen echte route: kruispunten worden getest met de demoroute (Amsterdamse Bos, Task 17).
+- Er is nog geen echte route: kruispunten worden getest met de demoroute door **Abcoude** met scenario's S1–S9 (Task 17).
+- **Uitvoering: subagent-driven.** Implementer-subagents: `model: "opus"`, `effort: "low"`. Reviewer-subagents
+  (per taak en eindreview): `model: "opus"`, `effort: "high"`. Bij elke Agent-aanroep expliciet meegeven.
 - Een taak is pas af als alle DoD-punten in het plan aantoonbaar zijn afgevinkt; vink ze af in het plan
   en commit dat mee.
 - TDD voor alle logica onder `server/` (`node --test`).

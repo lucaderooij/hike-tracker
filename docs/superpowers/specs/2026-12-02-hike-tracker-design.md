@@ -146,6 +146,8 @@ meestal op enkele meters nauwkeurig (overgetrokken van luchtfoto's).
    levert twee checkpoints (elke passage apart).
 5. **Route buiten OSM-paden** (dwars door veld): waar de GPX-lijn een geldige OSM-weg
    geometrisch kruist zonder dat hij die volgt, komt een checkpoint op het snijpunt.
+5b. **Rotondes** tellen als één kruispunt (checkpoint op het midden van de rotonde).
+5c. **Ongelijkvloerse kruisingen** (bruggen, tunnels, onderdoorgangen) tellen nooit als kruispunt.
 6. Kruispunten die < 5 m van elkaar liggen worden samengevoegd (instelbaar, mag 0).
 7. Leiding controleert en corrigeert in de editor (§4). Na wijzigen wordt volgorde opnieuw
    bepaald op afstand langs de route.
