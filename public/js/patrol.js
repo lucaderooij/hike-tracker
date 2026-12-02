@@ -33,7 +33,15 @@ if (LOCAL && new URLSearchParams(location.search).has('fakegeo') && !window.__ge
 
 if (!getToken()) location.replace('/index.html');
 
-let teamId = null;
+/** Team-id uit de token-payload (zelfde decodering als geoSender.identityOf), werkt zonder netwerk. */
+function tokenTeamId() {
+  try {
+    const p = JSON.parse(atob(getToken().split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));
+    return p.role === 'team' ? p.teamId : null;
+  } catch { return null; }
+}
+
+let teamId = tokenTeamId();
 let clock = null;
 let base = null; // { elapsed, at } — elapsedMs gold op servertijd `at`
 let offset = 0; // serverNow - Date.now()
@@ -41,7 +49,10 @@ let sender = null;
 let tracking = false;
 let lastStatus = null;
 let lastSync = 0;
+let syncSeq = 0;
+let syncOk = false;
 let socketStarted = false;
+let wake = null;
 
 const serverNowEst = () => Date.now() + offset;
 const flagKey = (k) => `ht_${k}_${teamId}`;
@@ -59,6 +70,7 @@ function fatal(msg) { $('fatal').textContent = msg; $('fatal').hidden = !msg; }
 
 function applyTeam(team, hike) {
   teamId = team.id;
+  try { localStorage.setItem(`ht_team_${teamId}`, JSON.stringify({ team, hike })); } catch { /* negeren */ }
   $('team-name').textContent = team.name;
   $('hike-name').textContent = hike?.name || '';
   const bg = TEAM_COLORS[team.color] || '#1f4d3a';
@@ -87,6 +99,7 @@ function renderClock() {
   const el = $('clock');
   const label = $('clock-label');
   el.classList.remove('small');
+  el.replaceChildren();
   label.textContent = '';
   if (clock.status === 'running') {
     el.textContent = formatDuration(base.elapsed + Math.max(0, serverNowEst() - base.at));
@@ -95,8 +108,12 @@ function renderClock() {
     el.textContent = formatDuration(clock.elapsedMs);
     label.textContent = 'Gepauzeerd';
   } else if (clock.status === 'finished') {
-    el.textContent = `Gefinisht — eindtijd ${formatDuration(clock.elapsedMs)}`;
-    el.classList.add('small');
+    const top = document.createElement('span');
+    top.className = 'clock-pre';
+    top.textContent = 'Gefinisht — eindtijd';
+    const time = document.createElement('span');
+    time.textContent = formatDuration(clock.elapsedMs);
+    el.append(top, time);
   } else {
     el.textContent = 'Nog niet gestart';
     el.classList.add('small');
@@ -105,21 +122,40 @@ function renderClock() {
 
 async function sync() {
   lastSync = Date.now();
+  const seq = ++syncSeq;
   try {
     const data = await apiFetch('/api/patrol/status');
+    if (seq !== syncSeq) return; // verouderd antwoord
+    syncOk = true;
     fatal('');
-    if (teamId === null) { applyTeam(data.team, data.hike); afterTeamKnown(); }
+    applyTeam(data.team, data.hike);
     applyClock(data.clock, data.serverNow);
+    connectSocketWhenReady();
   } catch (e) {
+    if (seq !== syncSeq) return;
+    syncOk = false;
     if (e.status === 401) backToLogin('Je sessie is verlopen of de teamcode is gewijzigd. Log opnieuw in.');
     else if (e.status === 403) fatal(e.message || 'Deze hike is niet actief');
+    else fatal('Geen verbinding met de server');
   }
 }
 
 function renderStatus() {
+  const wakeOk = !!wake?.active();
+  $('st-track').textContent = !tracking ? 'niet actief' : lastStatus?.authRequired ? 'gepauzeerd' : 'actief';
+  $('wake-warning').hidden = !wake || wakeOk || document.visibilityState !== 'visible';
+  $('start').hidden = tracking && !!wake && (wakeOk || !wake.supported());
   const s = lastStatus;
-  if (!s) return;
-  $('st-sent').textContent = s.lastSentAt ? `${formatTime(s.lastSentAt)} (${formatAgo(Date.now() - s.lastSentAt)})` : 'nog niets';
+  if (!s) {
+    const conn = $('st-conn');
+    conn.textContent = navigator.onLine ? 'online' : 'offline';
+    conn.className = navigator.onLine ? '' : 'conn-off';
+    return;
+  }
+  const sent = $('st-sent');
+  sent.textContent = s.lastSentAt ? `${formatTime(s.lastSentAt)} (${formatAgo(Date.now() - s.lastSentAt)})` : 'nog niets';
+  const age = s.lastSentAt ? Date.now() - s.lastSentAt : Infinity;
+  sent.className = !tracking || (!s.lastSentAt && !s.queued) ? '' : age > 180000 ? 'stale-bad' : age > 60000 ? 'stale-mid' : '';
   const acc = $('st-acc');
   if (s.lastAccuracy == null) { acc.textContent = '–'; acc.className = ''; } else {
     acc.textContent = `± ${Math.round(s.lastAccuracy)} m`;
@@ -130,8 +166,9 @@ function renderStatus() {
   conn.textContent = online ? 'online' : 'offline';
   conn.className = online ? '' : 'conn-off';
   $('st-queued').textContent = String(s.queued);
-  $('st-error').textContent = s.error || '';
-  $('st-error').hidden = !s.error;
+  const err = s.authRequired ? '' : (s.error || '');
+  $('st-error').textContent = err;
+  $('st-error').hidden = !err;
   $('relogin').hidden = !s.authRequired;
 }
 
@@ -144,13 +181,21 @@ function startTracking(withGesture) {
   }
   tracking = true;
   setFlag('tracking');
-  if (withGesture) {
-    keepAwake();
-    $('start').hidden = true;
+  if (withGesture && !wake) {
+    wake = keepAwake();
+    wake.onChange(renderStatus);
   }
+  // Zonder tik (auto-hervatten) blijft de knop staan: "Tracking hervatten" = scherm-aan opnieuw inschakelen.
+  $('start').textContent = 'Tracking hervatten';
+  renderStatus();
 }
 
-function afterTeamKnown() {
+function resumeIfNeeded() {
+  if (teamId == null) return;
+  try {
+    const cached = JSON.parse(localStorage.getItem(`ht_team_${teamId}`) || 'null');
+    if (cached) applyTeam(cached.team, cached.hike);
+  } catch { /* negeren */ }
   if (getFlag('tracking')) {
     $('start').textContent = 'Tracking hervatten';
     // GPS mag direct verder als toestemming al gegeven is; de wake lock vraagt een tik.
@@ -161,7 +206,22 @@ function afterTeamKnown() {
         .catch(() => {});
     }
   }
-  if (socketStarted || !globalThis.io) return;
+}
+
+let ioLoading = false;
+function connectSocketWhenReady() {
+  if (socketStarted) return;
+  if (!globalThis.io) {
+    // Offline geladen: socket.io-client later alsnog laden.
+    if (ioLoading) return;
+    ioLoading = true;
+    const sc = document.createElement('script');
+    sc.src = '/socket.io/socket.io.js';
+    sc.onload = () => { ioLoading = false; connectSocketWhenReady(); };
+    sc.onerror = () => { ioLoading = false; sc.remove(); };
+    document.head.append(sc);
+    return;
+  }
   socketStarted = true;
   const socket = connectSocket();
   socket.on('clock', (msg) => { if (msg?.teamId === teamId) sync(); });
@@ -176,12 +236,14 @@ document.addEventListener('visibilitychange', () => {
   if (tracking) $('screen-warning').hidden = false;
   sync();
 });
-window.addEventListener('online', renderStatus);
+window.addEventListener('online', () => { renderStatus(); sync(); });
 window.addEventListener('offline', renderStatus);
 
 setInterval(() => {
   renderClock();
   renderStatus();
-  if (Date.now() - lastSync >= 60000) sync();
+  if (Date.now() - lastSync >= (syncOk ? 60000 : 10000)) sync();
 }, 1000);
+resumeIfNeeded();
+renderStatus();
 sync();

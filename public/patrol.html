@@ -22,13 +22,15 @@
       <button type="button" id="dismiss-warning" class="dismiss" aria-label="Sluiten">✕</button>
     </p>
     <p id="fatal" class="error" role="alert" hidden></p>
+    <p id="wake-warning" class="banner warn" role="status" hidden>Scherm-aan-slot werkt niet — houd het scherm zelf aan</p>
 
-    <section class="clock-card" aria-live="polite">
+    <section class="clock-card">
       <div id="clock" class="clock">–</div>
-      <div id="clock-label" class="clock-label"></div>
+      <div id="clock-label" class="clock-label" aria-live="polite"></div>
     </section>
 
     <section class="card status-card">
+      <p>Tracking: <strong id="st-track" aria-live="polite">niet actief</strong></p>
       <p>Laatste locatie verzonden: <strong id="st-sent">nog niets</strong></p>
       <p>Nauwkeurigheid: <strong id="st-acc">–</strong></p>
       <p>Verbinding: <strong id="st-conn">–</strong></p>

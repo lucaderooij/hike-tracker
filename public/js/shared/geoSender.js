@@ -6,13 +6,13 @@ const MAX_BATCH = 500;
 const FETCH_TIMEOUT_MS = 15000;
 const BLOCKED_BACKOFF_MS = 60000;
 
-/** Identiteit uit de token-payload (rol + hike + team + codevingerafdruk), niet de token zelf. */
+/** Identiteit uit de token-payload (rol + hike + team; zonder codevingerafdruk, zodat een nieuwe code de eigen buffer houdt), niet de token zelf. */
 export function identityOf(token) {
   if (!token) return null;
   try {
     const b64 = token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
     const p = JSON.parse(atob(b64));
-    return p.role === 'team' ? `team:${p.hikeId}:${p.teamId}:${p.cf ?? ''}` : `${p.role}:${p.name ?? ''}`;
+    return p.role === 'team' ? `team:${p.hikeId}:${p.teamId}` : `${p.role}:${p.name ?? ''}`;
   } catch { return null; }
 }
 
@@ -84,7 +84,8 @@ export function startSending({
   const storePromise = idbStore().catch(() => memoryStore());
   let lastQueuedAt = 0, lastQueuedTs = 0, pendingLatest = null, latestTimer = null;
   let flushing = false, again = false, retryTimer = null, backoff = 2000, stopped = false, watchId = null;
-  let paused = false; // 401: verzenden gepauzeerd tot retry()
+  let paused = false;
+  let inflight = null; // AbortController van de lopende POST // 401: verzenden gepauzeerd tot retry()
 
   async function enqueue(fix) {
     if (fix.ts <= lastQueuedTs) return;
@@ -128,15 +129,18 @@ export function startSending({
 
   async function post(fixes) {
     const ctrl = new AbortController();
+    inflight = ctrl;
     const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
     try {
       const headers = { 'Content-Type': 'application/json' };
       const token = getToken();
       if (token) headers.Authorization = `Bearer ${token}`;
-      return await fetch('/api/locations', {
+      const res = await fetch('/api/locations', {
         method: 'POST', headers, credentials: 'same-origin', signal: ctrl.signal, body: JSON.stringify({ fixes }),
       });
-    } finally { clearTimeout(timer); }
+      const data = res.status === 401 ? null : await res.json().catch(() => ({}));
+      return { res, data };
+    } finally { clearTimeout(timer); if (inflight === ctrl) inflight = null; }
   }
 
   /** Verstuurt de buffer. force=true negeert een lopende backoff (handmatige retry / online / zichtbaar). */
@@ -151,6 +155,7 @@ export function startSending({
       do {
         again = false;
         for (;;) {
+          if (stopped || paused) return;
           const rows = await store.peek(MAX_BATCH);
           if (!rows.length) break;
           const current = identityOf(getToken());
@@ -161,14 +166,14 @@ export function startSending({
             status.queued = await store.count(); emit();
             continue;
           }
-          let res;
-          try { res = await post(rows.map((r) => r.row.fix)); } catch {
+          let res, data;
+          try { ({ res, data } = await post(rows.map((r) => r.row.fix))); } catch {
+            if (stopped) return;
             status.online = false; status.error = 'Offline, posities worden bewaard'; emit(); scheduleRetry(); return;
           }
           if (res.status === 401) {
             paused = true; status.authRequired = true; status.error = 'Opnieuw inloggen'; emit(); return;
           }
-          const data = await res.json().catch(() => ({}));
           if (res.status === 403) {
             status.online = true; status.error = data?.error || 'Geen toegang'; emit();
             scheduleRetry(BLOCKED_BACKOFF_MS); return;
@@ -212,6 +217,7 @@ export function startSending({
 
   function stop() {
     stopped = true;
+    inflight?.abort();
     if (watchId != null && provider?.clearWatch) provider.clearWatch(watchId);
     clearTimeout(retryTimer); clearTimeout(latestTimer);
     removeEventListener('online', onOnline); removeEventListener('offline', onOffline);

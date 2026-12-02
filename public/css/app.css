@@ -55,3 +55,5 @@ body.patrol { background: #fff; }
 .dismiss { border: 0; background: transparent; font-size: 1.3rem; min-width: var(--tap); min-height: var(--tap); cursor: pointer; color: inherit; }
 .btn.big { font-size: 1.3rem; min-height: 64px; }
 .instruction { text-align: center; font-weight: 600; }
+.stale-mid { color: #b45309; } .stale-bad { color: var(--error); }
+.clock-pre { display: block; font-size: 1.3rem; font-weight: 700; color: var(--muted); }

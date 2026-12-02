@@ -1,8 +1,8 @@
-const CACHE = 'ht-shell-v3';
+const CACHE = 'ht-shell-v4';
 const SHELL = [
   '/', '/index.html', '/css/app.css', '/manifest.webmanifest',
   '/js/login.js', '/js/sw-register.js', '/patrol.html', '/js/patrol.js',
-  '/js/shared/api.js', '/js/shared/format.js', '/js/shared/colors.js', '/js/shared/wakeLock.js', '/js/shared/geoSender.js',
+  '/js/shared/api.js', '/js/shared/format.js', '/js/shared/colors.js', '/js/shared/wakeLock.js', '/js/shared/geoSender.js', '/socket.io/socket.io.js',
   '/vendor/leaflet/leaflet.js', '/vendor/leaflet/leaflet.css',
   '/icons/icon-192.png', '/icons/icon-512.png',
 ];
@@ -31,7 +31,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   // Nooit onderscheppen: API en realtime.
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/socket.io/')) return;
+  if (url.pathname.startsWith('/api/') || (url.pathname.startsWith('/socket.io/') && url.pathname !== '/socket.io/socket.io.js')) return;
   const isHtml = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname === '/';
   // Network-first voor alles (verse JS/CSS na een update), cache als fallback offline.
   e.respondWith(fetch(req).then((res) => store(req, res))
