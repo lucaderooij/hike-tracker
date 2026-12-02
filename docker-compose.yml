@@ -1,0 +1,15 @@
+name: hike-tracker
+
+services:
+  hike-tracker:
+    build: .
+    image: hike-tracker:latest
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file: .env
+    volumes:
+      - hike-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  hike-data:

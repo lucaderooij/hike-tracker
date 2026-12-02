@@ -8,4 +8,26 @@ Zelf-gehoste webapp voor scoutinghikes:
   leiding, automatisch afgestreepte kruispunt-checkpoints, meldingen bij 5 minuten zonder checkpoint,
   tijdmeting met pauze/correcties en een geschiedenis van alle hikes.
 
-Status: ontwerp en bouwplan klaar, development nog niet gestart. Zie [docs/HANDOVER.md](docs/HANDOVER.md).
+Stack: Node.js ≥ 24 (ESM, `node:sqlite`), Express, Socket.IO, Leaflet. Geen bundler, geen frontend-framework.
+
+## Ontwikkelen
+
+```
+npm i
+npm test
+PORT=3001 LEIDING_CODE=test TOKEN_SECRET=test DATA_DIR=./data node server/index.js
+```
+
+Open http://localhost:3001. Nep-patrouilles laten lopen: `node scripts/simulate.js` (zie het script voor opties).
+Offline of als Overpass plat ligt: voeg `OVERPASS_FILE=test/fixtures/demo-overpass.json` toe
+(alleen voor ontwikkeling, nooit in productie).
+
+## Productie
+
+Docker Compose-stack op `127.0.0.1:3000`, publiek via Tailscale Funnel. Zie [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## Documentatie
+
+- [docs/DEPLOY.md](docs/DEPLOY.md) — uitrollen, back-ups, checklist dag van de hike
+- [docs/HANDOVER.md](docs/HANDOVER.md) — overdracht en status
+- [docs/DECISIONS.md](docs/DECISIONS.md) — vastgelegde beslissingen

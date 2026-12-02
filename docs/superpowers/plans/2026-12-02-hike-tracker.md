@@ -631,17 +631,17 @@ Inhoud (spec §4b): lijst alle hikes (nieuwste eerst, datum, status, teams, snel
 - Claude zet de stack zelf op (Docker is toegestaan voor opzetten). De **functionele** validatie blijft lokaal (Global Constraints); in Docker worden alleen opzet-checks gedaan.
 - `.env` voor productie: Claude genereert `TOKEN_SECRET` (random 32 bytes) en een `LEIDING_CODE`, zet ze alleen in `.env` (niet in de chat) en vertelt de gebruiker waar die staat. `.env` wordt nooit gecommit.
 
-- [ ] **Step 1:** Bestanden schrijven.
-- [ ] **Step 2: Verify lokaal:** `npm ci --omit=dev` slaagt; `PORT=3001 node server/index.js` start met alleen productie-dependencies.
-- [ ] **Step 3: Opzetten:** `docker compose up -d --build`; `docker compose ps` toont `healthy`; `curl http://localhost:3000/api/health` geeft `{"ok":true}`; na `docker compose restart` bestaat een vooraf aangemaakte hike nog (volume `hike-data`).
-- [ ] **Step 4: Publiek:** Tailscale Funnel is al actief (2026-12-02): `https://homebound.duiker-fahrenheit.ts.net` → `http://127.0.0.1:3000`. Controleer alleen met `tailscale funnel status` dat dit nog zo is en dat `https://homebound.duiker-fahrenheit.ts.net/api/health` `{"ok":true}` geeft zodra de stack draait. Funnel niet uit- of omzetten zonder bevestiging van de gebruiker.
-- [ ] **Step 5: Commit** `chore: docker stack and deploy guide`
+- [x] **Step 1:** Bestanden schrijven.
+- [x] **Step 2: Verify lokaal:** `npm ci --omit=dev` slaagt; `PORT=3001 node server/index.js` start met alleen productie-dependencies.
+- [x] **Step 3: Opzetten:** `docker compose up -d --build`; `docker compose ps` toont `healthy`; `curl http://localhost:3000/api/health` geeft `{"ok":true}`; na `docker compose restart` bestaat een vooraf aangemaakte hike nog (volume `hike-data`).
+- [x] **Step 4: Publiek:** Tailscale Funnel is al actief (2026-12-02): `https://homebound.duiker-fahrenheit.ts.net` → `http://127.0.0.1:3000`. Controleer alleen met `tailscale funnel status` dat dit nog zo is en dat `https://homebound.duiker-fahrenheit.ts.net/api/health` `{"ok":true}` geeft zodra de stack draait. Funnel niet uit- of omzetten zonder bevestiging van de gebruiker.
+- [x] **Step 5: Commit** `chore: docker stack and deploy guide`
 
 **DoD**
-- [ ] Startcommando uit Dockerfile werkt lokaal met alleen productie-dependencies.
-- [ ] Stack `hike-tracker` draait, container `healthy`, data overleeft herstart (opzet-check, geen functionele validatie).
-- [ ] `https://homebound.duiker-fahrenheit.ts.net/api/health` geeft `{"ok":true}`.
-- [ ] `DEPLOY.md` beschrijft elke stap die de gebruiker zelf moet doen, inclusief Funnel aanzetten.
+- [x] Startcommando uit Dockerfile werkt lokaal met alleen productie-dependencies.
+- [x] Stack `hike-tracker` draait, container `healthy`, data overleeft herstart (opzet-check, geen functionele validatie).
+- [x] `https://homebound.duiker-fahrenheit.ts.net/api/health` geeft `{"ok":true}`.
+- [x] `DEPLOY.md` beschrijft elke stap die de gebruiker zelf moet doen, inclusief Funnel aanzetten.
 
 ---
 

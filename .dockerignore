@@ -1,0 +1,14 @@
+node_modules
+data
+.env
+.env.*
+.git
+.gitignore
+.superpowers
+.claude
+test
+docs
+scripts
+*.log
+Dockerfile
+docker-compose.yml
