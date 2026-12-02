@@ -104,3 +104,12 @@ test('R8: Hervat na Stop vanuit pauze: gat stop..resume telt als pauze', () => {
   assert.equal(s.finishedAt, null);
   assert.equal(runningMsBetween(e, 0, 200 * S), 100000);
 });
+
+test('R8: meerdere cycli stop/hervat vanuit pauze en running', () => {
+  const e = [ev('start', 0), ev('pause', 10), ev('stop', 20), ev('resume', 30), ev('stop', 40),
+    ev('resume', 50), ev('pause', 60), ev('stop', 70), ev('resume', 80)];
+  const s = clockState(e, 100 * S);
+  assert.equal(s.status, 'running');
+  assert.equal(s.elapsedMs, 60000);
+  assert.equal(s.pausedMs, 40000);
+});

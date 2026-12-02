@@ -4,6 +4,8 @@ import { createApp } from '../server/app.js';
 import { loadConfig } from '../server/config.js';
 import { openDb } from '../server/db/index.js';
 import { createRepo } from '../server/db/repo.js';
+import { io as ioc } from 'socket.io-client';
+import { clockState } from '../server/logic/clock.js';
 
 async function withServer(fn) {
   const config = loadConfig({ LEIDING_CODE: 'L', TOKEN_SECRET: 's' });
@@ -12,7 +14,7 @@ async function withServer(fn) {
   const { app, httpServer, io } = createApp({ db, config, fetchOverpass: async () => ({}), now: () => clock.t });
   const emits = [];
   const rt = app.locals.deps.realtime;
-  for (const k of ['emitClock', 'emitProgress']) {
+  for (const k of ['emitClock', 'emitProgress', 'emitTotals']) {
     const orig = rt[k];
     rt[k] = (...a) => { emits.push({ name: k, args: a }); return orig(...a); };
   }
@@ -32,7 +34,7 @@ async function withServer(fn) {
   repo.replaceCheckpoints(hikeId, [0, 1, 2].map((seq) => ({ seq, lat: 52 + seq / 1000, lon: 4.9, routeDistanceM: seq * 100 })));
   const t1 = repo.createTeam({ hikeId, name: 'Rood', color: 'rood', code: 'AAAAAA' });
   const t2 = repo.createTeam({ hikeId, name: 'Geel', color: 'geel', code: 'BBBBBB' });
-  try { await fn({ base, call, repo, clock, emits, hikeId, t1, t2 }); } finally {
+  try { await fn({ base, call, repo, clock, emits, hikeId, t1, t2, leidingToken: login.token }); } finally {
     io.close(); await new Promise((r) => httpServer.close(() => r()));
   }
 }
@@ -121,4 +123,64 @@ test('overrides: set hit visible in /live, null removes, emits progress', () => 
   assert.equal((await st())[1], 'pending');
   const log = actions(repo, hikeId).filter((l) => l.action === 'override.set');
   assert.equal(log.length, 2); assert.ok(log.every((l) => l.actor === 'Anna'));
+}));
+
+test('Hervat direct na auto-stop met toekomstige telefoon-ts zet klok weer op running', () => withServer(async ({ call, repo, clock, hikeId, t1, t2 }) => {
+  repo.setHikeStatus(hikeId, 'active');
+  repo.insertClockEvent({ teamId: t1, type: 'start', at: clock.t - 100_000, by: 'auto' });
+  repo.insertClockEvent({ teamId: t1, type: 'stop', at: clock.t + 30_000, by: 'auto' });
+  const r = await call('POST', `/api/teams/${t1}/clock`, { action: 'resume' });
+  assert.equal(r.status, 200); assert.equal(r.body.clock.status, 'running');
+  assert.ok(repo.listClockEvents(t1).at(-1).at >= clock.t + 30_000);
+  repo.insertClockEvent({ teamId: t2, type: 'start', at: clock.t + 20_000, by: 'auto' });
+  assert.deepEqual((await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'pause' })).body.applied, [t1, t2]);
+  assert.equal(clockState(repo.listClockEvents(t2), clock.t + 60_000).status, 'paused');
+}));
+
+test('Hervat na handmatige Stop via API', () => withServer(async ({ call, repo, clock, hikeId, t1 }) => {
+  repo.setHikeStatus(hikeId, 'active');
+  await call('POST', `/api/teams/${t1}/clock`, { action: 'start' });
+  clock.t += 10_000;
+  assert.equal((await call('POST', `/api/teams/${t1}/clock`, { action: 'stop' })).body.clock.status, 'finished');
+  clock.t += 10_000;
+  const r = await call('POST', `/api/teams/${t1}/clock`, { action: 'resume' });
+  assert.equal(r.body.clock.status, 'running'); assert.equal(r.body.clock.elapsedMs, 20_000);
+}));
+
+test('teamtoken krijgt 403 op leidingroutes', () => withServer(async ({ base, repo, hikeId, t1 }) => {
+  repo.setHikeStatus(hikeId, 'active');
+  const { token } = await (await fetch(base + '/api/auth/team', { method: 'POST',
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'AAAAAA' }) })).json();
+  const h = { 'content-type': 'application/json', authorization: `Bearer ${token}` };
+  for (const [m, p, b] of [['POST', `/api/teams/${t1}/clock`, { action: 'start' }], ['POST', `/api/hikes/${hikeId}/clock`, { action: 'start' }],
+    ['POST', `/api/teams/${t1}/corrections`, { deltaSeconds: 5, reason: 'x' }], ['DELETE', '/api/corrections/1'],
+    ['PUT', `/api/teams/${t1}/checkpoints/0`, { status: 'hit' }]]) {
+    assert.equal((await fetch(base + p, { method: m, headers: h, body: b && JSON.stringify(b) })).status, 403, p);
+  }
+}));
+
+test('totals (correcties) alleen naar leiding-socket, niet naar team-socket', () => withServer(async ({ base, call, repo, emits, hikeId, t1, leidingToken }) => {
+  repo.setHikeStatus(hikeId, 'active');
+  const { token } = await (await fetch(base + '/api/auth/team', { method: 'POST',
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'AAAAAA' }) })).json();
+  const conn = (tk) => new Promise((resolve, reject) => {
+    const s = ioc(base, { auth: { token: tk }, transports: ['websocket'], reconnection: false });
+    s.on('connect', () => resolve(s)); s.on('connect_error', reject);
+  });
+  const team = await conn(token), lei = await conn(leidingToken);
+  const got = { team: [], lei: [] };
+  team.onAny((n, p) => got.team.push([n, p])); lei.onAny((n, p) => got.lei.push([n, p]));
+  try {
+    await call('POST', `/api/teams/${t1}/clock`, { action: 'start' });
+    const c = await call('POST', `/api/teams/${t1}/corrections`, { deltaSeconds: 30, reason: 'x' });
+    await call('DELETE', `/api/corrections/${c.body.id}`);
+    await new Promise((r) => setTimeout(r, 100));
+    const tot = got.lei.filter(([n]) => n === 'totals');
+    assert.equal(tot.length, 3);
+    assert.equal(tot[1][1].totalMs, 30_000); assert.equal(tot[1][1].corrections.length, 1);
+    assert.equal(tot[2][1].corrections.length, 0);
+    assert.ok(got.team.some(([n]) => n === 'clock'));
+    assert.ok(!got.team.some(([n, p]) => n === 'totals' || JSON.stringify(p).includes('corrections') || JSON.stringify(p).includes('totalMs')));
+    assert.equal(emits.filter((e) => e.name === 'emitTotals').length, 3);
+  } finally { team.close(); lei.close(); }
 }));

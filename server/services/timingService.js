@@ -1,5 +1,5 @@
 // Handmatige tijdbediening, correcties en checkpoint-overrides (spec §4 "Handmatig corrigeren", §6b).
-import { clockState, canApply } from '../logic/clock.js';
+import { clockState, canApply, totalWithCorrections } from '../logic/clock.js';
 import { HttpError } from './hikeService.js';
 
 const fail = (status, message) => { throw new HttpError(status, message); };
@@ -16,11 +16,17 @@ export function createTimingService({ repo, realtime, tracking, now = Date.now }
     if (hike?.status !== 'active' && hike?.status !== 'finished') fail(409, 'Correcties kunnen pas als de hike actief is');
   };
   // Zelfde payload als tracking: alleen clockState (geen correcties/totalMs) — gaat ook naar de team-room.
+  // Correcties/totalMs alleen naar de hike-room ('totals'), nooit naar de team-room.
   const emitClock = (hikeId, teamId, t) => {
     const clock = clockState(repo.listClockEvents(teamId), t);
     realtime?.emitClock(hikeId, teamId, clock);
+    const corrections = repo.listCorrections(teamId);
+    realtime?.emitTotals?.(hikeId, { teamId, corrections, totalMs: totalWithCorrections(clock.elapsedMs, corrections) });
     return clock;
   };
+  // Auto-events gebruiken de telefoon-ts (tot 60 s in de toekomst); een handmatig event moet niet
+  // eerder liggen, anders sorteert replay() het ervóór en wordt het stil genegeerd.
+  const eventTime = (events, t) => Math.max(t, ...events.map((e) => e.at)); // gelijke at: volgorde op id
 
   return {
     teamClock(teamId, action, by) {
@@ -28,12 +34,14 @@ export function createTimingService({ repo, realtime, tracking, now = Date.now }
       const team = teamOf(teamId);
       const hike = hikeOf(team);
       requireActive(hike);
-      const t = now();
+      let t = now();
       repo.transaction(() => {
-        const ok = canApply(repo.listClockEvents(team.id), action);
+        const events = repo.listClockEvents(team.id);
+        const ok = canApply(events, action);
         if (!ok.ok) fail(409, ok.error);
+        t = eventTime(events, t);
         repo.insertClockEvent({ teamId: team.id, type: action, at: t, by });
-        repo.log(hike.id, by, `clock.${action}`, { teamId: team.id }, t);
+        repo.log(hike.id, by, `clock.${action}`, { teamId: team.id, at: t }, t);
       });
       return { clock: emitClock(hike.id, team.id, t) };
     },
@@ -44,15 +52,19 @@ export function createTimingService({ repo, realtime, tracking, now = Date.now }
       requireActive(hike);
       const t = now();
       const applied = [];
+      let tMax = t;
       repo.transaction(() => {
         for (const team of repo.listTeams(hike.id)) {
-          if (!canApply(repo.listClockEvents(team.id), action).ok) continue;
-          repo.insertClockEvent({ teamId: team.id, type: action, at: t, by });
+          const events = repo.listClockEvents(team.id);
+          if (!canApply(events, action).ok) continue;
+          const at = eventTime(events, t);
+          tMax = Math.max(tMax, at);
+          repo.insertClockEvent({ teamId: team.id, type: action, at, by });
           applied.push(team.id);
         }
         repo.log(hike.id, by, `clock.all.${action}`, { applied }, t);
       });
-      for (const id of applied) emitClock(hike.id, id, t);
+      for (const id of applied) emitClock(hike.id, id, tMax);
       return { applied };
     },
 
