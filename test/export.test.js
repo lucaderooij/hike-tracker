@@ -1,0 +1,120 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createApp } from '../server/app.js';
+import { loadConfig } from '../server/config.js';
+import { openDb } from '../server/db/index.js';
+import { createRepo } from '../server/db/repo.js';
+import { parseGpx } from '../server/geo/gpx.js';
+import { formatDuration, buildCsv, buildTeamGpx, decimateFixes, CSV_HEADER } from '../server/services/export.js';
+
+const HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist';
+
+test('formatDuration', () => {
+  assert.equal(formatDuration(5263000), '1:27:43');
+  assert.equal(formatDuration(0), '0:00:00');
+  assert.equal(formatDuration(-120000), '-0:02:00');
+  assert.equal(formatDuration(1999), '0:00:01');
+  assert.equal(formatDuration(-1999), '-0:00:01');
+});
+
+test('decimateFixes keeps max 1 per 5 s', () => {
+  const fixes = Array.from({ length: 20 }, (_, i) => ({ lat: 52, lon: 4, ts: i * 1000 }));
+  assert.deepEqual(decimateFixes(fixes, 5000).map((f) => f.ts), [0, 5000, 10000, 15000]);
+});
+
+test('buildCsv: BOM, header, ; separator, CRLF, escaping', () => {
+  assert.equal(CSV_HEADER, HEADER);
+  const csv = buildCsv([
+    { name: 'B;x', color: 'geel', rank: null, clock: { elapsedMs: 0 }, corrections: [], totalMs: 0,
+      counts: { hit: 0, skipped_approved: 0, skipped_open: 0, rejected: 0, pending: 3 } },
+    { name: 'A', color: 'rood', rank: 1, clock: { elapsedMs: 5263000 }, corrections: [{ deltaMs: 120000 }], totalMs: 5383000,
+      counts: { hit: 2, skipped_approved: 1, skipped_open: 0, rejected: 0, pending: 0 } },
+  ]);
+  assert.ok(csv.startsWith('﻿' + HEADER + '\r\n'));
+  const lines = csv.slice(1).split('\r\n');
+  assert.equal(lines[1], '1;A;rood;1:27:43;+0:02:00;1:29:43;2;1;0;0;0');
+  assert.equal(lines[2], ';"B;x";geel;0:00:00;0:00:00;0:00:00;0;0;0;0;3');
+});
+
+test('buildTeamGpx: trkpt count and parseable', () => {
+  const fixes = [0, 1, 2].map((i) => ({ lat: 52 + i / 1000, lon: 4.9, ts: 1_700_000_000_000 + i * 1000 }));
+  const gpx = buildTeamGpx({ name: 'R&D <x>' }, fixes);
+  assert.ok(gpx.startsWith('<?xml'));
+  assert.equal(gpx.match(/<trkpt/g).length, 3);
+  assert.doesNotThrow(() => parseGpx(gpx));
+});
+
+async function withServer(fn) {
+  const config = loadConfig({ LEIDING_CODE: 'L', TOKEN_SECRET: 's' });
+  const db = openDb(':memory:');
+  const { app, httpServer, io } = createApp({ db, config, fetchOverpass: async () => ({}), now: () => 10_000_000 });
+  const repo = createRepo(db);
+  await new Promise((r) => httpServer.listen(0, r));
+  const base = `http://localhost:${httpServer.address().port}`;
+  const login = await (await fetch(base + '/api/auth/leiding', { method: 'POST',
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'L', name: 'Anna' }) })).json();
+  const get = (path) => fetch(base + path, { headers: { authorization: `Bearer ${login.token}` } });
+  const hikeId = repo.createHike({ name: 'Hike Abcoude!' });
+  repo.replaceCheckpoints(hikeId, [0, 1].map((seq) => ({ seq, lat: 52 + seq / 1000, lon: 4.9, routeDistanceM: seq * 100 })));
+  const t1 = repo.createTeam({ hikeId, name: 'Rood', color: 'rood', code: 'AAAAAA' });
+  const t2 = repo.createTeam({ hikeId, name: 'Geel', color: 'geel', code: 'BBBBBB' });
+  const t3 = repo.createTeam({ hikeId, name: 'Blauw', color: 'blauw', code: 'CCCCCC' });
+  const clock = (team, start, stop) => { repo.insertClockEvent({ teamId: team, type: 'start', at: start }); repo.insertClockEvent({ teamId: team, type: 'stop', at: stop }); };
+  clock(t1, 0, 3_000_000); clock(t2, 0, 2_000_000);
+  repo.insertCorrection({ teamId: t2, deltaMs: 1_500_000, at: 1 }); // t2 total 3.5M > t1 3M
+  repo.insertHit({ teamId: t1, checkpointSeq: 0, at: 100 });
+  repo.insertFixes(Array.from({ length: 12 }, (_, i) => ({ hikeId, teamId: t1, lat: 52, lon: 4.9, accuracy: 5, ts: i * 1000, receivedAt: 1 })));
+  try { await fn({ base, get, hikeId, t1, t2, t3 }); } finally {
+    io.close(); await new Promise((r) => httpServer.close(() => r()));
+  }
+}
+
+test('API requires leiding', () => withServer(async ({ base, hikeId, t1 }) => {
+  assert.equal((await fetch(`${base}/api/hikes/${hikeId}/results`)).status, 401);
+  assert.equal((await fetch(`${base}/api/teams/${t1}/track.gpx`)).status, 401);
+}));
+
+test('results: rank by totalMs, counts, unknown 404', () => withServer(async ({ get, hikeId, t1, t2, t3 }) => {
+  const r = await get(`/api/hikes/${hikeId}/results`);
+  assert.equal(r.status, 200);
+  const b = await r.json();
+  const by = Object.fromEntries(b.teams.map((t) => [t.id, t]));
+  assert.equal(by[t1].rank, 1); assert.equal(by[t2].rank, 2); assert.equal(by[t3].rank, null);
+  assert.equal(by[t2].totalMs, 3_500_000);
+  assert.equal(by[t1].counts.hit, 1); assert.equal(by[t1].counts.pending, 1);
+  assert.equal(by[t3].counts.pending, 2);
+  assert.ok(Array.isArray(b.alerts) && Array.isArray(b.log) && b.hike.id === hikeId && b.checkpoints.length === 2);
+  assert.equal((await get('/api/hikes/999/results')).status, 404);
+  assert.equal((await get('/api/teams/999/track.gpx')).status, 404);
+}));
+
+test('tracks decimated', () => withServer(async ({ get, hikeId, t1 }) => {
+  const b = await (await get(`/api/hikes/${hikeId}/tracks`)).json();
+  const t = b.teams.find((x) => x.id === t1);
+  assert.deepEqual(t.fixes.map((f) => f[2]), [0, 5000, 10000]);
+  assert.equal(t.fixes[0].length, 3);
+}));
+
+test('export.csv', () => withServer(async ({ get, hikeId }) => {
+  const r = await get(`/api/hikes/${hikeId}/export.csv`);
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-type'), /text\/csv; charset=utf-8/);
+  assert.match(r.headers.get('content-disposition'), /attachment; filename="hike-abcoude\.csv"/);
+  const buf = Buffer.from(await r.arrayBuffer());
+  assert.deepEqual([...buf.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
+  const lines = buf.toString('utf8').slice(1).split('\r\n');
+  assert.equal(lines[0], HEADER);
+  assert.match(lines[1], /^1;Rood;rood;0:50:00;0:00:00;0:50:00;1;0;0;0;1$/);
+  assert.match(lines[2], /^2;Geel;/);
+  assert.match(lines[3], /^;Blauw;/);
+}));
+
+test('track.gpx', () => withServer(async ({ get, t1 }) => {
+  const r = await get(`/api/teams/${t1}/track.gpx`);
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-type'), /application\/gpx\+xml/);
+  assert.match(r.headers.get('content-disposition'), /attachment; filename="rood\.gpx"/);
+  const gpx = await r.text();
+  assert.equal(gpx.match(/<trkpt/g).length, 12);
+  assert.doesNotThrow(() => parseGpx(gpx));
+}));

@@ -1,0 +1,70 @@
+import { clockState, totalWithCorrections } from '../logic/clock.js';
+
+export const CSV_HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist';
+const STATUSES = ['hit', 'skipped_approved', 'skipped_open', 'rejected', 'pending'];
+
+/** ms -> 'u:mm:ss' (uren niet opgevuld), afgerond richting nul; negatief met '-'. */
+export function formatDuration(ms) {
+  const neg = ms < 0;
+  const s = Math.floor(Math.abs(ms) / 1000);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${neg && s > 0 ? '-' : ''}${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
+}
+
+/** Houdt hoogstens 1 fix per `intervalMs` over (eerste in elk venster vanaf de vorige behouden fix). */
+export function decimateFixes(fixes, intervalMs = 5000) {
+  const out = [];
+  let last = -Infinity;
+  for (const f of fixes) if (f.ts - last >= intervalMs) { out.push(f); last = f.ts; }
+  return out;
+}
+
+/** data: {hike, checkpoints, teams:[{team, statuses, events, corrections}], alerts, log, now} */
+export function buildResults({ hike, checkpoints, teams, alerts, log, now }) {
+  const rows = teams.map(({ team, statuses, events, corrections }) => {
+    const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
+    for (const s of statuses) counts[s] = (counts[s] ?? 0) + 1;
+    const clock = clockState(events, now);
+    return { id: team.id, name: team.name, color: team.color, statuses, counts, clock, corrections,
+      totalMs: totalWithCorrections(clock.elapsedMs, corrections), rank: null };
+  });
+  const finished = rows.filter((r) => r.clock.status === 'finished').sort((a, b) => a.totalMs - b.totalMs);
+  finished.forEach((r, i) => { r.rank = i > 0 && r.totalMs === finished[i - 1].totalMs ? finished[i - 1].rank : i + 1; });
+  return { hike, checkpoints, teams: rows, alerts, log };
+}
+
+const csvField = (v) => {
+  const s = String(v ?? '');
+  return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+export function buildCsv(teams) {
+  const sorted = [...teams].sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.name.localeCompare(b.name, 'nl'));
+  const lines = sorted.map((t) => {
+    const corr = t.corrections.reduce((s, c) => s + c.deltaMs, 0);
+    const corrStr = corr > 0 ? '+' + formatDuration(corr) : formatDuration(corr);
+    return [t.rank ?? '', t.name, t.color, formatDuration(t.clock.elapsedMs), corrStr, formatDuration(t.totalMs),
+      t.counts.hit, t.counts.skipped_approved, t.counts.skipped_open, t.counts.rejected, t.counts.pending].map(csvField).join(';');
+  });
+  return '﻿' + [CSV_HEADER, ...lines].join('\r\n') + '\r\n';
+}
+
+const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+export function buildTeamGpx(team, fixes) {
+  const pts = fixes.map((f) => `      <trkpt lat="${f.lat}" lon="${f.lon}"><time>${new Date(f.ts).toISOString()}</time></trkpt>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Hike Tracker" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>${xmlEsc(team.name)}</name>
+    <trkseg>
+${pts.join('\n')}
+    </trkseg>
+  </trk>
+</gpx>
+`;
+}
+
+export const slug = (s, fallback = 'export') =>
+  String(s ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || fallback;

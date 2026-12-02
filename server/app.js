@@ -8,6 +8,7 @@ import { teamsRouter } from './routes/teams.js';
 import { checkpointsRouter } from './routes/checkpoints.js';
 import { locationsRouter } from './routes/locations.js';
 import { correctionsRouter } from './routes/corrections.js';
+import { exportRouter } from './routes/export.js';
 import { createRealtime } from './realtime.js';
 import { createTracking } from './services/tracking.js';
 import { verifyToken } from './auth.js';
@@ -31,6 +32,7 @@ export function createApp({ db, config, fetchOverpass, now = Date.now } = {}) {
     app.use('/api/checkpoints', checkpointsRouter(app.locals.deps.checkpointService));
     app.use('/api/corrections', correctionsRouter(app.locals.deps));
     app.use('/api', locationsRouter(app.locals.deps));
+    app.use('/api', exportRouter(app.locals.deps));
   }
 
   // JSON-foutafhandeling (laatste middleware).

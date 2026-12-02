@@ -1,0 +1,47 @@
+import { Router } from 'express';
+import { requireRole } from '../auth.js';
+import { HttpError } from '../services/hikeService.js';
+import { handle } from './hikes.js';
+import { buildResults, buildCsv, buildTeamGpx, decimateFixes, slug } from '../services/export.js';
+
+/** Leiding-only: resultaten, tracks, CSV- en GPX-export (spec §4b). */
+export function exportRouter({ repo, tracking, now = Date.now }) {
+  const r = Router();
+  const leiding = requireRole('leiding');
+  const hikeOf = (id) => { const h = repo.getHike(Number(id)); if (!h) throw new HttpError(404, 'Niet gevonden'); return h; };
+
+  function results(hikeId) {
+    const hike = hikeOf(hikeId);
+    const checkpoints = repo.listCheckpoints(hike.id);
+    const teams = repo.listTeams(hike.id).map((team) => ({
+      team, statuses: tracking.progressOf(team, checkpoints).statuses,
+      events: repo.listClockEvents(team.id), corrections: repo.listCorrections(team.id),
+    }));
+    return buildResults({ hike, checkpoints, teams, alerts: repo.listAlerts(hike.id), log: repo.listLog(hike.id), now: now() });
+  }
+
+  r.get('/hikes/:id/results', leiding, handle((req) => results(req.params.id)));
+
+  r.get('/hikes/:id/tracks', leiding, handle((req) => {
+    const hike = hikeOf(req.params.id);
+    return { teams: repo.listTeams(hike.id).map((t) => ({ id: t.id, name: t.name, color: t.color,
+      fixes: decimateFixes(repo.listFixes({ hikeId: hike.id, teamId: t.id }), 5000).map((f) => [f.lat, f.lon, f.ts]) })) };
+  }));
+
+  r.get('/hikes/:id/export.csv', leiding, handle((req, res) => {
+    const data = results(req.params.id);
+    res.set('Content-Type', 'text/csv; charset=utf-8')
+      .set('Content-Disposition', `attachment; filename="${slug(data.hike.name, 'hike')}.csv"`)
+      .send(buildCsv(data.teams));
+  }));
+
+  r.get('/teams/:id/track.gpx', leiding, handle((req, res) => {
+    const team = repo.getTeam(Number(req.params.id));
+    if (!team) throw new HttpError(404, 'Niet gevonden');
+    const fixes = repo.listFixes({ hikeId: team.hikeId, teamId: team.id });
+    res.set('Content-Type', 'application/gpx+xml; charset=utf-8')
+      .set('Content-Disposition', `attachment; filename="${slug(team.name, 'team')}.gpx"`)
+      .send(buildTeamGpx(team, fixes));
+  }));
+  return r;
+}

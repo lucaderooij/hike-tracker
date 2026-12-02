@@ -440,12 +440,12 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 - `GET /api/teams/:id/track.gpx` → GPX 1.1 met `<trk>` van alle fixes.
 - `formatDuration(ms) -> 'u:mm:ss'` (negatief met `-`).
 
-- [ ] **Step 1: Failing tests:** CSV-header exact zoals hierboven; rank 1 = kleinste totalMs; GPX bevat evenveel `<trkpt` als fixes; `formatDuration(5263000) === '1:27:43'`.
-- [ ] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** `feat: results, tracks and export`
+- [x] **Step 1: Failing tests:** CSV-header exact zoals hierboven; rank 1 = kleinste totalMs; GPX bevat evenveel `<trkpt` als fixes; `formatDuration(5263000) === '1:27:43'`.
+- [x] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** `feat: results, tracks and export`
 
 **DoD**
-- [ ] CSV opent correct in Excel (NL) — Claude controleert BOM + `;` in test.
-- [ ] GPX-export is valide XML (parsebaar met `parseGpx` uit Task 3, test).
+- [x] CSV opent correct in Excel (NL) — Claude controleert BOM + `;` in test.
+- [x] GPX-export is valide XML (parsebaar met `parseGpx` uit Task 3, test).
 
 ---
 
