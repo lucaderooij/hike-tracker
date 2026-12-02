@@ -507,13 +507,13 @@ Kan een scenario in Abcoude echt niet gevonden worden, dan meldt de implementer 
 - Service worker cachet app-shell (html/css/js/vendor), nooit `/api/*`.
 
 - [x] **Step 1:** Implementeren.
-- [ ] **Step 2: Verify (Claude, ingebouwde browser):** server lokaal + actieve demo-hike; `http://localhost:3000/?code=XXXXXX` vult code in en logt in; foute code toont `Onbekende teamcode`; leiding-login werkt. Console zonder fouten. Lighthouse-check niet nodig, wel: manifest laadt en SW registreert (`navigator.serviceWorker.controller` na reload).
+- [x] **Step 2: Verify (Claude, ingebouwde browser):** server lokaal + actieve demo-hike; `http://localhost:3000/?code=XXXXXX` vult code in en logt in; foute code toont `Onbekende teamcode`; leiding-login werkt. Console zonder fouten. Lighthouse-check niet nodig, wel: manifest laadt en SW registreert (`navigator.serviceWorker.controller` na reload).
 - [x] **Step 3: Commit** `feat: frontend base, login and PWA shell`
 
 **DoD**
-- [ ] Inloggen werkt voor beide rollen in de browser; foutmeldingen zichtbaar.
-- [ ] Manifest + SW actief; `/api` nooit uit cache (gecontroleerd via netwerk-tab).
-- [ ] Mobiele weergave (375×812) zonder horizontaal scrollen.
+- [x] Inloggen werkt voor beide rollen in de browser; foutmeldingen zichtbaar.
+- [x] Manifest + SW actief; `/api` nooit uit cache (gecontroleerd via netwerk-tab).
+- [x] Mobiele weergave (375×812) zonder horizontaal scrollen.
 
 ---
 
