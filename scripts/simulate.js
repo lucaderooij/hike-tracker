@@ -23,6 +23,8 @@
 //   Geen alternatief → waarschuwing en 40 m loodrechte omweg langs die checkpoints.
 // --setup: maakt via de API een nieuwe hike (GPX upload, checkpoints berekenen via de server (live Overpass),
 //   4 teams, --settings, activeren), drukt de codes af en simuleert daarmee.
+//   Start de server voor exacte checkpoints met OVERPASS_FILE=test/fixtures/demo-overpass.json (R16).
+//   --manual-checkpoints: alleen als compute faalt, de fixture-checkpoints handmatig zetten (benadering).
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -53,6 +55,7 @@ function parseArgs(argv) {
       case '--bad-gps': o.badGps.push(v()); break;
       case '--offline': o.offline.push(v()); break;
       case '--setup': o.setup = true; break;
+      case '--manual-checkpoints': o.manualCheckpoints = true; break;
       case '--leiding-code': o.leidingCode = v(); break;
       case '--settings': o.settings = JSON.parse(v()); break;
       case '--overpass': o.overpass = v(); break;
@@ -103,7 +106,10 @@ async function setupHike(o, gpxXml, fallbackCps) {
     const t = await api(o.url, 'POST', `/api/hikes/${id}/teams`, { token, body: { name: `Patrouille ${color}`, color } });
     codes.push(t.code);
   }
-  if (o.settings) await api(o.url, 'PATCH', `/api/hikes/${id}`, { token, body: { settings: o.settings } });
+  // voortgangspoort (R15): max. loopsnelheid moet de versnelde simulatie toelaten
+  const settings = { maxSpeedMps: Math.ceil(3 * o.speed), ...(o.settings ?? {}) };
+  await api(o.url, 'PATCH', `/api/hikes/${id}`, { token, body: { settings } });
+  console.log(`[setup] instellingen ${JSON.stringify(settings)}`);
   for (const h of await api(o.url, "GET", "/api/hikes", { token })) {
     if (h.status === "active") { await api(o.url, "POST", `/api/hikes/${h.id}/finish`, { token }); console.log(`[setup] vorige actieve hike ${h.id} afgerond`); }
   }
@@ -161,8 +167,8 @@ function dijkstra(graph, from, to, blocked) {
 
 /** Bouwt de geplande loopplijn voor een team met overgeslagen checkpoint-bereiken. */
 function buildPlan(route, checkpoints, ctx, skips) {
-  if (!skips.length) return { line: route, notes: [] };
-  const pts = [], notes = [];
+  if (!skips.length) return { line: route, notes: [], segs: [] };
+  const pts = [], notes = [], segs = [];
   let pos = 0;
   const near = (p, m) => checkpoints.some((c) => haversineM(p, c) <= m);
   for (const [a, b] of [...skips].sort((x, y) => x[0] - y[0])) {
@@ -170,24 +176,38 @@ function buildPlan(route, checkpoints, ctx, skips) {
     if (!ca || !cb) throw new Error(`Checkpoint ${a}-${b} bestaat niet`);
     let detour = null, d0, d1;
     if (ctx.graph && ctx.nodeIdx) {
-      // ingangsnode: laatste routenode vóór a die niet bij een checkpoint ligt; uitgang: eerste na b
+      // Ingang: laatste routenode vóór a (na de vorige omweg); uitgang: eerste routenode na b die niet binnen
+      // 18 m van checkpoint a..b ligt. Geblokkeerd: graafnodes binnen 16 m van checkpoints a..b en b+2..b+8 (lookahead).
+      const ahead = checkpoints.filter((c) => c.seq >= a && c.seq <= b + 8); // binnen lookahead (8)
+      const skipped = ahead.filter((c) => c.seq <= b);
+      const minTo = (p, cps) => cps.reduce((m, c) => Math.min(m, haversineM(p, c)), Infinity);
       let iIn = -1, iOut = -1;
       for (let i = 0; i < ctx.nodeIdx.length; i++) {
         const di = route.cum[i];
-        if (di < ca.routeDistanceM - 20 && di > pos && !near(route.points[i], 25)) iIn = i;
-        if (iOut < 0 && di > cb.routeDistanceM + 20 && !near(route.points[i], 25)) iOut = i;
+        if (di > pos && di < ca.routeDistanceM - 18 && minTo(route.points[i], ahead) > 18) iIn = i;
+        if (iOut < 0 && di > cb.routeDistanceM + 18 && minTo(route.points[i], skipped) > 18) iOut = i;
       }
       if (iIn >= 0 && iOut >= 0) {
+        // te mijden: a..b en b+2..b+8; b+1 mag (daar sluit het team weer aan en haalt het in volgorde)
+        const avoid = ahead.filter((c) => c.seq <= b || c.seq > b + 1);
         const blocked = new Set();
-        for (const [id, n] of ctx.graph.nodes) if (near(n, 25)) blocked.add(id);
-        for (const c of checkpoints) if (c.osmNodeId != null) blocked.add(c.osmNodeId);
+        for (const [id, n] of ctx.graph.nodes) if (minTo(n, avoid) <= 16) blocked.add(id);
         const path = dijkstra(ctx.graph, ctx.nodeIdx[iIn], ctx.nodeIdx[iOut], blocked);
-        if (path) { detour = path.map((id) => ctx.graph.nodes.get(id)); d0 = route.cum[iIn]; d1 = route.cum[iOut]; }
-      }
+        if (path) {
+          const cand = path.map((id) => ctx.graph.nodes.get(id));
+          const dl = makeLine(cand);
+          let ok = true;
+          for (let d = 0; d <= dl.length && ok; d += 2) if (minTo(dl.at(d), avoid) <= 16) ok = false;
+          if (ok) { detour = cand; d0 = route.cum[iIn]; d1 = route.cum[iOut]; }
+          else ctx.why = `omweg komt binnen 16 m van een te mijden checkpoint`;
+        } else ctx.why = 'geen pad in de graaf zonder de geblokkeerde nodes';
+      } else ctx.why = 'geen geschikte in-/uitstapnode op de route';
     }
     if (detour) {
+      segs.push({ a, b, d0, d1 });
       notes.push(`skip ${a}-${b}: Dijkstra-omweg ${Math.round(polylineLengths(detour).at(-1))} m i.p.v. ${Math.round(d1 - d0)} m`);
     } else {
+      if (ctx.noFallback) throw new Error(`geen Dijkstra-omweg voor ${a}-${b}: ${ctx.why}`);
       // fallback: 40 m loodrecht naast de route langs de checkpoints
       if (!ctx.quiet) console.warn(`[waarschuwing] geen alternatieve straat voor skip ${a}-${b}; 40 m loodrechte omweg`);
       d0 = Math.max(pos, ca.routeDistanceM - 40); d1 = cb.routeDistanceM + 40;
@@ -205,7 +225,7 @@ function buildPlan(route, checkpoints, ctx, skips) {
     pos = d1;
   }
   pts.push(...route.slice(pos, route.length));
-  return { line: makeLine(pts.filter((p, i) => i === 0 || haversineM(p, pts[i - 1]) > 0.01)), notes };
+  return { line: makeLine(pts.filter((p, i) => i === 0 || haversineM(p, pts[i - 1]) > 0.01)), notes, segs };
 }
 
 // ---------- ruis ----------
@@ -219,14 +239,32 @@ function jitter(p, sigma) {
 function grondig(checkpoints, ctx, route, speed) {
   const village = (c) => c.routeDistanceM < route.length * 0.6;
   const n = checkpoints.length;
-  const tryPlan = (skips) => { ctx.quiet = true; try { const p = buildPlan(route, checkpoints, ctx, skips); return p.notes.every((s) => s.includes('Dijkstra')) ? skips : null; } catch { return null; } finally { ctx.quiet = false; } };
+  const cp = (seq) => checkpoints.find((c) => c.seq === seq);
+  const tryPlan = (skips) => {
+    ctx.noFallback = true;
+    try { return buildPlan(route, checkpoints, ctx, skips); } catch { return null; } finally { ctx.noFallback = false; }
+  };
   let geel = null, groen = null;
-  for (let a = 2; a + 5 < n && !geel; a++) if (village(checkpoints[a + 1])) geel = tryPlan([[a, a + 1]]);
-  for (let c = 2; c + 6 < n && !groen; c++) {
-    if (geel && c <= geel[0][1] + 1 && c + 2 >= geel[0][0] - 1) continue; // spreid over de route
-    groen = tryPlan([[c, c], [c + 2, c + 2]]);
+  // geel: 2 opeenvolgende checkpoints in de dorpskern (eerste 60% van de route), daarna nog >= 3 op rij
+  for (let a = 2; a + 5 < n && !geel; a++) {
+    if (!village(cp(a + 1))) continue;
+    const p = tryPlan([[a, a + 1]]);
+    if (p && p.segs[0].d1 <= cp(a + 2).routeDistanceM + 15) {
+      geel = [[a, a + 1]];
+      console.log(`[grondig] geel: ${a}-${a + 1} gekozen: ${p.notes[0]}; sluit aan vóór ${a + 2}`);
+    }
   }
-  geel ??= [[3, 4]]; groen ??= [[8, 8], [10, 10]];
+  // groen: skip c, haal c+1, skip c+2, dan >= 3 op rij; omwegen mogen c+1 niet overslaan
+  for (let c = 2; c + 6 < n && !groen; c++) {
+    if (geel && c <= geel[0][1] + 6 && c + 2 >= geel[0][0] - 6) continue; // niet in hetzelfde stuk als geel
+    const p = tryPlan([[c, c], [c + 2, c + 2]]);
+    const mid = cp(c + 1)?.routeDistanceM;
+    if (p && p.segs[0].d1 <= mid && p.segs[1].d0 >= mid && p.segs[1].d1 <= cp(c + 3).routeDistanceM + 15) {
+      groen = [[c, c], [c + 2, c + 2]];
+      console.log(`[grondig] groen: ${c} en ${c + 2} gekozen (${p.notes.join('; ')}); haalt ${c + 1} en ${c + 3}..${c + 5}`);
+    }
+  }
+  if (!geel || !groen) throw new Error('grondig: geen geschikte Dijkstra-omweg gevonden voor geel/groen');
   const half = route.length / 2 / WALK_MS; // gesimuleerde seconden tot halverwege
   const sc = {
     skip: { geel, groen },
@@ -322,7 +360,7 @@ async function main() {
 
   let codes = o.codes, checkpoints = ctx.localCps ?? [], setup = null;
   if (o.setup) {
-    setup = await setupHike(o, gpxXml, ctx.localCps);
+    setup = await setupHike(o, gpxXml, o.manualCheckpoints ? ctx.localCps : null);
     codes = setup.codes;
     if (setup.checkpoints.length) checkpoints = setup.checkpoints;
   }

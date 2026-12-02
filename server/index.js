@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig } from './config.js';
 import { openDb } from './db/index.js';
@@ -9,7 +9,11 @@ import { fetchOverpass as postOverpass } from './geo/osm.js';
 const FALLBACK_OVERPASS = 'https://overpass.kumi.systems/api/interpreter';
 const config = loadConfig(process.env);
 
+if (config.overpassFile) console.info(`Overpass uit bestand: ${config.overpassFile}`);
+
 async function fetchOverpass(query) {
+  // R16: dev/test-only, leest vaste Overpass-data uit een bestand (bv. test/fixtures/demo-overpass.json).
+  if (config.overpassFile) return JSON.parse(readFileSync(config.overpassFile, 'utf8'));
   try {
     return await postOverpass(config.overpassUrl, query);
   } catch (err) {

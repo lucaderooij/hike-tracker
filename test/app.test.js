@@ -25,3 +25,8 @@ test('loadConfig({}) throws when secrets missing', () => {
 test('loadConfig defaults port to 3000', () => {
   assert.equal(loadConfig({ LEIDING_CODE: 'x', TOKEN_SECRET: 'y' }).port, 3000);
 });
+
+test('loadConfig picks up OVERPASS_FILE (dev/test only), absent by default', () => {
+  assert.equal(loadConfig({ LEIDING_CODE: 'x', TOKEN_SECRET: 'y' }).overpassFile, null);
+  assert.equal(loadConfig({ LEIDING_CODE: 'x', TOKEN_SECRET: 'y', OVERPASS_FILE: 'a.json' }).overpassFile, 'a.json');
+});
