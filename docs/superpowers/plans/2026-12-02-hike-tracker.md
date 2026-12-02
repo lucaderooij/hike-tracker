@@ -259,12 +259,12 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 
 **Interfaces — Produces:** `alertDue({clockEvents, lastHitAt: number|null, alreadySentForSinceRef: number, now, alertMinutes, finished: boolean}) -> {due: boolean, n: number}` — referentie = `lastHitAt ?? startedAt`; `running = runningMsBetween(events, ref, now)`; `n = floor(running / (alertMinutes*60000))`; `due = !finished && status running-or-paused && n > alreadySentForSinceRef`.
 
-- [ ] **Step 1: Failing tests:** 4:59 lopend → niet due; 5:00 → due n=1; 3 min lopen, 10 min pauze, 1 min lopen → niet due; 10:00 met al 1 verstuurd → due n=2; status finished → nooit; not_started → nooit.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
-- [ ] **Step 5: Commit** `feat: no-checkpoint alert rule`
+- [x] **Step 1: Failing tests:** 4:59 lopend → niet due; 5:00 → due n=1; 3 min lopen, 10 min pauze, 1 min lopen → niet due; 10:00 met al 1 verstuurd → due n=2; status finished → nooit; not_started → nooit.
+- [x] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 5: Commit** `feat: no-checkpoint alert rule`
 
 **DoD**
-- [ ] Pauze-scenario en herhaling getest en groen.
+- [x] Pauze-scenario en herhaling getest en groen.
 
 ---
 
