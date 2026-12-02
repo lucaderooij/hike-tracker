@@ -201,7 +201,7 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 - [x] Alle 12 fixture-tests groen.
 - [x] Checkpoints van bron `osm-node` liggen exact op OSM-node-coördinaten.
 - [x] Regressietest op de **demoroute** (gemaakt in Task 17; deze test wordt daar toegevoegd zodra de fixtures bestaan): `findJunctions(demo-route.gpx, demo-overpass.json)` voldoet aan alle scenario's S1–S9 van de demoroute Abcoude (Task 17), elk `osm-node`-checkpoint ligt exact op een node uit de fixture, en geen enkel checkpoint heeft alleen `service=driveway`/`access=private` zijarmen.
-- [ ] Visuele controle van de demoroute-kruispunten op luchtfoto in Task 22.
+- [x] Visuele controle van de demoroute-kruispunten op luchtfoto in Task 22.
 
 ---
 
@@ -596,12 +596,12 @@ Inhoud (spec §4 Beheer + §4b):
 - Knoppen: Activeren, Afronden (bevestiging), Heropenen, Verwijderen (bevestiging, niet bij actief).
 
 - [x] **Step 1:** Implementeren (incl. endpoint `GET /api/hikes/:id/accuracy` → `{teams:[{teamId, medianM, p90M, n}]}` met test in `test/hikes.api.test.js`).
-- [ ] **Step 2: Verify (Claude, ingebouwde browser, live Overpass, `test/fixtures/demo-route.gpx`):** kruispunten liggen op kaart-kruisingen (luchtfotolaag), geen checkpoints op opritten; toevoegen/verplaatsen/verwijderen hernummert; QR scant naar juiste URL (decoderen via screenshot-inspectie of URL in SVG-title); activeren/afronden/heropenen werken.
-- [ ] **Step 3: Commit** `feat: admin pages for hikes, checkpoints and teams`
+- [x] **Step 2: Verify (Claude, ingebouwde browser, live Overpass, `test/fixtures/demo-route.gpx`):** kruispunten liggen op kaart-kruisingen (luchtfotolaag), geen checkpoints op opritten; toevoegen/verplaatsen/verwijderen hernummert; QR scant naar juiste URL (decoderen via screenshot-inspectie of URL in SVG-title); activeren/afronden/heropenen werken.
+- [x] **Step 3: Commit** `feat: admin pages for hikes, checkpoints and teams`
 
 **DoD**
-- [ ] Een nieuwe hike kan volledig via de UI worden voorbereid en geactiveerd, zonder curl.
-- [ ] Screenshot van kruispunten op luchtfoto bekeken; afwijkingen genoteerd in het PR/commitbericht.
+- [x] Een nieuwe hike kan volledig via de UI worden voorbereid en geactiveerd, zonder curl.
+- [x] Screenshot van kruispunten op luchtfoto bekeken; afwijkingen genoteerd in het PR/commitbericht.
 
 ---
 
