@@ -152,6 +152,41 @@ Als Overpass niet bereikbaar is: melding + leiding kan checkpoints handmatig pla
 - > 5 min zonder nieuw checkpoint → melding aan alle ingelogde leiding met teamnaam/-kleur.
   Herhaalt elke 5 min. Stopt als team het laatste checkpoint heeft gehaald of hike gestopt is.
 
+## 6b. Tijdmeting per patrouille
+
+**Klok per team** met statussen `niet gestart` → `loopt` ⇄ `gepauzeerd` → `gefinisht`.
+Verlopen tijd = som van alle "loopt"-intervallen (pauzes tellen niet mee). Server is de bron
+van waarheid (servertijd); telefoons rekenen de lopende tijd lokaal door vanaf de door de
+server gestuurde stand, zodat een haperende verbinding de klok niet laat verspringen.
+
+**Starten**
+- Automatisch: zodra de hike actief is en de patrouille binnen de afstreepstraal van het
+  **startpunt** (eerste punt van de GPX-route) komt en daarna weer wegloopt.
+- Handmatig door leiding: knop *Start* per team, plus *Start alle teams*.
+- Patrouille krijgt een melding op het scherm (met trilling): **"Jullie tijd is gestart!"**
+
+**Finish**
+- Automatisch: de klok stopt zodra de patrouille binnen de afstreepstraal van het
+  **laatste punt van de route** (finish) komt — los van de checkpoints.
+- Handmatig: knop *Stop* per team.
+- Patrouille ziet meteen **"Gefinisht — eindtijd 1:27:43"**.
+
+**Patrouillescherm** toont: lopende tijd (uu:mm:ss), "gepauzeerd" tijdens pauze, eindtijd na
+finish. Bonustijd/correcties ziet de patrouille niet.
+
+**Leiding**
+- Tijdenoverzicht per patrouille (in teamkleur): status, starttijd, lopende/gemeten tijd,
+  pauzeduur, correcties, **eindtijd na correctie**, gesorteerd op eindtijd (klassement).
+- Knoppen per team: **Start**, **Pauze**, **Hervat**, **Stop**. Ook *Pauzeer alle / Hervat alle*.
+- **Correcties na afloop** (en ook tijdens): regel toevoegen met ± minuten/seconden en een
+  reden, bv. "−2:00 bonus opdracht" of "+5:00 straf". Meerdere regels per team, te verwijderen.
+  Eindtijd = gemeten tijd + som van correcties.
+- Handmatige *Stop* is te herroepen (*Hervat*) als hij per ongeluk gegeven is.
+- Alle tijdacties worden gelogd (wie, wanneer).
+
+**Samenhang met de 5-minutenmelding**: tijdens pauze, vóór start en na finish geen melding;
+de 5-minutentimer loopt alleen als de klok loopt.
+
 ## 7. Techniek
 
 - **Server**: Node.js 24, Express, Socket.IO (live updates + automatisch herverbinden),
@@ -192,3 +227,6 @@ Ja, met deze randvoorwaarden:
 - Afstreepstraal standaard 15 m; bijstelbaar na het zien van de gemeten nauwkeurigheid.
 - Vooruitkijkvenster 8 checkpoints; samenvoegafstand 5 m.
 - Afgekeurd = er komt een nieuw gat voordat de reeks van 3 rond is.
+- Tijd start automatisch bij het startpunt van de route (of handmatig door leiding).
+- Bonustijd = correctie in ± tijd met reden; negatief = tijd eraf, positief = straftijd erbij.
+- Patrouille ziet alleen de gemeten tijd, niet de correcties.
