@@ -94,6 +94,8 @@ doorgaan. Vraag de gebruiker alleen om input als het **uiterst nodig** is.
   (`https://overpass.kumi.systems/api/interpreter`), of later in de taak opnieuw.
 - Testscenario in Abcoude niet te vinden → dichtstbijzijnde alternatief kiezen, loggen.
 
+**Usage-limits:** een geplande watchdog (elke 20 min) stuurt de development-sessie "Watchdog: … ga verder" als die > 15 min stilstaat terwijl het plan niet af is; de sessie controleert dan git status en DoD-vinkjes, herstart afgebroken subagents (zelfde model/effort) en werkt door. Commit + push na elke taak beperkt werkverlies.
+
 **Formaat `docs/DECISIONS.md`:** per beslissing: datum/tijd, taak, beslissing, reden, verworpen alternatief,
 "terugdraaien = …". De gebruiker leest dit bestand na terugkomst.
 
