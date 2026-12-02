@@ -36,7 +36,7 @@ Er is nog **geen applicatiecode**; de repo bevat alleen documentatie.
 
 ## Omgeving (gecontroleerd op 2026-12-02)
 - Windows 11, Node 24.22, npm 11.19, git 2.56, Docker Desktop 29.8 (alleen voor uitrol door gebruiker).
-- GitHub CLI ingelogd; repository: zie `git remote -v`.
+- Repository: https://github.com/lucaderooij/hike-tracker (privé), branch `main`.
 
 ## Zo start je de development-sessie
 Open een nieuwe sessie in deze map en geef als opdracht bijvoorbeeld:
