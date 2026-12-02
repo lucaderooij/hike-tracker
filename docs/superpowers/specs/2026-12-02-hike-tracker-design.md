@@ -27,7 +27,7 @@ Patrouilles zien niets van kaart of voortgang; hun telefoon is alleen een "zende
 - Echte achtergrond-tracking met gesloten telefoon (kan niet in een PWA; gekozen is
   "scherm aan houden", zie §4).
 - Native app / app stores.
-- Accounts met wachtwoorden per persoon, historiek over meerdere hikes heen.
+- Accounts met wachtwoorden per persoon.
 
 **Anti-doelen** (werkt technisch, maar is toch mislukt als…)
 - Patrouilles kunnen de kaart of hun voortgang zien.
@@ -90,14 +90,39 @@ geen poort openzetten of domein nodig. Alternatief: Cloudflare Tunnel (vereist e
   afgekeurd zetten.
 
 ### Beheer (leiding, zelfde app, tabblad "Beheer")
-- Teams aanmaken (max. 4: rood, geel, blauw, groen), teamcodes + QR tonen.
+- Teams per hike aanmaken (max. 4: rood, geel, blauw, groen), teamcodes + QR tonen.
 - GPX uploaden → kruispunten berekenen (§5) → checkpoint-editor: toevoegen (klik op kaart,
   plakt aan dichtstbijzijnde OSM-knoop), verwijderen, verplaatsen.
 - Instellingen: afstreepstraal (standaard **15 m**, instelbaar 5–50 m), meldingsdrempel (5 min),
   vooruitkijkvenster (8 checkpoints).
-- Hike starten / stoppen / resetten.
+- Hike activeren / afronden (zie §4b).
 - Statistiek **nauwkeurigheid per team** (mediaan/90e percentiel) zodat leiding kan
   beslissen of de straal kleiner kan.
+
+## 4b. Hikes (sessies) en geschiedenis
+
+Alles hangt aan een **hike**: naam, datum, GPX-route, checkpoints, instellingen, teams met
+kleur en code, locaties, checkpoint-statussen, tijden, correcties en meldingen.
+
+**Levenscyclus**: `concept` → `actief` → `afgerond`.
+- **Concept**: aanmaken met naam + datum, GPX uploaden, checkpoints controleren, teams
+  aanmaken. Optie *Kopie van eerdere hike* (neemt route, checkpoints, instellingen en
+  teamnamen over; nieuwe codes).
+- **Actief**: er kan **maar één hike tegelijk actief** zijn. Alleen dan accepteren teamcodes
+  locaties en lopen klokken en meldingen. Correcties op tijden zijn mogelijk.
+- **Afronden**: knop *Hike afronden* (met bevestiging). Lopende klokken worden gestopt,
+  teamcodes werken niet meer, alles wordt opgeslagen en de hike wordt alleen-lezen.
+  *Heropenen* kan (bv. om nog een correctie te doen), daarna opnieuw afronden.
+
+**Geschiedenispagina (leiding)**
+- Lijst van alle hikes, nieuwste eerst: naam, datum, status, aantal teams, winnaar/snelste tijd.
+- Detail van een hike:
+  - kaart met route, checkpoints en de **gelopen sporen** van alle patrouilles in teamkleur
+    (met tijdschuif om het verloop terug te kijken),
+  - checkpoint-resultaat per team (gehaald / overgeslagen-goedgekeurd / afgekeurd),
+  - tijden en klassement inclusief correcties en redenen,
+  - log van meldingen en handmatige acties.
+- **Exporteren** als CSV (tijden + checkpoint-resultaten) en de sporen als GPX per team.
 
 ## 5. Kruispunten bepalen (zo nauwkeurig mogelijk)
 
@@ -220,7 +245,7 @@ Ja, met deze randvoorwaarden:
 ## 9. Beslissingen die bij de bouwer liggen
 - Exacte styling/opmaak (Nederlandse UI, mobiel-eerst).
 - Geluid voor melding, icoontjes.
-- Bewaartermijn locatiedata (voorstel: tot "reset hike").
+- Bewaartermijn: alles blijft bewaard; een hike kan door leiding verwijderd worden (met bevestiging).
 
 ## 10. Mijn aannames (te controleren)
 - Maximaal **4 patrouilles** (één per kleur).
@@ -230,3 +255,4 @@ Ja, met deze randvoorwaarden:
 - Tijd start automatisch bij het startpunt van de route (of handmatig door leiding).
 - Bonustijd = correctie in ± tijd met reden; negatief = tijd eraf, positief = straftijd erbij.
 - Patrouille ziet alleen de gemeten tijd, niet de correcties.
+- Maximaal één actieve hike tegelijk; afgeronde hikes zijn alleen-lezen tot heropenen.
