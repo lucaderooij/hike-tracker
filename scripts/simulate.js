@@ -15,15 +15,21 @@
 //   - Fix-`ts` is altijd de echte wandklok (Date.now()): de server weigert toekomstige ts en meldingen draaien op servertijd.
 //   - Vensters van --bad-gps en --offline zijn in GESIMULEERDE seconden sinds de start van het team.
 //   - --stall s is in gesimuleerde seconden, maar duurt in wandtijd minstens 90 s, zodat een melding
-//     (alertMinutes ≥ 1, servertijd) echt kan ontstaan. Zie docs/DECISIONS.md.
+//     echt kan ontstaan (servertijd). Bij --speed 20 is daarvoor alertMinutes 1 nodig (--settings '{"alertMinutes":1}').
+//   - De voortgangspoort van de server (hike-instelling maxSpeedMps, standaard 3) moet >= 3 x speed zijn:
+//     --setup zet die zelf (max. 100); anders waarschuwt de simulator, of zet hem met --set-speed-setting --leiding-code X.
+//   - Uploadfouten: opnieuw bij een volgende tick met backoff 1 s -> 10 s; bij 401/403 of 30 fouten op rij stopt de
+//     simulator met exitcode 1.
 //   - Start: elk team staat 3 fixes op het startpunt (binnen de cirkel) en loopt dan weg → klok start automatisch.
 //
-// --skip team:a-b: alternatieve route via Dijkstra over de demo-graaf (test/fixtures/demo-overpass.json) die de
-//   OSM-nodes van checkpoints a..b (en alles binnen 25 m van een checkpoint) mijdt en daarna weer op de route aansluit.
-//   Geen alternatief → waarschuwing en 40 m loodrechte omweg langs die checkpoints.
-// --setup: maakt via de API een nieuwe hike (GPX upload, checkpoints berekenen via de server (live Overpass),
-//   4 teams, --settings, activeren), drukt de codes af en simuleert daarmee.
-//   Start de server voor exacte checkpoints met OVERPASS_FILE=test/fixtures/demo-overpass.json (R16).
+// --skip team:a-b: alternatieve route via Dijkstra over de demo-graaf (test/fixtures/demo-overpass.json) die graafnodes
+//   binnen 16 m van checkpoints a..b en b+2..b+8 mijdt en daarna weer op de route aansluit (b+1 wordt gewoon gehaald).
+//   Geen alternatief -> waarschuwing en 40 m loodrechte omweg. In --scenario grondig is die fallback niet toegestaan en
+//   moet de omweg bovendien > 24 m (2 x matchToleranceM) van niet-aangrenzende routestukken (> 100 m verderop) blijven.
+// --setup: maakt via de API een nieuwe hike (GPX upload, checkpoints via de server-compute, 4 teams, instellingen
+//   incl. maxSpeedMps, activeren), drukt de codes af en simuleert daarmee. Start de server dan met
+//   OVERPASS_FILE=test/fixtures/demo-overpass.json (R16) voor exacte, offline checkpoints.
+//   Een andere actieve hike wordt alleen afgerond met --force-finish-active (anders exit 1).
 //   --manual-checkpoints: alleen als compute faalt, de fixture-checkpoints handmatig zetten (benadering).
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -56,6 +62,8 @@ function parseArgs(argv) {
       case '--offline': o.offline.push(v()); break;
       case '--setup': o.setup = true; break;
       case '--manual-checkpoints': o.manualCheckpoints = true; break;
+      case '--force-finish-active': o.forceFinishActive = true; break;
+      case '--set-speed-setting': o.setSpeedSetting = true; break;
       case '--leiding-code': o.leidingCode = v(); break;
       case '--settings': o.settings = JSON.parse(v()); break;
       case '--overpass': o.overpass = v(); break;
@@ -64,6 +72,7 @@ function parseArgs(argv) {
   }
   if (!o.url || !o.gpx) throw new Error('--url en --gpx zijn verplicht');
   if (!o.setup && !o.codes?.length) throw new Error('--codes of --setup is verplicht');
+  if ((o.setup || o.setSpeedSetting) && !o.leidingCode) throw new Error('--leiding-code is verplicht bij --setup/--set-speed-setting');
   if (!(o.speed > 0)) throw new Error('--speed moet > 0 zijn');
   o.noise ??= o.scenario === 'grondig' ? 3 : 5;
   o.overpass ??= join(ROOT, 'test/fixtures/demo-overpass.json');
@@ -81,9 +90,11 @@ async function api(base, method, path, { token, body, raw, type } = {}) {
     signal: AbortSignal.timeout(180000) });
   const text = await res.text();
   let json; try { json = JSON.parse(text); } catch { json = text; }
-  if (!res.ok) throw new Error(`${method} ${path} → ${res.status} ${typeof json === 'object' ? json.error : text}`);
+  if (!res.ok) throw Object.assign(new Error(`${method} ${path} → ${res.status} ${typeof json === 'object' ? json.error : text}`), { status: res.status });
   return json;
 }
+
+const speedSetting = (speed) => Math.min(100, Math.ceil(3 * speed));
 
 async function setupHike(o, gpxXml, fallbackCps) {
   const { token } = await api(o.url, 'POST', '/api/auth/leiding', { body: { code: o.leidingCode, name: 'Simulator' } });
@@ -107,11 +118,14 @@ async function setupHike(o, gpxXml, fallbackCps) {
     codes.push(t.code);
   }
   // voortgangspoort (R15): max. loopsnelheid moet de versnelde simulatie toelaten
-  const settings = { maxSpeedMps: Math.ceil(3 * o.speed), ...(o.settings ?? {}) };
+  const settings = { maxSpeedMps: speedSetting(o.speed), ...(o.settings ?? {}) };
   await api(o.url, 'PATCH', `/api/hikes/${id}`, { token, body: { settings } });
   console.log(`[setup] instellingen ${JSON.stringify(settings)}`);
   for (const h of await api(o.url, "GET", "/api/hikes", { token })) {
-    if (h.status === "active") { await api(o.url, "POST", `/api/hikes/${h.id}/finish`, { token }); console.log(`[setup] vorige actieve hike ${h.id} afgerond`); }
+    if (h.status !== 'active') continue;
+    if (!o.forceFinishActive) throw new Error(`hike ${h.id} is al actief; rond die af of gebruik --force-finish-active`);
+    await api(o.url, 'POST', `/api/hikes/${h.id}/finish`, { token });
+    console.log(`[setup] vorige actieve hike ${h.id} afgerond (--force-finish-active)`);
   }
   await api(o.url, 'POST', `/api/hikes/${id}/activate`, { token });
   const detail = await api(o.url, 'GET', `/api/hikes/${id}`, { token });
@@ -165,12 +179,23 @@ function dijkstra(graph, from, to, blocked) {
   return path;
 }
 
+/** Omweg (behalve de eerste/laatste 30 m) blijft > 24 m (2 x matchToleranceM) van routestukken die > 100 m buiten [d0, d1] liggen. */
+function clearOfRoute(route, dl, d0, d1) {
+  route.samples ??= Array.from({ length: Math.ceil(route.length / 4) + 1 }, (_, i) => ({ d: i * 4, p: route.at(i * 4) }));
+  // aangrenzende stukken (±100 m) zijn al afgedekt door het mijden van checkpoints a..b+8
+  const others = route.samples.filter((x) => x.d < d0 - 100 || x.d > d1 + 100);
+  for (let d = 30; d <= dl.length - 30; d += 4) {
+    const q = dl.at(d);
+    if (others.some((x) => haversineM(q, x.p) <= 24)) return false;
+  }
+  return true;
+}
+
 /** Bouwt de geplande loopplijn voor een team met overgeslagen checkpoint-bereiken. */
 function buildPlan(route, checkpoints, ctx, skips) {
   if (!skips.length) return { line: route, notes: [], segs: [] };
   const pts = [], notes = [], segs = [];
   let pos = 0;
-  const near = (p, m) => checkpoints.some((c) => haversineM(p, c) <= m);
   for (const [a, b] of [...skips].sort((x, y) => x[0] - y[0])) {
     const ca = checkpoints.find((c) => c.seq === a), cb = checkpoints.find((c) => c.seq === b);
     if (!ca || !cb) throw new Error(`Checkpoint ${a}-${b} bestaat niet`);
@@ -198,8 +223,11 @@ function buildPlan(route, checkpoints, ctx, skips) {
           const dl = makeLine(cand);
           let ok = true;
           for (let d = 0; d <= dl.length && ok; d += 2) if (minTo(dl.at(d), avoid) <= 16) ok = false;
+          if (!ok) ctx.why = 'omweg komt binnen 16 m van een te mijden checkpoint';
+          else if (ctx.noFallback && !clearOfRoute(route, dl, route.cum[iIn], route.cum[iOut])) {
+            ok = false; ctx.why = 'omweg komt binnen 24 m van een ander routestuk';
+          }
           if (ok) { detour = cand; d0 = route.cum[iIn]; d1 = route.cum[iOut]; }
-          else ctx.why = `omweg komt binnen 16 m van een te mijden checkpoint`;
         } else ctx.why = 'geen pad in de graaf zonder de geblokkeerde nodes';
       } else ctx.why = 'geen geschikte in-/uitstapnode op de route';
     }
@@ -256,7 +284,6 @@ function grondig(checkpoints, ctx, route, speed) {
   }
   // groen: skip c, haal c+1, skip c+2, dan >= 3 op rij; omwegen mogen c+1 niet overslaan
   for (let c = 2; c + 6 < n && !groen; c++) {
-    if (geel && c <= geel[0][1] + 6 && c + 2 >= geel[0][0] - 6) continue; // niet in hetzelfde stuk als geel
     const p = tryPlan([[c, c], [c + 2, c + 2]]);
     const mid = cp(c + 1)?.routeDistanceM;
     if (p && p.segs[0].d1 <= mid && p.segs[1].d0 >= mid && p.segs[1].d1 <= cp(c + 3).routeDistanceM + 15) {
@@ -282,6 +309,7 @@ class TeamSim {
   constructor({ o, login, line, behaviour, maxAccuracyM }) {
     Object.assign(this, { o, token: login.token, team: login.team, line, b: behaviour, maxAccuracyM });
     this.simT = 0; this.moved = 0; this.standFixes = 3; this.buffer = []; this.sent = 0; this.lastPct = -1;
+    this.failures = 0; this.nextTry = 0; this.fatal = null;
     this.stallLeftWall = null; this.stalled = false; this.done = false; this.badFixes = []; this.finishFixes = 2;
   }
   inWin(wins) { return wins.some(([a, b]) => this.simT >= a && this.simT < b); }
@@ -317,23 +345,34 @@ class TeamSim {
     this.wasOffline = offline;
     const pct = Math.floor((this.moved / this.line.length) * 10);
     if (pct !== this.lastPct) { this.lastPct = pct; this.log(`${pct * 10}% (${Math.round(this.moved)} m, ${Math.round(this.simT)} s gesim.)`); }
-    if (this.moved >= this.line.length && this.finishFixes-- <= 0) {
-      await this.flush();
+    if (this.fatal) { this.done = true; return; }
+    if (this.moved >= this.line.length && this.finishFixes-- <= 0 && !this.buffer.length) {
       this.done = true;
       this.log(`klaar: ${this.sent} fixes verstuurd`);
     }
   }
+  /** Verstuurt de buffer in batches van max. 500. Bij een fout: stoppen en later opnieuw (backoff 1 s -> 10 s). */
   async flush() {
-    if (!this.buffer.length) return;
-    const fixes = this.buffer.sort((a, b) => a.ts - b.ts).splice(0, 500);
-    try {
-      await api(this.o.url, 'POST', '/api/locations', { token: this.token, body: { fixes } });
-      this.sent += fixes.length;
-    } catch (e) {
-      this.log(`upload mislukt (${e.message}); opnieuw bij volgende tick`);
-      this.buffer.unshift(...fixes);
+    if (this.fatal || Date.now() < this.nextTry) return;
+    while (this.buffer.length) {
+      const fixes = this.buffer.sort((a, b) => a.ts - b.ts).splice(0, 500);
+      try {
+        await api(this.o.url, 'POST', '/api/locations', { token: this.token, body: { fixes } });
+        this.sent += fixes.length; this.failures = 0;
+      } catch (e) {
+        this.buffer.unshift(...fixes);
+        this.failures++;
+        if (e.status === 401 || e.status === 403 || this.failures >= 30) {
+          this.fatal = `${e.message}${this.failures >= 30 ? ` (${this.failures} fouten op rij)` : ''}`;
+          this.log(`STOPT: upload blijft mislukken: ${this.fatal}`);
+          return;
+        }
+        const wait = Math.min(10000, 1000 * 2 ** (this.failures - 1));
+        this.nextTry = Date.now() + wait;
+        this.log(`upload mislukt (${e.message}); opnieuw over ${wait / 1000} s`);
+        return;
+      }
     }
-    if (this.buffer.length) await this.flush();
   }
 }
 
@@ -341,8 +380,7 @@ class TeamSim {
 async function main() {
   const o = parseArgs(process.argv.slice(2));
   const gpxXml = readFileSync(o.gpx, 'utf8');
-  const routePts = parseGpx(gpxXml).points ?? parseGpx(gpxXml);
-  const route = makeLine(routePts.map((p) => ({ lat: p.lat, lon: p.lon })));
+  const route = makeLine(parseGpx(gpxXml).points.map((p) => ({ lat: p.lat, lon: p.lon })));
   console.log(`[route] ${o.gpx}: ${route.points.length} punten, ${Math.round(route.length)} m; speed ${o.speed}× → ~${Math.round(route.length / (WALK_MS * o.speed))} s wandtijd`);
 
   // demo-graaf voor --skip
@@ -376,6 +414,19 @@ async function main() {
     console.log(`[login] ${code} → ${l.team.name} (${l.team.color}), hike ${l.hike.id}`);
   }
 
+  if (!setup) {
+    const want = speedSetting(o.speed);
+    if (o.setSpeedSetting) {
+      const { token } = await api(o.url, 'POST', '/api/auth/leiding', { body: { code: o.leidingCode, name: 'Simulator' } });
+      const hikeId = logins[0].hike.id;
+      const cur = (await api(o.url, 'GET', `/api/hikes/${hikeId}`, { token })).hike.settings ?? {};
+      await api(o.url, 'PATCH', `/api/hikes/${hikeId}`, { token, body: { settings: { ...cur, maxSpeedMps: want } } });
+      console.log(`[instellingen] hike ${hikeId}: maxSpeedMps = ${want}`);
+    } else if (o.speed > 1) {
+      console.warn(`[waarschuwing] zorg dat de hike-instelling maxSpeedMps >= ${want} is (standaard 3), anders blokkeert de voortgangspoort hits; gebruik eventueel --set-speed-setting --leiding-code X`);
+    }
+  }
+
   const sc = o.scenario === 'grondig' ? grondig(checkpoints, ctx, route, o.speed) : o.scenario ? (() => { throw new Error(`Onbekend scenario ${o.scenario}`); })() : { skip: {}, stall: {}, badGps: {}, offline: {} };
   const beh = (color) => ({ skip: [...(sc.skip[color] ?? [])], stall: sc.stall[color] ?? 0, badGps: [...(sc.badGps[color] ?? [])], offline: [...(sc.offline[color] ?? [])] });
   const behaviours = Object.fromEntries(logins.map((l) => [l.team.color, beh(l.team.color)]));
@@ -401,10 +452,12 @@ async function main() {
     await new Promise((r) => setTimeout(r, Math.max(0, tickMs - (Date.now() - now))));
   }
 
+  const fatal = teams.filter((t) => t.fatal);
+
   console.log('\n[samenvatting]');
   for (const t of teams) {
     const bad = t.badFixes.length ? `, slechte GPS ${new Date(t.badFixes[0]).toISOString()}–${new Date(t.badFixes.at(-1)).toISOString()}` : '';
-    console.log(`  ${t.team.color}: ${Math.round(t.line.length)} m gelopen, ${t.sent} fixes${bad}`);
+    console.log(`  ${t.team.color}: ${Math.round(t.moved)} m gelopen (van ${Math.round(t.line.length)}), ${t.sent} fixes${bad}`);
   }
   if (setup) {
     const res = await api(o.url, 'GET', `/api/hikes/${setup.hikeId}/results`, { token: setup.leidingToken });
@@ -412,6 +465,14 @@ async function main() {
       console.log(`  ${r.color}: klok ${r.clock.status} ${Math.round(r.clock.elapsedMs / 1000)} s; ${Object.entries(r.counts).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join(' ')}`);
     }
     console.log(`  meldingen: ${res.alerts.length} (${res.alerts.map((a) => a.teamId).join(',')})`);
+    for (const r of res.teams) {
+      const other = r.statuses.map((st, i) => (st === 'hit' ? null : `${res.checkpoints[i]?.seq ?? i}:${st}`)).filter(Boolean);
+      console.log(`  niet-hit ${r.color}: ${other.join(' ') || '-'}`);
+    }
+  }
+  if (fatal.length) {
+    console.error(`[fout] gestopt door uploadfouten: ${fatal.map((t) => `${t.team.color} (${t.fatal})`).join('; ')}`);
+    process.exit(1);
   }
 }
 
