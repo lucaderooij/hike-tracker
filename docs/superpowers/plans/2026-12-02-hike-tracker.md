@@ -506,9 +506,9 @@ Kan een scenario in Abcoude echt niet gevonden worden, dan meldt de implementer 
 - `index.html`: twee tabbladen "Patrouille" (teamcode; vult `?code=` automatisch in) en "Leiding" (code + naam) → redirect naar `patrol.html` resp. `leiding.html`.
 - Service worker cachet app-shell (html/css/js/vendor), nooit `/api/*`.
 
-- [ ] **Step 1:** Implementeren.
+- [x] **Step 1:** Implementeren.
 - [ ] **Step 2: Verify (Claude, ingebouwde browser):** server lokaal + actieve demo-hike; `http://localhost:3000/?code=XXXXXX` vult code in en logt in; foute code toont `Onbekende teamcode`; leiding-login werkt. Console zonder fouten. Lighthouse-check niet nodig, wel: manifest laadt en SW registreert (`navigator.serviceWorker.controller` na reload).
-- [ ] **Step 3: Commit** `feat: frontend base, login and PWA shell`
+- [x] **Step 3: Commit** `feat: frontend base, login and PWA shell`
 
 **DoD**
 - [ ] Inloggen werkt voor beide rollen in de browser; foutmeldingen zichtbaar.

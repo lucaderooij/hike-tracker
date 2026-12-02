@@ -13,6 +13,10 @@ import { alertsRouter } from './routes/alerts.js';
 import { createRealtime } from './realtime.js';
 import { createTracking } from './services/tracking.js';
 import { verifyToken } from './auth.js';
+import { fileURLToPath } from 'node:url';
+
+const publicDir = fileURLToPath(new URL('../public', import.meta.url));
+const leafletDir = fileURLToPath(new URL('../node_modules/leaflet/dist', import.meta.url));
 
 export function createApp({ db, config, fetchOverpass, now = Date.now } = {}) {
   const app = express();
@@ -25,6 +29,8 @@ export function createApp({ db, config, fetchOverpass, now = Date.now } = {}) {
   const tracking = repo ? createTracking({ repo, realtime, now }) : null;
   app.locals.deps = { db, repo, config, fetchOverpass, now, realtime, tracking };
 
+  app.use(express.static(publicDir));
+  app.use('/vendor/leaflet', express.static(leafletDir));
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRouter(app.locals.deps));
   if (repo) {

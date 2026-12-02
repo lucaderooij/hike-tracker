@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f4d3a">
+  <title>Hike Tracker - Inloggen</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <main class="login">
+    <h1>Hike Tracker</h1>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="patrouille" aria-selected="true" aria-controls="panel-patrouille">Patrouille</button>
+      <button type="button" role="tab" data-tab="leiding" aria-selected="false" aria-controls="panel-leiding" tabindex="-1">Leiding</button>
+    </div>
+
+    <section id="panel-patrouille" role="tabpanel" class="card">
+      <form id="form-patrouille" novalidate>
+        <label for="teamcode">Teamcode</label>
+        <input id="teamcode" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required>
+        <p id="error-patrouille" class="error" role="alert" hidden></p>
+        <button type="submit" class="btn primary">Inloggen</button>
+      </form>
+    </section>
+
+    <section id="panel-leiding" role="tabpanel" class="card" hidden>
+      <form id="form-leiding" novalidate>
+        <label for="leidingcode">Leidingcode</label>
+        <input id="leidingcode" name="code" type="password" autocomplete="current-password" required>
+        <label for="naam">Naam</label>
+        <input id="naam" name="name" maxlength="40" autocomplete="name" required>
+        <p id="error-leiding" class="error" role="alert" hidden></p>
+        <button type="submit" class="btn primary">Inloggen</button>
+      </form>
+    </section>
+  </main>
+  <script type="module" src="/js/login.js"></script>
+  <script src="/js/sw-register.js"></script>
+</body>
+</html>

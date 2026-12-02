@@ -1,0 +1,59 @@
+import { apiFetch, setToken } from './shared/api.js';
+
+const tabs = document.querySelectorAll('[role="tab"]');
+const panels = { patrouille: document.getElementById('panel-patrouille'), leiding: document.getElementById('panel-leiding') };
+
+function selectTab(name) {
+  tabs.forEach((t) => {
+    const on = t.dataset.tab === name;
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+  });
+  Object.entries(panels).forEach(([k, p]) => { p.hidden = k !== name; });
+}
+tabs.forEach((t) => t.addEventListener('click', () => selectTab(t.dataset.tab)));
+
+function showError(el, msg) { el.textContent = msg; el.hidden = !msg; }
+
+async function submit(form, errEl, run) {
+  const btn = form.querySelector('button[type="submit"]');
+  showError(errEl, '');
+  btn.disabled = true;
+  try { await run(); } catch (e) {
+    showError(errEl, e.status ? e.message : 'Geen verbinding met de server');
+  } finally { btn.disabled = false; }
+}
+
+const teamForm = document.getElementById('form-patrouille');
+const teamErr = document.getElementById('error-patrouille');
+const teamCode = document.getElementById('teamcode');
+teamForm.addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  submit(teamForm, teamErr, async () => {
+    const code = teamCode.value.trim().toUpperCase();
+    if (!code) throw Object.assign(new Error('Vul de teamcode in'), { status: 400 });
+    const data = await apiFetch('/api/auth/team', { method: 'POST', body: { code } });
+    setToken(data.token);
+    location.href = '/patrol.html';
+  });
+});
+
+const leidingForm = document.getElementById('form-leiding');
+const leidingErr = document.getElementById('error-leiding');
+leidingForm.addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  submit(leidingForm, leidingErr, async () => {
+    const code = document.getElementById('leidingcode').value;
+    const name = document.getElementById('naam').value.trim();
+    const data = await apiFetch('/api/auth/leiding', { method: 'POST', body: { code, name } });
+    setToken(data.token);
+    location.href = '/leiding.html';
+  });
+});
+
+const preset = new URLSearchParams(location.search).get('code');
+if (preset) {
+  selectTab('patrouille');
+  teamCode.value = preset.trim().toUpperCase();
+  teamForm.requestSubmit();
+}
