@@ -153,6 +153,9 @@ export function createRepo(db) {
         ON CONFLICT(team_id, checkpoint_seq) DO UPDATE SET status = excluded.status, by = excluded.by, at = excluded.at`)
         .run(teamId, checkpointSeq, status, by, at);
     },
+    deleteOverride: (teamId, checkpointSeq) => {
+      db.prepare('DELETE FROM overrides WHERE team_id = ? AND checkpoint_seq = ?').run(teamId, checkpointSeq);
+    },
     listOverrides: (teamId) =>
       all('SELECT * FROM overrides WHERE team_id = ? ORDER BY checkpoint_seq', teamId).map(ovRow),
 
@@ -163,6 +166,7 @@ export function createRepo(db) {
       all('SELECT * FROM clock_events WHERE team_id = ? ORDER BY at, id', teamId).map(clockRow),
     insertCorrection: ({ teamId, deltaMs, reason = null, by = null, at }) =>
       ins('INSERT INTO corrections (team_id, delta_ms, reason, by, at) VALUES (?,?,?,?,?)', teamId, deltaMs, reason, by, at),
+    getCorrection: (id) => { const r = one('SELECT * FROM corrections WHERE id = ?', id); return r ? corrRow(r) : null; },
     deleteCorrection: (id) => { db.prepare('DELETE FROM corrections WHERE id = ?').run(id); },
     listCorrections: (teamId) =>
       all('SELECT * FROM corrections WHERE team_id = ? ORDER BY at, id', teamId).map(corrRow),

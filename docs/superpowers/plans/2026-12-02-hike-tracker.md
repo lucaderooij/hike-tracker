@@ -403,12 +403,12 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 - `PUT /api/teams/:id/checkpoints/:seq {status: one of 5 statussen | null}` → override (null = verwijderen); emit `progress`.
 - Alle acties met `by = req.user.name` in `action_log`.
 
-- [ ] **Step 1: Failing tests:** pause op not_started → 409 `'Klok is nog niet gestart'`; start-all slaat al gestarte teams over; correctie zonder reden → 400; correctie in `finished` hike toegestaan en `totalMs` klopt; override `hit` maakt status `hit` in `/live`.
-- [ ] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** `feat: manual clock control, corrections and overrides`
+- [x] **Step 1: Failing tests:** pause op not_started → 409 `'Klok is nog niet gestart'`; start-all slaat al gestarte teams over; correctie zonder reden → 400; correctie in `finished` hike toegestaan en `totalMs` klopt; override `hit` maakt status `hit` in `/live`.
+- [x] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** `feat: manual clock control, corrections and overrides`
 
 **DoD**
-- [ ] Elke knop uit spec §6b heeft een endpoint met test.
-- [ ] Action-log bevat de naam van de leiding bij elke handmatige actie.
+- [x] Elke knop uit spec §6b heeft een endpoint met test.
+- [x] Action-log bevat de naam van de leiding bij elke handmatige actie.
 
 ---
 

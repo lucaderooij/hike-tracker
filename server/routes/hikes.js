@@ -3,6 +3,7 @@ import { requireRole } from '../auth.js';
 import { createHikeService, HttpError } from '../services/hikeService.js';
 import { createCheckpointService } from '../services/checkpointService.js';
 import { clockState, totalWithCorrections } from '../logic/clock.js';
+import { createTimingService } from '../services/timingService.js';
 
 /** Wraps a sync handler: HttpError -> {error} with its status. */
 export const handle = (fn) => (req, res, next) => {
@@ -70,6 +71,8 @@ export function hikesRouter(deps) {
   r.post('/:id/gpx', gpxBody, gpxBodyErrors,
     handle((req) => cps.uploadGpx(req.params.id, typeof req.body === 'string' ? req.body : '', who(req))));
   r.post('/:id/checkpoints/compute', handleAsync((req) => cps.compute(req.params.id, who(req))));
+  deps.timingService ??= createTimingService(deps);
+  r.post('/:id/clock', handle((req) => deps.timingService.hikeClock(req.params.id, req.body?.action, who(req))));
   r.post('/:id/checkpoints', handle((req) => cps.add(req.params.id, req.body ?? {}, who(req))));
   return r;
 }

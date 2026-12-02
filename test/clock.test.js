@@ -94,3 +94,13 @@ test('totalWithCorrections', () => {
   assert.equal(totalWithCorrections(0, [{ deltaMs: -120000 }, { deltaMs: 300000 }]), 180000);
   assert.equal(totalWithCorrections(5000, []), 5000);
 });
+
+test('R8: Hervat na Stop vanuit pauze: gat stop..resume telt als pauze', () => {
+  const e = [ev('start', 0), ev('pause', 60), ev('stop', 100), ev('resume', 160)];
+  const s = clockState(e, 200 * S);
+  assert.equal(s.status, 'running');
+  assert.equal(s.elapsedMs, 100000); // 0..60 + 160..200
+  assert.equal(s.pausedMs, 100000); // 60..160
+  assert.equal(s.finishedAt, null);
+  assert.equal(runningMsBetween(e, 0, 200 * S), 100000);
+});

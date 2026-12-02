@@ -3,8 +3,9 @@
 //
 // Hervat na Stop: een 'resume' vanuit finished draait de stop terug. De klok loopt
 // daarna verder alsof de stop nooit gebeurd is: de tijd tussen stop en resume telt
-// WEL mee als lopende tijd (bevestigd door de gebruiker). Een stop vanuit paused
-// laat de pauze tot het stopmoment als pauze staan; vanaf het stopmoment loopt de klok.
+// WEL mee als lopende tijd (bevestigd door de gebruiker) — mits de stop vanuit running
+// werd gegeven. R8: een stop die vanuit paused werd gegeven gedraagt zich bij Hervat
+// "alsof nooit gestopt": de hele pauze inclusief het gat stop..resume telt als pauze.
 //
 // Foutteksten: 'Klok is al gestart' voor start in elke andere toestand dan not_started
 // (ook running), 'Klok loopt al' voor resume terwijl de klok loopt.
@@ -36,7 +37,7 @@ function transitionError(status, type) {
 // Loopt de events af (gesorteerd, ongeldige overgangen genegeerd) en levert
 // lopende- en pauze-intervallen; een open interval heeft end = null.
 function replay(events) {
-  let status = 'not_started', startedAt = null, finishedAt = null, mark = null;
+  let status = 'not_started', startedAt = null, finishedAt = null, mark = null, stopFrom = null;
   const running = [], paused = [];
   for (const e of sorted(events)) {
     if (transitionError(status, e.type)) continue;
@@ -44,11 +45,13 @@ function replay(events) {
     else if (e.type === 'pause') { running.push([mark, e.at]); mark = e.at; status = 'paused'; }
     else if (e.type === 'stop') {
       (status === 'running' ? running : paused).push([mark, e.at]);
-      finishedAt = e.at; status = 'finished';
+      stopFrom = status; finishedAt = e.at; status = 'finished';
     } else if (e.type === 'resume') {
       if (status === 'paused') paused.push([mark, e.at]);
-      // Hervat na Stop: lopen vanaf het stopmoment, dus het gat stop..resume telt mee.
-      mark = status === 'finished' ? finishedAt : e.at;
+      // Hervat na Stop vanuit running: lopen vanaf het stopmoment (gat telt mee).
+      // Hervat na Stop vanuit paused (R8): het gat stop..resume telt als pauze.
+      if (status === 'finished' && stopFrom === 'paused') paused.push([finishedAt, e.at]);
+      mark = status === 'finished' && stopFrom === 'running' ? finishedAt : e.at;
       finishedAt = null; status = 'running';
     }
   }
