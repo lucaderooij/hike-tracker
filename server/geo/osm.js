@@ -4,6 +4,10 @@ const EXCLUDED_HIGHWAY = new Set(['construction', 'proposed', 'platform', 'corri
 const NO_ACCESS = new Set(['private', 'no', 'customers', 'delivery']);
 const UNCOUNTABLE_SERVICE = new Set(['driveway', 'parking_aisle', 'drive-through', 'emergency_access']);
 const FOOT_OK = new Set(['yes', 'designated', 'permissive']);
+// R12: voetgangers-/fietsinfrastructuur die bij een weg hoort (stoep, oversteek, middengeleider) is nooit een zijarm
+const ROADSIDE = { footway: new Set(['sidewalk', 'crossing', 'traffic_island']), cycleway: new Set(['crossing', 'sidewalk', 'traffic_island']), path: new Set(['crossing', 'sidewalk']) };
+export const isRoadside = (t = {}) => Object.entries(ROADSIDE).some(([k, v]) => v.has(t[k]))
+  || (['footway', 'cycleway', 'path'].includes(t.highway) && t.crossing !== undefined && t.crossing !== 'no');
 const RANK = { countable: 2, uncountable: 1, excluded: 0 };
 
 export function buildOverpassQuery({ south, west, north, east }) {
@@ -48,7 +52,7 @@ export function classifyWay(tags = {}) {
   if (EXCLUDED_HIGHWAY.has(tags.highway) || tags.area === 'yes' || tags.indoor === 'yes') return 'excluded';
   const footOk = FOOT_OK.has(tags.foot);
   if ((!footOk && NO_ACCESS.has(tags.access)) || NO_ACCESS.has(tags.foot) || UNCOUNTABLE_SERVICE.has(tags.service)
-    || tags.private === 'yes') return 'uncountable';
+    || tags.private === 'yes' || isRoadside(tags)) return 'uncountable';
   return 'countable';
 }
 

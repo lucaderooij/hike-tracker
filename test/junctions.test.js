@@ -121,3 +121,13 @@ test('veld_bij_T: veldroute kruist pad 8 m van een T-knoop -> 1 crossing', () =>
   assert.equal(cps.length, 1);
   assert.equal(cps[0].source, 'crossing');
 });
+
+test('R12 alleen_oversteek: weg langs knoop waar alleen een footway=crossing aansluit → 0 checkpoints', () => {
+  assert.equal(run('alleen_oversteek').length, 0);
+});
+
+test('R12 oversteek_met_stoepen: precies 1 checkpoint op de wegknoop, niet op de stoepknopen', () => {
+  const cps = run('oversteek_met_stoepen');
+  assert.equal(cps.length, 1);
+  assert.equal(cps[0].osmNodeId, 2);
+});

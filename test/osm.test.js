@@ -3,6 +3,17 @@ import assert from 'node:assert/strict';
 import { buildOverpassQuery, routeBbox, fetchOverpass, classifyWay, privateAreas, buildGraph } from '../server/geo/osm.js';
 
 const cases = [
+  // R12: stoepen en oversteken
+  [{ highway: 'footway', footway: 'sidewalk' }, 'uncountable'],
+  [{ highway: 'footway', footway: 'crossing' }, 'uncountable'],
+  [{ highway: 'footway', footway: 'traffic_island' }, 'uncountable'],
+  [{ highway: 'cycleway', cycleway: 'crossing' }, 'uncountable'],
+  [{ highway: 'path', path: 'crossing' }, 'uncountable'],
+  [{ highway: 'footway', crossing: 'zebra' }, 'uncountable'],
+  [{ highway: 'cycleway', crossing: 'traffic_signals' }, 'uncountable'],
+  [{ highway: 'path', crossing: 'unmarked' }, 'uncountable'],
+  [{ highway: 'footway', crossing: 'no' }, 'countable'],
+  [{ highway: 'residential', crossing: 'zebra' }, 'countable'],
   [{ highway: 'footway' }, 'countable'],
   [{ highway: 'construction' }, 'excluded'], [{ highway: 'proposed' }, 'excluded'],
   [{ highway: 'platform' }, 'excluded'], [{ highway: 'corridor' }, 'excluded'],

@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildOverpassQuery, fetchOverpass, buildGraph } from '../server/geo/osm.js';
+import { buildOverpassQuery, fetchOverpass, buildGraph, isRoadside } from '../server/geo/osm.js';
 import { findJunctions } from '../server/geo/junctions.js';
 import { haversineM, makeProjector, segmentIntersection } from '../server/geo/geo.js';
 
@@ -70,7 +70,7 @@ function dijkstra(g, from, to, used = new Set()) {
     for (const arm of g.adj.get(u) ?? []) {
       const w = g.ways.get(arm.wayId);
       const t = w.tags;
-      let f = arm.cls === 'countable' ? 1 : 20;
+      let f = arm.cls === 'countable' || isRoadside(t) ? 1 : 20; // stoep/oversteek mag de route zelf zijn (R12)
       if (['motorway', 'motorway_link', 'trunk', 'primary', 'secondary'].includes(t.highway)) f = 50;
       if (t.foot === 'no' || t.foot === 'use_sidepath') f = 50;
       if (used.has(`${u}>${arm.neighbor}`) || used.has(`${arm.neighbor}>${u}`)) f *= 8; // geen dubbele stukken

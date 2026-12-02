@@ -645,7 +645,7 @@
   ],
   "routeLengthM": 7245,
   "routePoints": 544,
-  "checkpointCount": 106,
+  "checkpointCount": 105,
   "scenarios": {
     "S1": {
       "description": "Dorpskern Abcoude: dicht stratenpatroon",
@@ -656,7 +656,6 @@
         "east": 4.983
       },
       "osmNodeIds": [
-        9887547703,
         9887547706,
         45971871,
         45970212,
@@ -756,12 +755,30 @@
       "description": "Route passeert knopen waarvan de enige zijarm een oprit/parkeerpad/privé-way is",
       "nodes": [
         {
+          "osmNodeId": 9887547703,
+          "wayIds": [
+            1413013854
+          ],
+          "service": [
+            null
+          ]
+        },
+        {
           "osmNodeId": 45968925,
           "wayIds": [
             1075835166
           ],
           "service": [
             "private"
+          ]
+        },
+        {
+          "osmNodeId": 13304859239,
+          "wayIds": [
+            1450693901
+          ],
+          "service": [
+            null
           ]
         },
         {
@@ -950,7 +967,6 @@
         9887655367
       ],
       "checkpointsOnResidential": [
-        9887547703,
         9887547706,
         45971871,
         45959359,

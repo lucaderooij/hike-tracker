@@ -81,6 +81,18 @@ fx.snap_bocht60_oprit27 = { overpass: { elements: [way(10, res, [[1, -100, 0], [
   way(11, { highway: 'service', service: 'driveway' }, [[2, 0, 0], [4, ...polar(-33)]])] }, route: route([[-100, 0], [0, 0], polar(-60)]) };
 fx.veld_bij_T = { overpass: { elements: [way(10, fw, [[1, 0, -100], [2, 0, 8], [3, 0, 100]]), way(11, fw, [[2, 0, 8], [4, 100, 8]])] },
   route: route([[-100, 0], [100, 0]]) };
+// R12: alleen een oversteek (footway=crossing) sluit aan op de weg → geen checkpoint
+fx.alleen_oversteek = T({ highway: 'footway', footway: 'crossing' });
+// R12: oversteek met stoepen aan beide kanten: alleen de wegknoop (2) telt
+{
+  const sw = { highway: 'footway', footway: 'sidewalk' }, cr = { highway: 'footway', footway: 'crossing' };
+  fx.oversteek_met_stoepen = { overpass: { elements: [
+    way(10, res, [[1, -100, 0], [2, 0, 0], [3, 100, 0]]),
+    way(30, sw, [[31, -100, -6], [5, 0, -6], [32, 100, -6]]), way(40, sw, [[41, -100, 6], [6, 0, 6], [42, 100, 6]]),
+    way(50, cr, [[5, 0, -6], [2, 0, 0], [6, 0, 6]]),
+    way(60, fw, [[7, 0, -100], [5, 0, -6]]), way(70, fw, [[6, 0, 6], [8, 0, 100]]),
+  ] }, route: route([[0, -100], [0, -6], [0, 0], [0, 6], [0, 100]]) };
+}
 ROT = 37;
 fx.rot37_rechtdoor_T = T(fw);
 fx.rot37_rotonde = rotonde();
