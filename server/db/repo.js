@@ -139,6 +139,11 @@ export function createRepo(db) {
     },
     lastFix: (teamId) => fixRow(one('SELECT * FROM fixes WHERE team_id = ? ORDER BY ts DESC, id DESC LIMIT 1', teamId)),
 
+    /** Laatste fix per leidingnaam in een hike. */
+    lastFixesByLeiding: (hikeId) => all(`SELECT f.* FROM fixes f WHERE f.hike_id = ? AND f.leiding_name IS NOT NULL
+      AND f.id = (SELECT g.id FROM fixes g WHERE g.hike_id = f.hike_id AND g.leiding_name = f.leiding_name
+        ORDER BY g.ts DESC, g.id DESC LIMIT 1) ORDER BY f.leiding_name`, hikeId).map(fixRow),
+
     // hits / overrides
     insertHit: ({ teamId, checkpointSeq, at }) =>
       ins('INSERT INTO hits (team_id, checkpoint_seq, at) VALUES (?,?,?)', teamId, checkpointSeq, at),

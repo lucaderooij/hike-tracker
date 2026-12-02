@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { signToken, safeEqual, setTokenCookie, requireRole } from '../auth.js';
+import { signToken, safeEqual, setTokenCookie, requireRole, codeFingerprint } from '../auth.js';
 
 export function authRouter({ repo, config }) {
   const r = Router();
@@ -10,7 +10,7 @@ export function authRouter({ repo, config }) {
     if (!team) return res.status(401).json({ error: 'Onbekende teamcode' });
     const hike = repo.getHike(team.hikeId);
     if (!hike || hike.status !== 'active') return res.status(403).json({ error: 'Deze hike is niet actief' });
-    const token = signToken({ role: 'team', teamId: team.id, hikeId: hike.id }, config.tokenSecret);
+    const token = signToken({ role: 'team', teamId: team.id, hikeId: hike.id, cf: codeFingerprint(team.code, config.tokenSecret) }, config.tokenSecret);
     setTokenCookie(req, res, token);
     res.json({ token, team: { id: team.id, name: team.name, color: team.color }, hike: { id: hike.id, name: hike.name } });
   });

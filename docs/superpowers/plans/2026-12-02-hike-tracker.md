@@ -376,19 +376,19 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
   - `GET /api/hikes/:id/live` (leiding) → snapshot `{hike, checkpoints, teams:[{id,name,color, lastFix, statuses, lastHitAt, clock, totalMs, corrections}], leiding:[{name,lastFix}], openAlerts}`.
   - `GET /api/patrol/status` (team) → `{team, hike:{name}, clock, serverNow}`.
 
-- [ ] **Step 1: Failing tests** (Review Focus 1 en 2):
+- [x] **Step 1: Failing tests** (Review Focus 1 en 2):
   - Fixes langs een synthetische rechte route met 3 checkpoints → 3 hits, statuses hit×3.
   - Fix met accuracy 80 midden op een checkpoint → geen hit.
   - Buffer: fixes in omgekeerde volgorde aangeleverd → zelfde resultaat als in volgorde.
   - Auto-start: fix in startcirkel, daarna buiten → clock running, `startedAt` = ts tweede fix.
   - Rondroute (start = finish): fix bij finish 1 min na start → **geen** stop; na hits tot > 50% routeafstand en terug bij finish → stop.
   - Leiding-fix wordt opgeslagen met `leiding_name` en niet gebruikt voor hits.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
-- [ ] **Step 5: Commit** `feat: location ingest, auto start/finish and realtime`
+- [x] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 5: Commit** `feat: location ingest, auto start/finish and realtime`
 
 **DoD**
-- [ ] Alle tracking-tests groen.
-- [ ] Twee socket-clients in een test (leiding + team) ontvangen `location` resp. `clock` events na een ingest.
+- [x] Alle tracking-tests groen.
+- [x] Twee socket-clients in een test (leiding + team) ontvangen `location` resp. `clock` events na een ingest.
 
 ---
 

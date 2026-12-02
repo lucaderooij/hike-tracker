@@ -2,6 +2,7 @@ import express, { Router } from 'express';
 import { requireRole } from '../auth.js';
 import { createHikeService, HttpError } from '../services/hikeService.js';
 import { createCheckpointService } from '../services/checkpointService.js';
+import { clockState, totalWithCorrections } from '../logic/clock.js';
 
 /** Wraps a sync handler: HttpError -> {error} with its status. */
 export const handle = (fn) => (req, res, next) => {
@@ -43,6 +44,22 @@ export function hikesRouter(deps) {
 
   r.get('/', handle(() => svc.list()));
   r.post('/', handle((req) => ({ id: svc.create(req.body ?? {}, who(req)) })));
+  r.get('/:id/live', handle((req) => {
+    const { repo, now, tracking } = deps;
+    const hike = repo.getHike(Number(req.params.id));
+    if (!hike) throw new HttpError(404, 'Niet gevonden');
+    const t = now();
+    const checkpoints = repo.listCheckpoints(hike.id);
+    const teams = repo.listTeams(hike.id).map((team) => {
+      const clock = clockState(repo.listClockEvents(team.id), t);
+      const corrections = repo.listCorrections(team.id);
+      return { id: team.id, name: team.name, color: team.color, lastFix: repo.lastFix(team.id),
+        ...tracking.progressOf(team, checkpoints), clock,
+        totalMs: totalWithCorrections(clock.elapsedMs, corrections), corrections };
+    });
+    const leiding = repo.lastFixesByLeiding(hike.id).map((f) => ({ name: f.leidingName, lastFix: f }));
+    return { hike, checkpoints, teams, leiding, openAlerts: repo.listAlerts(hike.id, { open: true }) };
+  }));
   r.get('/:id', handle((req) => svc.detail(req.params.id)));
   r.patch('/:id', handle((req) => { svc.update(req.params.id, req.body ?? {}, who(req)); }));
   r.post('/:id/activate', handle((req) => { svc.activate(req.params.id, who(req)); }));

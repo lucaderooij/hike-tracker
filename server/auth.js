@@ -79,3 +79,28 @@ export function setTokenCookie(req, res, token) {
   res.append('Set-Cookie',
     `${COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`);
 }
+
+/** Code-vingerafdruk voor teamtokens (R11): wijzigt de code, dan vervalt het token. */
+export function codeFingerprint(code, secret) {
+  return createHmac('sha256', secret).update(`code:${code}`).digest('base64url').slice(0, 8);
+}
+
+/** Controleert een team-token tegen de actuele DB-stand. Levert {team, hike} of {status, error}. */
+export function checkActiveTeam(repo, user, secret) {
+  const team = user?.teamId != null ? repo.getTeam(user.teamId) : null;
+  if (!team || team.hikeId !== user.hikeId || typeof user.cf !== 'string'
+    || !safeEqual(user.cf, codeFingerprint(team.code, secret))) return { status: 401, error: 'Niet ingelogd' };
+  const hike = repo.getHike(team.hikeId);
+  if (!hike || hike.status !== 'active') return { status: 403, error: 'Deze hike is niet actief' };
+  return { team, hike };
+}
+
+/** Middleware na requireRole: rol team moet een actief, geldig team zijn. */
+export function requireActiveTeam(req, res, next) {
+  if (req.user?.role !== 'team') return next();
+  const { repo, config } = req.app.locals.deps;
+  const r = checkActiveTeam(repo, req.user, config.tokenSecret);
+  if (r.error) return res.status(r.status).json({ error: r.error });
+  req.team = r.team; req.hike = r.hike;
+  next();
+}

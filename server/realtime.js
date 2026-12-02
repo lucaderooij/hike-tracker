@@ -1,0 +1,37 @@
+// Socket.IO: auth via token (handshake.auth.token of cookie); leiding -> room hike:<id>, team -> room team:<id>.
+import { verifyToken, parseCookies, COOKIE_NAME, checkActiveTeam } from './auth.js';
+
+export function createRealtime(io, { verifyToken: verify = verifyToken, secret, repo } = {}) {
+  io.use((socket, next) => {
+    const hs = socket.handshake;
+    const token = hs.auth?.token ?? parseCookies(hs.headers?.cookie)[COOKIE_NAME];
+    const user = verify(token, secret);
+    if (!user || (user.role !== 'leiding' && user.role !== 'team')) return next(new Error('Niet ingelogd'));
+    if (user.role === 'team') {
+      const r = repo ? checkActiveTeam(repo, user, secret) : { error: 'Niet ingelogd' };
+      if (r.error) return next(new Error(r.error));
+    }
+    socket.data.user = user;
+    next();
+  });
+  io.on('connection', (socket) => {
+    const user = socket.data.user;
+    if (user.role === 'team') { socket.join(`team:${user.teamId}`); return; }
+    const active = repo?.getActiveHike();
+    if (active) socket.join(`hike:${active.id}`);
+    socket.on('join', (msg) => {
+      const id = Number(msg?.hikeId);
+      if (!Number.isInteger(id) || !repo?.getHike(id)) return;
+      for (const room of socket.rooms) if (room.startsWith('hike:')) socket.leave(room);
+      socket.join(`hike:${id}`);
+    });
+  });
+  const hikeRoom = (id) => io.to(`hike:${id}`);
+  return {
+    emitLocation: (hikeId, loc) => hikeRoom(hikeId).emit('location', loc),
+    emitProgress: (hikeId, p) => hikeRoom(hikeId).emit('progress', p),
+    emitClock: (hikeId, teamId, clock) => io.to([`hike:${hikeId}`, `team:${teamId}`]).emit('clock', { teamId, clock }),
+    emitAlert: (hikeId, alert) => hikeRoom(hikeId).emit('alert', alert),
+    emitHike: (hikeId, hike) => hikeRoom(hikeId).emit('hike', hike),
+  };
+}

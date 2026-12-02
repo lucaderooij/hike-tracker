@@ -6,13 +6,21 @@ import { authRouter } from './routes/auth.js';
 import { hikesRouter } from './routes/hikes.js';
 import { teamsRouter } from './routes/teams.js';
 import { checkpointsRouter } from './routes/checkpoints.js';
+import { locationsRouter } from './routes/locations.js';
+import { createRealtime } from './realtime.js';
+import { createTracking } from './services/tracking.js';
+import { verifyToken } from './auth.js';
 
 export function createApp({ db, config, fetchOverpass, now = Date.now } = {}) {
   const app = express();
   app.set('trust proxy', true); // Tailscale Funnel: X-Forwarded-Proto
   app.use(express.json());
   const repo = db ? createRepo(db) : null;
-  app.locals.deps = { db, repo, config, fetchOverpass, now };
+  const httpServer = createServer(app);
+  const io = new Server(httpServer);
+  const realtime = createRealtime(io, { verifyToken, secret: config?.tokenSecret, repo });
+  const tracking = repo ? createTracking({ repo, realtime, now }) : null;
+  app.locals.deps = { db, repo, config, fetchOverpass, now, realtime, tracking };
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRouter(app.locals.deps));
@@ -20,9 +28,18 @@ export function createApp({ db, config, fetchOverpass, now = Date.now } = {}) {
     app.use('/api/hikes', hikesRouter(app.locals.deps));
     app.use('/api/teams', teamsRouter(app.locals.deps));
     app.use('/api/checkpoints', checkpointsRouter(app.locals.deps.checkpointService));
+    app.use('/api', locationsRouter(app.locals.deps));
   }
 
-  const httpServer = createServer(app);
-  const io = new Server(httpServer);
+  // JSON-foutafhandeling (laatste middleware).
+  app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err);
+    if (err?.type === 'entity.parse.failed' || (err?.status === 400 && err instanceof SyntaxError)) {
+      return res.status(400).json({ error: 'Ongeldige invoer' });
+    }
+    if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'Te veel gegevens' });
+    console.error(err);
+    res.status(500).json({ error: 'Er ging iets mis' });
+  });
   return { app, httpServer, io };
 }
