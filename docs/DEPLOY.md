@@ -13,6 +13,9 @@ Het bestand `.env` staat in de hoofdmap van de repo (naast `docker-compose.yml`)
 | `LEIDING_CODE` | De code waarmee leiding inlogt. Is al willekeurig gegenereerd; open `.env` om hem te zien. |
 | `TOKEN_SECRET` | Geheime sleutel (32 random bytes) waarmee inlogtokens worden ondertekend. Niet delen. |
 
+Nieuwe machine: kopieer `.env.example` naar `.env` en vul beide waarden in (de commentaarregels in
+`.env.example` leggen uit hoe).
+
 Zet **nooit** `OVERPASS_FILE` in `.env`: dat is alleen voor ontwikkeling (de server leest dan vaste testdata).
 
 **Kies een sterke leidingcode.** Er is geen rate limiting op de login; iedereen op internet kan codes proberen.
@@ -28,7 +31,9 @@ LEIDING_CODE wijzigen:
 
 ## 2. Stack starten en bekijken
 
-Alle commando's in de hoofdmap van de repo (PowerShell of Git Bash):
+Alle commando's in de hoofdmap van de repo (PowerShell of Git Bash). Controleer vóór elke
+`docker compose up -d --build` dat `git status` schoon is: het image wordt gebouwd uit de bestanden zoals ze nu
+in de map staan, ook half afgemaakte wijzigingen.
 
 ```
 docker compose up -d --build        # bouwen en (opnieuw) starten
@@ -45,6 +50,7 @@ Controle: http://localhost:3000/api/health of https://homebound.duiker-fahrenhei
 
 ```
 git pull
+git status                          # moet schoon zijn ("nothing to commit, working tree clean")
 docker compose up -d --build
 docker compose ps
 ```
@@ -54,20 +60,43 @@ De database staat in het volume `hike-tracker_hike-data` en blijft behouden.
 
 ## 4. Back-up van de data
 
-Back-up (PowerShell; maakt `hike-backup.tgz` in de huidige map):
+De database (SQLite met WAL) staat in het volume `hike-tracker_hike-data`. Stop de stack altijd even tijdens een
+back-up, zodat alle data in het databasebestand staat. De back-up gebruikt het eigen image `hike-tracker:latest`
+(geen download nodig) en schrijft een gedateerd bestand in de huidige map (de repo-map; `*.tgz` is git-ignored).
 
-```
-docker run --rm -v hike-tracker_hike-data:/data -v ${PWD}:/backup alpine tar czf /backup/hike-backup.tgz -C /data .
-```
-
-In cmd.exe: `%cd%` in plaats van `${PWD}`. Maak een back-up vóór en na elke hike, liefst met de stack gestopt
-(`docker compose stop`, daarna `docker compose start`). Hikes zijn daarnaast los te exporteren via Geschiedenis.
-
-Terugzetten:
+PowerShell:
 
 ```
 docker compose stop
-docker run --rm -v hike-tracker_hike-data:/data -v ${PWD}:/backup alpine sh -c "rm -rf /data/* && tar xzf /backup/hike-backup.tgz -C /data"
+docker run --rm --user root -v hike-tracker_hike-data:/data -v "${PWD}:/backup" hike-tracker:latest tar czf "/backup/hike-backup-$(Get-Date -Format yyyyMMdd).tgz" -C /data .
+docker compose start
+```
+
+cmd.exe (aanhalingstekens zijn nodig vanwege de spatie in het pad):
+
+```
+docker compose stop
+for /f %d in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd"') do docker run --rm --user root -v hike-tracker_hike-data:/data -v "%cd%:/backup" hike-tracker:latest tar czf /backup/hike-backup-%d.tgz -C /data .
+docker compose start
+```
+
+Maak een back-up vóór en na elke hike. Hikes zijn daarnaast los te exporteren via Geschiedenis.
+
+Terugzetten (vervang de datum door die van de back-up):
+
+PowerShell:
+
+```
+docker compose stop
+docker run --rm --user root -v hike-tracker_hike-data:/data -v "${PWD}:/backup" hike-tracker:latest sh -c "rm -rf /data/* && tar xzf /backup/hike-backup-20261202.tgz -C /data && chown -R node:node /data"
+docker compose start
+```
+
+cmd.exe:
+
+```
+docker compose stop
+docker run --rm --user root -v hike-tracker_hike-data:/data -v "%cd%:/backup" hike-tracker:latest sh -c "rm -rf /data/* && tar xzf /backup/hike-backup-20261202.tgz -C /data && chown -R node:node /data"
 docker compose start
 ```
 
@@ -96,6 +125,7 @@ Staat `tailscale` niet in PATH: `& "C:\Program Files\Tailscale\tailscale.exe" fu
 - **Docker Desktop bij aanmelden starten**: Docker Desktop → Settings → General → "Start Docker Desktop when you
   sign in". De container start daarna vanzelf (`restart: unless-stopped`).
 - **Tailscale bij aanmelden starten**: Tailscale-icoon → Preferences → Run at startup (standaard aan).
+- **Let op: na een herstart van Windows starten Docker Desktop en Tailscale pas nadat iemand zich heeft aangemeld.** Na een (update-)herstart moet dus iemand op de pc inloggen, anders is de site onbereikbaar. Alternatief: automatisch aanmelden instellen (Sysinternals Autologon of `netplwiz`), met het bijbehorende beveiligingsrisico.
 - **Windows Update**: stel actieve uren in rond de hike, zodat de pc niet tijdens de hike herstart.
 
 ## 7. Checklist "dag van de hike"
@@ -114,7 +144,7 @@ Staat `tailscale` niet in PATH: `& "C:\Program Files\Tailscale\tailscale.exe" fu
 | Symptoom | Oorzaak / oplossing |
 |---|---|
 | URL geeft **502 Bad Gateway** | Stack draait niet. `docker compose ps`; zo nodig `docker compose up -d`. Draait Docker Desktop? |
-| URL helemaal onbereikbaar | Pc in slaap/uit, of Tailscale niet verbonden. Check `tailscale funnel status`. |
+| URL helemaal onbereikbaar | Pc in slaap/uit, Tailscale niet verbonden, of de pc is herstart en niemand is aangemeld (Docker Desktop en Tailscale starten pas na aanmelden). Check `tailscale funnel status`. |
 | Container niet `healthy` / start niet | `docker compose logs --tail 100`. Ontbreekt `LEIDING_CODE` of `TOKEN_SECRET` in `.env`, dan stopt de server direct. |
 | Kruispunten zoeken faalt | Overpass (OpenStreetMap-dienst) is overbelast of offline; de server probeert automatisch een tweede server. Probeer later opnieuw of plaats checkpoints handmatig op de kaart. |
 | Leiding kan niet inloggen | Controleer de code in `.env`; na wijzigen `docker compose up -d`. |

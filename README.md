@@ -12,10 +12,20 @@ Stack: Node.js ≥ 24 (ESM, `node:sqlite`), Express, Socket.IO, Leaflet. Geen bu
 
 ## Ontwikkelen
 
+Git Bash:
+
 ```
 npm i
 npm test
 PORT=3001 LEIDING_CODE=test TOKEN_SECRET=test DATA_DIR=./data node server/index.js
+```
+
+PowerShell:
+
+```
+npm i
+npm test
+$env:PORT='3001'; $env:LEIDING_CODE='test'; $env:TOKEN_SECRET='test'; $env:DATA_DIR='./data'; node server/index.js
 ```
 
 Open http://localhost:3001. Nep-patrouilles laten lopen: `node scripts/simulate.js` (zie het script voor opties).

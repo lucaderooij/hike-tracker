@@ -10,6 +10,12 @@ services:
     volumes:
       - hike-data:/app/data
     restart: unless-stopped
+    init: true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
   hike-data:
