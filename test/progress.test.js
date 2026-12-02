@@ -1,0 +1,70 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { computeProgress, applyOverrides, detectHits } from '../server/logic/progress.js';
+
+test('consecutive hits', () => {
+  assert.deepEqual(computeProgress(5, [0, 1, 2]), {
+    statuses: ['hit', 'hit', 'hit', 'pending', 'pending'], lastHit: 2,
+  });
+});
+test('skip approved after 3 in a row', () => {
+  const { statuses } = computeProgress(6, [0, 3, 4, 5]);
+  assert.deepEqual(statuses, ['hit', 'skipped_approved', 'skipped_approved', 'hit', 'hit', 'hit']);
+});
+test('skip stays open with only 2 in a row', () => {
+  const { statuses, lastHit } = computeProgress(6, [0, 3, 4]);
+  assert.deepEqual(statuses, ['hit', 'skipped_open', 'skipped_open', 'hit', 'hit', 'pending']);
+  assert.equal(lastHit, 4);
+});
+test('new gap rejects open skips', () => {
+  const { statuses } = computeProgress(9, [0, 3, 6, 7, 8]);
+  assert.deepEqual(statuses, ['hit', 'rejected', 'rejected', 'hit', 'skipped_approved', 'skipped_approved', 'hit', 'hit', 'hit']);
+});
+test('going back does not count', () => {
+  const { statuses, lastHit } = computeProgress(5, [2, 1]);
+  assert.equal(statuses[1], 'skipped_open');
+  assert.equal(lastHit, 2);
+});
+test('first hit on seq 2 opens 0,1', () => {
+  const { statuses } = computeProgress(4, [2]);
+  assert.deepEqual(statuses, ['skipped_open', 'skipped_open', 'hit', 'pending']);
+});
+test('out of range seqs ignored, input not mutated', () => {
+  const hits = [0, 9, -1];
+  assert.deepEqual(computeProgress(2, hits).statuses, ['hit', 'pending']);
+  assert.deepEqual(hits, [0, 9, -1]);
+});
+test('applyOverrides wins', () => {
+  const s = ['hit', 'skipped_open', 'pending'];
+  assert.deepEqual(applyOverrides(s, new Map([[1, 'hit']])), ['hit', 'hit', 'pending']);
+  assert.equal(s[1], 'skipped_open');
+});
+
+const LAT = 52.25, LON = 4.95;
+const mLat = 1 / 111195, mLon = 1 / (111195 * Math.cos(LAT * Math.PI / 180));
+const at = (n, e, accuracy = 5) => ({ lat: LAT + n * mLat, lon: LON + e * mLon, accuracy, ts: 0 });
+const cp = (seq, n, e) => ({ seq, ...at(n, e) });
+const base = { radiusM: 15, lookahead: 8, maxAccuracyM: 50 };
+
+test('detectHits: segment passes within 8 m though endpoints 30 m away', () => {
+  const r = detectHits({ ...base, prev: at(0, -30), curr: at(0, 30), checkpoints: [cp(0, 8, 0)], lastHit: -1 });
+  assert.deepEqual(r, [0]);
+  // point distance only when prev missing
+  assert.deepEqual(detectHits({ ...base, prev: null, curr: at(0, 30), checkpoints: [cp(0, 8, 0)], lastHit: -1 }), []);
+  // prev unusable (bad accuracy) -> point distance
+  assert.deepEqual(detectHits({ ...base, prev: at(0, -30, 80), curr: at(0, 30), checkpoints: [cp(0, 8, 0)], lastHit: -1 }), []);
+});
+test('detectHits: bad accuracy -> []', () => {
+  assert.deepEqual(detectHits({ ...base, prev: null, curr: at(0, 0, 60), checkpoints: [cp(0, 0, 0)], lastHit: -1 }), []);
+});
+test('detectHits: outside lookahead not hit', () => {
+  assert.deepEqual(detectHits({ ...base, prev: null, curr: at(0, 0), checkpoints: [cp(12, 1, 0)], lastHit: 2 }), []);
+});
+test('detectHits: 4 and 5 both in range -> [4,5]', () => {
+  const cps = [cp(3, 500, 0), cp(4, 2, 0), cp(5, -2, 0), cp(6, 500, 0)];
+  assert.deepEqual(detectHits({ ...base, prev: null, curr: at(0, 0), checkpoints: cps, lastHit: 3 }), [4, 5]);
+});
+test('detectHits: 4 and 6 in range -> [4]', () => {
+  const cps = [cp(4, 2, 0), cp(5, 500, 0), cp(6, -2, 0)];
+  assert.deepEqual(detectHits({ ...base, prev: null, curr: at(0, 0), checkpoints: cps, lastHit: 3 }), [4]);
+});

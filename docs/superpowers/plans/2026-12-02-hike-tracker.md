@@ -214,7 +214,7 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 - `applyOverrides(statuses: string[], overrides: Map<seq,string>) -> string[]` (override wint).
 - `detectHits({prev: Fix|null, curr: Fix, checkpoints: {seq,lat,lon}[], lastHit: number, radiusM, lookahead, maxAccuracyM}) -> number[]` — `Fix = {lat, lon, accuracy, ts}`. Leeg als `curr.accuracy > maxAccuracyM`. Kijkt naar seq `lastHit+1 … lastHit+lookahead`; afstand = `distPointSegmentM(cp, prev, curr)` (of puntafstand als `prev` null of prev.accuracy > maxAccuracyM). Geeft het laagste geraakte seq plus direct opeenvolgende geraakte seqs daarna (bv. [4,5]), niets erna.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `[0,1,2]` van 5 → hit,hit,hit,pending,pending; lastHit 2.
   - `[0,3,4,5]` van 6 → 1,2 `skipped_approved`.
   - `[0,3,4]` van 6 → 1,2 `skipped_open` (pas 2 op rij).
@@ -223,12 +223,12 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
   - Eerste hit op seq 2 → 0,1 `skipped_open`.
   - applyOverrides zet seq 1 op `hit`.
   - detectHits: lijnstuk dat checkpoint op 8 m passeert terwijl beide eindpunten 30 m weg zijn → geraakt (radius 15); accuracy 60 → `[]`; checkpoint seq 12 vlakbij maar lastHit 2, lookahead 8 → niet geraakt; twee checkpoints 4 en 5 beide binnen bereik → `[4,5]`; 4 en 6 binnen bereik → `[4]`.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `feat: checkpoint progress and skip rule`
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 5: Commit** `feat: checkpoint progress and skip rule`
 
 **DoD**
-- [ ] Alle voorbeelden uit spec §6 als test aanwezig en groen.
-- [ ] Functies zijn puur (geen DB, geen `Date.now()`).
+- [x] Alle voorbeelden uit spec §6 als test aanwezig en groen.
+- [x] Functies zijn puur (geen DB, geen `Date.now()`).
 
 ---
 
