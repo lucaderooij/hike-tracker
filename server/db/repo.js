@@ -31,19 +31,25 @@ const logRow = (r) => ({
   id: r.id, hikeId: r.hike_id, actor: r.actor, action: r.action, detail: parse(r.detail_json), at: r.at,
 });
 
-const HIKE_COLS = { name: 'name', date: 'date', status: 'status', routeLengthM: 'route_length_m', finishedAt: 'finished_at' };
+const HIKE_COLS = { name: 'name', date: 'date', routeLengthM: 'route_length_m' };
 const CP_COLS = { seq: 'seq', lat: 'lat', lon: 'lon', routeDistanceM: 'route_distance_m', source: 'source', osmNodeId: 'osm_node_id' };
 const TEAM_COLS = { name: 'name', color: 'color', code: 'code' };
 
 export function createRepo(db) {
+  // Nestbare transactie: alleen de buitenste doet BEGIN/COMMIT/ROLLBACK, binnenste gebruiken SAVEPOINTs.
+  let depth = 0;
   const tx = (fn) => {
-    db.exec('BEGIN');
+    const sp = `sp${depth}`;
+    db.exec(depth === 0 ? 'BEGIN' : `SAVEPOINT ${sp}`);
+    depth++;
     try {
       const r = fn();
-      db.exec('COMMIT');
+      depth--;
+      db.exec(depth === 0 ? 'COMMIT' : `RELEASE ${sp}`);
       return r;
     } catch (e) {
-      db.exec('ROLLBACK');
+      depth--;
+      db.exec(depth === 0 ? 'ROLLBACK' : `ROLLBACK TO ${sp}; RELEASE ${sp}`);
       throw e;
     }
   };
@@ -51,7 +57,7 @@ export function createRepo(db) {
   const one = (sql, ...args) => db.prepare(sql).get(...args) ?? null;
   const all = (sql, ...args) => db.prepare(sql).all(...args);
   const patchRow = (table, cols, id, patch) => {
-    const keys = Object.keys(patch).filter((k) => k in cols);
+    const keys = Object.keys(patch).filter((k) => k in cols && patch[k] !== undefined);
     if (!keys.length) return;
     db.prepare(`UPDATE ${table} SET ${keys.map((k) => `${cols[k]} = ?`).join(', ')} WHERE id = ?`)
       .run(...keys.map((k) => patch[k] ?? null), id);
@@ -61,6 +67,7 @@ export function createRepo(db) {
     hikeId, c.seq, c.lat, c.lon, c.routeDistanceM ?? null, c.source ?? null, c.osmNodeId ?? null);
 
   const repo = {
+    transaction: (fn) => tx(fn),
     // hikes
     createHike({ name, date = null, settings = {}, createdAt = Date.now() }) {
       return ins('INSERT INTO hikes (name, date, status, settings_json, created_at) VALUES (?,?,?,?,?)',
@@ -68,7 +75,7 @@ export function createRepo(db) {
     },
     getHike: (id) => hikeRow(one('SELECT * FROM hikes WHERE id = ?', id)),
     listHikes: () => all('SELECT * FROM hikes ORDER BY created_at DESC, id DESC').map(hikeRow),
-    /** patch: {name?, date?, status?, routeLengthM?, finishedAt?, settings? (merged over current)} */
+    /** patch: {name?, date?, routeLengthM?, settings? (merged over current)} */
     updateHike(id, patch) {
       tx(() => {
         patchRow('hikes', HIKE_COLS, id, patch);

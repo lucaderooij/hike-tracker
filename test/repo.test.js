@@ -92,3 +92,34 @@ test('overrides, clock, corrections, alerts, log', () => {
   repo.log(hikeId, 'Jan', 'test', { a: 1 });
   assert.deepEqual(repo.listLog(hikeId)[0].detail, { a: 1 });
 });
+
+test('R10: updateHike skips undefined keys and ignores status/finishedAt', () => {
+  const { repo, hikeId } = setup();
+  repo.updateHike(hikeId, { name: undefined, date: '2027-01-01', status: 'active', finishedAt: 5 });
+  const h = repo.getHike(hikeId);
+  assert.equal(h.name, 'Test');
+  assert.equal(h.date, '2027-01-01');
+  assert.equal(h.status, 'concept');
+  assert.equal(h.finishedAt, null);
+});
+
+test('R10: transaction nests; inner failure rolls back everything when outer rethrows', () => {
+  const { repo, hikeId } = setup();
+  assert.equal(repo.transaction(() => repo.transaction(() => 7)), 7);
+  assert.throws(() => repo.transaction(() => {
+    repo.updateHike(hikeId, { name: 'X' });
+    repo.replaceCheckpoints(hikeId, [{ seq: 1, lat: 1, lon: 1 }]);
+    throw new Error('boom');
+  }), /boom/);
+  assert.equal(repo.getHike(hikeId).name, 'Test');
+  assert.equal(repo.listCheckpoints(hikeId).length, 0);
+});
+
+test('R10: at most one active hike (unique index)', () => {
+  const { repo, hikeId } = setup();
+  const b = repo.createHike({ name: 'B' });
+  repo.setHikeStatus(hikeId, 'active');
+  assert.throws(() => repo.setHikeStatus(b, 'active'));
+  repo.setHikeStatus(b, 'finished', 9);
+  assert.equal(repo.getHike(b).status, 'finished');
+});

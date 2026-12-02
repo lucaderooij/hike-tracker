@@ -334,12 +334,12 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 - `GET /api/teams/:id/qr.svg` → SVG-QR van `<origin>/patrol.html?code=<CODE>`.
 - Elke mutatie → `repo.log(...)`.
 
-- [ ] **Step 1: Failing tests** (incl. Review Focus 5): tweede activatie → 409; finish met team in `running` → clockState `finished` met `finishedAt` = finish-tijd; teamlogin na finish → 403; copyFrom geeft andere codes maar zelfde kleuren; 5e team → 400 `'Maximaal 4 teams'`; radiusM 60 → 400.
-- [ ] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** `feat: hike lifecycle and team management API`
+- [x] **Step 1: Failing tests** (incl. Review Focus 5): tweede activatie → 409; finish met team in `running` → clockState `finished` met `finishedAt` = finish-tijd; teamlogin na finish → 403; copyFrom geeft andere codes maar zelfde kleuren; 5e team → 400 `'Maximaal 4 teams'`; radiusM 60 → 400.
+- [x] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** `feat: hike lifecycle and team management API`
 
 **DoD**
-- [ ] Levenscyclus concept → active → finished → active → finished werkt via API (test).
-- [ ] QR-endpoint geeft geldige SVG (`<svg` aan begin).
+- [x] Levenscyclus concept → active → finished → active → finished werkt via API (test).
+- [x] QR-endpoint geeft geldige SVG (`<svg` aan begin).
 
 ---
 

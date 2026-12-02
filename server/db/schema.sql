@@ -87,3 +87,4 @@ CREATE TABLE IF NOT EXISTS action_log (
   detail_json TEXT,
   at INTEGER NOT NULL
 );
+CREATE UNIQUE INDEX IF NOT EXISTS one_active_hike ON hikes(status) WHERE status = 'active';
