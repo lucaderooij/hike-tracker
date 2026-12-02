@@ -126,15 +126,15 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 
 **Interfaces — Produces:** `parseGpx(xml: string) -> {name: string|null, points: {lat:number, lon:number}[], lengthM: number}`. Gooit `Error('GPX bevat geen route of track')` bij geen punten, `Error('Ongeldig GPX-bestand')` bij parsefout.
 
-- [ ] **Step 1: Failing tests:** `<trk>` met 2 segmenten → punten aaneengeschakeld in volgorde; `<rte><rtept>` werkt ook; als zowel trk als rte bestaan → trk gebruikt; opeenvolgende dubbele punten (afstand < 0,5 m) worden ontdubbeld; lege GPX → gooit met exacte tekst; `lengthM` > 0.
-- [ ] **Step 2: Run** → FAIL.
-- [ ] **Step 3: Implement** met `fast-xml-parser` (`ignoreAttributes: false`, arrays forceren voor trkseg/trkpt/rtept).
-- [ ] **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `feat: GPX parser`
+- [x] **Step 1: Failing tests:** `<trk>` met 2 segmenten → punten aaneengeschakeld in volgorde; `<rte><rtept>` werkt ook; als zowel trk als rte bestaan → trk gebruikt; opeenvolgende dubbele punten (afstand < 0,5 m) worden ontdubbeld; lege GPX → gooit met exacte tekst; `lengthM` > 0.
+- [x] **Step 2: Run** → FAIL.
+- [x] **Step 3: Implement** met `fast-xml-parser` (`ignoreAttributes: false`, arrays forceren voor trkseg/trkpt/rtept).
+- [x] **Step 4: Run** → PASS.
+- [x] **Step 5: Commit** `feat: GPX parser`
 
 **DoD**
-- [ ] Tests groen voor trk, rte, multi-segment, leeg en ongeldig.
-- [ ] Een GPX in het formaat van een echte export (Komoot/Garmin-stijl, met `<metadata>`, `<ele>`, `<time>`, namespaces) wordt zonder fout ingelezen.
+- [x] Tests groen voor trk, rte, multi-segment, leeg en ongeldig.
+- [x] Een GPX in het formaat van een echte export (Komoot/Garmin-stijl, met `<metadata>`, `<ele>`, `<time>`, namespaces) wordt zonder fout ingelezen.
 
 ---
 
