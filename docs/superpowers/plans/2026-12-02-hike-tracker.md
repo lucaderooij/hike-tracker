@@ -554,13 +554,13 @@ Weergave (spec §4):
 - Popup op checkpoint: nummer + status per team.
 
 - [x] **Step 1:** Implementeren.
-- [ ] **Step 2: Verify (Claude, ingebouwde browser + simulator 4 teams, `--skip 3-4`):** stippen bewegen live; sporen in juiste kleur; kwadranten vullen per team; team met skip toont gearceerd → ✓ na 3 op rij; filterknoppen werken; screenshot gemaakt en bekeken.
-- [ ] **Step 3: Commit** `feat: leiding live map`
+- [x] **Step 2: Verify (Claude, ingebouwde browser + simulator 4 teams, `--skip 3-4`):** stippen bewegen live; sporen in juiste kleur; kwadranten vullen per team; team met skip toont gearceerd → ✓ na 3 op rij; filterknoppen werken; screenshot gemaakt en bekeken.
+- [x] **Step 3: Commit** `feat: leiding live map`
 
 **DoD**
-- [ ] Live updates < 5 s vertraging zichtbaar.
-- [ ] Alle 5 statussen visueel onderscheidbaar in beide modi (screenshot).
-- [ ] Werkt op telefoonformaat en laptop.
+- [x] Live updates < 5 s vertraging zichtbaar.
+- [x] Alle 5 statussen visueel onderscheidbaar in beide modi (screenshot).
+- [x] Werkt op telefoonformaat en laptop.
 
 ---
 
