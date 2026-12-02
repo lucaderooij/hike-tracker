@@ -1,6 +1,6 @@
 # Hike Tracker — ontwerp
 
-Datum: 2026-12-02 · Status: ter goedkeuring
+Datum: 2026-12-02 · Status: goedgekeurd (2026-12-02)
 
 ## 1. Doel en waarom
 
