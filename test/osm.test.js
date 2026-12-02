@@ -14,6 +14,9 @@ const cases = [
   ...['driveway', 'parking_aisle', 'drive-through', 'emergency_access'].map((v) => [{ highway: 'service', service: v }, 'uncountable']),
   [{ highway: 'track', private: 'yes' }, 'uncountable'],
   [{ highway: 'service' }, 'countable'],
+  [{ highway: 'footway', access: 'no', foot: 'designated' }, 'countable'],
+  [{ highway: 'path', access: 'yes' }, 'countable'],
+  [{ highway: 'path', foot: 'yes' }, 'countable'],
 ];
 for (const [tags, exp] of cases) test(`classifyWay ${JSON.stringify(tags)} -> ${exp}`, () => assert.equal(classifyWay(tags), exp));
 
@@ -22,7 +25,8 @@ test('query has bbox S,W,N,E and private areas, out geom', () => {
   assert.match(q, /way\["highway"\]\(52\.1,4\.9,52\.3,5\)/);
   assert.match(q, /access"~"\^\(private\|no\)\$"/);
   assert.match(q, /relation/);
-  assert.match(q, /out geom/);
+  assert.match(q, /out geom;$/);
+  assert.doesNotMatch(q, /out[^;]*b(ids|tags)b/);
 });
 
 test('routeBbox buffers', () => {
@@ -80,6 +84,8 @@ test('fetchOverpass posts data and maps errors (stubbed fetch)', async (t) => {
   assert.deepEqual(await fetchOverpass('http://x/api', 'Q'), { elements: [] });
   assert.equal(seen.opts.method, 'POST');
   assert.equal(String(seen.opts.body), 'data=Q');
+  assert.equal(seen.opts.headers['User-Agent'], 'HikeTracker/1.0 (self-hosted scouting app)');
+  assert.equal(seen.opts.headers.Accept, 'application/json');
   globalThis.fetch = async () => ({ ok: false, status: 504 });
   await assert.rejects(fetchOverpass('http://x', 'Q'), { message: 'Kaartdata (Overpass) niet bereikbaar' });
   globalThis.fetch = async () => { throw new TypeError('net'); };

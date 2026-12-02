@@ -3,6 +3,7 @@
 const EXCLUDED_HIGHWAY = new Set(['construction', 'proposed', 'platform', 'corridor', 'elevator', 'abandoned', 'razed']);
 const NO_ACCESS = new Set(['private', 'no', 'customers', 'delivery']);
 const UNCOUNTABLE_SERVICE = new Set(['driveway', 'parking_aisle', 'drive-through', 'emergency_access']);
+const FOOT_OK = new Set(['yes', 'designated', 'permissive']);
 const RANK = { countable: 2, uncountable: 1, excluded: 0 };
 
 export function buildOverpassQuery({ south, west, north, east }) {
@@ -10,7 +11,7 @@ export function buildOverpassQuery({ south, west, north, east }) {
   const priv = ['landuse', 'leisure', 'amenity', 'barrier']
     .flatMap((k) => [`way["access"~"^(private|no)$"]["${k}"]${b};`, `relation["access"~"^(private|no)$"]["${k}"]${b};`])
     .join('');
-  return `[out:json][timeout:60];(way["highway"]${b};${priv});out geom ids tags;`;
+  return `[out:json][timeout:60];(way["highway"]${b};${priv});out geom;`;
 }
 
 export function routeBbox(points, bufferM = 100) {
@@ -28,7 +29,11 @@ export async function fetchOverpass(url, query) {
   try {
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'User-Agent': 'HikeTracker/1.0 (self-hosted scouting app)',
+        Accept: 'application/json',
+      },
       body: new URLSearchParams({ data: query }),
       signal: AbortSignal.timeout(90000),
     });
@@ -41,7 +46,8 @@ export async function fetchOverpass(url, query) {
 
 export function classifyWay(tags = {}) {
   if (EXCLUDED_HIGHWAY.has(tags.highway) || tags.area === 'yes' || tags.indoor === 'yes') return 'excluded';
-  if (NO_ACCESS.has(tags.access) || NO_ACCESS.has(tags.foot) || UNCOUNTABLE_SERVICE.has(tags.service)
+  const footOk = FOOT_OK.has(tags.foot);
+  if ((!footOk && NO_ACCESS.has(tags.access)) || NO_ACCESS.has(tags.foot) || UNCOUNTABLE_SERVICE.has(tags.service)
     || tags.private === 'yes') return 'uncountable';
   return 'countable';
 }

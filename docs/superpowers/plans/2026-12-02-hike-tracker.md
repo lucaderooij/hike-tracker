@@ -143,7 +143,7 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 **Files:** Create `server/geo/osm.js`, `test/osm.test.js`
 
 **Interfaces — Produces:**
-- `buildOverpassQuery(bbox: {south,west,north,east}) -> string` — `[out:json][timeout:60];way["highway"](S,W,N,E);out geom ids tags;` (Overpass `out geom` levert per way `nodes` (ids) en `geometry` (coördinaten)).
+- `buildOverpassQuery(bbox: {south,west,north,east}) -> string` — `[out:json][timeout:60];(way["highway"](S,W,N,E);<privéterrein-ways/relaties>);out geom;` (Overpass `out geom` levert per way `nodes` (ids) en `geometry` (coördinaten)).
 - `routeBbox(points, bufferM = 100) -> {south,west,north,east}`
 - `fetchOverpass(url: string, query: string) -> Promise<object>` (POST `data=<query>`; gooit `Error('Kaartdata (Overpass) niet bereikbaar')` bij netwerk/HTTP-fout).
 - `classifyWay(tags) -> 'excluded' | 'uncountable' | 'countable'`
