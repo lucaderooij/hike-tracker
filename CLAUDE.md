@@ -9,9 +9,9 @@ worden per patrouille afgestreept, patrouilletijden worden gemeten en hikes gear
 - Overdracht / startpunt: `docs/HANDOVER.md`
 
 ## Werkafspraken
-- **Validatie doet Claude zelf**: `npm test`, server lokaal starten met `node server/index.js`
-  (localhost:3000), `scripts/simulate.js`, en UI-controle in de ingebouwde browser van de Claude-app.
-  Validatieserver: `PORT=3001`. **Niet** valideren in Docker.
+- **Validatie doet Claude zelf**: `npm test`, server lokaal starten met `PORT=3001 node server/index.js`
+  (localhost:3001), `scripts/simulate.js`, en UI-controle in de ingebouwde browser van de Claude-app.
+  **Niet** valideren in Docker.
 - **Docker mag wel voor opzetten**: images bouwen, `docker compose up -d`, status/logs bekijken. Productiestack op
   poort 3000. Publiek zetten via Tailscale Funnel alleen na expliciete bevestiging van de gebruiker.
 - Er is nog geen echte route: kruispunten worden getest met de demoroute (Amsterdamse Bos, Task 17).
