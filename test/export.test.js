@@ -19,7 +19,7 @@ test('formatDuration', () => {
 
 test('decimateFixes keeps max 1 per 5 s', () => {
   const fixes = Array.from({ length: 20 }, (_, i) => ({ lat: 52, lon: 4, ts: i * 1000 }));
-  assert.deepEqual(decimateFixes(fixes, 5000).map((f) => f.ts), [0, 5000, 10000, 15000]);
+  assert.deepEqual(decimateFixes(fixes, 5000).map((f) => f.ts), [0, 5000, 10000, 15000, 19000]);
 });
 
 test('buildCsv: BOM, header, ; separator, CRLF, escaping', () => {
@@ -63,6 +63,7 @@ async function withServer(fn) {
   clock(t1, 0, 3_000_000); clock(t2, 0, 2_000_000);
   repo.insertCorrection({ teamId: t2, deltaMs: 1_500_000, at: 1 }); // t2 total 3.5M > t1 3M
   repo.insertHit({ teamId: t1, checkpointSeq: 0, at: 100 });
+  repo.insertFixes([{ hikeId, teamId: t2, lat: 52, lon: 4.9, accuracy: 10, ts: 0, receivedAt: 1 }, { hikeId, teamId: t2, lat: 52, lon: 4.9, accuracy: 80, ts: 9000, receivedAt: 1 }]);
   repo.insertFixes(Array.from({ length: 12 }, (_, i) => ({ hikeId, teamId: t1, lat: 52, lon: 4.9, accuracy: 5, ts: i * 1000, receivedAt: 1 })));
   try { await fn({ base, get, hikeId, t1, t2, t3 }); } finally {
     io.close(); await new Promise((r) => httpServer.close(() => r()));
@@ -91,7 +92,7 @@ test('results: rank by totalMs, counts, unknown 404', () => withServer(async ({ 
 test('tracks decimated', () => withServer(async ({ get, hikeId, t1 }) => {
   const b = await (await get(`/api/hikes/${hikeId}/tracks`)).json();
   const t = b.teams.find((x) => x.id === t1);
-  assert.deepEqual(t.fixes.map((f) => f[2]), [0, 5000, 10000]);
+  assert.deepEqual(t.fixes.map((f) => f[2]), [0, 5000, 10000, 11000]);
   assert.equal(t.fixes[0].length, 3);
 }));
 
@@ -117,4 +118,32 @@ test('track.gpx', () => withServer(async ({ get, t1 }) => {
   const gpx = await r.text();
   assert.equal(gpx.match(/<trkpt/g).length, 12);
   assert.doesNotThrow(() => parseGpx(gpx));
+}));
+
+test('decimateFixes always keeps the last fix', () => {
+  const fixes = [0, 1000, 2000, 6000, 7000].map((ts) => ({ ts }));
+  assert.deepEqual(decimateFixes(fixes, 5000).map((f) => f.ts), [0, 6000, 7000]);
+  assert.deepEqual(decimateFixes([], 5000), []);
+  assert.deepEqual(decimateFixes([{ ts: 3 }], 5000).map((f) => f.ts), [3]);
+});
+
+test('csv: sub-second correction sign-free, formula injection guard', () => {
+  const base = { clock: { elapsedMs: 1000 }, totalMs: 1000, counts: { hit: 0, skipped_approved: 0, skipped_open: 0, rejected: 0, pending: 0 } };
+  const csv = buildCsv([
+    { ...base, rank: 1, name: '=SUM(A1)', color: 'rood', corrections: [{ deltaMs: 400 }] },
+    { ...base, rank: 2, name: '-x', color: 'geel', corrections: [{ deltaMs: -400 }] },
+    { ...base, rank: 3, name: 'Normaal', color: 'blauw', corrections: [] },
+  ]);
+  const lines = csv.slice(1).split('\r\n');
+  assert.equal(lines[1].split(';')[1], "'=SUM(A1)");
+  assert.equal(lines[1].split(';')[4], '0:00:00');
+  assert.equal(lines[2].split(';')[1], "'-x");
+  assert.equal(lines[2].split(';')[4], '0:00:00');
+  assert.equal(lines[3].split(';')[1], 'Normaal');
+});
+
+test('tracks skip fixes with accuracy > maxAccuracyM', () => withServer(async ({ get, hikeId, t2 }) => {
+  const b = await (await get(`/api/hikes/${hikeId}/tracks`)).json();
+  const t = b.teams.find((x) => x.id === t2);
+  assert.deepEqual(t.fixes.map((f) => f[2]), [0]);
 }));

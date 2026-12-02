@@ -611,7 +611,7 @@ Inhoud (spec §4 Beheer + §4b):
 
 Inhoud (spec §4b): lijst alle hikes (nieuwste eerst, datum, status, teams, snelste tijd); detail met kaart (route, checkpoints, sporen per teamkleur, **tijdschuif** die posities op tijdstip t toont), checkpoint-resultaat per team, klassement incl. correcties en redenen, log van meldingen/acties, knoppen "Exporteer CSV" en "GPX per team".
 
-- [ ] **Step 1:** Implementeren.
+- [x] **Step 1:** Implementeren.
 - [ ] **Step 2: Verify (Claude):** na een gesimuleerde en afgeronde hike: lijst toont hem; tijdschuif beweegt stippen langs sporen; CSV download opent met juiste kolommen; GPX download heeft punten.
 - [ ] **Step 3: Commit** `feat: history pages`
 

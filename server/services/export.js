@@ -16,6 +16,8 @@ export function decimateFixes(fixes, intervalMs = 5000) {
   const out = [];
   let last = -Infinity;
   for (const f of fixes) if (f.ts - last >= intervalMs) { out.push(f); last = f.ts; }
+  const tail = fixes[fixes.length - 1];
+  if (tail && out[out.length - 1] !== tail) out.push(tail); // laatste fix altijd behouden
   return out;
 }
 
@@ -42,11 +44,12 @@ export function buildCsv(teams) {
   const sorted = [...teams].sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.name.localeCompare(b.name, 'nl'));
   const lines = sorted.map((t) => {
     const corr = t.corrections.reduce((s, c) => s + c.deltaMs, 0);
-    const corrStr = corr > 0 ? '+' + formatDuration(corr) : formatDuration(corr);
-    return [t.rank ?? '', t.name, t.color, formatDuration(t.clock.elapsedMs), corrStr, formatDuration(t.totalMs),
+    const corrStr = corr >= 1000 ? '+' + formatDuration(corr) : formatDuration(corr);
+    const name = /^[=+\-@]/.test(t.name) ? "'" + t.name : t.name; // formule-injectie voorkomen
+    return [t.rank ?? '', name, t.color, formatDuration(t.clock.elapsedMs), corrStr, formatDuration(t.totalMs),
       t.counts.hit, t.counts.skipped_approved, t.counts.skipped_open, t.counts.rejected, t.counts.pending].map(csvField).join(';');
   });
-  return '﻿' + [CSV_HEADER, ...lines].join('\r\n') + '\r\n';
+  return '\uFEFF' + [CSV_HEADER, ...lines].join('\r\n') + '\r\n';
 }
 
 const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -66,5 +69,5 @@ ${pts.join('\n')}
 }
 
 export const slug = (s, fallback = 'export') =>
-  String(s ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  String(s ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || fallback;

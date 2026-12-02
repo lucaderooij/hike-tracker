@@ -1,0 +1,265 @@
+import { apiFetch, getToken } from './shared/api.js';
+import { formatDuration, formatTime } from './shared/format.js';
+import { TEAM_COLORS } from './shared/colors.js';
+import { allTeamsSvg } from './leiding/map.js';
+
+const L = globalThis.L;
+const $ = (id) => document.getElementById(id);
+const STATUS = { concept: 'Concept', active: 'Actief', finished: 'Afgerond' };
+const CP_LABELS = {
+  hit: 'Gehaald', skipped_approved: 'Overgeslagen (goedgekeurd)', skipped_open: 'Overgeslagen (open)',
+  rejected: 'Afgekeurd', pending: 'Gemist',
+};
+const CLOCK = { start: 'gestart', pause: 'gepauzeerd', resume: 'hervat', stop: 'gestopt' };
+const hexOf = (c) => TEAM_COLORS[c] ?? '#888888';
+const hikeId = Number(new URLSearchParams(location.search).get('id'));
+
+function toLogin() {
+  try { sessionStorage.setItem('ht_login_msg', 'Log in als leiding.'); } catch { /* negeren */ }
+  location.href = '/';
+}
+function say(text) { const m = $('msg'); m.textContent = text; m.hidden = !text; m.classList.add('error'); }
+const node = (tag, txt, cls) => {
+  const n = document.createElement(tag);
+  if (txt != null) n.textContent = txt;
+  if (cls) n.className = cls;
+  return n;
+};
+function teamLabel(t) {
+  const s = node('span'); const sw = node('span', null, 'swatch'); sw.style.background = hexOf(t.color);
+  s.append(sw, document.createTextNode(t.name)); return s;
+}
+function formatDate(d) {
+  if (!d) return 'Geen datum';
+  const dt = new Date(`${d}T12:00:00`);
+  return Number.isNaN(dt.getTime()) ? d : dt.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+const signed = (ms) => (ms >= 1000 ? '+' : '') + formatDuration(ms);
+
+/** Leesbare Nederlandse omschrijving van een actielog-regel. */
+function describeAction(entry, teamName) {
+  const d = entry.detail ?? {};
+  const tn = () => teamName(d.teamId) ?? 'onbekend team';
+  const a = entry.action;
+  if (a.startsWith('clock.all.')) return `Klok alle teams ${CLOCK[a.slice(10)] ?? a.slice(10)}`;
+  if (a.startsWith('clock.')) return `Klok ${tn()} ${CLOCK[a.slice(6)] ?? a.slice(6)}`;
+  switch (a) {
+    case 'hike.create': return `Hike aangemaakt${d.copyFrom ? ' (kopie)' : ''}`;
+    case 'hike.update': return 'Hike-gegevens gewijzigd';
+    case 'activate': return 'Hike geactiveerd';
+    case 'finish': return 'Hike afgerond';
+    case 'reopen': return 'Hike heropend';
+    case 'route.upload': return 'Route geüpload';
+    case 'checkpoints.compute': return `Checkpoints berekend (${d.count ?? '?'})`;
+    case 'checkpoint.add': return 'Checkpoint toegevoegd';
+    case 'checkpoint.move': return 'Checkpoint verplaatst';
+    case 'checkpoint.delete': return `Checkpoint ${d.seq != null ? `${d.seq + 1} ` : ''}verwijderd`;
+    case 'team.create': return `Team ${d.name ?? ''} aangemaakt`;
+    case 'team.update': return `Team hernoemd naar ${d.name ?? ''}`;
+    case 'team.delete': return `Team ${d.name ?? ''} verwijderd`;
+    case 'team.new-code': return `Nieuwe code voor ${tn()}`;
+    case 'correction.add': return `Correctie ${signed(d.deltaMs ?? 0)} voor ${tn()}${d.reason ? `: ${d.reason}` : ''}`;
+    case 'correction.delete': return `Correctie ${signed(d.deltaMs ?? 0)} voor ${tn()} verwijderd`;
+    case 'override.set': return `Checkpoint ${(d.seq ?? 0) + 1} voor ${tn()}: ${CP_LABELS[d.status] ?? d.status}`;
+    case 'alert.dismiss': return `Melding van ${tn()} afgehandeld`;
+    default: return a;
+  }
+}
+
+/** Positie op tijdstip t (lineaire interpolatie tussen fixes); null vóór de eerste fix. */
+function positionAt(fixes, t) {
+  if (!fixes.length || t < fixes[0][2]) return null;
+  let lo = 0; let hi = fixes.length - 1;
+  if (t >= fixes[hi][2]) return [fixes[hi][0], fixes[hi][1]];
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (fixes[mid][2] <= t) lo = mid; else hi = mid; }
+  const a = fixes[lo]; const b = fixes[hi]; const f = (t - a[2]) / Math.max(1, b[2] - a[2]);
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+}
+
+/** Download met Bearer-token, opslaan via blob + <a download>. */
+async function download(path, fallbackName) {
+  try {
+    const res = await fetch(path, { headers: { Authorization: `Bearer ${getToken()}` } });
+    if (res.status === 401) return toLogin();
+    if (!res.ok) throw new Error(`Download mislukt (${res.status})`);
+    const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? fallbackName;
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement('a'); a.href = url; a.download = name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (e) { say(e.message); }
+}
+
+function buildMap(data, tracks) {
+  const map = L.map('map');
+  const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+  const pdok = L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg', {
+    maxZoom: 19, attribution: 'Luchtfoto &copy; <a href="https://www.pdok.nl">PDOK</a>' });
+  L.control.layers({ 'Kaart (OSM)': osm, 'Luchtfoto (PDOK)': pdok }).addTo(map);
+  const bounds = L.latLngBounds([]);
+  const route = (data.hike.route ?? []).map((p) => (Array.isArray(p) ? [p[0], p[1]] : [p.lat, p.lon]));
+  if (route.length) { L.polyline(route, { color: '#7c3aed', weight: 4, opacity: 0.6 }).addTo(map); bounds.extend(route); }
+
+  // statuses[i] hoort bij data.checkpoints[i]; nummering 1-based op volgorde van seq.
+  const order = data.checkpoints.map((cp, i) => ({ cp, i })).sort((a, b) => a.cp.seq - b.cp.seq);
+  const statusOf = (teamId, i) => data.teams.find((t) => t.id === teamId)?.statuses?.[i] ?? 'pending';
+  order.forEach(({ cp, i }, n) => {
+    const svg = allTeamsSvg(n, data.teams, (teamId) => statusOf(teamId, i));
+    const icon = L.divIcon({ html: svg.outerHTML, className: 'cp-icon', iconSize: [36, 36], iconAnchor: [18, 18] });
+    const m = L.marker([cp.lat, cp.lon], { icon, keyboard: false }).addTo(map);
+    m.bindPopup(() => {
+      const box = node('div'); box.append(node('strong', `Checkpoint ${n + 1}`));
+      for (const t of data.teams) {
+        const row = node('div');
+        row.append(teamLabel(t), document.createTextNode(`: ${CP_LABELS[statusOf(t.id, i)]}`));
+        box.append(row);
+      }
+      return box;
+    });
+    bounds.extend([cp.lat, cp.lon]);
+  });
+
+  const dots = [];
+  let tMin = Infinity; let tMax = -Infinity;
+  for (const t of tracks.teams) {
+    if (!t.fixes.length) continue;
+    const hex = hexOf(t.color);
+    const ll = t.fixes.map((f) => [f[0], f[1]]);
+    L.polyline(ll, { color: hex, weight: 3, opacity: 0.75 }).bindTooltip(t.name).addTo(map);
+    bounds.extend(ll);
+    tMin = Math.min(tMin, t.fixes[0][2]); tMax = Math.max(tMax, t.fixes[t.fixes.length - 1][2]);
+    const dot = L.circleMarker(ll[0], { radius: 8, color: '#111', weight: 2, fillColor: hex, fillOpacity: 1 }).bindTooltip(t.name);
+    dots.push({ team: t, dot });
+  }
+  if (bounds.isValid()) map.fitBounds(bounds, { padding: [20, 20] }); else map.setView([52.2, 5.3], 7);
+
+  const slider = $('slider'); const play = $('play-btn');
+  if (!dots.length) { $('no-tracks').hidden = false; slider.disabled = true; play.disabled = true; return; }
+  slider.min = String(tMin); slider.max = String(tMax); slider.value = String(tMax);
+  const show = () => {
+    const t = Number(slider.value);
+    $('slider-time').textContent = formatTime(t);
+    for (const { team, dot } of dots) {
+      const p = positionAt(team.fixes, t);
+      if (p) { dot.setLatLng(p); if (!map.hasLayer(dot)) dot.addTo(map); } else if (map.hasLayer(dot)) dot.remove();
+    }
+  };
+  slider.addEventListener('input', show);
+  let timer = null;
+  const stopPlay = () => { clearInterval(timer); timer = null; play.textContent = '▶'; play.setAttribute('aria-label', 'Afspelen'); };
+  play.addEventListener('click', () => {
+    if (timer) return stopPlay();
+    if (Number(slider.value) >= tMax) slider.value = String(tMin);
+    const step = Math.max(1000, (tMax - tMin) / 600); // ca. 60 s afspeelduur
+    timer = setInterval(() => {
+      const v = Math.min(tMax, Number(slider.value) + step); slider.value = String(v); show();
+      if (v >= tMax) stopPlay();
+    }, 100);
+    play.textContent = '❚❚'; play.setAttribute('aria-label', 'Pauzeren');
+  });
+  show();
+}
+
+function renderRanking(teams) {
+  const tbody = $('ranking').querySelector('tbody'); tbody.replaceChildren();
+  const sorted = [...teams].sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.name.localeCompare(b.name, 'nl'));
+  for (const t of sorted) {
+    const tr = node('tr');
+    const corr = node('td');
+    if (!t.corrections.length) corr.textContent = '—';
+    for (const c of t.corrections) corr.append(node('span', `${signed(c.deltaMs)}${c.reason ? ` — ${c.reason}` : ''}`, 'corr'));
+    const nameTd = node('td'); nameTd.append(teamLabel(t));
+    if (t.clock.status !== 'finished') nameTd.append(node('span', ' (niet gefinisht)', 'actor'));
+    tr.append(node('td', t.rank ?? '—', 'num'), nameTd, node('td', formatDuration(t.clock.elapsedMs), 'num'), corr,
+      node('td', formatDuration(t.totalMs), 'num'));
+    tbody.append(tr);
+  }
+}
+
+function renderCheckpointResults(data) {
+  const box = $('cp-results'); box.replaceChildren();
+  const order = data.checkpoints.map((c, i) => ({ seq: c.seq, i })).sort((a, b) => a.seq - b.seq);
+  const wrap = node('div', null, 'tbl-wrap'); const table = node('table', null, 'hk');
+  const thead = node('thead'); const head = node('tr');
+  ['Team', ...Object.values(CP_LABELS)].forEach((h) => head.append(node('th', h)));
+  thead.append(head);
+  const tb = node('tbody');
+  for (const t of data.teams) {
+    const tr = node('tr'); const td = node('td'); td.append(teamLabel(t));
+    const grid = node('div', null, 'grid');
+    order.forEach(({ i }, n) => {
+      const st = t.statuses?.[i] ?? 'pending';
+      const c = node('span', String(n + 1), `cell ${st}`); c.title = `Checkpoint ${n + 1}: ${CP_LABELS[st]}`;
+      grid.append(c);
+    });
+    td.append(grid); tr.append(td);
+    for (const st of Object.keys(CP_LABELS)) tr.append(node('td', String(t.counts?.[st] ?? 0), 'num'));
+    tb.append(tr);
+  }
+  table.append(thead, tb); wrap.append(table); box.append(wrap);
+  const leg = $('cp-legend'); leg.replaceChildren();
+  for (const [st, label] of Object.entries(CP_LABELS)) {
+    const s = node('span'); s.append(node('span', '', `cell ${st}`), document.createTextNode(label)); leg.append(s);
+  }
+}
+
+function renderLog(data) {
+  const byId = new Map(data.teams.map((t) => [t.id, t.name]));
+  const teamName = (id) => byId.get(id);
+  const alertText = (a) => {
+    let s = `Melding: ${teamName(a.teamId) ?? 'onbekend team'} staat stil (${a.n}e melding)`;
+    if (a.dismissedAt) s += `, afgehandeld om ${formatTime(a.dismissedAt)}${a.dismissedBy ? ` door ${a.dismissedBy}` : ''}`;
+    return s;
+  };
+  const items = [
+    ...data.alerts.map((a) => ({ at: a.createdAt, actor: null, text: alertText(a) })),
+    ...data.log.map((e) => ({ at: e.at, actor: e.actor, text: describeAction(e, teamName) })),
+  ].sort((a, b) => b.at - a.at);
+  const ul = $('log'); ul.replaceChildren();
+  if (!items.length) ul.append(node('li', 'Geen meldingen of acties.'));
+  for (const it of items) {
+    const li = node('li'); const time = node('time', formatTime(it.at)); time.dateTime = new Date(it.at).toISOString();
+    li.append(time, node('span', it.text));
+    if (it.actor) li.append(node('span', ` — ${it.actor}`, 'actor'));
+    ul.append(li);
+  }
+}
+
+async function load() {
+  if (!Number.isInteger(hikeId) || hikeId <= 0) return say('Geen geldige hike gekozen.');
+  let data; let tracks;
+  try {
+    [data, tracks] = await Promise.all([apiFetch(`/api/hikes/${hikeId}/results`), apiFetch(`/api/hikes/${hikeId}/tracks`)]);
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) return toLogin();
+    return say(e.status === 404 ? 'Deze hike bestaat niet.' : e.message);
+  }
+  const { hike } = data;
+  document.title = `Hike Tracker - ${hike.name}`;
+  $('hike-name').textContent = hike.name;
+  $('hike-date').textContent = formatDate(hike.date);
+  const st = $('hike-status'); st.textContent = STATUS[hike.status] ?? hike.status; st.classList.add(hike.status);
+
+  $('csv-btn').addEventListener('click', () => download(`/api/hikes/${hike.id}/export.csv`, 'hike.csv'));
+  const gpx = $('gpx-btns');
+  for (const t of data.teams) {
+    const b = node('button', `GPX ${t.name}`); b.type = 'button';
+    b.addEventListener('click', () => download(`/api/teams/${t.id}/track.gpx`, 'team.gpx'));
+    gpx.append(b);
+  }
+  const reopen = $('reopen-btn');
+  if (hike.status === 'finished') {
+    reopen.hidden = false;
+    reopen.addEventListener('click', async () => {
+      if (!confirm(`Hike "${hike.name}" heropenen? Hij wordt weer actief.`)) return;
+      try { await apiFetch(`/api/hikes/${hike.id}/reopen`, { method: 'POST' }); location.reload(); } catch (e) { say(e.message); }
+    });
+  }
+  renderRanking(data.teams);
+  renderCheckpointResults(data);
+  renderLog(data);
+  buildMap(data, tracks);
+}
+
+if (!getToken()) toLogin(); else load();

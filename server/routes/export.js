@@ -24,8 +24,10 @@ export function exportRouter({ repo, tracking, now = Date.now }) {
 
   r.get('/hikes/:id/tracks', leiding, handle((req) => {
     const hike = hikeOf(req.params.id);
+    const maxAcc = hike.settings?.maxAccuracyM ?? 50;
+    const usable = (f) => f.accuracy == null || f.accuracy <= maxAcc;
     return { teams: repo.listTeams(hike.id).map((t) => ({ id: t.id, name: t.name, color: t.color,
-      fixes: decimateFixes(repo.listFixes({ hikeId: hike.id, teamId: t.id }), 5000).map((f) => [f.lat, f.lon, f.ts]) })) };
+      fixes: decimateFixes(repo.listFixes({ hikeId: hike.id, teamId: t.id }).filter(usable), 5000).map((f) => [f.lat, f.lon, f.ts]) })) };
   }));
 
   r.get('/hikes/:id/export.csv', leiding, handle((req, res) => {
