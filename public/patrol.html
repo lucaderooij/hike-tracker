@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f4d3a">
+  <title>Hike Tracker - Patrouille</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="patrol">
+  <header id="team-header" class="patrol-header">
+    <h1 id="team-name">Laden…</h1>
+    <p id="hike-name" class="hike-name"></p>
+  </header>
+  <main class="patrol-main">
+    <p id="started-banner" class="banner started" role="alert" hidden>Jullie tijd is gestart!</p>
+    <p id="screen-warning" class="banner warn" role="alert" hidden>
+      <span>Scherm is uit geweest — tracking was onderbroken</span>
+      <button type="button" id="dismiss-warning" class="dismiss" aria-label="Sluiten">✕</button>
+    </p>
+    <p id="fatal" class="error" role="alert" hidden></p>
+
+    <section class="clock-card" aria-live="polite">
+      <div id="clock" class="clock">–</div>
+      <div id="clock-label" class="clock-label"></div>
+    </section>
+
+    <section class="card status-card">
+      <p>Laatste locatie verzonden: <strong id="st-sent">nog niets</strong></p>
+      <p>Nauwkeurigheid: <strong id="st-acc">–</strong></p>
+      <p>Verbinding: <strong id="st-conn">–</strong></p>
+      <p>Nog te versturen: <strong id="st-queued">0</strong></p>
+      <p id="st-error" class="error" hidden></p>
+      <button type="button" id="relogin" class="btn primary" hidden>Opnieuw inloggen</button>
+    </section>
+
+    <button type="button" id="start" class="btn primary big">Start tracking</button>
+    <p class="instruction">Laat dit scherm open staan en vergrendel je telefoon niet.</p>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/patrol.js"></script>
+  <script src="/js/sw-register.js"></script>
+</body>
+</html>

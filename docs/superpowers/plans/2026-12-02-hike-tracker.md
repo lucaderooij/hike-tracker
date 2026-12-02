@@ -529,7 +529,7 @@ Inhoud (spec §4 + §6b), **geen kaart en geen checkpoints**:
 - Statusregels: "Laatste locatie verzonden: 14:03:12 (5 s geleden)", "Nauwkeurigheid: ± 6 m" (groen ≤10, oranje ≤25, rood >25), verbinding, "Nog te versturen: n".
 - Startknop "Start tracking" (nodig voor toestemming + wake lock), instructie "Laat dit scherm open staan en vergrendel je telefoon niet."; waarschuwing "Scherm is uit geweest — tracking was onderbroken" na `visibilitychange` terug naar zichtbaar.
 
-- [ ] **Step 1:** Implementeren.
+- [x] **Step 1:** Implementeren.
 - [ ] **Step 2: Verify (Claude, ingebouwde browser, mobiel 375×812):** `window.__geoProvider` injecteren met een fake die posities langs de demo-route levert; scherm toont tijdstip + nauwkeurigheid die verversen; via leiding-API `start` → melding verschijnt en klok loopt; `stop` → eindtijd zichtbaar; offline zetten (provider blijft leveren, fetch faalt) → "Nog te versturen" loopt op en loopt terug naar 0 na online.
 - [ ] **Step 3: Commit** `feat: patrol screen`
 

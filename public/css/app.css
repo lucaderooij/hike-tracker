@@ -35,3 +35,23 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); ou
 .btn:disabled { opacity: .6; cursor: default; }
 .error { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--error-bg); color: var(--error); font-weight: 600; }
 [hidden] { display: none !important; }
+
+/* Patrouillescherm: hoog contrast voor buiten */
+body.patrol { background: #fff; }
+.patrol-header { padding: max(16px, env(safe-area-inset-top)) 16px 16px; background: var(--accent); color: #fff; }
+.patrol-header h1 { margin: 0; font-size: 2rem; overflow-wrap: anywhere; }
+.patrol-header .hike-name { margin: 4px 0 0; font-weight: 600; opacity: .9; }
+.patrol-main { max-width: 480px; margin: 0 auto; padding: 16px; }
+.clock-card { text-align: center; margin: 8px 0 16px; }
+.clock { font-size: clamp(56px, 20vw, 96px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.clock.small { font-size: clamp(36px, 10vw, 56px); }
+.clock-label { font-size: 1.2rem; font-weight: 700; color: var(--muted); }
+.status-card p { margin: 6px 0; font-size: 1.05rem; }
+.acc-good { color: #0f6b2f; } .acc-mid { color: #b45309; } .acc-bad { color: var(--error); }
+.conn-off { color: var(--error); }
+.banner { padding: 12px 14px; border-radius: 8px; font-weight: 700; margin: 0 0 12px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.banner.started { background: #15803d; color: #fff; font-size: 1.4rem; justify-content: center; }
+.banner.warn { background: #fff3cd; color: #6b4a00; border: 2px solid #b45309; }
+.dismiss { border: 0; background: transparent; font-size: 1.3rem; min-width: var(--tap); min-height: var(--tap); cursor: pointer; color: inherit; }
+.btn.big { font-size: 1.3rem; min-height: 64px; }
+.instruction { text-align: center; font-weight: 600; }

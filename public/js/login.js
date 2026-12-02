@@ -74,3 +74,9 @@ async function resume() {
   if (preset) loginWithPreset();
 }
 resume();
+
+// Melding van het patrouillescherm (bijv. token ingetrokken).
+try {
+  const msg = sessionStorage.getItem('ht_login_msg');
+  if (msg) { sessionStorage.removeItem('ht_login_msg'); showError(teamErr, msg); }
+} catch { /* negeren */ }
