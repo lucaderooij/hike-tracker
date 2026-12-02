@@ -18,7 +18,15 @@ export function routeCandidates(route, p, toleranceM = 12) {
     all.push({ d: cum[i - 1] + t * (cum[i] - cum[i - 1]), dist });
   }
   const best = Math.min(...all.map((c) => c.dist));
-  return all.filter((c) => c.dist <= best + toleranceM).sort((a, b) => a.d - b.d);
+  // Opeenvolgende segmenten binnen de tolerantie vormen één passage; per passage de dichtstbijzijnde projectie.
+  const out = [];
+  let group = null;
+  for (const c of all) {
+    if (c.dist <= best + toleranceM) {
+      if (!group) { group = c; out.push(c); } else if (c.dist < group.dist) { out[out.length - 1] = c; group = c; }
+    } else group = null;
+  }
+  return out.sort((a, b) => a.d - b.d);
 }
 
 /**

@@ -163,3 +163,16 @@ test('compute: route changed during Overpass fetch -> 409', () => withServer(asy
   assert.equal(r.status, 409); assert.equal(r.body.error, 'Route is intussen gewijzigd, bereken opnieuw');
   assert.equal(repo.listCheckpoints(raceHike).length, 0);
 }, { overpass: async () => { raceRepo.setRoute(raceHike, outBack, 600); return fixture.overpass; } }));
+
+test('dense route: one candidate per passage', () => withServer(async ({ call, repo }) => {
+  const id = await newHike(call);
+  const pts = Array.from({ length: 101 }, (_, i) => ({ lat: 52.27, lon: 4.96 + i * 0.00005 })); // ~3.4 m
+  await call('POST', `/api/hikes/${id}/gpx`, gpx(pts), 'application/gpx+xml');
+  const step = repo.getHike(id).routeLengthM / 100;
+  const cp = (await call('POST', `/api/hikes/${id}/checkpoints`, { lat: 52.27005, lon: 4.96 + 50.5 * 0.00005 })).body.id;
+  const d0 = repo.getCheckpoint(cp).routeDistanceM;
+  assert.ok(Math.abs(d0 - 50.5 * step) < 0.5, `d0 ${d0}`);
+  await call('PATCH', `/api/checkpoints/${cp}`, { lat: 52.27005, lon: 4.96 + 53.5 * 0.00005 });
+  const d1 = repo.getCheckpoint(cp).routeDistanceM;
+  assert.ok(Math.abs(d1 - d0 - 3 * step) < 0.5, `d1 ${d1}`);
+}));
