@@ -1,0 +1,126 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createApp } from '../server/app.js';
+import { loadConfig } from '../server/config.js';
+import { openDb } from '../server/db/index.js';
+import { createRepo } from '../server/db/repo.js';
+
+const fixture = JSON.parse(readFileSync(new URL('./fixtures/junctions/rechtdoor_T.json', import.meta.url), 'utf8'));
+const gpx = (pts) => '﻿\n<?xml version="1.0"?><gpx version="1.1" creator="t"><trk><name>T</name><trkseg>'
+  + pts.map((p) => `<trkpt lat="${p.lat}" lon="${p.lon}"></trkpt>`).join('') + '</trkseg></trk></gpx>';
+
+async function withServer(fn, { overpass } = {}) {
+  const config = loadConfig({ LEIDING_CODE: 'L', TOKEN_SECRET: 's' });
+  const db = openDb(':memory:');
+  const queries = [];
+  const fetchOverpass = overpass ?? (async (q) => { queries.push(q); return fixture.overpass; });
+  const { httpServer, io } = createApp({ db, config, fetchOverpass, now: () => 1000 });
+  const repo = createRepo(db);
+  await new Promise((r) => httpServer.listen(0, r));
+  const base = `http://localhost:${httpServer.address().port}`;
+  const login = await (await fetch(base + '/api/auth/leiding', { method: 'POST',
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'L', name: 'Anna' }) })).json();
+  const call = async (method, path, body, type = 'application/json') => {
+    const r = await fetch(base + path, { method, headers: { 'content-type': type, authorization: `Bearer ${login.token}` },
+      body: body == null ? undefined : (typeof body === 'string' ? body : JSON.stringify(body)) });
+    const text = await r.text();
+    let json = null; try { json = JSON.parse(text); } catch { /* */ }
+    return { status: r.status, body: json };
+  };
+  try { await fn({ base, call, repo, queries }); } finally {
+    io.close(); await new Promise((r) => httpServer.close(() => r()));
+  }
+}
+const newHike = async (call) => (await call('POST', '/api/hikes', { name: 'Abcoude' })).body.id;
+const seqsOk = (cps) => {
+  cps.forEach((c, i) => assert.equal(c.seq, i));
+  for (let i = 1; i < cps.length; i++) assert.ok(cps[i].routeDistanceM >= cps[i - 1].routeDistanceM);
+};
+
+test('requires leiding', () => withServer(async ({ base }) => {
+  assert.equal((await fetch(base + '/api/hikes/1/checkpoints/compute', { method: 'POST' })).status, 401);
+  assert.equal((await fetch(base + '/api/checkpoints/1', { method: 'DELETE' })).status, 401);
+}));
+
+test('full flow upload -> compute -> add/patch/delete with renumbering', () => withServer(async ({ call, repo, queries }) => {
+  const id = await newHike(call);
+  assert.equal((await call('POST', `/api/hikes/${id}/checkpoints/compute`)).status, 400);
+  const up = await call('POST', `/api/hikes/${id}/gpx`, gpx(fixture.route), 'application/gpx+xml');
+  assert.equal(up.status, 200);
+  assert.equal(up.body.points, 5);
+  assert.ok(Math.abs(up.body.lengthM - 200) < 2);
+  const comp = await call('POST', `/api/hikes/${id}/checkpoints/compute`);
+  assert.deepEqual(comp.body, { count: 1 });
+  assert.equal(queries.length, 1);
+  assert.match(queries[0], /way/);
+  let cps = repo.listCheckpoints(id);
+  assert.equal(cps.length, 1); assert.equal(cps[0].osmNodeId, 2); seqsOk(cps);
+
+  // handmatig toevoegen vóór de bestaande (begin van de route)
+  const add = await call('POST', `/api/hikes/${id}/checkpoints`, { lat: 52.27001, lon: 4.9688 });
+  assert.equal(add.status, 200);
+  cps = repo.listCheckpoints(id);
+  assert.equal(cps.length, 2); seqsOk(cps);
+  assert.equal(cps[0].source, 'manual'); assert.equal(cps[0].id, add.body.id);
+  assert.equal(cps[1].osmNodeId, 2);
+
+  // snap: klik 5 m naast node 3 (einde) -> osm-node 3
+  const snap = await call('POST', `/api/hikes/${id}/checkpoints`, { lat: 52.27004, lon: 4.97146, snap: true });
+  const s = repo.getCheckpoint(snap.body.id);
+  assert.equal(s.source, 'osm-node'); assert.equal(s.osmNodeId, 3); assert.equal(s.lon, 4.971469619);
+  cps = repo.listCheckpoints(id); assert.equal(cps.length, 3); seqsOk(cps); assert.equal(cps[2].id, s.id);
+
+  // snap ver weg van elke node -> manual op klikpunt
+  const far = await call('POST', `/api/hikes/${id}/checkpoints`, { lat: 52.27, lon: 4.9707, snap: true });
+  assert.equal(repo.getCheckpoint(far.body.id).source, 'manual');
+  seqsOk(repo.listCheckpoints(id));
+
+  // verplaats het eerste naar het einde
+  assert.equal((await call('PATCH', `/api/checkpoints/${add.body.id}`, { lat: 52.27, lon: 4.9714 })).status, 200);
+  cps = repo.listCheckpoints(id); seqsOk(cps); assert.equal(cps.at(-2).id, add.body.id);
+
+  assert.equal((await call('DELETE', `/api/checkpoints/${cps[0].id}`)).status, 200);
+  cps = repo.listCheckpoints(id); assert.equal(cps.length, 3); seqsOk(cps);
+
+  assert.equal((await call('POST', `/api/hikes/${id}/checkpoints`, { lat: 'x', lon: 1 })).status, 400);
+  assert.equal((await call('PATCH', '/api/checkpoints/9999', { lat: 52, lon: 4 })).status, 404);
+
+  // nieuwe route wist checkpoints
+  await call('POST', `/api/hikes/${id}/gpx`, gpx(fixture.route), 'text/xml');
+  assert.equal(repo.listCheckpoints(id).length, 0);
+}));
+
+test('invalid gpx -> 400, too large -> 413', () => withServer(async ({ call }) => {
+  const id = await newHike(call);
+  const bad = await call('POST', `/api/hikes/${id}/gpx`, '<html></html>', 'application/gpx+xml');
+  assert.equal(bad.status, 400); assert.equal(bad.body.error, 'Ongeldig GPX-bestand');
+  const big = await call('POST', `/api/hikes/${id}/gpx`, 'x'.repeat(6 * 1024 * 1024), 'application/gpx+xml');
+  assert.equal(big.status, 413); assert.equal(big.body.error, 'Bestand is te groot (max. 5 MB)');
+}));
+
+test('mutations outside concept -> 409', () => withServer(async ({ call, repo }) => {
+  const id = await newHike(call);
+  await call('POST', `/api/hikes/${id}/gpx`, gpx(fixture.route), 'application/gpx+xml');
+  await call('POST', `/api/hikes/${id}/checkpoints/compute`);
+  await call('POST', `/api/hikes/${id}/teams`, { name: 'Rood', color: 'rood' });
+  assert.equal((await call('POST', `/api/hikes/${id}/activate`)).status, 200);
+  const cp = repo.listCheckpoints(id)[0];
+  const msg = 'Checkpoints kunnen alleen in concept worden aangepast';
+  for (const r of [
+    await call('POST', `/api/hikes/${id}/checkpoints/compute`),
+    await call('POST', `/api/hikes/${id}/checkpoints`, { lat: 52.27, lon: 4.97 }),
+    await call('PATCH', `/api/checkpoints/${cp.id}`, { lat: 52.27, lon: 4.97 }),
+    await call('DELETE', `/api/checkpoints/${cp.id}`),
+  ]) { assert.equal(r.status, 409); assert.equal(r.body.error, msg); }
+  const g = await call('POST', `/api/hikes/${id}/gpx`, gpx(fixture.route), 'application/gpx+xml');
+  assert.equal(g.status, 409); assert.equal(g.body.error, 'Route kan alleen in concept worden aangepast');
+}));
+
+test('overpass error -> 502 with message', () => withServer(async ({ call, repo }) => {
+  const id = await newHike(call);
+  await call('POST', `/api/hikes/${id}/gpx`, gpx(fixture.route), 'application/gpx+xml');
+  const r = await call('POST', `/api/hikes/${id}/checkpoints/compute`);
+  assert.equal(r.status, 502); assert.equal(r.body.error, 'Kaartdata (Overpass) niet bereikbaar');
+  assert.equal(repo.listCheckpoints(id).length, 0);
+}, { overpass: async () => { throw new Error('Kaartdata (Overpass) niet bereikbaar'); } }));

@@ -354,12 +354,12 @@ Dockerfile, docker-compose.yml, .dockerignore, docs/DEPLOY.md
 - `PATCH /api/checkpoints/:id {lat, lon}`, `DELETE /api/checkpoints/:id` → hernummeren op `routeDistanceM`.
 - Checkpoints wijzigen alleen in `concept` (409 anders).
 
-- [ ] **Step 1: Failing tests** met fake `fetchOverpass` (fixture `rechtdoor_T` uit Task 5): upload → compute → 1 checkpoint; handmatig toevoegen vóór bestaande → seq's hernummerd; wijzigen in `active` → 409; Overpass gooit → 502 met tekst.
-- [ ] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** `feat: GPX upload and checkpoint editing API`
+- [x] **Step 1: Failing tests** met fake `fetchOverpass` (fixture `rechtdoor_T` uit Task 5): upload → compute → 1 checkpoint; handmatig toevoegen vóór bestaande → seq's hernummerd; wijzigen in `active` → 409; Overpass gooit → 502 met tekst.
+- [x] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** `feat: GPX upload and checkpoint editing API`
 
 **DoD**
-- [ ] Volledige flow upload → compute → bewerk werkt in tests zonder netwerk.
-- [ ] Na elke wijziging zijn seq's 0..n−1 op volgorde van routeafstand.
+- [x] Volledige flow upload → compute → bewerk werkt in tests zonder netwerk.
+- [x] Na elke wijziging zijn seq's 0..n−1 op volgorde van routeafstand.
 
 ---
 

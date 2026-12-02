@@ -5,6 +5,7 @@ import { createRepo } from './db/repo.js';
 import { authRouter } from './routes/auth.js';
 import { hikesRouter } from './routes/hikes.js';
 import { teamsRouter } from './routes/teams.js';
+import { checkpointsRouter } from './routes/checkpoints.js';
 
 export function createApp({ db, config, fetchOverpass, now = Date.now } = {}) {
   const app = express();
@@ -18,6 +19,7 @@ export function createApp({ db, config, fetchOverpass, now = Date.now } = {}) {
   if (repo) {
     app.use('/api/hikes', hikesRouter(app.locals.deps));
     app.use('/api/teams', teamsRouter(app.locals.deps));
+    app.use('/api/checkpoints', checkpointsRouter(app.locals.deps.checkpointService));
   }
 
   const httpServer = createServer(app);

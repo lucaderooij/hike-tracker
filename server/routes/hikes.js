@@ -1,6 +1,7 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { requireRole } from '../auth.js';
 import { createHikeService, HttpError } from '../services/hikeService.js';
+import { createCheckpointService } from '../services/checkpointService.js';
 
 /** Wraps a sync handler: HttpError -> {error} with its status. */
 export const handle = (fn) => (req, res, next) => {
@@ -13,8 +14,29 @@ export const handle = (fn) => (req, res, next) => {
   }
 };
 
+/** Async variant van handle. */
+export const handleAsync = (fn) => async (req, res, next) => {
+  try {
+    const out = await fn(req, res);
+    if (!res.headersSent) res.json(out ?? { ok: true });
+  } catch (e) {
+    if (e instanceof HttpError) return res.status(e.status).json({ error: e.message });
+    next(e);
+  }
+};
+
+const gpxBody = express.text({
+  type: ['application/gpx+xml', 'text/xml', 'application/xml', 'application/octet-stream'], limit: '5mb' });
+const gpxBodyErrors = (err, req, res, next) => {
+  if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'Bestand is te groot (max. 5 MB)' });
+  if (err?.status === 400 || err?.status === 415) return res.status(400).json({ error: 'Ongeldig GPX-bestand' });
+  next(err);
+};
+
 export function hikesRouter(deps) {
   const svc = createHikeService(deps);
+  deps.checkpointService ??= createCheckpointService(deps);
+  const cps = deps.checkpointService;
   const r = Router();
   r.use(requireRole('leiding'));
   const who = (req) => req.user.name;
@@ -28,5 +50,9 @@ export function hikesRouter(deps) {
   r.post('/:id/reopen', handle((req) => { svc.reopen(req.params.id, who(req)); }));
   r.delete('/:id', handle((req) => { svc.remove(req.params.id, who(req)); }));
   r.post('/:id/teams', handle((req) => svc.createTeam(req.params.id, req.body ?? {}, who(req))));
+  r.post('/:id/gpx', gpxBody, gpxBodyErrors,
+    handle((req) => cps.uploadGpx(req.params.id, typeof req.body === 'string' ? req.body : '', who(req))));
+  r.post('/:id/checkpoints/compute', handleAsync((req) => cps.compute(req.params.id, who(req))));
+  r.post('/:id/checkpoints', handle((req) => cps.add(req.params.id, req.body ?? {}, who(req))));
   return r;
 }
