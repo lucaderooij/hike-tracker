@@ -38,7 +38,8 @@ test('security headers: nosniff, referrer-policy, no x-powered-by', async () => 
   try {
     const res = await fetch(`http://localhost:${httpServer.address().port}/api/health`);
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
-    assert.equal(res.headers.get('referrer-policy'), 'same-origin');
+    // OSM-tegels vereisen een Referer; alleen de origin, nooit pad/query (?code=).
+    assert.equal(res.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
     assert.equal(res.headers.get('x-powered-by'), null);
   } finally {
     io.close();

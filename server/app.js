@@ -23,7 +23,9 @@ export function createApp({ db, config, fetchOverpass, now = Date.now } = {}) {
   app.set('trust proxy', true); // Tailscale Funnel: X-Forwarded-Proto
   app.disable('x-powered-by');
   app.use((req, res, next) => {
-    res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin' });
+    // strict-origin-when-cross-origin: OSM-tegelservers eisen een Referer (anders 403 "Access blocked");
+    // cross-origin gaat alleen de origin mee, nooit pad of query (zoals ?code=).
+    res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' });
     next();
   });
   app.use(express.json());
