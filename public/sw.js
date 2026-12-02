@@ -1,4 +1,4 @@
-const CACHE = 'ht-shell-v1';
+const CACHE = 'ht-shell-v2';
 const SHELL = [
   '/', '/index.html', '/css/app.css', '/manifest.webmanifest',
   '/js/login.js', '/js/sw-register.js',
@@ -16,8 +16,12 @@ self.addEventListener('activate', (e) => {
     .then(() => self.clients.claim()));
 });
 
+/** Opslaan zonder querystring (geen /?code=XXXX-entries). */
 function store(req, res) {
-  if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+  if (res.ok) {
+    const url = new URL(req.url); url.search = '';
+    const copy = res.clone(); caches.open(CACHE).then((c) => c.put(url.href, copy));
+  }
   return res;
 }
 
@@ -29,12 +33,8 @@ self.addEventListener('fetch', (e) => {
   // Nooit onderscheppen: API en realtime.
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/socket.io/')) return;
   const isHtml = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname === '/';
-  if (isHtml) {
-    // network-first
-    e.respondWith(fetch(req).then((res) => store(req, res))
-      .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('/index.html'))));
-    return;
-  }
-  // cache-first
-  e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => store(req, res))));
+  // Network-first voor alles (verse JS/CSS na een update), cache als fallback offline.
+  e.respondWith(fetch(req).then((res) => store(req, res))
+    .catch(() => caches.match(req, { ignoreSearch: true })
+      .then((r) => r || (isHtml ? caches.match('/index.html') : Response.error()))));
 });

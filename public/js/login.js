@@ -1,4 +1,4 @@
-import { apiFetch, setToken } from './shared/api.js';
+import { apiFetch, setToken, getToken } from './shared/api.js';
 
 const tabs = document.querySelectorAll('[role="tab"]');
 const panels = { patrouille: document.getElementById('panel-patrouille'), leiding: document.getElementById('panel-leiding') };
@@ -51,9 +51,26 @@ leidingForm.addEventListener('submit', (ev) => {
   });
 });
 
-const preset = new URLSearchParams(location.search).get('code');
-if (preset) {
+const TARGET = { team: '/patrol.html', leiding: '/leiding.html' };
+const preset = (new URLSearchParams(location.search).get('code') || '').trim().toUpperCase();
+
+function loginWithPreset() {
   selectTab('patrouille');
-  teamCode.value = preset.trim().toUpperCase();
+  teamCode.value = preset;
   teamForm.requestSubmit();
 }
+
+// Sessie blijft bewaard: geldige token -> direct door. Met ?code= altijd opnieuw inloggen
+// met die code (/me kent de code niet; zelfde team houdt dezelfde identiteit/buffer).
+async function resume() {
+  if (!preset && getToken()) {
+    try {
+      const me = await apiFetch('/api/auth/me');
+      if (TARGET[me.role]) { location.replace(TARGET[me.role]); return; }
+    } catch (e) {
+      if (e.status === 401 || e.status === 403) setToken(null);
+    }
+  }
+  if (preset) loginWithPreset();
+}
+resume();
