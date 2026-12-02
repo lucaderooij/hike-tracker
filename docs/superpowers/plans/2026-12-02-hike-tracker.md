@@ -575,12 +575,12 @@ Inhoud:
 - Meldingen: toast bovenin "⚠ Rood: 5 min geen checkpoint" + geluid (Web Audio piep) + lijst open meldingen met "Gezien"-knop; geluid pas na eerste klik ("Geluid aan").
 
 - [x] **Step 1:** Implementeren.
-- [ ] **Step 2: Verify (Claude, simulator met `--stall`):** melding verschijnt binnen 10 s na 5 min (gebruik in dev een hike met `alertMinutes: 1`), wegklikken werkt voor alle leiding-tabs; Pauze → klok staat stil, Hervat → loopt verder; correctie −2:00 verandert eindtijd en klassement; override zet kwadrant om.
-- [ ] **Step 3: Commit** `feat: leiding team panel, timing controls and alerts`
+- [x] **Step 2: Verify (Claude, simulator met `--stall`):** melding verschijnt binnen 10 s na 5 min (gebruik in dev een hike met `alertMinutes: 1`), wegklikken werkt voor alle leiding-tabs; Pauze → klok staat stil, Hervat → loopt verder; correctie −2:00 verandert eindtijd en klassement; override zet kwadrant om.
+- [x] **Step 3: Commit** `feat: leiding team panel, timing controls and alerts`
 
 **DoD**
-- [ ] Elke knop getest in de browser met zichtbaar resultaat.
-- [ ] Twee leidingtabs tegelijk blijven synchroon (melding gezien, correcties).
+- [x] Elke knop getest in de browser met zichtbaar resultaat.
+- [x] Twee leidingtabs tegelijk blijven synchroon (melding gezien, correcties).
 
 ---
 
