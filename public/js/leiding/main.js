@@ -1,5 +1,5 @@
 import { apiFetch, connectSocket, getToken } from '../shared/api.js';
-import { TEAM_COLORS } from '../shared/colors.js';
+import { TEAM_COLORS, TEAM_ON } from '../shared/colors.js';
 import { startSending } from '../shared/geoSender.js';
 import { decorate } from '../shared/ui.js';
 import { createMap } from './map.js';
@@ -70,11 +70,10 @@ function renderFilters(teams) {
   const mk = (label, color) => {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = label;
-    if (color) b.classList.add(`c-${color}`);
+    b.className = 'ht-chip filter-chip';
+    if (color) { b.classList.add(`c-${color}`); b.style.setProperty('--team', TEAM_COLORS[color]); b.style.setProperty('--team-on', TEAM_ON[color]); }
     const on = (filter ?? null) === color;
     b.setAttribute('aria-pressed', String(on));
-    if (color) b.style.borderColor = TEAM_COLORS[color];
-    if (on) b.style.background = color ? TEAM_COLORS[color] : '#1f4d3a';
     b.addEventListener('click', () => { filter = color; mapApi.setTeamFilter(color); renderFilters(teams); });
     return b;
   };

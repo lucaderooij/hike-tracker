@@ -108,7 +108,7 @@ function buildMap(data, tracks) {
   const statusOf = (teamId, i) => data.teams.find((t) => t.id === teamId)?.statuses?.[i] ?? 'pending';
   order.forEach(({ cp, i }, n) => {
     const svg = allTeamsSvg(n, data.teams, (teamId) => statusOf(teamId, i));
-    const icon = L.divIcon({ html: svg.outerHTML, className: 'cp-icon', iconSize: [36, 36], iconAnchor: [18, 18] });
+    const icon = L.divIcon({ html: svg.outerHTML, className: 'cp-icon', iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -20] });
     const m = L.marker([cp.lat, cp.lon], { icon, keyboard: false }).addTo(map);
     m.bindPopup(() => {
       const box = node('div'); box.append(node('strong', `Checkpoint ${n + 1}`));

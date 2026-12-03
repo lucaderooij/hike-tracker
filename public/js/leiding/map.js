@@ -1,18 +1,19 @@
-import { TEAM_COLORS } from '../shared/colors.js';
+import { TEAM_COLORS, TEAM_ON, TEAM_LETTER, LEIDING_COLOR } from '../shared/colors.js';
 
 const L = globalThis.L;
 const SVGNS = 'http://www.w3.org/2000/svg';
 const COLOR_ORDER = ['rood', 'geel', 'blauw', 'groen'];
 const TRAIL_MS = 15 * 60 * 1000;
 const STALE_MS = 2 * 60 * 1000;
-const LEIDING_GREY = '#6b7280';
+// Tokens met terugvaller: hike.html laadt bospad.css (nog) niet.
+const INKT = 'var(--inkt, #1b2a20)';
+const AFGEKEURD = 'var(--afgekeurd, #121a14)';
+const WIT = '#fff';
 
 export const STATUS_LABELS = {
   pending: 'Nog niet', hit: 'Gehaald', skipped_open: 'Overgeslagen (open)',
   skipped_approved: 'Overgeslagen (goedgekeurd)', rejected: 'Afgekeurd',
 };
-// Statuskleuren voor de filtermodus (één team).
-const FILTER_COLORS = { hit: '#15803d', pending: '#ffffff', skipped_open: '#ea7a00', skipped_approved: '#15803d', rejected: '#111111' };
 
 let patternSeq = 0;
 const el = (tag, attrs = {}) => {
@@ -21,78 +22,61 @@ const el = (tag, attrs = {}) => {
   return n;
 };
 const hexOf = (color) => TEAM_COLORS[color] ?? '#888888';
-const FULL = Math.PI * 2 - 1e-6;
+// Kwadranten (zie components/Checkpoint): rood rechtsboven, dan met de klok mee.
+const QUAD = ['M22 22 L22 4 A18 18 0 0 1 40 22 Z', 'M22 22 L40 22 A18 18 0 0 1 22 40 Z', 'M22 22 L22 40 A18 18 0 0 1 4 22 Z', 'M22 22 L4 22 A18 18 0 0 1 22 4 Z'];
+const QMID = [[29, 15], [29, 29], [15, 29], [15, 15]];
 
-/** SVG-pad voor een cirkelsector (0 = boven, met de klok mee); null voor een volle cirkel. */
-function sectorPath(cx, cy, r, a0, a1) {
-  if (a1 - a0 >= FULL) return null;
-  const p = (a) => [cx + r * Math.sin(a), cy - r * Math.cos(a)];
-  const [x0, y0] = p(a0); const [x1, y1] = p(a1);
-  return `M${cx},${cy} L${x0},${y0} A${r},${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1},${y1} Z`;
-}
-
-function hatch(svg, color, bg = '#fff') {
+function hatch(defs, color) {
   const id = `ht-hatch-${++patternSeq}`;
-  const defs = el('defs');
   const pat = el('pattern', { id, patternUnits: 'userSpaceOnUse', width: 5, height: 5, patternTransform: 'rotate(45)' });
-  pat.append(el('rect', { width: 5, height: 5, fill: bg }), el('rect', { width: 2.4, height: 5, fill: color }));
-  defs.append(pat); svg.append(defs);
+  pat.append(el('rect', { width: 5, height: 5, fill: WIT }), el('rect', { width: 2.4, height: 5, fill: color }));
+  defs.append(pat);
   return `url(#${id})`;
 }
-
-function cross(svg, cx, cy, s, color, w) {
-  svg.append(el('path', { d: `M${cx - s},${cy - s} L${cx + s},${cy + s} M${cx + s},${cy - s} L${cx - s},${cy + s}`, stroke: color, 'stroke-width': w, 'stroke-linecap': 'round', fill: 'none' }));
+function fillFor(defs, status, hex) {
+  if (status === 'hit' || status === 'skipped_approved') return hex;
+  if (status === 'skipped_open') return hatch(defs, hex);
+  return WIT; // pending, rejected
 }
-function check(svg, cx, cy, s, color, w) {
-  svg.append(el('path', { d: `M${cx - s},${cy} L${cx - s * 0.3},${cy + s * 0.7} L${cx + s},${cy - s * 0.7}`, stroke: color, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', fill: 'none' }));
+/** Vink / kruis rond (x,y) met halve maat s. */
+function mark(svg, status, x, y, s, color) {
+  const w = s * 0.62;
+  if (status === 'skipped_approved') svg.append(el('path', { d: `M${x - s} ${y} l${s * 0.72} ${s * 0.72} l${s * 1.28} -${s * 1.42}`, fill: 'none', stroke: TEAM_ON[color] ?? WIT, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  if (status === 'rejected') svg.append(el('path', { d: `M${x - s} ${y - s} l${2 * s} ${2 * s} m0 -${2 * s} l-${2 * s} ${2 * s}`, stroke: AFGEKEURD, 'stroke-width': w * 1.1, 'stroke-linecap': 'round' }));
 }
-function text(svg, cx, cy, size, str, fill) {
-  const t = el('text', { x: cx, y: cy + 0.5, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': size, 'font-weight': 700, 'font-family': 'system-ui, sans-serif', fill });
-  t.textContent = str; svg.append(t);
+function frame(svg, defs) {
+  svg.append(defs, el('circle', { cx: 22, cy: 22, r: 21, fill: INKT, opacity: 0.18 }));
 }
-
-/** Sector voor één team in modus "Alle teams". */
-function drawSector(svg, cx, cy, r, a0, a1, hex, status) {
-  let fill = '#fff'; let stroke = hex;
-  if (status === 'hit' || status === 'skipped_approved') fill = hex;
-  else if (status === 'skipped_open') fill = hatch(svg, hex);
-  else if (status === 'rejected') { fill = '#d4d4d4'; stroke = '#111'; }
-  const d = sectorPath(cx, cy, r, a0, a1);
-  const attrs = { fill, stroke, 'stroke-width': 2 };
-  svg.append(d ? el('path', { d, ...attrs }) : el('circle', { cx, cy, r, ...attrs }));
-  const mid = (a0 + a1) / 2;
-  const mr = a1 - a0 >= FULL ? r * 0.68 : r * 0.7;
-  const mx = cx + mr * Math.sin(mid); const my = cy - mr * Math.cos(mid);
-  if (status === 'skipped_approved') check(svg, mx, my, 3.4, hex === TEAM_COLORS.geel ? '#111' : '#fff', 2.2);
-  if (status === 'rejected') cross(svg, mx, my, 3, '#111', 2.2);
+function wrap(svg, seq) {
+  const box = document.createElement('div'); box.className = 'ht-cp';
+  const nr = document.createElement('span'); nr.className = 'ht-cp__nr'; nr.textContent = String(seq + 1);
+  box.append(svg, nr);
+  return box;
 }
 
-/** Icoon "Alle teams": cirkel met een sector per team (vaste volgorde) en nummer in het midden. */
+/** Marker "Alle teams": vier kwadranten (vaste plek per teamkleur) + nummer-pil. Geeft een div.ht-cp terug. */
 export function allTeamsSvg(seq, teams, statusOf) {
-  const size = 36; const c = size / 2; const r = 16;
-  const svg = el('svg', { width: size, height: size, viewBox: `0 0 ${size} ${size}` });
-  const list = COLOR_ORDER.map((col) => teams.find((t) => t.color === col)).filter(Boolean);
-  if (!list.length) svg.append(el('circle', { cx: c, cy: c, r, fill: '#fff', stroke: '#333', 'stroke-width': 2 }));
-  const step = (Math.PI * 2) / Math.max(1, list.length);
-  list.forEach((t, i) => drawSector(svg, c, c, r, i * step, (i + 1) * step, hexOf(t.color), statusOf(t.id) ?? 'pending'));
-  svg.append(el('circle', { cx: c, cy: c, r: 7.5, fill: '#fff', stroke: '#333', 'stroke-width': 1 }));
-  text(svg, c, c, seq + 1 >= 100 ? 6.5 : 8.5, String(seq + 1), '#111');
-  return svg;
+  const svg = el('svg', { viewBox: '0 0 44 44', 'aria-hidden': 'true' }); const defs = el('defs');
+  frame(svg, defs);
+  COLOR_ORDER.forEach((col, i) => {
+    const t = teams.find((x) => x.color === col);
+    if (!t) { svg.append(el('path', { d: QUAD[i], fill: 'var(--vlak-diep, #dde2cc)' })); return; }
+    const st = statusOf(t.id) ?? 'pending';
+    svg.append(el('path', { d: QUAD[i], fill: fillFor(defs, st, hexOf(col)) }));
+    mark(svg, st, QMID[i][0], QMID[i][1], 3.5, col);
+  });
+  svg.append(el('circle', { cx: 22, cy: 22, r: 18, fill: 'none', stroke: INKT, 'stroke-width': 2 }),
+    el('path', { d: 'M22 4v36M4 22h36', stroke: INKT, 'stroke-width': 1, opacity: 0.35 }));
+  return wrap(svg, seq);
 }
 
-/** Icoon filtermodus: groot rondje in statuskleur. */
-export function filterSvg(seq, status) {
-  const size = 32; const c = size / 2; const r = 14;
-  const svg = el('svg', { width: size, height: size, viewBox: `0 0 ${size} ${size}` });
-  let fill = FILTER_COLORS[status] ?? '#fff';
-  if (status === 'skipped_open') fill = hatch(svg, FILTER_COLORS.skipped_open);
-  const stroke = status === 'pending' ? '#6b7280' : '#111';
-  svg.append(el('circle', { cx: c, cy: c, r, fill, stroke, 'stroke-width': 2 }));
-  if (status === 'skipped_approved') { check(svg, c, c, 7, '#fff', 3.5); return svg; }
-  if (status === 'rejected') { cross(svg, c, c, 6.5, '#fff', 3.5); return svg; }
-  if (status === 'skipped_open') svg.append(el('circle', { cx: c, cy: c, r: 7.5, fill: '#fff' }));
-  text(svg, c, c, 12, String(seq + 1), status === 'hit' ? '#fff' : '#111');
-  return svg;
+/** Marker filtermodus: het kwadrant van één team als volle cirkel. */
+export function filterSvg(seq, status, color = 'blauw') {
+  const svg = el('svg', { viewBox: '0 0 44 44', 'aria-hidden': 'true' }); const defs = el('defs');
+  frame(svg, defs);
+  svg.append(el('circle', { cx: 22, cy: 22, r: 18, fill: fillFor(defs, status, hexOf(color)), stroke: INKT, 'stroke-width': 2 }));
+  mark(svg, status, 22, 22, 7, color);
+  return wrap(svg, seq);
 }
 
 function legendControl() {
@@ -102,29 +86,34 @@ function legendControl() {
     L.DomEvent.disableClickPropagation(box);
     const sum = document.createElement('summary'); sum.textContent = 'Legenda'; box.append(sum);
     const ul = document.createElement('ul');
+    const all = COLOR_ORDER.map((color, id) => ({ id, color }));
     for (const st of Object.keys(STATUS_LABELS)) {
       const li = document.createElement('li');
-      const a = allTeamsSvg(0, [{ id: 1, color: 'blauw' }], () => st); a.setAttribute('width', 24); a.setAttribute('height', 24);
-      const f = filterSvg(0, st); f.setAttribute('width', 24); f.setAttribute('height', 24);
+      const a = allTeamsSvg(0, all, () => st); a.classList.add('ht-cp--legenda'); a.querySelector('.ht-cp__nr').remove();
       const span = document.createElement('span'); span.textContent = STATUS_LABELS[st];
-      li.append(a, f, span); ul.append(li);
+      li.append(a, span); ul.append(li);
     }
-    const note = document.createElement('li'); note.textContent = 'Links: alle teams (in teamkleur). Rechts: filter op één team.';
+    const note = document.createElement('li'); note.className = 'legend__noot';
+    note.textContent = 'Kwadrant per team: rood rechtsboven, dan geel, blauw, groen (met de klok mee). Filter op één team: hele cirkel.';
     ul.append(note); box.append(ul);
     return box;
   };
   return ctl;
 }
 
-function tooltipEl(name, hex) {
-  const s = document.createElement('span'); s.className = 'team-label'; s.textContent = name ?? '';
-  s.style.color = hex; return s;
+function tooltipEl(name, color) {
+  const s = document.createElement('span'); s.className = 'team-label';
+  const bg = color ? hexOf(color) : LEIDING_COLOR;
+  s.style.background = bg; s.style.color = color ? (TEAM_ON[color] ?? '#fff') : '#fff';
+  if (color && TEAM_LETTER[color]) { const b = document.createElement('b'); b.className = 'team-label__letter'; b.textContent = TEAM_LETTER[color]; s.append(b); }
+  s.append(document.createTextNode(name ?? ''));
+  return s;
 }
 
 export function createMap(container) {
   const map = L.map(container, { zoomControl: true });
   const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers',
+    maxZoom: 19, className: 'osm-laag', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers',
   }).addTo(map);
   const pdok = L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg', {
     maxZoom: 19, attribution: 'Luchtfoto &copy; <a href="https://www.pdok.nl">PDOK</a>',
@@ -186,10 +175,10 @@ export function createMap(container) {
   function iconFor(cp) {
     if (filter) {
       const t = [...teams.values()].find((x) => x.team.color === filter);
-      return L.divIcon({ html: filterSvg(cp.seq, t?.statuses?.[cp.seq] ?? 'pending'), className: 'cp-icon', iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -14] });
+      return L.divIcon({ html: filterSvg(cp.seq, t?.statuses?.[cp.seq] ?? 'pending', filter), className: 'cp-icon', iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -20] });
     }
     const svg = allTeamsSvg(cp.seq, teamList(), (id) => teams.get(id)?.statuses?.[cp.seq]);
-    return L.divIcon({ html: svg, className: 'cp-icon', iconSize: [36, 36], iconAnchor: [18, 18], popupAnchor: [0, -16] });
+    return L.divIcon({ html: svg, className: 'cp-icon', iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -20] });
   }
 
   function renderCheckpoints() {
@@ -204,7 +193,7 @@ export function createMap(container) {
     routeLayer.clearLayers();
     const latlngs = (points ?? []).map((p) => (Array.isArray(p) ? [p[0], p[1]] : [p.lat, p.lon]));
     if (!latlngs.length) return;
-    const line = L.polyline(latlngs, { color: '#7c3aed', weight: 4, opacity: 0.6 }).addTo(routeLayer);
+    const line = L.polyline(latlngs, { color: getComputedStyle(document.documentElement).getPropertyValue('--den').trim() || '#2c5a42', weight: 4, opacity: 0.9 }).addTo(routeLayer);
     if (!fitted) { map.fitBounds(line.getBounds(), { padding: [20, 20] }); fitted = true; }
   }
 
@@ -239,14 +228,14 @@ export function createMap(container) {
   function updateTeam(team) {
     let t = teams.get(team.id);
     if (!t) {
-      t = { team: { id: team.id }, statuses: [], marker: null, trail: L.polyline([], { weight: 4, opacity: 0.8 }).addTo(trailLayer), points: [], ts: 0 };
+      t = { team: { id: team.id }, statuses: [], marker: null, trail: L.polyline([], { weight: 4, opacity: 0.6 }).addTo(trailLayer), points: [], ts: 0 };
       teams.set(team.id, t);
     }
     if (team.name != null) t.team.name = team.name;
     if (team.color != null) t.team.color = team.color;
     const hex = hexOf(t.team.color);
     t.trail.setStyle({ color: hex });
-    if (t.marker) { t.marker.setStyle({ fillColor: hex }); t.marker.setTooltipContent(tooltipEl(t.team.name, hex)); }
+    if (t.marker) { t.marker.setStyle({ fillColor: hex }); t.marker.setTooltipContent(tooltipEl(t.team.name, t.team.color)); }
     if (team.statuses) t.statuses = team.statuses;
     if (team.lastFix) updateTeamPosition(team.id, team.lastFix);
     if (!bulk) renderCheckpoints();
@@ -266,7 +255,7 @@ export function createMap(container) {
     const hex = hexOf(t.team.color);
     if (!t.marker) {
       t.marker = L.circleMarker([fix.lat, fix.lon], { pane: 'dots', radius: 9, color: '#fff', weight: 3, fillColor: hex, fillOpacity: 1 })
-        .bindTooltip(tooltipEl(t.team.name, hex), { permanent: true, direction: 'right', offset: [10, 0] })
+        .bindTooltip(tooltipEl(t.team.name, t.team.color), { permanent: true, direction: 'right', offset: [10, 0] })
         .addTo(dotLayer);
     } else t.marker.setLatLng([fix.lat, fix.lon]);
     t.ts = fix.ts;
@@ -280,8 +269,8 @@ export function createMap(container) {
     let l = leiding.get(name);
     if (l && fix.ts < l.ts) return;
     if (!l) {
-      const marker = L.circleMarker([fix.lat, fix.lon], { pane: 'dots', radius: 7, color: '#fff', weight: 2, fillColor: LEIDING_GREY, fillOpacity: 1 })
-        .bindTooltip(tooltipEl(name, '#374151'), { permanent: true, direction: 'right', offset: [8, 0] })
+      const marker = L.circleMarker([fix.lat, fix.lon], { pane: 'dots', radius: 7, color: '#fff', weight: 2, fillColor: LEIDING_COLOR, fillOpacity: 1 })
+        .bindTooltip(tooltipEl(name, null), { permanent: true, direction: 'right', offset: [8, 0] })
         .addTo(dotLayer);
       l = { marker, ts: 0 }; leiding.set(name, l);
     } else l.marker.setLatLng([fix.lat, fix.lon]);

@@ -31,3 +31,7 @@
 .team-info { display: flex; flex-direction: column; gap: .3rem; }
 .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; }
 .code { font-size: 1.1rem; letter-spacing: .1em; }
+/* Checkpointmarker op hike-detail tot Task 7 bospad.css laadt (zelfde maten als .ht-cp). */
+.beheer .ht-cp { position: relative; width: 44px; height: 44px; }
+.beheer .ht-cp svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.beheer .ht-cp__nr { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); min-width: 22px; height: 20px; padding: 0 5px; border-radius: 999px; background: #1b2a20; color: #e8ebdc; font: 700 12px/20px ui-monospace, monospace; text-align: center; box-sizing: border-box; }

@@ -118,19 +118,67 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
   .leiding-main .panel { width: var(--paneel-breed); flex: none; border-left: 1px solid var(--lijn); }
 }
 .panel[hidden], .view-tabs[hidden] { display: none !important; }
-/* ---- Kaart (Bospad Task 5: nog niet omgezet) ---- */
-.filters { display: flex; gap: .4rem; padding: .4rem .5rem; overflow-x: auto; background: #f4f4f4; }
-.filters button { min-height: 44px; min-width: 64px; padding: 0 .8rem; border: 2px solid #999; border-radius: 22px; background: #fff; font-weight: 600; font-size: 1rem; }
-.filters button[aria-pressed="true"] { color: #fff; border-color: transparent; }
+/* ---- Kaart (Bospad Task 5) ---- */
+.osm-laag { filter: saturate(.75) sepia(.08); }
+.map { background: var(--vlak-diep); }
+
+/* Filterknoppen als chips; aan = teamkleur met leesbare tekst. */
+.filters { display: flex; gap: var(--ruimte-2); padding: 6px var(--ruimte-3); overflow-x: auto; background: var(--grond); border-bottom: 1px solid var(--lijn); }
+.filters .filter-chip {
+  height: auto; min-height: 44px; min-width: 64px; padding: 0 16px; justify-content: center; flex: none; cursor: pointer;
+  border: 0; font-size: 13px; background: var(--vlak); color: var(--inkt); box-shadow: inset 0 0 0 1.5px var(--lijn-sterk);
+}
+.filters .filter-chip[class*="c-"] { --chip-dot: block; }
+.filters .filter-chip[class*="c-"]::before { width: 10px; height: 10px; background: var(--team); }
+.filters .filter-chip:hover { background: var(--mos-zacht); }
+.filters .filter-chip[aria-pressed="true"] { background: var(--den); color: var(--op-den); box-shadow: none; }
+.filters .filter-chip[class*="c-"][aria-pressed="true"] { background: var(--team); color: var(--team-on); }
+.filters .filter-chip[class*="c-"][aria-pressed="true"]::before { background: currentColor; }
+.filters .filter-chip:focus-visible { outline: 3px solid var(--den); outline-offset: 2px; }
+
+/* Checkpointmarkers */
 .cp-icon { background: none; border: 0; }
-.cp-icon svg { display: block; overflow: visible; }
-.team-label { font-weight: 600; padding: 1px 5px; }
+.cp-icon .ht-cp { filter: drop-shadow(0 1px 1px rgba(27, 42, 32, .25)); }
+.ht-cp--legenda { width: 28px; height: 28px; flex: none; }
+
+/* Teamstip-label */
+.leaflet-tooltip.leaflet-tooltip-right:has(.team-label) { padding: 0; border: 0; background: none; box-shadow: none; }
+.leaflet-tooltip:has(.team-label)::before { display: none; }
+.team-label {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: var(--radius-rond);
+  font: 700 13px/18px var(--font-tekst); white-space: nowrap; box-shadow: 0 0 0 2px #fff, var(--schaduw-zwevend);
+}
+.team-label__letter { font: 700 11px/16px var(--font-cijfer); opacity: .85; }
 .stale { opacity: .45; }
-.legend { background: #fff; padding: .4rem .6rem; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.3); font-size: .85rem; max-width: 220px; }
-.legend summary { cursor: pointer; font-weight: 600; min-height: 32px; line-height: 32px; }
-.legend ul { list-style: none; margin: .3rem 0 0; padding: 0; }
-.legend li { display: flex; align-items: center; gap: .5rem; margin: .2rem 0; }
-.cp-popup h3 { margin: 0 0 .3rem; font-size: 1rem; }
-.cp-popup ul { margin: 0; padding: 0; list-style: none; }
-.cp-popup .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .3rem; }
-.filters button.c-geel[aria-pressed="true"] { color: #111; }
+
+/* Leaflet-bediening, legenda, popups als vlak-pillen */
+.leiding .leaflet-bar, .leiding .leaflet-control-layers { border: 0; border-radius: var(--radius-l); box-shadow: var(--schaduw-zwevend); background: var(--vlak); overflow: hidden; }
+.leiding .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font: 700 22px/44px var(--font-tekst); background: var(--vlak); color: var(--den); border-bottom-color: var(--lijn); }
+.leiding .leaflet-bar a:hover { background: var(--mos-zacht); }
+.leiding .leaflet-bar a.leaflet-disabled { color: var(--lijn-sterk); background: var(--vlak); }
+.leiding .leaflet-control-layers-toggle { width: 44px; height: 44px; background-size: 22px; }
+.leiding .leaflet-control-layers-expanded { padding: 8px 12px; color: var(--inkt); font: 15px/20px var(--font-tekst); }
+.leiding .leaflet-control-layers-list label { display: block; cursor: pointer; }
+.leiding .leaflet-control-layers-list label > span, .leiding .leaflet-control-layers-list label > div { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.leiding .leaflet-control-layers-selector { width: 20px; height: 20px; margin: 0; accent-color: var(--den); }
+.leiding .leaflet-control-attribution { background: color-mix(in srgb, var(--vlak) 85%, transparent); color: var(--inkt-zacht); border-radius: var(--radius-s) 0 0 0; }
+.leiding .leaflet-control-attribution a { color: var(--den); }
+
+.legend { background: var(--vlak); color: var(--inkt); border-radius: var(--radius-l); box-shadow: var(--schaduw-zwevend); font: 14px/18px var(--font-tekst); max-width: 260px; }
+.legend summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; padding: 0 16px; color: var(--den); }
+.legend summary:focus-visible { outline: 3px solid var(--den); outline-offset: 2px; border-radius: var(--radius-l); }
+.legend ul { list-style: none; margin: 0; padding: 0 12px 12px; display: grid; gap: 6px; }
+.legend li { display: flex; align-items: center; gap: 10px; }
+.legend .legend__noot { display: block; color: var(--inkt-zacht); font-size: 13px; padding-top: 4px; }
+
+.leiding .leaflet-popup-content-wrapper { background: var(--vlak); color: var(--inkt); border-radius: var(--radius-l); box-shadow: var(--schaduw-zwevend); }
+.leiding .leaflet-popup-tip { background: var(--vlak); box-shadow: none; }
+.leiding .leaflet-popup-content { margin: 14px 16px; font: 15px/20px var(--font-tekst); }
+.leiding .leaflet-popup-close-button { width: 44px !important; height: 44px !important; font: 22px/44px var(--font-tekst) !important; color: var(--inkt-zacht) !important; }
+.cp-popup h3 { margin: 0 32px 8px 0; font: 400 19px/24px var(--font-display); color: var(--inkt); }
+.cp-popup ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.cp-popup li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.cp-popup li > span:not(.dot) { flex: 1 1 0; min-width: 0; }
+.cp-popup .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 2px var(--vlak), 0 0 0 3px var(--lijn-sterk); }
+.cp-popup .cp-override { width: 100%; min-height: 44px; padding: 0 10px; border: 1.5px solid var(--lijn-sterk); border-radius: var(--radius-m); background: var(--vlak); color: var(--inkt); font: 15px/20px var(--font-tekst); }
+.cp-popup .cp-override:focus-visible { outline: 3px solid var(--den); outline-offset: 2px; }

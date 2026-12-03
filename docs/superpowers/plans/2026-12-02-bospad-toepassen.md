@@ -135,15 +135,15 @@ Voorbeeld: `components/Leidingscherm/preview.html`, `Teamkaart`, `Segment`, `Mel
 
 Doel: OSM-tegels gedempt (`filter: saturate(.75) sepia(.08)` alleen op de OSM-laag, niet op luchtfoto). Route `den`, 4px. Checkpointmarker zoals `components/Checkpoint/preview.html` (44px, vier kwadranten, rood rechtsboven en dan met de klok mee, nummer-pil; vink donker op geel/groen; filterweergave = één kwadrant als volle cirkel). Teamstip met witte rand + label-pil (`TEAM_ON` voor tekst); leiding grijs (`LEIDING_COLOR`). Spoor 60% dekking. Filterknoppen als `.ht-chip` (aan = teamkleur met `TEAM_ON`). Legenda, popups, tooltips en Leaflet-zoom/laagkeuze als `vlak`-pillen met `schaduw-zwevend`, ≥ 44px.
 
-- [ ] Stap 1: implementeren; statusbetekenis van markers blijft identiek (gehaald / overgeslagen goedgekeurd / overgeslagen open / afgekeurd / nog niet).
-- [ ] Stap 2: Browser met simulator: alle markerstatussen zichtbaar, filter per team, popup + override-select werkt, laagwissel naar luchtfoto (geen filter op luchtfoto), 375 en 1280.
-- [ ] Stap 3: `npm test`; commit + push `feat(ui): kaart en checkpointmarkers in Bospad`.
+- [x] Stap 1: implementeren; statusbetekenis van markers blijft identiek (gehaald / overgeslagen goedgekeurd / overgeslagen open / afgekeurd / nog niet).
+- [x] Stap 2: Browser met simulator: alle markerstatussen zichtbaar, filter per team, popup + override-select werkt, laagwissel naar luchtfoto (geen filter op luchtfoto), 375 en 1280.
+- [x] Stap 3: `npm test`; commit + push `feat(ui): kaart en checkpointmarkers in Bospad`.
 
 **DoD**
-- [ ] Alle vijf markerstatussen herkenbaar in de legenda én op de kaart.
-- [ ] Geel team: vink en label leesbaar.
-- [ ] Leaflet-bediening ≥ 44px en in tokens-stijl.
-- [ ] Hike-detail (`hike.html`) markers kloppen nog.
+- [x] Alle vijf markerstatussen herkenbaar in de legenda én op de kaart.
+- [x] Geel team: vink en label leesbaar.
+- [x] Leaflet-bediening ≥ 44px en in tokens-stijl.
+- [x] Hike-detail (`hike.html`) markers kloppen nog.
 
 ---
 
