@@ -176,31 +176,31 @@ const CSS = `
 @font-face{font-family:"Atkinson Mono";src:url(${FONTS}atkinson-hyperlegible-mono-latin.woff2) format("woff2")}
 @page{size:A4;margin:14mm}
 *{box-sizing:border-box}
-body{margin:0;background:#e9e4d8;color:#1d1d1b;font:15px/1.45 "Atkinson Next",system-ui,sans-serif}
-.page{background:#fbf8f1;max-width:210mm;margin:12px auto;padding:14mm;box-shadow:0 1px 4px #0002;page-break-after:always;break-after:page}
+body{margin:0;background:#dfe8cf;color:#1d1d1b;font:15px/1.45 "Atkinson Next",system-ui,sans-serif}
+.page{background:#fff;max-width:210mm;margin:12px auto;padding:14mm;box-shadow:0 1px 4px #0002;page-break-after:always;break-after:page}
 @media print{body{background:#fff}.page{margin:0;box-shadow:none;padding:0;max-width:none}}
-h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;margin:0 0 .4em;color:#1f3d2b}
-h1{font-size:34px;line-height:1.1}h2{font-size:24px}h3{font-size:17px;margin-top:1em}
-.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#1f3d2b;color:#fbf8f1;margin-right:6px;vertical-align:middle}
-.tag.gemiddeld{background:#c28f1c}.tag.uitdagend{background:#a33b5b}
-.uitleg{background:#efe9db;border-left:4px solid #1f3d2b;padding:8px 12px;margin:10px 0 14px;font-size:14px}
+h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;margin:0 0 .4em;color:#284c3a}
+h1{font-size:34px;line-height:1.1}h2{font-size:24px}h3,h2.sub{font-size:17px;margin-top:1em}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#284c3a;color:#fff;margin-right:6px;vertical-align:middle}
+.tag.gemiddeld{background:#7a5a0e}.tag.uitdagend{background:#a33b5b}
+.uitleg{background:#eef3e6;border-left:4px solid #284c3a;padding:8px 12px;margin:10px 0 14px;font-size:14px}
 .uitleg ol{margin:4px 0;padding-left:20px}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.cell{border:1.5px solid #d5ccb8;border-radius:10px;padding:6px;text-align:center;background:#fff;break-inside:avoid}
+.cell{border:1.5px solid #b7cba6;border-radius:10px;padding:6px;text-align:center;background:#fff;break-inside:avoid}
 .cell .n{font:700 14px "Atkinson Mono",monospace;color:#6b6457;display:block;text-align:left}
 svg.kp{width:100%;max-width:120px}svg.bp{width:84px}svg.og{width:80px}svg.klok{width:46px;vertical-align:middle}
 .row{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:flex-end}
 .row .it{text-align:center;font:12px "Atkinson Mono",monospace;color:#6b6457}
-svg.strip{height:640px;display:block;margin:0 auto}svg .lbl{font:13px "Atkinson Next",sans-serif;fill:#1d1d1b}svg .kpnr{font:12px "Atkinson Mono",monospace;fill:#9a917f}
+svg.strip{height:640px;display:block;margin:0 auto}svg .lbl{font:13px "Atkinson Next",sans-serif;fill:#1d1d1b}svg .kpnr{font:12px "Atkinson Mono",monospace;fill:#55604f}
 svg.wd{height:62px}
-table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid #d5ccb8;padding:5px 6px;text-align:left;vertical-align:top}
-th{font-weight:700;background:#efe9db}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid #b7cba6;padding:5px 6px;text-align:left;vertical-align:top}
+th{font-weight:700;background:#eef3e6}
 .mono{font-family:"Atkinson Mono",monospace}.big{font-size:20px;letter-spacing:.04em}
 .vink{display:inline-block;width:16px;height:16px;border:1.5px solid #1d1d1b;border-radius:3px;vertical-align:middle}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .note{font-size:13px;color:#5a5447}
 .warn{background:#fbe9e2;border-left:4px solid #b5542b;padding:6px 10px;font-size:13px}
-.map svg{width:100%;height:auto;border:1px solid #d5ccb8;border-radius:8px;background:#fff}
+.map svg{width:100%;height:auto;padding:12px;border:1px solid #b7cba6;border-radius:8px;background:#fff}
 .legend span{display:inline-block;margin:2px 10px 2px 0;font-size:13px}.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 `;
 const doc = (title, body) => `<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${CSS}</style></head><body>${body}</body></html>`;
@@ -216,16 +216,16 @@ const pageCover = `<section class="page">
   Begin makkelijk, eindig als echte routekraker.</p>
   <table><tr><th>Deel</th><th>Techniek</th><th>Kruispunten</th><th>Niveau</th><th>Klaar</th></tr>
   ${PARTS.map((p) => `<tr><td>${p.id}</td><td>${esc(p.name)}</td><td>${nr(p.from)}–${nr(p.to)}</td><td>${p.level}</td><td><span class="vink"></span></td></tr>`).join('')}</table>
-  <h3>Wat neem je mee?</h3>
+  <h2 class="sub">Wat neem je mee?</h2>
   <p>Dit boekje, een potlood, een <b>plaatkompas</b> (vanaf deel E), de telefoon met de Hike Tracker aan (scherm aan laten!) en het telefoonnummer van de leiding.</p>
-  <h3>Spelregels</h3>
+  <h2 class="sub">Spelregels</h2>
   <ul>
     <li><b>Elk kruispunt telt</b>, ook een klein voetpad of fietspad. Je komt bij elke tekening <b>van onderen</b> aan.</li>
     <li>Streep elk kruispunt af als je het gehad hebt. Twijfel je? Loop terug naar het laatste kruispunt dat zeker klopte.</li>
     <li>Blijf bij elkaar, houd je aan de verkeersregels en steek alleen over waar het veilig is.</li>
     <li>Echt de weg kwijt? Stop, blijf samen, kijk in het boekje en bel zo nodig de leiding.</li>
   </ul>
-  <h3>Start</h3>
+  <h2 class="sub">Start</h2>
   <p>Loop vanaf het speeltuintje naar het voetpad en volg dat tot het fietspad (Voordijk). Daar is <b>kruispunt 1</b>: begin met deel A.</p>
 </section>`;
 
@@ -296,7 +296,7 @@ function pageH_inline() {
 const pageI = (() => { const p = PARTS[8]; return `<section class="page">${head(p)}
   <div class="uitleg"><ol><li>De laatste aanwijzingen zijn geheim. Elke letter is <b>één plek opgeschoven</b> in het alfabet (A werd B, B werd C …).</li>
   <li>Schuif elke letter één plek <b>terug</b>. Het getal is het kruispuntnummer, dat is niet versleuteld.</li><li>Ontcijfer eerst één woord: komt er een echt woord uit? Dan heb je de goede code.</li></ol></div>
-  <table>${linesI.map((l) => { const m = /^(\d+) (.*)$/.exec(l); return `<tr><td class="mono">${m ? m[1] : ''}</td><td class="mono big">${shift(m ? m[2] : l, 1)}</td></tr><tr><td></td><td style="height:30px;border-bottom:1px dashed #d5ccb8"></td></tr>`; }).join('')}</table>
+  <table>${linesI.map((l) => { const m = /^(\d+) (.*)$/.exec(l); return `<tr><td class="mono">${m ? m[1] : ''}</td><td class="mono big">${shift(m ? m[2] : l, 1)}</td></tr><tr><td></td><td style="height:30px;border-bottom:1px dashed #b7cba6"></td></tr>`; }).join('')}</table>
   <h3 style="margin-top:24px">Spiekbriefje</h3>
   <div class="cols"><div><table><tr><th>Windrichting</th><th>Graden</th></tr>
   ${W8.map((w, k) => `<tr><td>${W8_LANG[w]} (${w})</td><td class="mono">${k * 45}°</td></tr>`).join('')}</table></div>
@@ -315,7 +315,7 @@ function svgMap() {
   const X = (p) => (pad + ((p.lon * k - x0) / (x1 - x0)) * (W - 2 * pad)).toFixed(1);
   const Y = (p) => (pad + ((y1 - p.lat) / (y1 - y0)) * (H - 2 * pad)).toFixed(1);
   let s = `<svg viewBox="0 0 ${W} ${H}"><polyline points="${r.map((p) => `${X(p)},${Y(p)}`).join(' ')}" fill="none" stroke="#1d1d1b" stroke-width="3" stroke-opacity=".55"/>`;
-  s += `<circle cx="${X(A.start)}" cy="${Y(A.start)}" r="11" fill="#1f3d2b"/><text x="${+X(A.start) + 14}" y="${+Y(A.start) + 5}" font-size="18" font-weight="700">START / FINISH</text>`;
+  s += `<circle cx="${X(A.start)}" cy="${Y(A.start)}" r="11" fill="#284c3a"/><text x="${+X(A.start) + 14}" y="${+Y(A.start) + 5}" font-size="18" font-weight="700">START / FINISH</text>`;
   for (const c of CP) {
     const col = PART_COLORS[partOf(c.seq)];
     s += `<circle cx="${X(c)}" cy="${Y(c)}" r="9" fill="${col}" stroke="#fff" stroke-width="2"/><text x="${X(c)}" y="${+Y(c) - 12}" font-size="12" text-anchor="middle" fill="${col}" font-weight="700">${nr(c.seq)}</text>`;
@@ -338,11 +338,11 @@ const leiding = `<section class="page">
   Looptijd ca. 65 min puur lopen; reken met puzzelen op <b>1½ à 2 uur</b>.</p>
   <div class="legend">${PARTS.map((p, i) => `<span><i style="background:${PART_COLORS[i]}"></i>${p.id} ${esc(p.name)} (${nr(p.from)}–${nr(p.to)})</span>`).join('')}</div>
   <div class="map">${svgMap()}</div>
-  <h3>Opbouw</h3>
+  <h2 class="sub">Opbouw</h2>
   <p>Makkelijk → uitdagend → weer makkelijker naar de finish (moe = makkelijk). Delen A–D zonder kompas; E–G met kompas; H–I met de tabellen achterin het boekje.</p>
-  <h3>Materiaal per patrouille</h3>
+  <h2 class="sub">Materiaal per patrouille</h2>
   <p>Routeboekje (dubbelzijdig A4), potlood, plaatkompas, telefoon met Hike Tracker + powerbank, telefoonnummer leiding. In het donker: hesjes en zaklamp.</p>
-  <h3>Ter plekke controleren vóór de hike</h3>
+  <h2 class="sub">Ter plekke controleren vóór de hike</h2>
   <div class="warn"><ul style="margin:0;padding-left:18px">${CHECK.map((s) => `<li>Kruispunt ${nr(s)}: ${esc(NOTES[s] ?? '')}</li>`).join('')}
   <li>Alle tekeningen tellen alleen de wegen/paden die de app als kruispunt telt (geen opritten, stoepen of privéterrein). Zie je ter plekke een extra paadje dat kinderen zullen meetellen, pas dan de tekening aan of zeg het bij de uitleg.</li>
   ${issues.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>
