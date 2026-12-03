@@ -276,18 +276,60 @@ function svgHeli(legs, mPerCm) {
   const S = 170, c = S / 2; // mm
   let s = `<svg viewBox="0 0 ${S} ${S}" style="width:${S}mm;max-width:100%;height:auto" class="heli">${ARROW('ah', '#1d1d1b')}${ARROW('an', '#1d1d1b')}`;
   s += `<line x1="14" y1="40" x2="14" y2="12" stroke="#1d1d1b" stroke-width="2.6" marker-end="url(#an)"/><text x="14" y="8" text-anchor="middle" font-size="7" font-weight="700">N</text>`;
-  const placed = [];
+  // Pijlen die (bijna) even lang zijn en dezelfde kant op gaan: één pijl met meerdere nummers (boekje blz. 30).
+  const merged = [];
   legs.forEach((l, i) => {
-    const len = (l.dist / mPerCm) * 10;
-    const [x, y] = P(l.course, len);
-    s += `<line x1="${c}" y1="${c}" x2="${(c + x).toFixed(1)}" y2="${(c + y).toFixed(1)}" stroke="#1d1d1b" stroke-width="0.6" marker-end="url(#ah)"/>`;
-    const [tx, ty] = P(l.course, len), [ux, uy] = P(l.course + 90, 1);
-    const cands = [[0, 4.5], [0, -4.5], [4, 0], [4, 6], [4, -6], [0, 10], [0, -10], [9, 0], [9, 8], [9, -8]]
-      .map(([al, pe]) => [tx + (x / len) * al + ux * pe, ty + (y / len) * al + uy * pe]);
-    const [lx, ly] = cands.find(([qx, qy]) => !placed.some(([px, py]) => Math.hypot(px - qx, py - qy) < 6.5)) ?? cands[0];
-    placed.push([lx, ly]);
-    s += `<text x="${(c + lx).toFixed(1)}" y="${(c + ly + 1.6).toFixed(1)}" text-anchor="middle" font-size="4.6" font-weight="700">${i + 1}</text>`;
+    const m = merged.find((g) => Math.abs(norm(g.l.course - l.course)) <= 3 && Math.abs(g.l.dist - l.dist) <= 5);
+    if (m) { m.nums.push(i + 1); m.l = { course: (m.l.course + l.course) / 2, dist: (m.l.dist + l.dist) / 2 }; }
+    else merged.push({ nums: [i + 1], l: { course: l.course, dist: l.dist } });
   });
+  const A2 = merged.map((g, i) => { const len = (g.l.dist / mPerCm) * 10; const [x, y] = P(g.l.course, len); return { i, nums: g.nums, l: g.l, len, x, y }; });
+  for (const a of A2) s += `<line x1="${c}" y1="${c}" x2="${(c + a.x).toFixed(1)}" y2="${(c + a.y).toFixed(1)}" stroke="#1d1d1b" stroke-width="0.6" marker-end="url(#ah)"/>`;
+  // Pijlen met verschillende koers waarvan de punten dicht bij elkaar liggen: nummers uitwaaieren met een hulplijntje.
+  const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 9 && Math.abs(norm(a.l.course - b.l.course)) >= 2;
+  const cl = new Map(A2.map((a) => [a.i, a.i]));
+  const root = (k) => (cl.get(k) === k ? k : root(cl.get(k)));
+  for (const a of A2) for (const b of A2) if (a.i < b.i && near(a, b)) cl.set(root(b.i), root(a.i));
+  const groups = new Map(); for (const a of A2) { const r = root(a.i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(a); }
+  const placed = [], label = new Map();
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    g.sort((p, q) => norm(p.l.course - q.l.course));
+    const mid = g.reduce((t, a) => t + a.l.course, 0) / g.length;
+    const r = Math.max(45, Math.max(...g.map((a) => a.len)) + 16);
+    // kies hoeken (oplopend, ≥ 14° uit elkaar) waarbij de hulplijntjes zo min mogelijk andere pijlen kruisen
+    const cross = (p1, p2, p3, p4) => { const d = (a, b, q) => (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]);
+      return d(p1, p2, p3) * d(p1, p2, p4) < 0 && d(p3, p4, p1) * d(p3, p4, p2) < 0; };
+    const cand = Array.from({ length: 41 }, (_, k) => mid + (k - 20) * 4);
+    let best = null;
+    const pick = (start, chosen) => {
+      if (chosen.length === g.length) {
+        let cost = 0;
+        const segs = chosen.map((ang, k) => [[g[k].x, g[k].y], P(ang, r - 3)]);
+        segs.forEach(([t, e], k) => { for (const o of A2) if (o !== g[k] && cross(t, e, [0, 0], [o.x, o.y])) cost += 10;
+          segs.forEach(([t2, e2], j) => { if (j > k && cross(t, e, t2, e2)) cost += 10; });
+          cost += Math.abs(norm(chosen[k] - g[k].l.course)) * 0.05; if (A2.some((o) => o.len > r - 8 && Math.abs(norm(o.l.course - chosen[k])) < 8)) cost += 20; });
+        if (!best || cost < best.cost) best = { cost, angs: [...chosen] };
+        return;
+      }
+      for (let k = start; k < cand.length; k++) if (!chosen.length || cand[k] - chosen.at(-1) >= 14) pick(k + 1, [...chosen, cand[k]]);
+    };
+    pick(0, []);
+    const angs = best.angs;
+    g.forEach((a, k) => { const [lx, ly] = P(angs[k], r); label.set(a.i, [lx, ly]); placed.push([lx, ly]);
+      const [ex, ey] = P(angs[k], r - 3);
+      s += `<line x1="${(c + a.x).toFixed(1)}" y1="${(c + a.y).toFixed(1)}" x2="${(c + ex).toFixed(1)}" y2="${(c + ey).toFixed(1)}" stroke="#55604f" stroke-width="0.35"/>`; });
+  }
+  for (const a of A2) {
+    if (label.has(a.i)) continue;
+    const [ux, uy] = P(a.l.course + 90, 1);
+    const cands = [[0, 4.5], [0, -4.5], [4, 0], [4, 6], [4, -6], [0, 10], [0, -10], [9, 0], [9, 8], [9, -8]]
+      .map(([al, pe]) => [a.x + (a.x / a.len) * al + ux * pe, a.y + (a.y / a.len) * al + uy * pe]);
+    const pos = cands.find(([qx, qy]) => !placed.some(([px, py]) => Math.hypot(px - qx, py - qy) < 6.5)) ?? cands[0];
+    placed.push(pos); label.set(a.i, pos);
+  }
+  for (const a of A2) { const [lx, ly] = label.get(a.i);
+    s += `<text x="${(c + lx).toFixed(1)}" y="${(c + ly + 1.6).toFixed(1)}" text-anchor="middle" font-size="4.6" font-weight="700">${a.nums.join(' en ')}</text>`; }
   s += `<circle cx="${c}" cy="${c}" r="1.4" fill="#1d1d1b"/>`;
   s += `<line x1="8" y1="${S - 8}" x2="18" y2="${S - 8}" stroke="#1d1d1b" stroke-width="0.8"/><line x1="8" y1="${S - 10}" x2="8" y2="${S - 6}" stroke="#1d1d1b" stroke-width="0.8"/><line x1="18" y1="${S - 10}" x2="18" y2="${S - 6}" stroke="#1d1d1b" stroke-width="0.8"/><text x="21" y="${S - 6.6}" font-size="4">1 cm = ${mPerCm} m</text>`;
   return s + '</svg>';
@@ -321,6 +363,7 @@ svg.kp{width:100%;max-width:120px}svg.bp{width:84px}svg.og{width:80px}svg.klok{w
 .row .it{text-align:center;font:12px "Atkinson Mono",monospace;color:#6b6457}
 svg.strip{height:640px;display:block;margin:0 auto}svg .lbl{font:13px "Atkinson Next",sans-serif;fill:#1d1d1b}svg .kpnr{font:12px "Atkinson Mono",monospace;fill:#55604f}
 svg.wd{height:62px}
+.abc{display:grid;grid-template-columns:repeat(26,1fr);border:1.5px solid #284c3a;border-radius:6px;overflow:hidden;margin:6px 0 14px}.abc span{font:700 15px "Atkinson Mono",monospace;text-align:center;padding:6px 0;border-right:1px solid #b7cba6}.abc span:last-child{border-right:0}
 .maze svg{width:100%;max-height:150mm;display:block;margin:0 auto}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid #b7cba6;padding:5px 6px;text-align:left;vertical-align:top}
 th{font-weight:700;background:#eef3e6}
@@ -386,6 +429,7 @@ const pageH = (() => { const p = PARTS[7]; return `<section class="page">${head(
 const pageI = (() => { const p = PARTS[8]; return `<section class="page">${head(p)}
   <table>${linesI.map((l) => { const m = /^(\d+) (.*)$/.exec(l); return `<tr><td class="mono">${m ? m[1] : ''}</td><td class="mono big">${shift(m ? m[2] : l, 1)}</td></tr><tr><td></td><td style="height:30px;border-bottom:1px dashed #b7cba6"></td></tr>`; }).join('')}</table>
   <h3 style="margin-top:24px">Spiekbriefje</h3>
+  <div class="abc">${Array.from({ length: 26 }, (_, k) => `<span>${String.fromCharCode(65 + k)}</span>`).join('')}</div>
   <div class="cols"><div><table><tr><th>Windrichting</th><th>Graden</th></tr>
   ${W8.map((w, k) => `<tr><td>${W8_LANG[w]} (${w})</td><td class="mono">${k * 45}°</td></tr>`).join('')}</table></div>
   </div>
