@@ -1,6 +1,6 @@
 import { apiFetch, getToken, setToken, connectSocket } from './shared/api.js';
 import { formatDuration, formatAgo, formatTime } from './shared/format.js';
-import { TEAM_COLORS, TEAM_ON } from './shared/colors.js';
+import { TEAM_COLORS, TEAM_ON, TEAM_LETTER } from './shared/colors.js';
 import { decorate } from './shared/ui.js';
 import { keepAwake } from './shared/wakeLock.js';
 import { startSending } from './shared/geoSender.js';
@@ -81,7 +81,7 @@ function applyTeam(team, hike) {
   const bg = TEAM_COLORS[team.color];
   disc.hidden = !bg;
   if (bg) {
-    disc.textContent = team.color.charAt(0).toUpperCase();
+    disc.textContent = TEAM_LETTER[team.color];
     disc.style.setProperty('--team', bg);
     disc.style.setProperty('--op-team', TEAM_ON[team.color]);
   }

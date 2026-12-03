@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { buildAppCss, buildIconsJs, buildBosJs } from '../docs/design-system/tools/export-app.mjs';
-import { TEAM_COLORS, TEAM_ON } from '../public/js/shared/colors.js';
+import { TEAM_COLORS, TEAM_ON, TEAM_LETTER } from '../public/js/shared/colors.js';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const tokens = JSON.parse(read('docs/design-system/tokens.json'));
@@ -56,4 +56,11 @@ test('icons.js and bos.js match the generator', () => {
   assert.equal(read('public/js/shared/icons.js'), buildIconsJs());
   assert.equal(read('public/js/shared/bos.js'), buildBosJs());
   assert.equal(buildBosJs(), buildBosJs());
+});
+
+test('TEAM_LETTER: eigen, verschillende letter per teamkleur', () => {
+  const kleuren = ['rood', 'geel', 'blauw', 'groen'];
+  assert.deepEqual(Object.keys(TEAM_LETTER).sort(), [...kleuren].sort());
+  for (const k of kleuren) assert.ok(TEAM_LETTER[k] && TEAM_LETTER[k].length <= 2, k);
+  assert.equal(new Set(kleuren.map((k) => TEAM_LETTER[k])).size, 4);
 });
