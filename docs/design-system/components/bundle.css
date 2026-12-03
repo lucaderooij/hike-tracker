@@ -64,7 +64,7 @@
 .ht-segment { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius-rond); background: var(--vlak-diep); }
 .ht-segment__tab {
   flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--radius-rond); background: transparent; white-space: nowrap;
+  min-height: var(--raak); padding: 0 10px; border: 0; border-radius: var(--radius-rond); background: transparent; white-space: nowrap;
   font: 700 15px/20px var(--font-tekst); color: var(--inkt-zacht); cursor: pointer; transition: background-color .15s, color .15s;
 }
 .ht-segment__tab svg { width: 18px; height: 18px; }
