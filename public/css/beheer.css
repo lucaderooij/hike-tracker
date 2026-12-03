@@ -55,7 +55,7 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
 .bh-main > .ht-kaart { min-width: 0; padding: var(--ruimte-4); }
 @media (min-width: 600px) { .bh-main > .ht-kaart { padding: var(--ruimte-5); } }
 .bh .ht-kaart__kop { flex-wrap: wrap; }
-.bh .ht-kaart__titel { min-width: 0; overflow-wrap: break-word; }
+.bh .ht-kaart__titel { flex: 1 1 10ch; min-width: auto; overflow-wrap: break-word; hyphens: manual; }
 .bh-stap { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: var(--radius-rond); background: var(--den); color: var(--op-den); font: 700 14px/1 var(--font-cijfer); flex: none; }
 .bh-terug { margin: 0; }
 .bh-terug .ht-btn { padding-left: 6px; }
@@ -75,7 +75,7 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
 .bh-hike { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--ruimte-3); align-items: center; min-height: var(--raak);
   padding: 12px 14px; border: 1px solid var(--lijn); border-radius: var(--radius-m); background: var(--vlak); color: var(--inkt); text-decoration: none; }
 .bh-hike:hover, .bh-hike:focus-visible { border-color: var(--den); background: var(--mos-zacht); }
-.bh-hike__naam { font-weight: 700; overflow-wrap: anywhere; }
+.bh-hike__naam { font: 400 19px/24px var(--font-display); overflow-wrap: break-word; }
 .bh-hike__meta { grid-row: 2; font-size: 14px; }
 .bh-hike .ht-chip { grid-row: 1 / span 2; grid-column: 2; }
 .bh-leeg { list-style: none; padding: var(--ruimte-3) 0; }
@@ -109,6 +109,7 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
 .bh-team__body { display: flex; gap: var(--ruimte-3); align-items: flex-start; min-width: 0; }
 .bh-team__info { display: grid; gap: var(--ruimte-2); min-width: 0; flex: 1; }
 .bh-team__info .bh-acties { margin-top: 0; }
+.bh-team > .ht-invoer { margin-bottom: var(--ruimte-3); }
 .bh-team__code { display: grid; gap: 2px; }
 .bh-code { font-family: var(--font-cijfer); font-size: 22px; letter-spacing: .2em; text-transform: uppercase; color: var(--inkt); overflow-wrap: anywhere; }
 /* QR altijd zwart op wit met eigen witte rand (stille zone blijft intact). */

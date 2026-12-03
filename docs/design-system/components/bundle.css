@@ -34,7 +34,7 @@
 .ht-btn--groot { min-height: var(--raak-groot); font-size: 19px; padding: 0 28px; }
 .ht-btn--blok { display: flex; width: 100%; }
 .ht-btn[disabled], .ht-btn[aria-disabled="true"] { opacity: .45; cursor: default; box-shadow: none; transform: none; }
-.ht-btn--klein { min-height: 40px; padding: 0 16px; font-size: 15px; }
+.ht-btn--klein { min-height: var(--raak); padding: 0 16px; font-size: 15px; }
 
 /* ---------- Veld ---------- */
 .ht-veld { display: grid; gap: 6px; }

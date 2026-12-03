@@ -192,9 +192,10 @@ function teamItem(t, st) {
   }
   return el('li', { className: 'ht-kaart bh-team' },
     el('div', { className: 'bh-team__kop' }, disc, el('span', { className: 'bh-team__kleur', textContent: COLOR_NAMES[t.color] ?? t.color })),
+    name,
     el('div', { className: 'bh-team__body' },
       el('div', { className: 'bh-qrvlak' }, img),
-      el('div', { className: 'bh-team__info' }, name,
+      el('div', { className: 'bh-team__info' },
         el('div', { className: 'bh-team__code' }, el('span', { className: 'ht-veld__label', textContent: 'Code' }), code), actions)));
 }
 
