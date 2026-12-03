@@ -418,7 +418,7 @@ svg.wd{height:62px}
 .maze svg{width:100%;max-height:140mm;display:block;margin:0 auto}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid #b7cba6;padding:5px 6px;text-align:left;vertical-align:top}
 th{font-weight:700;background:#eef3e6}
-.mono{font-family:"Atkinson Mono",monospace}.big{font-size:20px;letter-spacing:.04em}
+.mono{font-family:"Atkinson Mono",monospace}.big{font-size:20px;line-height:1.5;letter-spacing:.04em}
 .vink{display:inline-block;width:16px;height:16px;border:1.5px solid #1d1d1b;border-radius:3px;vertical-align:middle}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .note{font-size:13px;color:#5a5447}
