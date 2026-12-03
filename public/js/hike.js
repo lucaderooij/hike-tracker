@@ -181,14 +181,17 @@ function renderRanking(teams) {
   const sorted = [...teams].sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.name.localeCompare(b.name, 'nl'));
   for (const t of sorted) {
     const tr = node('tr');
-    const corr = node('td');
+    const corr = node('td', null, 'gs-breed');
     if (!t.corrections.length) corr.textContent = '—';
     for (const c of t.corrections) corr.append(node('span', `${signed(c.deltaMs)}${c.reason ? ` — ${c.reason}` : ''}`, 'gs-corr'));
     const nameTd = node('td'); nameTd.append(teamLabel(t));
     if (t.clock.status !== 'finished') nameTd.append(node('span', 'niet gefinisht', 'gs-sub'));
+    // Smal scherm: correcties en eindtijd als tweede regel onder de teamnaam (de kolommen zijn dan verborgen).
+    const n = t.corrections.length;
+    nameTd.append(node('span', `Eindtijd ${formatDuration(t.totalMs)}${n ? ` · ${n} ${n === 1 ? 'correctie' : 'correcties'}` : ''}`, 'gs-sub gs-smal'));
     const plaats = node('td'); plaats.append(node('span', t.rank ?? '—', `ht-plaats${t.rank === 1 ? ' ht-plaats--1' : ''}`));
     tr.append(plaats, nameTd, node('td', formatDuration(t.clock.elapsedMs), 'num'), corr,
-      node('td', formatDuration(t.totalMs), 'num'));
+      node('td', formatDuration(t.totalMs), 'num gs-breed'));
     tbody.append(tr);
   }
 }
@@ -196,29 +199,28 @@ function renderRanking(teams) {
 function renderCheckpointResults(data) {
   const box = $('cp-results'); box.replaceChildren();
   const order = data.checkpoints.map((c, i) => ({ seq: c.seq, i })).sort((a, b) => a.seq - b.seq);
-  const wrap = node('div', null, 'gs-tabelwrap'); const table = node('table', null, 'ht-tabel gs-cptabel');
-  const thead = node('thead'); const head = node('tr');
-  ['Team', ...Object.values(CP_LABELS)].forEach((h) => head.append(node('th', h)));
-  thead.append(head);
-  const tb = node('tbody');
+  const list = node('ul', null, 'gs-cplijst');
   for (const t of data.teams) {
-    const tr = node('tr'); const td = node('td'); td.append(teamLabel(t));
-    const grid = node('div', null, 'ht-raster gs-raster');
+    const li = node('li', null, 'gs-cpteam');
+    const kop = node('div', null, 'gs-cpkop'); kop.append(teamLabel(t));
+    const tel = Object.entries(CP_LABELS).map(([st, label]) => `${t.counts?.[st] ?? 0} ${label.toLowerCase()}`).join(' · ');
+    kop.append(node('span', tel, 'gs-cptel'));
+    const grid = node('div', null, 'ht-raster');
     order.forEach(({ i }, n) => {
       const st = t.statuses?.[i] ?? 'pending';
       const c = node('span', String(n + 1), `ht-cel ${CEL[st] ?? ''} ht-team ht-team--${t.color}`); c.title = `Checkpoint ${n + 1}: ${CP_LABELS[st]}`;
       grid.append(c);
     });
-    td.append(grid); tr.append(td);
-    for (const st of Object.keys(CP_LABELS)) tr.append(node('td', String(t.counts?.[st] ?? 0), 'num'));
-    tb.append(tr);
+    li.append(kop, grid); list.append(li);
   }
-  table.append(thead, tb); wrap.append(table); box.append(wrap);
+  box.append(list);
   const leg = $('cp-legend'); leg.replaceChildren();
   for (const [st, label] of Object.entries(CP_LABELS)) {
-    const s = node('span'); const c = node('span', '', `ht-cel ${CEL[st]} ht-team`); c.setAttribute('aria-hidden', 'true');
+    // Legenda in den-groen: in het raster krijgen gevulde cellen de teamkleur.
+    const s = node('span'); const c = node('span', '', `ht-cel ${CEL[st]} ht-team gs-legcel`); c.setAttribute('aria-hidden', 'true');
     s.append(c, document.createTextNode(label)); leg.append(s);
   }
+  leg.append(node('span', 'Gevulde vakjes hebben de kleur van het team.', 'gs-legnoot'));
 }
 
 function renderLog(data) {

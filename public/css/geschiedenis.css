@@ -21,17 +21,28 @@
 
 /* Tabellen scrollen binnen de kaart, de pagina niet. */
 .gs-tabelwrap { overflow-x: auto; max-width: 100%; }
-.gs-tabelwrap .ht-tabel { min-width: 480px; }
-.gs-team { display: inline-flex; align-items: center; gap: var(--ruimte-2); font-weight: 700; white-space: nowrap; }
+/* Smal: plaats, team en gemeten tijd passen; correcties en eindtijd staan als tweede regel onder de naam. */
+.gs-tabelwrap .ht-tabel td, .gs-tabelwrap .ht-tabel th { padding-inline: 8px; }
+.gs-breed { display: none; }
+@media (min-width: 600px) {
+  .gs-tabelwrap .ht-tabel td, .gs-tabelwrap .ht-tabel th { padding-inline: 12px; }
+  .gs-breed { display: table-cell; }
+  .gs-sub.gs-smal { display: none; }
+}
+.gs-team { display: inline-flex; align-items: center; gap: var(--ruimte-2); font-weight: 700; }
 .gs-team .ht-schijf { width: 30px; height: 30px; font-size: 12px; box-shadow: none; }
 .gs-sub { display: block; font-size: 13px; font-weight: 400; color: var(--inkt-zacht); }
 .gs-corr { display: block; font-size: 14px; }
-.gs-raster { margin-top: var(--ruimte-2); }
-.gs-cptabel td:first-child { min-width: 220px; width: 55%; }
+.gs-cplijst { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ruimte-4); }
+.gs-cpteam + .gs-cpteam { border-top: 1px solid var(--lijn); padding-top: var(--ruimte-4); }
+.gs-cpkop { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ruimte-1) var(--ruimte-3); margin-bottom: var(--ruimte-2); }
+.gs-cptel { font-size: 14px; color: var(--inkt-zacht); }
 
 .gs-legenda { display: flex; flex-wrap: wrap; gap: var(--ruimte-2) var(--ruimte-4); margin-bottom: var(--ruimte-3); font-size: 14px; color: var(--inkt-zacht); }
 .gs-legenda > span { display: inline-flex; align-items: center; gap: var(--ruimte-2); }
-.gs-legenda .ht-cel { width: 20px; height: 20px; }
+.gs-legenda .ht-cel { width: 22px; height: 22px; font-size: 0; }
+.gs-legcel { --team: var(--den); --op-team: var(--op-den); }
+.gs-legnoot { flex-basis: 100%; }
 
 .gs-log { list-style: none; margin: 0; padding: 0; font-size: 15px; }
 .gs-log li { display: flex; flex-wrap: wrap; gap: 2px var(--ruimte-3); padding: 10px 0; border-bottom: 1px solid var(--lijn); }
