@@ -272,17 +272,21 @@ const legsH = cpsIn(PARTS[7]).map((c) => leg(CP[c.seq - 1], c));
 for (const l of legsH) { const chk = armClosest(l.to.seq === 0 ? l.to : CP[l.to.seq - 1], l.course); if (!chk.ok) issues.push(`Helikopter naar kp ${nr(l.to.seq)}: koers ${l.course}° wijst bij kp ${nr(l.to.seq - 1)} niet eenduidig naar de goede weg`); }
 const maxH = Math.max(...legsH.map((l) => l.dist));
 const scaleH = [10, 15, 20, 25, 50, 100].find((m) => maxH / m <= 9); // meter per cm
-function svgHeli(legs, mPerCm) {
-  const S = 170, c = S / 2; // mm
-  let s = `<svg viewBox="0 0 ${S} ${S}" style="width:${S}mm;max-width:100%;height:auto" class="heli">${ARROW('ah', '#1d1d1b')}${ARROW('an', '#1d1d1b')}`;
-  s += `<line x1="14" y1="40" x2="14" y2="12" stroke="#1d1d1b" stroke-width="2.6" marker-end="url(#an)"/><text x="14" y="8" text-anchor="middle" font-size="7" font-weight="700">N</text>`;
-  // Pijlen die (bijna) even lang zijn en dezelfde kant op gaan: één pijl met meerdere nummers (boekje blz. 30).
+function mergeLegs(legs) {
   const merged = [];
   legs.forEach((l, i) => {
     const m = merged.find((g) => Math.abs(norm(g.l.course - l.course)) <= 3 && Math.abs(g.l.dist - l.dist) <= 5);
     if (m) { m.nums.push(i + 1); m.l = { course: (m.l.course + l.course) / 2, dist: (m.l.dist + l.dist) / 2 }; }
     else merged.push({ nums: [i + 1], l: { course: l.course, dist: l.dist } });
   });
+  return merged;
+}
+function svgHeli(legs, mPerCm) {
+  const S = 170, c = S / 2; // mm
+  let s = `<svg viewBox="0 0 ${S} ${S}" style="width:${S}mm;max-width:100%;height:auto" class="heli">${ARROW('ah', '#1d1d1b')}${ARROW('an', '#1d1d1b')}`;
+  s += `<line x1="14" y1="40" x2="14" y2="12" stroke="#1d1d1b" stroke-width="2.6" marker-end="url(#an)"/><text x="14" y="8" text-anchor="middle" font-size="7" font-weight="700">N</text>`;
+  // Pijlen die (bijna) even lang zijn en dezelfde kant op gaan: één pijl met meerdere nummers (boekje blz. 30).
+  const merged = mergeLegs(legs);
   const A2 = merged.map((g, i) => { const len = (g.l.dist / mPerCm) * 10; const [x, y] = P(g.l.course, len); return { i, nums: g.nums, l: g.l, len, x, y }; });
   for (const a of A2) s += `<line x1="${c}" y1="${c}" x2="${(c + a.x).toFixed(1)}" y2="${(c + a.y).toFixed(1)}" stroke="#1d1d1b" stroke-width="0.6" marker-end="url(#ah)"/>`;
   // Pijlen met verschillende koers waarvan de punten dicht bij elkaar liggen: nummers uitwaaieren met een hulplijntje.
@@ -364,7 +368,7 @@ svg.kp{width:100%;max-width:120px}svg.bp{width:84px}svg.og{width:80px}svg.klok{w
 svg.strip{height:640px;display:block;margin:0 auto}svg .lbl{font:13px "Atkinson Next",sans-serif;fill:#1d1d1b}svg .kpnr{font:12px "Atkinson Mono",monospace;fill:#55604f}
 svg.wd{height:62px}
 .abc{display:grid;grid-template-columns:repeat(26,1fr);border:1.5px solid #284c3a;border-radius:6px;overflow:hidden;margin:6px 0 14px}.abc span{font:700 15px "Atkinson Mono",monospace;text-align:center;padding:6px 0;border-right:1px solid #b7cba6}.abc span:last-child{border-right:0}
-.maze svg{width:100%;max-height:150mm;display:block;margin:0 auto}
+.maze svg{width:100%;max-height:140mm;display:block;margin:0 auto}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid #b7cba6;padding:5px 6px;text-align:left;vertical-align:top}
 th{font-weight:700;background:#eef3e6}
 .mono{font-family:"Atkinson Mono",monospace}.big{font-size:20px;letter-spacing:.04em}
@@ -372,7 +376,7 @@ th{font-weight:700;background:#eef3e6}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .note{font-size:13px;color:#5a5447}
 .warn{background:#fbe9e2;border-left:4px solid #b5542b;padding:6px 10px;font-size:13px}
-.map svg{width:100%;height:auto;padding:12px;border:1px solid #b7cba6;border-radius:8px;background:#fff}
+.map svg{width:100%;height:auto;max-height:165mm;padding:12px;border:1px solid #b7cba6;border-radius:8px;background:#fff}
 .legend span{display:inline-block;margin:2px 10px 2px 0;font-size:13px}.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 `;
 const doc = (title, body) => `<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${CSS}</style></head><body>${body}</body></html>`;
@@ -416,9 +420,9 @@ const pageD = (() => { const p = PARTS[3]; return `<section class="page">${head(
 const pageEF = (() => { const pe = PARTS[4], pf = PARTS[5]; return `<section class="page">${head(pe)}
   <table><tr><th>Stap</th><th>Koers</th><th>Afstand</th><th>Passen (ca.)</th><th>Kruispunt</th><th></th></tr>
   ${legsE.map((l, i) => `<tr><td>${i + 1}</td><td class="mono big">${l.course}°</td><td class="mono">${l.dist} m</td><td class="mono">${Math.round(l.dist * 1.3)}</td><td>${nr(l.to.seq)}</td><td><span class="vink"></span></td></tr>`).join('')}</table>
-  <div style="margin-top:28px">${head(pf)}
+  <div style="margin-top:18px">${head(pf)}
   <table><tr><th>Kruispunt</th><th>Tijd</th><th>Teken hier je klok</th><th></th></tr>
-  ${timesF.map((t) => `<tr><td>${nr(t.c.seq)}</td><td class="mono big">${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')}</td><td style="height:52px;width:40%"></td><td><span class="vink"></span></td></tr>`).join('')}</table></div></section>`; })();
+  ${timesF.map((t) => `<tr><td>${nr(t.c.seq)}</td><td class="mono big">${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')}</td><td style="height:44px;width:40%"></td><td><span class="vink"></span></td></tr>`).join('')}</table></div></section>`; })();
 
 const pageG = (() => { const p = PARTS[6]; return `<section class="page">${head(p)}
   <div class="maze">${svgMaze(maze, false)}</div></section>`; })();
@@ -459,7 +463,7 @@ const techAnswer = (c) => {
   if (pi === 5) { const t = timesF.find((x) => x.c.seq === c.seq); return `${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')} → ${t.course}° ${svgKlok(t.h, t.m)}`; }
   if (pi === 1) { const g = windB.find((x) => x.cps.includes(c)); return `${g.w} (${W8.indexOf(g.w) * 45}°), groepje van ${g.cps.length}`; }
   if (pi === 6) { const m = mazeSteps.find((x) => x.c === c); return `doolhof: ${m.out === 'D' ? 'RD' : m.out}`; }
-  if (pi === 7) { const i = legsH.findIndex((l) => l.to === c); return `pijl ${i + 1}: ${legsH[i].course}° · ${legsH[i].dist} m (${((legsH[i].dist / scaleH)).toFixed(1).replace('.', ',')} cm)`; }
+  if (pi === 7) { const i = legsH.findIndex((l) => l.to === c); const g = mergeLegs(legsH).find((x) => x.nums.includes(i + 1)); return `pijl ${i + 1}: ${legsH[i].course}° · ${legsH[i].dist} m (${(legsH[i].dist / scaleH).toFixed(1).replace('.', ',')} cm)${g.nums.length > 1 ? ` — getekend als één pijl "${g.nums.join(' en ')}"` : ''}`; }
   if (pi === 3) return `${c.sideLeft.length} links · ${c.sideRight.length} rechts`;
   if (pi === 2) return { L: 'kijkt links', R: 'kijkt rechts', D: 'kijkt omhoog' }[LRD(c.turn)];
   return '';
@@ -479,12 +483,29 @@ const leiding = `<section class="page">
   <li>Alle tekeningen tellen alleen de wegen/paden die de app als kruispunt telt (geen opritten, stoepen of privéterrein). Zie je ter plekke een extra paadje dat kinderen zullen meetellen, pas dan de tekening aan of zeg het bij de uitleg.</li>
   ${issues.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>
 </section>
+<section class="page"><h2>Uitleg bij de start (staat niet in het routeboekje)</h2>
+  <p class="note">Het routeboekje bevat alleen de routes, geen uitleg. Neem dit vóór vertrek met de patrouilles door. Bladzijden = boekje Routetechnieken voor Scouts.</p>
+  <table><tr><th>Deel</th><th>Techniek</th><th>Zo werkt het</th><th>Oplossing in het kort</th></tr>
+  <tr><td>A</td><td>Kruispuntenroute (${PARTS[0].pdf})</td><td>Elk kruispunt getekend; je komt altijd van onderen aan; volg de rode pijl.</td><td>${cpsIn(PARTS[0]).map((c) => LRD(c.turn).replace('D', 'RD')).join(' ')}</td></tr>
+  <tr><td>B</td><td>Bolletje-pijltje met windrichting (${PARTS[1].pdf})</td><td>Stokje = windrichting (noord boven), streepjes = aantal kruispunten. Bij elk kruispunt de weg die het meest die kant op gaat. Kompas nodig.</td><td>${windB.map((g, i) => `${i + 1}: ${g.w} × ${g.cps.length}`).join(' · ')}</td></tr>
+  <tr><td>C</td><td>Ogenroute (${PARTS[2].pdf})</td><td>Ogen kijken links = linksaf, rechts = rechtsaf, omhoog = rechtdoor. Elk zijpaadje telt.</td><td>${cpsIn(PARTS[2]).map((c) => LRD(c.turn).replace('D', 'RD')).join(' ')}</td></tr>
+  <tr><td>D</td><td>Stripkaart (${PARTS[3].pdf})</td><td>Lees van onder naar boven; streepjes = wegen die je laat liggen (links/rechts). Tel vanaf links met de klok mee.</td><td>${cpsIn(PARTS[3]).map((c) => LRD(c.turn).replace('D', 'RD')).join(' ')}</td></tr>
+  <tr><td>E</td><td>Kompasroute (${PARTS[4].pdf})</td><td>Koers instellen, rood in het hok, afstand lopen (≈130 passen per 100 m). Begint aan de noordkant van de rotonde: over het voetpad om de rotonde heen.</td><td>${legsE.map((l) => `${l.course}°/${l.dist} m`).join(' · ')}</td></tr>
+  <tr><td>F</td><td>Tijdenroute (${PARTS[5].pdf})</td><td>Teken de klok, kleine wijzer naar het noorden; grote wijzer = looprichting. Koers = minuten×6 − (uren×30 + minuten×0,5).</td><td>${timesF.map((t) => `${t.course}°`).join(' · ')}</td></tr>
+  <tr><td>G</td><td>Doolhof (${PARTS[6].pdf})</td><td>Los het doolhof op met potlood; schrijf bij elke splitsing op de goede weg L, R of RD. Volg dat lijstje bij de kruispunten.</td><td>${mazeSteps.map((m) => (m.out === 'D' ? 'RD' : m.out)).join(' ')}</td></tr>
+  <tr><td>H</td><td>Helikopterroute (${PARTS[7].pdf})</td><td>Alle pijlen vanuit één punt, dikke pijl = noord. Koers meten met het kompas op het papier, lengte meten met liniaal (1 cm = ${scaleH} m). Pijlen in volgorde 1, 2, 3… Een pijl met twee nummers loop je twee keer.</td><td>${legsH.map((l) => `${l.course}°/${l.dist} m`).join(' · ')}</td></tr>
+  <tr><td>I</td><td>Geheimschrift (${PARTS[8].pdf})</td><td>Elke letter is één plek opgeschoven; schuif terug (alfabetrij in het spiekbriefje). Het getal is het kruispuntnummer.</td><td>${linesI.map(esc).join(' · ')}</td></tr>
+  </table>
+</section>
+<section class="page"><h2>Helikopterroute deel H (zoals in het boekje, 1:1)</h2>${svgHeli(legsH, scaleH)}
+</section>
 <section class="page"><h2>Antwoordsleutel per kruispunt</h2>
   <table><tr><th>Kp</th><th>Deel</th><th>m</th><th>Afslag</th><th>Weg erna</th><th>In het boekje</th></tr>
   ${CP.map((c) => `<tr><td class="mono">${nr(c.seq)}</td><td><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${PART_COLORS[partOf(c.seq)]}"></i> ${PARTS[partOf(c.seq)].id}</td><td class="mono">${c.d}</td>
     <td>${turnWord(c.turn)}${NOTES[c.seq] ? ' *' : ''}</td><td>${esc(c.outName ?? (c.arms[c.outIdx]?.hw === 'footway' ? 'voetpad' : c.arms[c.outIdx]?.hw === 'cycleway' ? 'fietspad' : ''))}</td><td>${techAnswer(c)}</td></tr>`).join('')}</table>
   <p class="note">* zie "Ter plekke controleren". Afstand (m) = afstand langs de route vanaf de start.</p>
-  <h3>Doolhof deel G (oplossing)</h3><div class="maze">${svgMaze(maze, true)}</div>
+  </section>
+<section class="page"><h2>Doolhof deel G (oplossing)</h2><div class="maze">${svgMaze(maze, true)}</div>
   <p class="mono">${mazeSteps.map((m) => `${nr(m.c.seq)}: ${m.out === 'D' ? 'RD' : m.out}`).join(' · ')}</p>
   <h3>Geheimschrift deel I (opgelost)</h3><ul>${linesI.map((l) => `<li class="mono">${esc(l)}</li>`).join('')}</ul>
 </section>`;
