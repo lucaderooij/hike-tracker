@@ -11,21 +11,13 @@ body {
   font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 h1 { font-size: 1.6rem; margin: 0 0 1rem; }
-.login { max-width: 420px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top)) 16px 24px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
-.tabs { display: flex; gap: 4px; margin-bottom: 12px; background: var(--line); border-radius: var(--radius); padding: 4px; }
-.tabs [role="tab"] {
-  flex: 1; min-height: var(--tap); border: 0; border-radius: 9px; background: transparent;
-  font: inherit; font-weight: 600; color: var(--muted); cursor: pointer;
-}
-.tabs [role="tab"][aria-selected="true"] { background: var(--card); color: var(--fg); }
 label { display: block; font-weight: 600; margin: 12px 0 6px; }
 label:first-child { margin-top: 0; }
 input {
   width: 100%; min-height: var(--tap); padding: 10px 12px; font: inherit; font-size: 1.1rem;
   border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--fg);
 }
-#teamcode { letter-spacing: .15em; text-transform: uppercase; }
 input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .btn {
   display: block; width: 100%; min-height: var(--tap); margin-top: 16px; border: 0; border-radius: 8px;
@@ -35,6 +27,19 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); ou
 .btn:disabled { opacity: .6; cursor: default; }
 .error { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--error-bg); color: var(--error); font-weight: 600; }
 [hidden] { display: none !important; }
+
+/* Inloggen (Bospad) */
+body.ht { background: var(--grond); }
+.inloggen { max-width: 440px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+.inloggen__kop { display: flex; justify-content: center; padding: 4px 0 18px; }
+.inloggen__maan { position: absolute; width: 34px; height: 34px; right: 18%; top: 22px; border-radius: 50%; background: var(--maan); }
+.inloggen__titel { font-size: 34px; line-height: 38px; margin: 12px 0 20px; }
+.inloggen .ht-segment { margin-bottom: 16px; }
+.inloggen__uitleg { margin: 0 0 16px; }
+.inloggen__form { display: grid; gap: 16px; }
+.inloggen label { margin: 0; }
+.inloggen__fout { margin: 0; padding: 10px 12px; border-radius: var(--radius-m); background: var(--fout-zacht); }
+.inloggen__hint { margin: 0; font-size: 14px; text-align: center; }
 
 /* Patrouillescherm: hoog contrast voor buiten */
 body.patrol { background: #fff; }

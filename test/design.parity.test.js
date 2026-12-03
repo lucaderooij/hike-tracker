@@ -23,6 +23,13 @@ test('every font file referenced by bospad.css exists in public/fonts', () => {
   for (const u of urls) assert.ok(existsSync(new URL('../public' + u, import.meta.url)), u);
 });
 
+test('every font file referenced by bospad.css is precached in sw.js SHELL', () => {
+  const urls = [...read('public/css/bospad.css').matchAll(/url\("?(\/fonts\/[^")]+)"?\)/g)].map((m) => m[1]);
+  const shell = read('public/sw.js').match(/const SHELL = \[([\s\S]*?)\];/)[1];
+  const listed = new Set([...shell.matchAll(/'([^']+)'/g)].map((m) => m[1]));
+  for (const u of urls) assert.ok(listed.has(u), `${u} ontbreekt in SHELL`);
+});
+
 test('TEAM_COLORS equals the team tokens', () => {
   for (const k of ['rood', 'geel', 'blauw', 'groen']) {
     const t = tokens.color.tokens.find((x) => x.name === `team-${k}`);

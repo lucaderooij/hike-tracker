@@ -81,15 +81,15 @@ Elke regel heeft een controle in de DoD van de taak die het betreffende scherm b
 
 Doel volgens merkboek: logo + "Hike Tracker" bovenaan, `.ht-boskaart` (bos dat boven de kaart uitgroeit), chip "Welkom", titel "Klaar voor de hike?", segment Patrouille/Leiding (`.ht-segment`, bestaande `role="tab"`-knoppen en `aria-*` behouden), teamcode als `.ht-invoer--code`, foutmelding als `.ht-veld__fout`/banner, blok-knop `.ht-btn--primair .ht-btn--blok`. Voorbeeld: showcase → Schermen → Inloggen en `components/Inloggen/preview.html`.
 
-- [ ] Stap 1: `<html data-theme="dag">`, `<link rel="stylesheet" href="/css/bospad.css">` vóór `app.css`; markup omzetten; `decorate()` vanuit `login.js`.
-- [ ] Stap 2: Controle in de ingebouwde browser op 375 en 1280: beide tabs, foutmelding (verkeerde code), QR-link `/?code=…` vult nog in.
-- [ ] Stap 3: `npm test` groen; commit + push `feat(ui): inlogscherm in Bospad`.
+- [x] Stap 1: `<html data-theme="dag">`, `<link rel="stylesheet" href="/css/bospad.css">` vóór `app.css`; markup omzetten; `decorate()` vanuit `login.js`.
+- [x] Stap 2: Controle in de ingebouwde browser op 375 en 1280: beide tabs, foutmelding (verkeerde code), QR-link `/?code=…` vult nog in.
+- [x] Stap 3: `npm test` groen; commit + push `feat(ui): inlogscherm in Bospad`.
 
 **DoD**
-- [ ] Inloggen als patrouille en als leiding werkt in de browser (lokaal, testcodes uit de `--setup`-uitvoer van de simulator).
-- [ ] Tabs met toetsenbord (pijltjes) werken nog; focusring zichtbaar.
-- [ ] Geen horizontale scroll op 320px (`document.documentElement.scrollWidth === clientWidth`).
-- [ ] Lettertypen komen uit `/fonts/` (Network: geen externe verzoeken).
+- [x] Inloggen als patrouille en als leiding werkt in de browser (lokaal, testcodes uit de `--setup`-uitvoer van de simulator).
+- [x] Tabs met toetsenbord (pijltjes) werken nog; focusring zichtbaar.
+- [x] Geen horizontale scroll op 320px (`document.documentElement.scrollWidth === clientWidth`).
+- [x] Lettertypen komen uit `/fonts/` (Network: geen externe verzoeken).
 
 ---
 

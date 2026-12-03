@@ -1,4 +1,7 @@
 import { apiFetch, setToken, getToken } from './shared/api.js';
+import { decorate } from './shared/ui.js';
+
+decorate();
 
 const tabs = document.querySelectorAll('[role="tab"]');
 const panels = { patrouille: document.getElementById('panel-patrouille'), leiding: document.getElementById('panel-leiding') };
@@ -12,6 +15,16 @@ function selectTab(name) {
   Object.entries(panels).forEach(([k, p]) => { p.hidden = k !== name; });
 }
 tabs.forEach((t) => t.addEventListener('click', () => selectTab(t.dataset.tab)));
+// Pijltjes/Home/End wisselen tussen de tabs (WAI-ARIA tabs-patroon).
+const tabList = [...tabs];
+tabList.forEach((t, i) => t.addEventListener('keydown', (ev) => {
+  const n = tabList.length;
+  const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[ev.key];
+  if (to === undefined) return;
+  ev.preventDefault();
+  selectTab(tabList[to].dataset.tab);
+  tabList[to].focus();
+}));
 
 function showError(el, msg) { el.textContent = msg; el.hidden = !msg; }
 

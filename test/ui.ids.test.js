@@ -23,9 +23,13 @@ for (const [files, page] of PAIRS) {
     const html = read(page);
     const ids = new Set();
     for (const f of files) {
-      for (const m of read(f).matchAll(/(?:\$|getElementById)\(\s*['"]([\w-]+)['"]\s*\)/g)) ids.add(m[1]);
+      const js = read(f);
+      for (const m of js.matchAll(/(?:\$|getElementById)\(\s*['"]([\w-]+)['"]\s*\)/g)) ids.add(m[1]);
+      // querySelector('#x …') / querySelectorAll('#x …'): het leidende #id van de selector.
+      for (const m of js.matchAll(/querySelector(?:All)?\(\s*['"`]#([\w-]+)/g)) ids.add(m[1]);
     }
-    const missing = [...ids].filter((id) => !ALLOW.has(id) && !html.includes(`id="${id}"`));
+    // Als attribuut (\sid="x"), zodat data-id="x" niet meetelt.
+    const missing = [...ids].filter((id) => !ALLOW.has(id) && !new RegExp(`\\sid=["']${id}["']`).test(html));
     assert.deepEqual(missing, []);
   });
 }

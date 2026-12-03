@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl">
+<html lang="nl" data-theme="dag">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,35 +8,52 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/css/bospad.css">
   <link rel="stylesheet" href="/css/app.css">
 </head>
-<body>
-  <main class="login">
-    <h1>Hike Tracker</h1>
-    <div class="tabs" role="tablist">
-      <button type="button" role="tab" data-tab="patrouille" aria-selected="true" aria-controls="panel-patrouille">Patrouille</button>
-      <button type="button" role="tab" data-tab="leiding" aria-selected="false" aria-controls="panel-leiding" tabindex="-1">Leiding</button>
+<body class="ht">
+  <main class="inloggen">
+    <div class="inloggen__kop"><span class="ht-logo"><span data-logo></span>Hike Tracker</span></div>
+    <div class="ht-boskaart">
+      <div class="ht-boskaart__bos"><span class="inloggen__maan" aria-hidden="true"></span><span data-bos="kaart"></span></div>
+      <div class="ht-boskaart__kaart">
+        <span class="ht-chip">Welkom</span>
+        <h1 class="ht-serif inloggen__titel">Klaar voor de hike?</h1>
+        <div class="ht-segment" role="tablist" aria-label="Inloggen als">
+          <button type="button" class="ht-segment__tab" role="tab" id="tab-patrouille" data-tab="patrouille" aria-selected="true" aria-controls="panel-patrouille">Patrouille</button>
+          <button type="button" class="ht-segment__tab" role="tab" id="tab-leiding" data-tab="leiding" aria-selected="false" aria-controls="panel-leiding" tabindex="-1">Leiding</button>
+        </div>
+
+        <section id="panel-patrouille" role="tabpanel" aria-labelledby="tab-patrouille">
+          <p class="ht-muted inloggen__uitleg">Log in met de code van je patrouille.</p>
+          <form id="form-patrouille" class="inloggen__form" novalidate>
+            <div class="ht-veld">
+              <label class="ht-veld__label" for="teamcode">Teamcode</label>
+              <input id="teamcode" class="ht-invoer ht-invoer--code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required>
+            </div>
+            <p id="error-patrouille" class="ht-veld__fout inloggen__fout" role="alert" hidden></p>
+            <button type="submit" class="ht-btn ht-btn--primair ht-btn--blok">Inloggen</button>
+            <p class="ht-muted inloggen__hint">Of scan de QR-code van je patrouille.</p>
+          </form>
+        </section>
+
+        <section id="panel-leiding" role="tabpanel" aria-labelledby="tab-leiding" hidden>
+          <p class="ht-muted inloggen__uitleg">Log in met de leidingcode en je naam.</p>
+          <form id="form-leiding" class="inloggen__form" novalidate>
+            <div class="ht-veld">
+              <label class="ht-veld__label" for="leidingcode">Leidingcode</label>
+              <input id="leidingcode" class="ht-invoer" name="code" type="password" autocomplete="current-password" required>
+            </div>
+            <div class="ht-veld">
+              <label class="ht-veld__label" for="naam">Naam</label>
+              <input id="naam" class="ht-invoer" name="name" maxlength="40" autocomplete="name" required>
+            </div>
+            <p id="error-leiding" class="ht-veld__fout inloggen__fout" role="alert" hidden></p>
+            <button type="submit" class="ht-btn ht-btn--primair ht-btn--blok">Inloggen</button>
+          </form>
+        </section>
+      </div>
     </div>
-
-    <section id="panel-patrouille" role="tabpanel" class="card">
-      <form id="form-patrouille" novalidate>
-        <label for="teamcode">Teamcode</label>
-        <input id="teamcode" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required>
-        <p id="error-patrouille" class="error" role="alert" hidden></p>
-        <button type="submit" class="btn primary">Inloggen</button>
-      </form>
-    </section>
-
-    <section id="panel-leiding" role="tabpanel" class="card" hidden>
-      <form id="form-leiding" novalidate>
-        <label for="leidingcode">Leidingcode</label>
-        <input id="leidingcode" name="code" type="password" autocomplete="current-password" required>
-        <label for="naam">Naam</label>
-        <input id="naam" name="name" maxlength="40" autocomplete="name" required>
-        <p id="error-leiding" class="error" role="alert" hidden></p>
-        <button type="submit" class="btn primary">Inloggen</button>
-      </form>
-    </section>
   </main>
   <script type="module" src="/js/login.js"></script>
   <script src="/js/sw-register.js"></script>
