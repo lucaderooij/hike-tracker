@@ -5,7 +5,7 @@ body { margin: 0; }
 label { display: block; font-weight: 600; margin: 12px 0 6px; }
 label:first-child { margin-top: 0; }
 /* Alleen tekstachtige velden; radio/checkbox/range/file (o.a. Leaflet-lagenkiezer, .ht-schakel) houden hun eigen maat. */
-input:not([type=radio], [type=checkbox], [type=range], [type=file]) {
+input:where(:not([type=radio], [type=checkbox], [type=range], [type=file])) {
   width: 100%; min-height: var(--raak); padding: 10px 12px; font: inherit; font-size: 1.1rem;
   border: 1px solid var(--lijn); border-radius: var(--radius-s); background: var(--vlak); color: var(--inkt);
 }
