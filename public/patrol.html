@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl">
+<html lang="nl" data-theme="nacht">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,40 +8,51 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/css/bospad.css">
   <link rel="stylesheet" href="/css/app.css">
 </head>
-<body class="patrol">
-  <header id="team-header" class="patrol-header">
-    <h1 id="team-name">Laden…</h1>
-    <p id="hike-name" class="hike-name"></p>
+<body class="ht patrouille">
+  <header id="team-header" class="ht-landschap patrouille__kop">
+    <span class="ht-landschap__maan patrouille__maan" aria-hidden="true"></span>
+    <span data-bos="kop"></span>
+    <div class="patrouille__koptekst">
+      <div class="patrouille__team">
+        <span id="team-disc" class="ht-schijf patrouille__schijf" aria-hidden="true" hidden></span>
+        <h1 id="team-name" class="ht-serif patrouille__naam">Laden…</h1>
+      </div>
+      <p id="hike-name" class="ht-muted patrouille__hike"></p>
+    </div>
   </header>
-  <main class="patrol-main">
-    <p id="started-banner" class="banner started" role="alert" hidden>Jullie tijd is gestart!</p>
-    <p id="screen-warning" class="banner warn" role="alert" hidden>
-      <span>Scherm is uit geweest — tracking was onderbroken</span>
-      <button type="button" id="dismiss-warning" class="dismiss" aria-label="Sluiten">✕</button>
+  <main class="patrouille__main">
+    <p id="started-banner" class="ht-banner ht-banner--goed patrouille__banner" role="alert" hidden><span data-icon="vlag"></span><span>Jullie tijd is gestart!</span></p>
+    <p id="screen-warning" class="ht-banner ht-banner--let-op patrouille__banner" role="alert" hidden>
+      <span data-icon="scherm"></span>
+      <span class="patrouille__bannertekst">Scherm is uit geweest — tracking was onderbroken</span>
+      <button type="button" id="dismiss-warning" class="patrouille__sluit" aria-label="Sluiten"><span data-icon="sluit"></span></button>
     </p>
-    <p id="fatal" class="error" role="alert" hidden></p>
-    <p id="wake-warning" class="banner warn" role="status" hidden>Scherm-aan-slot werkt niet — houd het scherm zelf aan</p>
+    <p id="fatal" class="ht-banner ht-banner--fout patrouille__banner" role="alert" hidden></p>
+    <p id="wake-warning" class="ht-banner ht-banner--let-op patrouille__banner" role="status" hidden><span data-icon="waarschuwing"></span><span>Scherm-aan-slot werkt niet — houd het scherm zelf aan</span></p>
 
-    <section class="clock-card">
-      <div id="clock" class="clock">–</div>
-      <div id="clock-label" class="clock-label" aria-live="polite"></div>
+    <section class="ht-klok patrouille__klok">
+      <div id="clock" class="ht-klok__tijd ht-num">–</div>
+      <div class="ht-klok__label"><span id="clock-label" class="ht-chip" aria-live="polite" hidden></span></div>
     </section>
 
-    <section class="card status-card">
-      <p>Tracking: <strong id="st-track" aria-live="polite">niet actief</strong></p>
-      <p>Laatste locatie verzonden: <strong id="st-sent">nog niets</strong></p>
-      <p>Nauwkeurigheid: <strong id="st-acc">–</strong></p>
-      <p>Verbinding: <strong id="st-conn">–</strong></p>
-      <p>Nog te versturen: <strong id="st-queued">0</strong></p>
-      <p id="st-error" class="error" hidden></p>
-      <button type="button" id="relogin" class="btn primary" hidden>Opnieuw inloggen</button>
+    <section class="ht-kaart patrouille__status">
+      <ul class="ht-status">
+        <li><span data-icon="locatie"></span><span class="ht-status__label">Tracking</span><strong id="st-track" class="ht-status__waarde" aria-live="polite">niet actief</strong></li>
+        <li><span data-icon="klok"></span><span class="ht-status__label">Laatste locatie</span><strong id="st-sent" class="ht-status__waarde ht-num">nog niets</strong></li>
+        <li><span data-icon="richt"></span><span class="ht-status__label">Nauwkeurigheid</span><strong id="st-acc" class="ht-status__waarde">–</strong></li>
+        <li><span data-icon="signaal"></span><span class="ht-status__label">Verbinding</span><strong id="st-conn" class="ht-status__waarde">–</strong></li>
+        <li><span data-icon="wachtrij"></span><span class="ht-status__label">Nog te versturen</span><strong id="st-queued" class="ht-status__waarde ht-num">0</strong></li>
+      </ul>
+      <p id="st-error" class="ht-banner ht-banner--fout patrouille__banner" hidden></p>
+      <button type="button" id="relogin" class="ht-btn ht-btn--secundair ht-btn--blok patrouille__relogin" hidden>Opnieuw inloggen</button>
     </section>
 
-    <p id="wake-hint" class="banner warn" hidden>Tik op de knop om het scherm aan te houden</p>
-    <button type="button" id="start" class="btn primary big">Start tracking</button>
-    <p class="instruction">Laat dit scherm open staan en vergrendel je telefoon niet.</p>
+    <p id="wake-hint" class="ht-banner ht-banner--let-op patrouille__banner" hidden><span data-icon="scherm"></span><span>Tik op de knop om het scherm aan te houden</span></p>
+    <button type="button" id="start" class="ht-btn ht-btn--primair ht-btn--groot ht-btn--blok">Start tracking</button>
+    <p class="ht-muted patrouille__instructie"><span data-icon="scherm"></span><span>Laat dit scherm open staan en vergrendel je telefoon niet.</span></p>
   </main>
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/js/patrol.js"></script>

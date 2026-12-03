@@ -99,15 +99,15 @@ Doel volgens merkboek: logo + "Hike Tracker" bovenaan, `.ht-boskaart` (bos dat b
 
 Voorbeeld: `components/Patrouillescherm/preview.html`, `Klok`, `Statuslijst`, `Melding`. Doel: altijd `data-theme="nacht"`. Kop = `.ht-landschap` met `[data-bos="kop"]`, maan, teamschijf (letter + teamkleur via `TEAM_COLORS`/`TEAM_ON`) en teamnaam in Young Serif, hike-naam eronder. Klok `.ht-klok` + klokstatus-chip. Statuslijst `.ht-status` met icoon per regel (locatie, klok, richt, signaal, wachtrij): waarde + woord in statuskleur (`goed` ≤10 m, `let-op` ≤25 m, `fout` >25 m; verbinding uit = `fout`; verouderd = `let-op`/`fout`). Banners als `.ht-banner` (gestart = goed, waarschuwing = let-op, fout = fout), wegklikknop met `icon('sluit')`. Hoofdknop `.ht-btn--groot .ht-btn--blok` (64px). Instructie onderaan. Patrol.js zet nu de headerachtergrond op teamkleur (regel ~79): vervangen door de schijf. Klassen `acc-good/acc-mid/acc-bad/conn-off/stale-mid/stale-bad` worden statustoken-klassen (`is-goed/is-let-op/is-fout` of de klassen uit bundle.css: kies er één en gebruik die overal).
 
-- [ ] Stap 1: markup + CSS; `patrol.js` aanpassen zonder logica te wijzigen.
-- [ ] Stap 2: Browser op 375: vóór start, tracking actief, nog niet gestart (`.small`-klok), gefinisht (`clock-pre`), offline (DevTools offline → wachtrij > 0, verbinding rood), scherm-uit-waarschuwing.
-- [ ] Stap 3: `npm test`; commit + push `feat(ui): patrouillescherm in Bospad (Nacht)`.
+- [x] Stap 1: markup + CSS; `patrol.js` aanpassen zonder logica te wijzigen.
+- [x] Stap 2: Browser op 375: vóór start, tracking actief, nog niet gestart (`.small`-klok), gefinisht (`clock-pre`), offline (DevTools offline → wachtrij > 0, verbinding rood), scherm-uit-waarschuwing.
+- [x] Stap 3: `npm test`; commit + push `feat(ui): patrouillescherm in Bospad (Nacht)`.
 
 **DoD**
-- [ ] Alle statussen hierboven gezien en leesbaar; klok springt niet heen en weer (monospace).
-- [ ] Teamnaam van 40 tekens breekt af zonder overloop op 320px.
-- [ ] Geel en groen team: letter in de schijf donker en leesbaar.
-- [ ] Simulator + patrouillescherm: tijd loopt, locaties worden verstuurd (functioneel ongewijzigd).
+- [x] Alle statussen hierboven gezien en leesbaar; klok springt niet heen en weer (monospace).
+- [x] Teamnaam van 40 tekens breekt af zonder overloop op 320px.
+- [x] Geel en groen team: letter in de schijf donker en leesbaar.
+- [x] Simulator + patrouillescherm: tijd loopt, locaties worden verstuurd (functioneel ongewijzigd).
 
 ---
 

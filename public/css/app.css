@@ -41,24 +41,41 @@ body.ht { background: var(--grond); }
 .inloggen__fout { margin: 0; padding: 10px 12px; border-radius: var(--radius-m); background: var(--fout-zacht); }
 .inloggen__hint { margin: 0; font-size: 14px; text-align: center; }
 
-/* Patrouillescherm: hoog contrast voor buiten */
-body.patrol { background: #fff; }
-.patrol-header { padding: max(16px, env(safe-area-inset-top)) 16px 16px; background: var(--accent); color: #fff; }
-.patrol-header h1 { margin: 0; font-size: 2rem; overflow-wrap: anywhere; }
-.patrol-header .hike-name { margin: 4px 0 0; font-weight: 600; opacity: .9; }
-.patrol-main { max-width: 480px; margin: 0 auto; padding: 16px; }
-.clock-card { text-align: center; margin: 8px 0 16px; }
-.clock { font-size: clamp(56px, 20vw, 96px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.clock.small { font-size: clamp(36px, 10vw, 56px); }
-.clock-label { font-size: 1.2rem; font-weight: 700; color: var(--muted); }
-.status-card p { margin: 6px 0; font-size: 1.05rem; }
-.acc-good { color: #0f6b2f; } .acc-mid { color: #b45309; } .acc-bad { color: var(--error); }
-.conn-off { color: var(--error); }
-.banner { padding: 12px 14px; border-radius: 8px; font-weight: 700; margin: 0 0 12px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
-.banner.started { background: #15803d; color: #fff; font-size: 1.4rem; justify-content: center; }
-.banner.warn { background: #fff3cd; color: #6b4a00; border: 2px solid #b45309; }
-.dismiss { border: 0; background: transparent; font-size: 1.3rem; min-width: var(--tap); min-height: var(--tap); cursor: pointer; color: inherit; }
-.btn.big { font-size: 1.3rem; min-height: 64px; }
-.instruction { text-align: center; font-weight: 600; }
-.stale-mid { color: #b45309; } .stale-bad { color: var(--error); }
-.clock-pre { display: block; font-size: 1.3rem; font-weight: 700; color: var(--muted); }
+/* Patrouillescherm (Bospad, altijd Nacht) */
+.patrouille [data-icon] { display: inline-flex; flex: none; }
+.patrouille__kop { min-height: 220px; display: flex; align-items: flex-end; }
+.patrouille__kop .ht-bos { opacity: 1; }
+.patrouille__maan { width: 28px; height: 28px; right: 14%; top: max(36px, env(safe-area-inset-top)); }
+.patrouille__koptekst {
+  position: relative; z-index: 1; width: 100%; max-width: var(--kaart-max); margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) var(--ruimte-4) var(--ruimte-4);
+  background: linear-gradient(to top, var(--grond) 30%, transparent);
+}
+.patrouille__team { display: flex; align-items: center; gap: var(--ruimte-3); min-width: 0; }
+.patrouille__schijf { width: 44px; height: 44px; font-size: 18px; }
+.patrouille__naam { margin: 0; min-width: 0; font-size: 34px; line-height: 38px; overflow-wrap: anywhere; }
+.patrouille__hike { margin: var(--ruimte-1) 0 0; overflow-wrap: anywhere; }
+.patrouille__main { max-width: var(--kaart-max); margin: 0 auto; padding: 0 var(--ruimte-4) max(24px, env(safe-area-inset-bottom)); }
+.patrouille__banner { margin: var(--ruimte-4) 0 0; overflow-wrap: anywhere; }
+.patrouille__banner[role="alert"]:first-child { margin-top: var(--ruimte-3); }
+.patrouille__bannertekst { flex: 1; min-width: 0; }
+.patrouille__sluit {
+  display: inline-grid; place-items: center; flex: none; min-width: var(--raak); min-height: var(--raak);
+  margin: -12px -12px -12px 0; border: 0; border-radius: var(--radius-s); background: transparent; color: inherit; cursor: pointer;
+}
+.patrouille__sluit svg { margin: 0; }
+.patrouille__klok { margin: var(--ruimte-5) 0 var(--ruimte-5); }
+.patrouille__klok .ht-klok__tijd.is-klein { font-size: clamp(32px, 10vw, 44px); line-height: 1.2; white-space: normal; letter-spacing: 0; color: var(--inkt-zacht); }
+.patrouille__klokpre { display: block; font: 700 18px/24px var(--font-tekst); letter-spacing: 0; color: var(--inkt-zacht); margin-bottom: var(--ruimte-1); }
+.patrouille__status { padding: 6px 18px; }
+.patrouille .ht-status li { flex-wrap: wrap; column-gap: var(--ruimte-3); row-gap: 0; }
+.patrouille .ht-status__label { flex: 1 0 auto; }
+.patrouille .ht-status__waarde { margin-left: auto; }
+.patrouille .ht-status__waarde { overflow-wrap: anywhere; }
+.patrouille .ht-status__waarde:is(.ht-goed, .ht-let-op, .ht-fout)::before {
+  content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; background: currentColor;
+}
+.patrouille__relogin { margin: var(--ruimte-3) 0 var(--ruimte-4); }
+.patrouille #start { margin-top: var(--ruimte-5); }
+.patrouille__instructie { display: flex; gap: 10px; align-items: flex-start; margin: var(--ruimte-5) 4px 0; font-size: 16px; line-height: 22px; }
+.patrouille__instructie svg { width: 22px; height: 22px; }

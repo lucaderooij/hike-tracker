@@ -1,6 +1,7 @@
 import { apiFetch, getToken, setToken, connectSocket } from './shared/api.js';
 import { formatDuration, formatAgo, formatTime } from './shared/format.js';
-import { TEAM_COLORS } from './shared/colors.js';
+import { TEAM_COLORS, TEAM_ON } from './shared/colors.js';
+import { decorate } from './shared/ui.js';
 import { keepAwake } from './shared/wakeLock.js';
 import { startSending } from './shared/geoSender.js';
 
@@ -76,11 +77,14 @@ function applyTeam(team, hike) {
   try { localStorage.setItem(`ht_team_${teamId}`, JSON.stringify({ team, hike })); } catch { /* negeren */ }
   $('team-name').textContent = team.name;
   $('hike-name').textContent = hike?.name || '';
-  const bg = TEAM_COLORS[team.color] || '#1f4d3a';
-  const header = $('team-header');
-  header.style.background = bg;
-  header.style.color = team.color === 'geel' ? '#1b1b1b' : '#fff';
-  document.querySelector('meta[name="theme-color"]').content = bg;
+  const disc = $('team-disc');
+  const bg = TEAM_COLORS[team.color];
+  disc.hidden = !bg;
+  if (bg) {
+    disc.textContent = team.color.charAt(0).toUpperCase();
+    disc.style.setProperty('--team', bg);
+    disc.style.setProperty('--op-team', TEAM_ON[team.color]);
+  }
 }
 
 function applyClock(c, serverNow) {
@@ -100,11 +104,19 @@ function applyClock(c, serverNow) {
 /** Live regions alleen bij een echte wijziging aanraken. */
 function setText(el, v) { if (el.textContent !== v) el.textContent = v; }
 
+/** Statuskleur (Bospad): 'goed' | 'let-op' | 'fout' | '' op een statuswaarde. */
+function setState(el, state) {
+  el.classList.remove('ht-goed', 'ht-let-op', 'ht-fout');
+  if (state) el.classList.add(`ht-${state}`);
+}
+
+const CLOCK_CHIP = { running: 'ht-chip--goed', paused: 'ht-chip--let-op', finished: 'ht-chip--goed' };
+
 function renderClock() {
   if (!clock) return;
   const el = $('clock');
   const label = $('clock-label');
-  el.classList.remove('small');
+  el.classList.remove('is-klein');
   el.replaceChildren();
   let lbl = '';
   if (clock.status === 'running') {
@@ -115,16 +127,18 @@ function renderClock() {
     lbl = 'Gepauzeerd';
   } else if (clock.status === 'finished') {
     const top = document.createElement('span');
-    top.className = 'clock-pre';
+    top.className = 'patrouille__klokpre';
     top.textContent = 'Gefinisht — eindtijd';
     const time = document.createElement('span');
     time.textContent = formatDuration(clock.elapsedMs);
     el.append(top, time);
   } else {
     el.textContent = 'Nog niet gestart';
-    el.classList.add('small');
+    el.classList.add('is-klein');
   }
   setText(label, lbl);
+  label.hidden = !lbl;
+  label.className = `ht-chip ht-chip--dot ${CLOCK_CHIP[clock.status] || 'ht-chip--rust'}`;
 }
 
 async function sync() {
@@ -150,6 +164,7 @@ async function sync() {
 function renderStatus() {
   const wakeOk = !!wake?.active();
   setText($('st-track'), !tracking ? 'niet actief' : lastStatus?.authRequired ? 'gepauzeerd' : 'actief');
+  setState($('st-track'), !tracking ? '' : lastStatus?.authRequired ? 'let-op' : 'goed');
   $('wake-warning').hidden = !wake || wakeOk || document.visibilityState !== 'visible';
   const needTap = tracking && !wakeOk && (!wake || wake.supported());
   $('start').hidden = tracking && !needTap;
@@ -159,23 +174,24 @@ function renderStatus() {
   if (!s) {
     const conn = $('st-conn');
     conn.textContent = navigator.onLine ? 'online' : 'offline';
-    conn.className = navigator.onLine ? '' : 'conn-off';
+    setState(conn, navigator.onLine ? 'goed' : 'fout');
     return;
   }
   const sent = $('st-sent');
   sent.textContent = s.lastSentAt ? `${formatTime(s.lastSentAt)} (${formatAgo(Date.now() - s.lastSentAt)})` : 'nog niets';
   const age = s.lastSentAt ? Date.now() - s.lastSentAt : Infinity;
-  sent.className = !tracking || (!s.lastSentAt && !s.queued) ? '' : age > 180000 ? 'stale-bad' : age > 60000 ? 'stale-mid' : '';
+  setState(sent, !tracking || (!s.lastSentAt && !s.queued) ? '' : age > 180000 ? 'fout' : age > 60000 ? 'let-op' : '');
   const acc = $('st-acc');
-  if (s.lastAccuracy == null) { acc.textContent = '–'; acc.className = ''; } else {
+  if (s.lastAccuracy == null) { acc.textContent = '–'; setState(acc, ''); } else {
     acc.textContent = `± ${Math.round(s.lastAccuracy)} m`;
-    acc.className = s.lastAccuracy <= 10 ? 'acc-good' : s.lastAccuracy <= 25 ? 'acc-mid' : 'acc-bad';
+    setState(acc, s.lastAccuracy <= 10 ? 'goed' : s.lastAccuracy <= 25 ? 'let-op' : 'fout');
   }
   const online = s.online && navigator.onLine;
   const conn = $('st-conn');
   conn.textContent = online ? 'online' : 'offline';
-  conn.className = online ? '' : 'conn-off';
+  setState(conn, online ? 'goed' : 'fout');
   $('st-queued').textContent = String(s.queued);
+  setState($('st-queued'), s.queued > 0 ? 'let-op' : '');
   const err = s.authRequired ? '' : (s.error || '');
   $('st-error').textContent = err;
   $('st-error').hidden = !err;
@@ -244,6 +260,7 @@ function connectSocketWhenReady() {
   socket.on('connect', () => { if (Date.now() - lastSync > 2000) sync(); });
 }
 
+decorate();
 $('start').addEventListener('click', () => startTracking(true));
 $('relogin').addEventListener('click', () => backToLogin('Log opnieuw in met jullie teamcode.'));
 $('dismiss-warning').addEventListener('click', () => { $('screen-warning').hidden = true; });
