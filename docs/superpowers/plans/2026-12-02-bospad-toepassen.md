@@ -165,13 +165,13 @@ Doel: `data-theme="dag"`, kopbalk zoals leiding (logo, titel, links). Secties al
 
 Doel: inline `<style>`-blokken verdwijnen naar een stylesheet (`public/css/geschiedenis.css`, ook in `sw.js` SHELL). Lijst = `.ht-hikekaart` met eigen bosje (`data-bos="klein"`), naam in Young Serif, datum en statuschip. Detail: kop met naam, datum, status, exportknoppen; kaart + afspeelbalk (`play`/`pauze`-iconen in plaats van ▶); klassement als `.ht-tabel` met `.ht-plaats` (1e plaats `blad`); checkpointraster `.ht-raster/.ht-cel` met legenda (gehaald / goedgekeurd overgeslagen / open overgeslagen / afgekeurd); log met tijden in monospace.
 
-- [ ] Stap 1: implementeren. Stap 2: browser na een gesimuleerde, afgeronde hike: lijst, detail, afspelen, CSV- en GPX-export downloaden (in de browser starten is genoeg), heropenen-knop, 375 en 1280.
-- [ ] Stap 3: `npm test`; commit + push `feat(ui): geschiedenis en hike-detail in Bospad`.
+- [x] Stap 1: implementeren. Stap 2: browser na een gesimuleerde, afgeronde hike: lijst, detail, afspelen, CSV- en GPX-export downloaden (in de browser starten is genoeg), heropenen-knop, 375 en 1280.
+- [x] Stap 3: `npm test`; commit + push `feat(ui): geschiedenis en hike-detail in Bospad`.
 
 **DoD**
-- [ ] Geen inline `<style>` meer in `geschiedenis.html`/`hike.html`.
-- [ ] Klassement en raster lezen op 375 (tabel scrolt horizontaal binnen de kaart, pagina niet).
-- [ ] Lege staat "Nog geen hikes" gecontroleerd.
+- [x] Geen inline `<style>` meer in `geschiedenis.html`/`hike.html`.
+- [x] Klassement en raster lezen op 375 (tabel scrolt horizontaal binnen de kaart, pagina niet).
+- [x] Lege staat "Nog geen hikes" gecontroleerd.
 
 ---
 

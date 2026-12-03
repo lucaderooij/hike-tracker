@@ -6,8 +6,8 @@ const COLOR_ORDER = ['rood', 'geel', 'blauw', 'groen'];
 const TRAIL_MS = 15 * 60 * 1000;
 const STALE_MS = 2 * 60 * 1000;
 // Tokens met terugvaller: hike.html laadt bospad.css (nog) niet.
-const INKT = 'var(--inkt, #1b2a20)';
-const AFGEKEURD = 'var(--afgekeurd, #121a14)';
+const INKT = 'var(--inkt)';
+const AFGEKEURD = 'var(--afgekeurd)';
 const WIT = '#fff';
 
 export const STATUS_LABELS = {
@@ -60,7 +60,7 @@ export function allTeamsSvg(seq, teams, statusOf) {
   frame(svg, defs);
   COLOR_ORDER.forEach((col, i) => {
     const t = teams.find((x) => x.color === col);
-    if (!t) { svg.append(el('path', { d: QUAD[i], fill: 'var(--vlak-diep, #dde2cc)' })); return; }
+    if (!t) { svg.append(el('path', { d: QUAD[i], fill: 'var(--vlak-diep)' })); return; }
     const st = statusOf(t.id) ?? 'pending';
     svg.append(el('path', { d: QUAD[i], fill: fillFor(defs, st, hexOf(col)) }));
     mark(svg, st, QMID[i][0], QMID[i][1], 3.5, col);

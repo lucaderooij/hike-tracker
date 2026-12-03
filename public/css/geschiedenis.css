@@ -1,0 +1,40 @@
+/* Geschiedenis + hike-detail in Bospad (Dag). Balk, main en kaarten komen uit beheer.css (.bh-*). Alleen tokens. */
+.gs-lijst { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ruimte-3); }
+.gs-lijst .ht-hikekaart { min-height: var(--raak); }
+.gs-lijst .ht-hikekaart:hover { border-color: var(--den); }
+.gs-lijst .ht-hikekaart:focus-visible { border-color: var(--den); outline: 3px solid var(--den); outline-offset: 2px; }
+.gs-lijst .ht-hikekaart__tekst { min-width: 0; }
+.gs-lijst .ht-hikekaart__naam { overflow-wrap: break-word; }
+@media (max-width: 359px) { .gs-lijst .ht-hikekaart { grid-template-columns: 64px 1fr; } }
+.gs-leeg { margin: 0; color: var(--inkt-zacht); }
+
+.gs-naam { margin: 0 0 var(--ruimte-2); font: 400 28px/34px var(--font-display); overflow-wrap: break-word; }
+.gs-kopmeta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ruimte-2) var(--ruimte-3); color: var(--inkt-zacht); }
+.gs-knoppen { display: contents; }
+
+.gs-kaart { height: 55vh; min-height: 300px; border-radius: var(--radius-m); border: 1px solid var(--lijn); }
+.gs-kaart .cp-icon { background: none; border: 0; }
+.gs-speler { display: flex; align-items: center; gap: var(--ruimte-3); margin-top: var(--ruimte-3); }
+.gs-play { width: var(--raak); padding: 0; justify-content: center; flex: none; }
+.gs-speler input[type=range] { flex: 1; min-width: 0; height: var(--raak); margin: 0; accent-color: var(--den); cursor: pointer; }
+.gs-tijd { font: 700 16px/1 var(--font-cijfer); font-variant-numeric: tabular-nums; min-width: 5.5em; text-align: right; }
+
+/* Tabellen scrollen binnen de kaart, de pagina niet. */
+.gs-tabelwrap { overflow-x: auto; max-width: 100%; }
+.gs-tabelwrap .ht-tabel { min-width: 480px; }
+.gs-team { display: inline-flex; align-items: center; gap: var(--ruimte-2); font-weight: 700; white-space: nowrap; }
+.gs-team .ht-schijf { width: 30px; height: 30px; font-size: 12px; box-shadow: none; }
+.gs-sub { display: block; font-size: 13px; font-weight: 400; color: var(--inkt-zacht); }
+.gs-corr { display: block; font-size: 14px; }
+.gs-raster { margin-top: var(--ruimte-2); }
+.gs-cptabel td:first-child { min-width: 220px; width: 55%; }
+
+.gs-legenda { display: flex; flex-wrap: wrap; gap: var(--ruimte-2) var(--ruimte-4); margin-bottom: var(--ruimte-3); font-size: 14px; color: var(--inkt-zacht); }
+.gs-legenda > span { display: inline-flex; align-items: center; gap: var(--ruimte-2); }
+.gs-legenda .ht-cel { width: 20px; height: 20px; }
+
+.gs-log { list-style: none; margin: 0; padding: 0; font-size: 15px; }
+.gs-log li { display: flex; flex-wrap: wrap; gap: 2px var(--ruimte-3); padding: 10px 0; border-bottom: 1px solid var(--lijn); }
+.gs-log li:last-child { border-bottom: 0; }
+.gs-log time { flex: none; font-family: var(--font-cijfer); font-variant-numeric: tabular-nums; color: var(--inkt-zacht); }
+.gs-actor { color: var(--inkt-zacht); }

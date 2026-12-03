@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl">
+<html lang="nl" data-theme="dag">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,84 +8,57 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/css/bospad.css">
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/beheer.css">
-  <style>
-    body.beheer main h2 { font-size: 1.25rem; }
-    body.beheer main #hike-name { font-size: 1.75rem; margin-top: 0; margin-bottom: .3rem; }
-    .hk-back { color: inherit; font-weight: 700; text-decoration: none; }
-    .hk-head { display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: center; }
-    .status-badge { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .8rem; font-weight: 600; background: #e5e7eb; }
-    .status-badge.active { background: #dcfce7; color: #166534; }
-    .status-badge.finished { background: #dbeafe; color: #1e3a8a; }
-    .hk-map { height: 55vh; min-height: 300px; border-radius: .6rem; }
-    .slider-row { display: flex; gap: .6rem; align-items: center; margin-top: .6rem; }
-    .slider-row input[type=range] { flex: 1; min-width: 0; }
-    .slider-time { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 5.5em; text-align: right; }
-    .tbl-wrap { overflow-x: auto; }
-    table.hk { border-collapse: collapse; width: 100%; font-size: .9rem; }
-    table.hk th, table.hk td { padding: .35rem .5rem; border-bottom: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
-    table.hk td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .swatch { display: inline-block; width: .8em; height: .8em; border-radius: 50%; margin-right: .35em; vertical-align: -.05em; border: 1px solid #0003; }
-    .grid { display: flex; flex-wrap: wrap; gap: 3px; margin-top: .3rem; }
-    .cell { width: 1.6rem; height: 1.6rem; display: grid; place-items: center; font-size: .7rem; font-weight: 700; border-radius: 4px; border: 1px solid #9ca3af; background: #fff; }
-    .cell.hit { background: #15803d; color: #fff; border-color: #15803d; }
-    .cell.skipped_approved { background: #86efac; border-color: #15803d; }
-    .cell.skipped_open { background: repeating-linear-gradient(45deg, #fed7aa 0 3px, #fff 3px 6px); border-color: #ea7a00; }
-    .cell.rejected { background: #111; color: #fff; }
-    .legend-inline { display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .8rem; margin-top: .4rem; align-items: center; }
-    .legend-inline .cell { width: 1rem; height: 1rem; display: inline-block; vertical-align: middle; margin-right: .25rem; }
-    .log { list-style: none; padding: 0; margin: 0; font-size: .9rem; }
-    .log li { padding: .35rem 0; border-bottom: 1px solid #e5e7eb; }
-    .log time { font-variant-numeric: tabular-nums; color: #4b5563; margin-right: .5rem; }
-    .log .actor { color: #4b5563; }
-    .btn-row { display: flex; flex-wrap: wrap; gap: .5rem; }
-    .corr { display: block; font-size: .85rem; color: #374151; }
-    .cp-icon { background: none; border: 0; }
-    .cp-icon svg { display: block; overflow: visible; }
-  </style>
+  <link rel="stylesheet" href="/css/geschiedenis.css">
 </head>
-<body class="beheer">
-  <header class="beheer-bar">
-    <a class="hk-back" href="/geschiedenis.html">← Geschiedenis</a>
-    <nav><a href="/leiding.html">Live kaart</a> <a id="beheer-link" href="/beheer.html">Beheer</a></nav>
+<body class="ht bh">
+  <header class="ht-balk bh-balk">
+    <a href="/beheer.html" class="bh-logo" aria-label="Hike Tracker — beheer"><span data-logo></span></a>
+    <h1 class="ht-balk__titel"><a href="/geschiedenis.html">Geschiedenis</a></h1>
+    <nav class="bh-nav">
+      <a href="/leiding.html" class="ht-btn ht-btn--stil"><span data-icon="kaart"></span><span class="bh-nav__tekst">Live kaart</span></a>
+      <a id="beheer-link" href="/beheer.html" class="ht-btn ht-btn--stil"><span data-icon="instellingen"></span><span class="bh-nav__tekst">Beheer</span></a>
+    </nav>
   </header>
-  <p id="msg" class="msg" role="status" aria-live="polite" hidden></p>
-  <main>
-    <section class="card">
-      <h1 id="hike-name">Laden…</h1>
-      <div class="hk-head"><span id="hike-date"></span><span id="hike-status" class="status-badge"></span></div>
-      <div class="btn-row" style="margin-top:.6rem">
-        <button type="button" id="csv-btn">Exporteer CSV</button>
-        <span id="gpx-btns" class="btn-row"></span>
-        <button type="button" id="reopen-btn" hidden>Heropenen</button>
+  <p id="msg" class="ht-banner ht-banner--fout bh-msg" role="status" aria-live="polite" hidden></p>
+  <main class="bh-main">
+    <p class="bh-terug"><a href="/geschiedenis.html" class="ht-btn ht-btn--stil"><span data-icon="terug"></span>Alle hikes</a></p>
+    <section class="ht-kaart">
+      <h2 id="hike-name" class="gs-naam">Laden…</h2>
+      <div class="gs-kopmeta"><span id="hike-date"></span><span id="hike-status" class="ht-chip ht-chip--rust" hidden></span></div>
+      <div class="bh-acties">
+        <button type="button" id="csv-btn" class="ht-btn ht-btn--secundair ht-btn--klein"><span data-icon="export"></span>Exporteer CSV</button>
+        <span id="gpx-btns" class="gs-knoppen"></span>
+        <button type="button" id="reopen-btn" class="ht-btn ht-btn--stil ht-btn--klein" hidden>Heropenen</button>
       </div>
     </section>
-    <section class="card">
-      <h2>Kaart</h2>
-      <div id="map" class="hk-map"></div>
-      <div class="slider-row">
-        <button type="button" id="play-btn" aria-label="Afspelen">▶</button>
+    <section class="ht-kaart">
+      <div class="ht-kaart__kop"><span data-icon="kaart"></span><h2 class="ht-kaart__titel">Kaart</h2></div>
+      <div id="map" class="gs-kaart"></div>
+      <div class="gs-speler">
+        <button type="button" id="play-btn" class="ht-btn ht-btn--primair gs-play" aria-label="Afspelen"><span data-icon="play"></span></button>
         <input type="range" id="slider" min="0" max="0" value="0" step="1000" aria-label="Tijdstip">
-        <span id="slider-time" class="slider-time">--:--:--</span>
+        <span id="slider-time" class="gs-tijd">--:--:--</span>
       </div>
-      <p id="no-tracks" hidden>Geen sporen opgeslagen.</p>
+      <p id="no-tracks" class="gs-leeg" hidden>Geen sporen opgeslagen.</p>
     </section>
-    <section class="card">
-      <h2>Klassement</h2>
-      <div class="tbl-wrap"><table class="hk" id="ranking">
+    <section class="ht-kaart">
+      <div class="ht-kaart__kop"><span data-icon="vlag"></span><h2 class="ht-kaart__titel">Klassement</h2></div>
+      <div class="gs-tabelwrap"><table class="ht-tabel" id="ranking">
         <thead><tr><th>Plaats</th><th>Team</th><th>Gemeten tijd</th><th>Correcties</th><th>Eindtijd</th></tr></thead>
         <tbody></tbody>
       </table></div>
     </section>
-    <section class="card">
-      <h2>Checkpoints per team</h2>
+    <section class="ht-kaart">
+      <div class="ht-kaart__kop"><span data-icon="vink"></span><h2 class="ht-kaart__titel">Checkpoints per team</h2></div>
+      <div id="cp-legend" class="gs-legenda"></div>
       <div id="cp-results"></div>
-      <div id="cp-legend" class="legend-inline"></div>
     </section>
-    <section class="card">
-      <h2>Meldingen en acties</h2>
-      <ul id="log" class="log"></ul>
+    <section class="ht-kaart">
+      <div class="ht-kaart__kop"><span data-icon="bel"></span><h2 class="ht-kaart__titel">Meldingen en acties</h2></div>
+      <ul id="log" class="gs-log"></ul>
     </section>
   </main>
   <script src="/vendor/leaflet/leaflet.js"></script>

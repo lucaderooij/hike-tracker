@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl">
+<html lang="nl" data-theme="dag">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,30 +7,26 @@
   <title>Hike Tracker - Geschiedenis</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/css/bospad.css">
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/beheer.css">
-  <style>
-    .hist-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; }
-    .hist-list a { display: block; padding: .8rem 1rem; border: 1px solid #d1d5db; border-radius: .6rem; background: #fff; color: inherit; text-decoration: none; }
-    .hist-list a:hover, .hist-list a:focus { border-color: #1f4d3a; }
-    .hist-name { font-weight: 700; font-size: 1.05rem; }
-    .hist-meta { color: #4b5563; font-size: .9rem; margin-top: .25rem; display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: center; }
-    .status-badge { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .8rem; font-weight: 600; background: #e5e7eb; }
-    .status-badge.active { background: #dcfce7; color: #166534; }
-    .status-badge.finished { background: #dbeafe; color: #1e3a8a; }
-  </style>
+  <link rel="stylesheet" href="/css/geschiedenis.css">
 </head>
-<body class="beheer">
-  <header class="beheer-bar">
-    <h1>Geschiedenis</h1>
-    <nav><a href="/leiding.html">Live kaart</a> <a href="/beheer.html">Beheer</a></nav>
+<body class="ht bh">
+  <header class="ht-balk bh-balk">
+    <a href="/beheer.html" class="bh-logo" aria-label="Hike Tracker — beheer"><span data-logo></span></a>
+    <h1 class="ht-balk__titel">Geschiedenis</h1>
+    <nav class="bh-nav">
+      <a href="/leiding.html" class="ht-btn ht-btn--stil"><span data-icon="kaart"></span><span class="bh-nav__tekst">Live kaart</span></a>
+      <a href="/beheer.html" class="ht-btn ht-btn--stil"><span data-icon="instellingen"></span><span class="bh-nav__tekst">Beheer</span></a>
+    </nav>
   </header>
-  <p id="msg" class="msg" role="status" aria-live="polite" hidden></p>
-  <main>
-    <section class="card">
-      <h2>Alle hikes</h2>
-      <p id="empty" hidden>Nog geen hikes.</p>
-      <ul id="hikes" class="hist-list"></ul>
+  <p id="msg" class="ht-banner ht-banner--fout bh-msg" role="status" aria-live="polite" hidden></p>
+  <main class="bh-main">
+    <section class="ht-kaart">
+      <div class="ht-kaart__kop"><span data-icon="archief"></span><h2 class="ht-kaart__titel">Alle hikes</h2></div>
+      <p id="empty" class="gs-leeg" hidden>Nog geen hikes.</p>
+      <ul id="hikes" class="gs-lijst"></ul>
     </section>
   </main>
   <script type="module" src="/js/geschiedenis.js"></script>

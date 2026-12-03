@@ -1,43 +1,4 @@
-.beheer { background: #f4f6f3; }
-.beheer-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem 1rem; background: #1f4d3a; color: #fff; }
-.beheer-bar a { color: #fff; margin-left: .8rem; }
-.beheer-bar h1 { margin: 0; font-size: 1.2rem; }
-.beheer main { max-width: 960px; margin: 0 auto; padding: 1rem; }
-.card { background: white; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
-.card h2 { margin-top: 0; font-size: 1.1rem; }
-.grid-form { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; }
-.grid-form label, .settings label { display: flex; flex-direction: column; font-size: .9rem; gap: .2rem; }
-.settings label { margin-top: .8rem; max-width: 260px; }
-.help { color: #555; font-size: .85rem; margin: .3rem 0; }
-.actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; align-items: center; }
-.danger { background: #b91c1c; color: #fff; }
-.msg { position: sticky; top: 0; z-index: 1000; margin: 0; padding: .6rem 1rem; background: #dcfce7; }
-.msg.error { background: #fee2e2; color: #7f1d1d; }
-.status { font-size: .75rem; padding: .1rem .5rem; border-radius: 99px; background: #e5e7eb; }
-.status.active { background: #bbf7d0; } .status.finished { background: #dbeafe; } .status.concept { background: #fef3c7; }
-.pill { font-size: .8rem; font-weight: normal; color: #555; }
-.muted { color: #666; font-size: .85rem; }
-.hike-list { list-style: none; padding: 0; } .hike-list li { padding: .4rem 0; border-bottom: 1px solid #eee; }
-.editor-map { height: 60vh; min-height: 320px; border-radius: 6px; }
-.cp-marker span { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: white; border: 2px solid #1f4d3a; font: bold 11px sans-serif; color: #1f4d3a; }
-.cp-marker.editable span { cursor: move; }
-.cp-popup button { margin-top: .4rem; }
-.acc { border-collapse: collapse; margin: .5rem 0; font-size: .85rem; } .acc td, .acc th { border: 1px solid #ddd; padding: .2rem .5rem; } .acc caption { text-align: left; font-weight: bold; }
-.team-list { list-style: none; padding: 0; display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
-.team { display: flex; gap: .6rem; border: 1px solid #eee; border-radius: 6px; padding: .5rem; }
-.qr { width: 110px; height: 110px; flex: none; }
-.team-info input { max-width: 100%; min-width: 0; }
-.team { min-width: 0; } .team-info { min-width: 0; }
-.team-info { display: flex; flex-direction: column; gap: .3rem; }
-.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; }
-.code { font-size: 1.1rem; letter-spacing: .1em; }
-/* Checkpointmarker op hike-detail tot Task 7 bospad.css laadt (zelfde maten als .ht-cp). */
-.beheer .ht-cp { position: relative; width: 44px; height: 44px; }
-.beheer .ht-cp svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.beheer .ht-cp__nr { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); min-width: 22px; height: 20px; padding: 0 5px; border-radius: 999px; background: #1b2a20; color: #e8ebdc; font: 700 12px/20px ui-monospace, monospace; text-align: center; box-sizing: border-box; }
-
-/* ======== Beheer in Bospad (Dag) — alleen voor body.bh; de oude regels hierboven dienen nog
-   geschiedenis.html en hike.html tot Task 7. Alleen tokens. ======== */
+/* ======== Beheer in Bospad (Dag) — body.bh; ook gedeeld door geschiedenis.html en hike.html. Alleen tokens. ======== */
 body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-tekst); }
 .bh label { margin: 0; font-weight: inherit; }
 .bh-balk { position: sticky; top: 0; z-index: 1100; gap: var(--ruimte-2); padding: 6px var(--ruimte-3); }

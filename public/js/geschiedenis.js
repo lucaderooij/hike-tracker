@@ -1,8 +1,10 @@
 import { apiFetch, getToken } from './shared/api.js';
 import { formatDuration } from './shared/format.js';
+import { decorate } from './shared/ui.js';
 
 const $ = (id) => document.getElementById(id);
 export const STATUS = { concept: 'Concept', active: 'Actief', finished: 'Afgerond' };
+const STATUS_CHIP = { concept: 'ht-chip--let-op', active: 'ht-chip--goed ht-chip--dot', finished: 'ht-chip--info' };
 
 function toLogin() {
   try { sessionStorage.setItem('ht_login_msg', 'Log in als leiding.'); } catch { /* negeren */ }
@@ -21,7 +23,7 @@ async function load() {
   let hikes;
   try { hikes = await apiFetch('/api/hikes'); } catch (e) {
     if (e.status === 401 || e.status === 403) return toLogin();
-    $('msg').textContent = e.message; $('msg').hidden = false; $('msg').classList.add('error'); return;
+    $('msg').textContent = e.message; $('msg').hidden = false;  return;
   }
   // Nieuwste eerst (datum, dan id); server sorteert al zo, hier nogmaals voor de zekerheid.
   hikes.sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')) || b.id - a.id);
@@ -29,14 +31,21 @@ async function load() {
   const ul = $('hikes'); ul.replaceChildren();
   for (const h of hikes) {
     const li = document.createElement('li');
-    const a = document.createElement('a'); a.href = `/hike.html?id=${encodeURIComponent(h.id)}`;
-    const meta = document.createElement('div'); meta.className = 'hist-meta';
-    meta.append(span('', formatDate(h.date)), span(`status-badge ${h.status}`, STATUS[h.status] ?? h.status),
-      span('', `${h.teamCount} ${h.teamCount === 1 ? 'team' : 'teams'}`),
+    const a = document.createElement('a'); a.href = `/hike.html?id=${encodeURIComponent(h.id)}`; a.className = 'ht-hikekaart';
+    const beeld = document.createElement('div'); beeld.className = 'ht-hikekaart__beeld'; beeld.dataset.bos = 'klein';
+    const tekst = document.createElement('div'); tekst.className = 'ht-hikekaart__tekst';
+    const naam = document.createElement('h3'); naam.className = 'ht-hikekaart__naam'; naam.textContent = h.name;
+    const meta = document.createElement('div'); meta.className = 'ht-hikekaart__meta';
+    meta.append(span('', formatDate(h.date)), span(`ht-chip ${STATUS_CHIP[h.status] ?? 'ht-chip--rust'}`, STATUS[h.status] ?? h.status));
+    const extra = document.createElement('div'); extra.className = 'ht-hikekaart__meta';
+    extra.append(span('', `${h.teamCount} ${h.teamCount === 1 ? 'team' : 'teams'}`),
       span('', h.fastest ? `Snelste: ${h.fastest.teamName} (${formatDuration(h.fastest.totalMs)})` : 'Snelste: —'));
-    a.append(span('hist-name', h.name), meta);
+    tekst.append(naam, meta, extra);
+    a.append(beeld, tekst);
     li.append(a); ul.append(li);
   }
+  decorate(ul);
 }
 
 if (!getToken()) toLogin(); else load();
+decorate();

@@ -1,11 +1,16 @@
 import { apiFetch, getToken } from './shared/api.js';
 import { formatDuration, formatTime } from './shared/format.js';
-import { TEAM_COLORS } from './shared/colors.js';
+import { TEAM_COLORS, TEAM_LETTER } from './shared/colors.js';
+import { icon } from './shared/icons.js';
+import { decorate } from './shared/ui.js';
 import { allTeamsSvg } from './leiding/map.js';
 
 const L = globalThis.L;
 const $ = (id) => document.getElementById(id);
 const STATUS = { concept: 'Concept', active: 'Actief', finished: 'Afgerond' };
+const STATUS_CHIP = { concept: 'ht-chip--let-op', active: 'ht-chip--goed ht-chip--dot', finished: 'ht-chip--info' };
+/** Celklasse per checkpointstatus (pending = lege cel). */
+const CEL = { hit: 'ht-cel--gehaald', skipped_approved: 'ht-cel--goedgekeurd', skipped_open: 'ht-cel--open', rejected: 'ht-cel--afgekeurd', pending: '' };
 const CP_LABELS = {
   hit: 'Gehaald', skipped_approved: 'Overgeslagen (goedgekeurd)', skipped_open: 'Overgeslagen (open)',
   rejected: 'Afgekeurd', pending: 'Gemist',
@@ -18,7 +23,7 @@ function toLogin() {
   try { sessionStorage.setItem('ht_login_msg', 'Log in als leiding.'); } catch { /* negeren */ }
   location.href = '/';
 }
-function say(text) { const m = $('msg'); m.textContent = text; m.hidden = !text; m.classList.add('error'); }
+function say(text) { const m = $('msg'); m.textContent = text; m.hidden = !text; }
 const node = (tag, txt, cls) => {
   const n = document.createElement(tag);
   if (txt != null) n.textContent = txt;
@@ -26,8 +31,9 @@ const node = (tag, txt, cls) => {
   return n;
 };
 function teamLabel(t) {
-  const s = node('span'); const sw = node('span', null, 'swatch'); sw.style.background = hexOf(t.color);
-  s.append(sw, document.createTextNode(t.name)); return s;
+  const s = node('span', null, 'gs-team');
+  const disc = node('span', TEAM_LETTER[t.color] ?? '?', `ht-schijf ht-team ht-team--${t.color}`); disc.setAttribute('aria-hidden', 'true');
+  s.append(disc, document.createTextNode(t.name)); return s;
 }
 function formatDate(d) {
   if (!d) return 'Geen datum';
@@ -95,13 +101,13 @@ async function download(path, fallbackName) {
 function buildMap(data, tracks) {
   const map = L.map('map');
   const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+    maxZoom: 19, className: 'osm-laag', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
   const pdok = L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg', {
     maxZoom: 19, attribution: 'Luchtfoto &copy; <a href="https://www.pdok.nl">PDOK</a>' });
   L.control.layers({ 'Kaart (OSM)': osm, 'Luchtfoto (PDOK)': pdok }).addTo(map);
   const bounds = L.latLngBounds([]);
   const route = (data.hike.route ?? []).map((p) => (Array.isArray(p) ? [p[0], p[1]] : [p.lat, p.lon]));
-  if (route.length) { L.polyline(route, { color: '#7c3aed', weight: 4, opacity: 0.6 }).addTo(map); bounds.extend(route); }
+  if (route.length) { L.polyline(route, { color: getComputedStyle(document.documentElement).getPropertyValue('--den').trim() || '#2c5a42', weight: 4, opacity: 0.9 }).addTo(map); bounds.extend(route); }
 
   // statuses[i] hoort bij data.checkpoints[i]; nummering 1-based op volgorde van seq.
   const order = data.checkpoints.map((cp, i) => ({ cp, i })).sort((a, b) => a.cp.seq - b.cp.seq);
@@ -155,7 +161,7 @@ function buildMap(data, tracks) {
   };
   slider.addEventListener('input', () => { cur = Number(slider.value); show(); });
   let timer = null;
-  const stopPlay = () => { clearInterval(timer); timer = null; play.textContent = '▶'; play.setAttribute('aria-label', 'Afspelen'); };
+  const stopPlay = () => { clearInterval(timer); timer = null; play.innerHTML = icon('play'); play.setAttribute('aria-label', 'Afspelen'); };
   play.addEventListener('click', () => {
     if (timer) return stopPlay();
     const step = (tMax - tMin) / 600; // 600 ticks × 100 ms = ca. 60 s afspeelduur
@@ -165,7 +171,7 @@ function buildMap(data, tracks) {
       cur = Math.min(tMax, cur + step); show();
       if (cur >= tMax) stopPlay();
     }, 100);
-    play.textContent = '❚❚'; play.setAttribute('aria-label', 'Pauzeren');
+    play.innerHTML = icon('pauze'); play.setAttribute('aria-label', 'Pauzeren');
   });
   show();
 }
@@ -177,10 +183,11 @@ function renderRanking(teams) {
     const tr = node('tr');
     const corr = node('td');
     if (!t.corrections.length) corr.textContent = '—';
-    for (const c of t.corrections) corr.append(node('span', `${signed(c.deltaMs)}${c.reason ? ` — ${c.reason}` : ''}`, 'corr'));
+    for (const c of t.corrections) corr.append(node('span', `${signed(c.deltaMs)}${c.reason ? ` — ${c.reason}` : ''}`, 'gs-corr'));
     const nameTd = node('td'); nameTd.append(teamLabel(t));
-    if (t.clock.status !== 'finished') nameTd.append(node('span', ' (niet gefinisht)', 'actor'));
-    tr.append(node('td', t.rank ?? '—', 'num'), nameTd, node('td', formatDuration(t.clock.elapsedMs), 'num'), corr,
+    if (t.clock.status !== 'finished') nameTd.append(node('span', 'niet gefinisht', 'gs-sub'));
+    const plaats = node('td'); plaats.append(node('span', t.rank ?? '—', `ht-plaats${t.rank === 1 ? ' ht-plaats--1' : ''}`));
+    tr.append(plaats, nameTd, node('td', formatDuration(t.clock.elapsedMs), 'num'), corr,
       node('td', formatDuration(t.totalMs), 'num'));
     tbody.append(tr);
   }
@@ -189,17 +196,17 @@ function renderRanking(teams) {
 function renderCheckpointResults(data) {
   const box = $('cp-results'); box.replaceChildren();
   const order = data.checkpoints.map((c, i) => ({ seq: c.seq, i })).sort((a, b) => a.seq - b.seq);
-  const wrap = node('div', null, 'tbl-wrap'); const table = node('table', null, 'hk');
+  const wrap = node('div', null, 'gs-tabelwrap'); const table = node('table', null, 'ht-tabel gs-cptabel');
   const thead = node('thead'); const head = node('tr');
   ['Team', ...Object.values(CP_LABELS)].forEach((h) => head.append(node('th', h)));
   thead.append(head);
   const tb = node('tbody');
   for (const t of data.teams) {
     const tr = node('tr'); const td = node('td'); td.append(teamLabel(t));
-    const grid = node('div', null, 'grid');
+    const grid = node('div', null, 'ht-raster gs-raster');
     order.forEach(({ i }, n) => {
       const st = t.statuses?.[i] ?? 'pending';
-      const c = node('span', String(n + 1), `cell ${st}`); c.title = `Checkpoint ${n + 1}: ${CP_LABELS[st]}`;
+      const c = node('span', String(n + 1), `ht-cel ${CEL[st] ?? ''} ht-team ht-team--${t.color}`); c.title = `Checkpoint ${n + 1}: ${CP_LABELS[st]}`;
       grid.append(c);
     });
     td.append(grid); tr.append(td);
@@ -209,7 +216,8 @@ function renderCheckpointResults(data) {
   table.append(thead, tb); wrap.append(table); box.append(wrap);
   const leg = $('cp-legend'); leg.replaceChildren();
   for (const [st, label] of Object.entries(CP_LABELS)) {
-    const s = node('span'); s.append(node('span', '', `cell ${st}`), document.createTextNode(label)); leg.append(s);
+    const s = node('span'); const c = node('span', '', `ht-cel ${CEL[st]} ht-team`); c.setAttribute('aria-hidden', 'true');
+    s.append(c, document.createTextNode(label)); leg.append(s);
   }
 }
 
@@ -236,7 +244,7 @@ function renderLog(data) {
   for (const it of items) {
     const li = node('li'); const time = node('time', stamp(it.at)); time.dateTime = new Date(it.at).toISOString();
     li.append(time, node('span', it.text));
-    if (it.actor) li.append(node('span', ` — ${it.actor}`, 'actor'));
+    if (it.actor) li.append(node('span', `— ${it.actor}`, 'gs-actor'));
     ul.append(li);
   }
 }
@@ -254,12 +262,13 @@ async function load() {
   document.title = `Hike Tracker - ${hike.name}`;
   $('hike-name').textContent = hike.name;
   $('hike-date').textContent = formatDate(hike.date);
-  const st = $('hike-status'); st.textContent = STATUS[hike.status] ?? hike.status; st.classList.add(hike.status);
+  const st = $('hike-status'); st.textContent = STATUS[hike.status] ?? hike.status; st.className = `ht-chip ${STATUS_CHIP[hike.status] ?? 'ht-chip--rust'}`; st.hidden = false;
 
   $('csv-btn').addEventListener('click', () => download(`/api/hikes/${hike.id}/export.csv`, 'hike.csv'));
   const gpx = $('gpx-btns');
   for (const t of data.teams) {
-    const b = node('button', `GPX ${t.name}`); b.type = 'button';
+    const b = node('button', null, 'ht-btn ht-btn--secundair ht-btn--klein'); b.type = 'button';
+    b.innerHTML = icon('export'); b.append(`GPX ${t.name}`);
     b.addEventListener('click', () => download(`/api/teams/${t.id}/track.gpx`, 'team.gpx'));
     gpx.append(b);
   }
@@ -277,4 +286,5 @@ async function load() {
   buildMap(data, tracks);
 }
 
+decorate();
 if (!getToken()) toLogin(); else load();
