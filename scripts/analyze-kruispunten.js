@@ -6,11 +6,12 @@ const P = 'file:///C:/Users/lucad/Documents/Projects/Hike%20Tracker/server/geo/'
 const { buildGraph } = await import(P + 'osm.js');
 const { makeProjector, polylineLengths, haversineM, bearingDeg } = await import(P + 'geo.js');
 
-const [dbPath, overpassPath, outPath] = process.argv.slice(2);
+const [dbPath, overpassPath, outPath, hikeArg = '1'] = process.argv.slice(2);
+const hikeId = Number(hikeArg);
 const db = new DatabaseSync(dbPath);
-const hike = db.prepare('select * from hikes where id=1').get();
+const hike = db.prepare('select * from hikes where id=?').get(hikeId);
 const route = JSON.parse(hike.route_json);
-const cps = db.prepare('select * from checkpoints where hike_id=1 order by seq').all();
+const cps = db.prepare('select * from checkpoints where hike_id=? order by seq').all(hikeId);
 const osm = JSON.parse(readFileSync(overpassPath, 'utf8'));
 const { nodes, adj, ways } = buildGraph(osm);
 const pr = makeProjector(route[0]);
@@ -78,7 +79,7 @@ for (const c of cps) {
   const side = arms.filter((_, k) => k !== inIdx && k !== outIdx);
   const ring = c.source === 'roundabout';
   out.push({
-    seq: c.seq, lat: c.lat, lon: c.lon, d: Math.round(d), source: c.source,
+    id: c.id, seq: c.seq, lat: c.lat, lon: c.lon, d: Math.round(d), source: c.source,
     inB: Math.round(ref), outB: Math.round(outIdx >= 0 ? arms[outIdx].bearing : outB), backB: Math.round(backB), fwdB: Math.round(fwdB), turn: Math.round(turn), outRel: Math.round(outRel),
     sideLeft: side.filter((a) => a.rel < outRel).map((a) => Math.round(a.rel)),
     sideRight: side.filter((a) => a.rel > outRel).map((a) => Math.round(a.rel)),

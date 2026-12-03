@@ -25,41 +25,73 @@ function turnWord(t) {
 const LRD = (t) => (Math.abs(t) <= 30 ? 'D' : t < 0 ? 'L' : 'R');
 
 // ---------- delen ----------
+// Handmatige correcties per checkpoint (sleutel = checkpoint-id in de app, blijft gelijk bij hernummeren).
+// sides = zijwegen (graden t.o.v. rechtdoor, − = links) die je laat liggen; turn = afslag als OSM die niet kent.
+const OVR = {
+  187: { sides: [-90, 90] },        // voetpad kruist de Proostdijstraat (stippellijntjes): links én rechts laten liggen
+  110: { sides: [0] },              // zijweg rechtsonder bestaat niet als echte weg
+  132: { sides: [1] },              // stripkaart: alleen rechts laten liggen
+  166: { sides: [-90, -2] },        // twee wegen links tegelijk
+  191: { turn: 0, sides: [-90] },   // zijweg links in de Omloop (niet in OSM)
+  167: { sides: [-90, 0] },         // twee wegen links tegelijk (De Cleijne Cleij + Groene Wetering)
+  192: { turn: 0, sides: [90] },    // eerste eilandje: pad rechts (niet in OSM)
+  169: { sides: [-66, -4] },        // twee wegen links tegelijk (Burgemeester Dedelstraat + Johan van Gorkumstraat)
+};
+for (const c of CP) {
+  const o = OVR[c.id];
+  if (!o) continue;
+  if (o.turn != null) c.turn = o.turn;
+  c.sides = o.sides;
+  c.sideLeft = o.sides.filter((r) => r < c.turn);
+  c.sideRight = o.sides.filter((r) => r > c.turn);
+}
+
+// ---------- delen (begin = checkpoint-id van het eerste kruispunt) ----------
 const PARTS = [
-  { id: 'A', from: 0, to: 10, name: 'Kruispuntenroute', level: 'makkelijk', pdf: 'blz. 19' },
-  { id: 'B', from: 11, to: 21, name: 'Bolletje-pijltje met windrichting', level: 'uitdagend', pdf: 'blz. 26-27' },
-  { id: 'C', from: 22, to: 30, name: 'Ogenroute', level: 'makkelijk', pdf: 'blz. 14-15' },
-  { id: 'D', from: 31, to: 39, name: 'Stripkaart (visgraat)', level: 'gemiddeld', pdf: 'blz. 22-23' },
-  { id: 'E', from: 40, to: 46, name: 'Kompasroute', level: 'gemiddeld', pdf: 'blz. 26' },
-  { id: 'F', from: 47, to: 58, name: 'Tijdenroute', level: 'uitdagend', pdf: 'blz. 31' },
-  { id: 'G', from: 59, to: 69, name: 'Doolhof', level: 'gemiddeld', pdf: 'blz. 23' },
-  { id: 'H', from: 70, to: 79, name: 'Helikopterroute', level: 'uitdagend', pdf: 'blz. 30' },
-  { id: 'I', from: 80, to: 85, name: 'Geheimschrift naar de finish', level: 'makkelijk', pdf: 'blz. 35' },
+  { id: 'A', start: 101, name: 'Kruispuntenroute', level: 'makkelijk', pdf: 'blz. 19' },
+  { id: 'B', start: 112, name: 'Bolletje-pijltje met windrichting', level: 'uitdagend', pdf: 'blz. 26-27' },
+  { id: 'C', start: 123, name: 'Ogenroute', level: 'makkelijk', pdf: 'blz. 14-15' },
+  { id: 'D', start: 132, name: 'Stripkaart (visgraat)', level: 'gemiddeld', pdf: 'blz. 22-23' },
+  { id: 'E', start: 141, name: 'Kompasroute', level: 'gemiddeld', pdf: 'blz. 26' },
+  { id: 'F', start: 149, name: 'Tijdenroute', level: 'uitdagend', pdf: 'blz. 31' },
+  { id: 'G', start: 160, name: 'Doolhof', level: 'gemiddeld', pdf: 'blz. 23' },
+  { id: 'H', start: 172, name: 'Helikopterroute', level: 'uitdagend', pdf: 'blz. 30' },
+  { id: 'I', start: 181, name: 'Geheimschrift naar de finish', level: 'makkelijk', pdf: 'blz. 35' },
 ];
+const byId = new Map(CP.map((c) => [c.id, c]));
+PARTS.forEach((p, i) => {
+  const s = byId.get(p.start);
+  if (!s) throw new Error(`deel ${p.id}: checkpoint ${p.start} bestaat niet`);
+  p.from = s.seq;
+  p.to = i + 1 < PARTS.length ? byId.get(PARTS[i + 1].start).seq - 1 : CP.at(-1).seq;
+});
 const PART_COLORS = ['#2f6b47', '#b5542b', '#3a6ea5', '#8a5a9e', '#c28f1c', '#1f8a8a', '#a33b5b', '#5b6b2f', '#555'];
 const partOf = (seq) => PARTS.findIndex((p) => seq >= p.from && seq <= p.to);
 const cpsIn = (p) => CP.filter((c) => c.seq >= p.from && c.seq <= p.to);
 
 // Handmatige aanvullingen waar OSM/routevorm alleen niet genoeg zegt (zie leidingversie "Controleren").
-const NOTES = { // sleutels = seq (0-based), weergave = seq + 1
-  0: 'Vanaf de speeltuin kom je via het voetpad bij het fietspad Voordijk; hier linksaf.',
-  30: 'Handmatig geplaatst checkpoint: het zijpad staat niet in OpenStreetMap. Kinderen lopen hier rechtdoor; kijk of het zijpad goed zichtbaar is.',
-  40: 'Rotonde Piet van Wijngaerdtlaan / Burgemeester des Tombeweg: de route loopt over het voetpad rechts (west) om de rotonde heen naar de zuidkant en steekt daarbij de Burgemeester des Tombeweg over.',
-  41: 'Na de rotonde: scherp rechts een voetpad op (west).',
-  42: 'Voetpaden achter de huizen; kruispunt 43 en 44 liggen maar 8 m uit elkaar.',
-  43: 'Tweede van de twee korte voetpadkeuzes.',
-  63: 'Slotplaats: de weg buigt hier; het fietspad rechts laten liggen.',
+const NOTES_BY_ID = { // sleutel = checkpoint-id
+  101: 'Vanaf de speeltuin kom je via het voetpad bij het fietspad Voordijk; hier linksaf.',
+  119: 'Deel B: na dit kruispunt (west) telt nog één kruispunt mee waar je ook west gaat (2 streepjes); dat is geen checkpoint in de app.',
+  122: 'Deel B: dit kruispunt zit samen met het vorige in één teken (west, 2 streepjes). Controleer of "west" hier de goede weg aanwijst.',
+  141: 'Rotonde Piet van Wijngaerdtlaan / Burgemeester des Tombeweg: over het voetpad rechts (west) om de rotonde heen naar de zuidkant, de Burgemeester des Tombeweg oversteken en rechtdoor de Doude van Troostwijkstraat in. Niet meer over het privéterrein.',
+  190: 'Nieuw kruispunt: hier rechtsaf de Lindewetering in (vervangt het stuk over privéterrein).',
+  164: 'Slotplaats: de weg buigt hier; het fietspad rechts laten liggen.',
+  191: 'Handmatig geplaatst: de zijweg links in de Omloop staat niet in OpenStreetMap. Controleer de plek en versleep het checkpoint in de app als het niet klopt.',
+  192: 'Handmatig geplaatst op het eerste eilandje (tussen de eerste twee bruggetjes): het pad rechts staat niet in OpenStreetMap. Controleer de plek.',
 };
-const CHECK = [0, 30, 40, 41, 42, 43, 63];
+const NOTES = Object.fromEntries(Object.entries(NOTES_BY_ID).filter(([id]) => byId.has(+id)).map(([id, t]) => [byId.get(+id).seq, t]));
+const CHECK = Object.keys(NOTES).map(Number).sort((a, b) => a - b);
 
 // ---------- SVG-tekeningen ----------
 const P = (deg, r) => [+(Math.sin(rad(deg)) * r).toFixed(1), +(-Math.cos(rad(deg)) * r).toFixed(1)];
 const ARROW = (id, color) => `<defs><marker id="${id}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${color}"/></marker></defs>`;
 const sideArms = (c) => c.arms.filter((_, k) => k !== c.inIdx && k !== c.outIdx);
+const sideRels = (c) => c.sides ?? sideArms(c).map((a) => a.rel);
 
 /** Kruispuntenroute: wegen grijs, je komt van onderen, rode pijl = jouw weg. */
 function svgKruispunt(c) {
-  const roads = [180, ...sideArms(c).map((a) => a.rel), c.turn];
+  const roads = [180, ...sideRels(c), c.turn];
   const [ox, oy] = P(c.turn, 36);
   return `<svg viewBox="-50 -50 100 100" class="kp">${ARROW('ak' + c.seq, '#b5542b')}
     ${roads.map((r) => { const [x, y] = P(r, 48); return `<line x1="0" y1="0" x2="${x}" y2="${y}" stroke="#c9c2b4" stroke-width="13" stroke-linecap="round"/>`; }).join('')}
@@ -73,7 +105,7 @@ function svgBolletje(c) {
   const [ox, oy] = P(c.turn, 34);
   return `<svg viewBox="-40 -40 80 80" class="bp">${ARROW('ab' + c.seq, '#1d1d1b')}
     <line x1="0" y1="36" x2="0" y2="0" stroke="#1d1d1b" stroke-width="3"/>
-    ${sideArms(c).map((a) => { const [x, y] = P(a.rel, 18); return `<line x1="0" y1="0" x2="${x}" y2="${y}" stroke="#1d1d1b" stroke-width="3" stroke-linecap="round"/>`; }).join('')}
+    ${sideRels(c).map((rel) => { const [x, y] = P(rel, 18); return `<line x1="0" y1="0" x2="${x}" y2="${y}" stroke="#1d1d1b" stroke-width="3" stroke-linecap="round"/>`; }).join('')}
     <line x1="0" y1="0" x2="${ox}" y2="${oy}" stroke="#1d1d1b" stroke-width="3" marker-end="url(#ab${c.seq})"/>
     <circle r="6.5" fill="#1d1d1b"/>
   </svg>`;
@@ -107,10 +139,12 @@ function svgStrip(cps) {
 function svgWind(w, n, i) {
   const [x, y] = P(W8.indexOf(w) * 45, 26);
   const ticks = Array.from({ length: n }, (_, k) => `<line x1="${44 + k * 9}" y1="-9" x2="${44 + k * 9}" y2="9" stroke="#1d1d1b" stroke-width="3"/>`).join('');
-  return `<svg viewBox="-34 -34 ${78 + n * 9 + 10} 68" class="wd"><circle r="9" fill="none" stroke="#1d1d1b" stroke-width="3"/>
+  return `<svg viewBox="-34 -50 ${78 + n * 9 + 10} 84" style="height:77px" class="wd"><circle r="9" fill="none" stroke="#1d1d1b" stroke-width="3"/>
     <line x1="0" y1="0" x2="${x}" y2="${y}" stroke="#1d1d1b" stroke-width="3" stroke-linecap="round"/>${ticks}
-    <text x="-30" y="-24" class="lbl">${i}</text></svg>`;
+    <text x="-30" y="-38" class="lbl">${i}</text></svg>`;
 }
+/** Teken: rechtdoor lopen tot een T-splitsing of tot je niet verder kunt. */
+const svgDoorlopen = (h = 68) => `<svg viewBox="-20 -34 40 68" style="height:${h}px" class="wd"><line x1="0" y1="28" x2="0" y2="-22" stroke="#1d1d1b" stroke-width="3"/><line x1="-14" y1="-24" x2="14" y2="-24" stroke="#1d1d1b" stroke-width="6"/></svg>`;
 
 /** Klok voor de leidingversie van de tijdenroute. */
 function svgKlok(h, m) {
@@ -227,24 +261,37 @@ const leg = (a, b) => {
 };
 const legsE = [];
 {
-  const pts = [CP[39], ...cpsIn(PARTS[4]).filter((c) => c.seq !== 40)];
+  const pts = [CP[PARTS[4].from - 1], ...cpsIn(PARTS[4]).filter((c) => c.source !== 'roundabout'), CP[PARTS[5].from]];
   for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i];
-    const dy = (b.lat - a.lat) * 111320, dx = (b.lon - a.lon) * 111320 * Math.cos(rad(a.lat));
-    legsE.push({ to: b, course: Math.round(((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360), dist: Math.round(Math.hypot(dx, dy)) });
+    const l = leg(pts[i - 1], pts[i]);
+    if (i > 1) { const chk = armClosest(pts[i - 1], l.course); if (!chk.ok) issues.push(`Kompasroute bij kp ${nr(pts[i - 1].seq)}: koers ${l.course}° wijst niet eenduidig naar de goede weg`); }
+    legsE.push(l);
   }
 }
 // F: tijdenroute
-const timesF = cpsIn(PARTS[5]).map((c) => { const t = timeFor(c.outB); const chk = armClosest(c, t.course); if (!chk.ok) issues.push(`Tijdenroute kp ${nr(c.seq)}: tijd wijst niet eenduidig naar de goede weg`); return { c, ...t, chk }; });
+const timesF = cpsIn(PARTS[5]).map((c) => {
+  const back = c.arms[c.inIdx]?.bearing ?? (c.inB + 180) % 360; // richting waar je vandaan komt
+  const t = timeFor((((c.outB - back) % 360) + 360) % 360);      // hoek kleine → grote wijzer (met de klok mee)
+  const course = (back + t.course) % 360;
+  const chk = armClosest(c, course);
+  if (!chk.ok) issues.push(`Tijdenroute kp ${nr(c.seq)}: tijd wijst niet eenduidig naar de goede weg`);
+  return { c, ...t, angle: t.course, course: Math.round(course), back, chk };
+});
 // B: windrichting in groepjes
+const B_EXTRA = { 119: 1 };           // extra streepje: daarna nog een kruispunt (geen checkpoint) dezelfde kant op
+const B_JOIN_PREV = new Set([122]);   // telt mee in het teken van het vorige kruispunt
+const B_SIGN_AFTER = new Set([117]);  // daarna: doorlopen tot een T-splitsing of tot je niet verder kunt
 const windB = [];
 for (const c of cpsIn(PARTS[1])) {
-  const w = W8[Math.round(c.outB / 45) % 8];
+  const last = windB.at(-1);
+  const w = B_JOIN_PREV.has(c.id) && last ? last.w : W8[Math.round(c.outB / 45) % 8];
   const chk = armClosest(c, W8.indexOf(w) * 45);
   if (!chk.ok) issues.push(`Windrichting kp ${nr(c.seq)}: ${w} kiest niet de goede weg`);
-  const last = windB.at(-1);
-  if (last && last.w === w) last.cps.push(c); else windB.push({ w, cps: [c] });
+  if (last && last.w === w && !last.sign && (B_JOIN_PREV.has(c.id) || !last.extra)) last.cps.push(c); else windB.push({ w, cps: [c], extra: 0 });
+  windB.at(-1).extra += B_EXTRA[c.id] ?? 0;
+  if (B_SIGN_AFTER.has(c.id)) windB.at(-1).sign = true;
 }
+for (const g of windB) { g.n = g.cps.length + g.extra; g.label = g.cps.length > 1 ? `${nr(g.cps[0].seq)}–${nr(g.cps.at(-1).seq)}` : `${nr(g.cps[0].seq)}`; }
 // G: doolhof — de enige weg door het doolhof heeft precies één splitsing per kruispunt
 const cat45 = (rel) => (Math.abs(rel) <= 45 ? 'D' : rel < 0 ? 'L' : 'R');
 const mazeSteps = cpsIn(PARTS[6]).map((c) => {
@@ -276,8 +323,8 @@ function mergeLegs(legs) {
   const merged = [];
   legs.forEach((l, i) => {
     const m = merged.find((g) => Math.abs(norm(g.l.course - l.course)) <= 3 && Math.abs(g.l.dist - l.dist) <= 5);
-    if (m) { m.nums.push(i + 1); m.l = { course: (m.l.course + l.course) / 2, dist: (m.l.dist + l.dist) / 2 }; }
-    else merged.push({ nums: [i + 1], l: { course: l.course, dist: l.dist } });
+    if (m) { m.nums.push(nr(l.to.seq)); m.l = { course: (m.l.course + l.course) / 2, dist: (m.l.dist + l.dist) / 2 }; }
+    else merged.push({ nums: [nr(l.to.seq)], l: { course: l.course, dist: l.dist } });
   });
   return merged;
 }
@@ -404,8 +451,9 @@ const pageCover = `<section class="page">
 const pageA = (() => { const p = PARTS[0]; return `<section class="page">${head(p)}
   <div class="grid">${cpsIn(p).map((c) => `<div class="cell"><span class="n">${nr(c.seq)}</span>${svgKruispunt(c)}</div>`).join('')}</div></section>`; })();
 
-const pageB = (() => { const p = PARTS[1]; let i = 0; return `<section class="page">${head(p)}
-  <div class="row" style="gap:14px 16px;align-items:center">${windB.map((g) => svgWind(g.w, g.cps.length, ++i)).join('<span style="font-size:22px">→</span>')}</div>
+const pageB = (() => { const p = PARTS[1]; const items = windB.flatMap((g) => [svgWind(g.w, g.n, g.label), ...(g.sign ? [svgDoorlopen()] : [])]); return `<section class="page">${head(p)}
+  <div class="row" style="gap:14px 16px;align-items:center">${items.join('<span style="font-size:22px">→</span>')}</div>
+  <p class="note" style="display:flex;align-items:center;gap:8px;margin-top:10px">${svgDoorlopen(34)} = loop rechtdoor tot een T-splitsing of tot je niet verder kunt.</p>
   ${pageC_inline()}</section>`; })();
 
 function pageC_inline() {
@@ -417,11 +465,12 @@ function pageC_inline() {
 const pageDE = (() => { const p = PARTS[3], pe = PARTS[4]; return `<section class="page">${head(p)}
   <div>${svgStrip(cpsIn(p))}</div>
   <div style="margin-top:14px">${head(pe)}
-  <table><tr><th>Stap</th><th>Koers</th><th>Afstand</th><th>Passen (ca.)</th><th>Kruispunt</th><th></th></tr>
-  ${legsE.map((l, i) => `<tr><td>${i + 1}</td><td class="mono big">${l.course}°</td><td class="mono">${l.dist} m</td><td class="mono">${Math.round(l.dist * 1.3)}</td><td>${nr(l.to.seq)}</td><td><span class="vink"></span></td></tr>`).join('')}</table></div></section>`; })();
+  <table><tr><th>Naar kruispunt</th><th>Koers</th><th>Afstand</th><th>Passen (ca.)</th><th></th></tr>
+  ${legsE.map((l) => `<tr><td>${nr(l.to.seq)}</td><td class="mono big">${l.course}°</td><td class="mono">${l.dist} m</td><td class="mono">${Math.round(l.dist * 1.3)}</td><td><span class="vink"></span></td></tr>`).join('')}</table></div></section>`; })();
 
 const pageF = (() => { const pf = PARTS[5]; return `<section class="page">
   <div>${head(pf)}
+  <p class="big" style="margin:4px 0 12px">De <b>kleine wijzer</b> wijst naar waar je vandaan komt. De <b>grote wijzer</b> wijst de weg die je neemt.</p>
   <table><tr><th>Kruispunt</th><th>Tijd</th><th>Teken hier je klok</th><th></th></tr>
   ${timesF.map((t) => `<tr><td>${nr(t.c.seq)}</td><td class="mono big">${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')}</td><td style="height:74px;width:55%"></td><td><span class="vink"></span></td></tr>`).join('')}</table></div></section>`; })();
 
@@ -461,10 +510,10 @@ function svgMap() {
 const techAnswer = (c) => {
   const pi = partOf(c.seq);
   if (pi === 4) { const l = legsE.find((x) => x.to.seq === c.seq); return l ? `${l.course}° · ${l.dist} m` : 'rotonde (geen eigen stap)'; }
-  if (pi === 5) { const t = timesF.find((x) => x.c.seq === c.seq); return `${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')} → ${t.course}° ${svgKlok(t.h, t.m)}`; }
-  if (pi === 1) { const g = windB.find((x) => x.cps.includes(c)); return `${g.w} (${W8.indexOf(g.w) * 45}°), groepje van ${g.cps.length}`; }
+  if (pi === 5) { const t = timesF.find((x) => x.c.seq === c.seq); const l = legsE.find((x) => x.to.seq === c.seq); return `${l ? `kompas ${l.course}° · ${l.dist} m; ` : ''}${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')} → ${t.angle}° vanaf waar je vandaan komt (= ${t.course}°) ${svgKlok(t.h, t.m)}`; }
+  if (pi === 1) { const g = windB.find((x) => x.cps.includes(c)); return `${g.w} (${W8.indexOf(g.w) * 45}°), teken ${g.label}: ${g.n} streepje${g.n > 1 ? 's' : ''}${g.extra ? ` (waarvan ${g.extra} kruispunt zonder checkpoint)` : ''}${g.sign && g.cps.at(-1) === c ? '; daarna doorlopen tot T-splitsing' : ''}`; }
   if (pi === 6) { const m = mazeSteps.find((x) => x.c === c); return `doolhof: ${m.out === 'D' ? 'RD' : m.out}`; }
-  if (pi === 7) { const i = legsH.findIndex((l) => l.to === c); const g = mergeLegs(legsH).find((x) => x.nums.includes(i + 1)); return `pijl ${i + 1}: ${legsH[i].course}° · ${legsH[i].dist} m (${(legsH[i].dist / scaleH).toFixed(1).replace('.', ',')} cm)${g.nums.length > 1 ? ` — getekend als één pijl "${g.nums.join(' en ')}"` : ''}`; }
+  if (pi === 7) { const i = legsH.findIndex((l) => l.to === c); const g = mergeLegs(legsH).find((x) => x.nums.includes(nr(c.seq))); return `pijl ${nr(c.seq)}: ${legsH[i].course}° · ${legsH[i].dist} m (${(legsH[i].dist / scaleH).toFixed(1).replace('.', ',')} cm)${g.nums.length > 1 ? ` — getekend als één pijl "${g.nums.join(' en ')}"` : ''}`; }
   if (pi === 3) return `${c.sideLeft.length} links · ${c.sideRight.length} rechts`;
   if (pi === 2) return { L: 'kijkt links', R: 'kijkt rechts', D: 'kijkt omhoog' }[LRD(c.turn)];
   return '';
@@ -476,7 +525,7 @@ const leiding = `<section class="page">
   <div class="legend">${PARTS.map((p, i) => `<span><i style="background:${PART_COLORS[i]}"></i>${p.id} ${esc(p.name)} (${nr(p.from)}–${nr(p.to)})</span>`).join('')}</div>
   <div class="map">${svgMap()}</div>
   <h2 class="sub">Opbouw</h2>
-  <p>Makkelijk → uitdagend → weer makkelijker naar de finish (moe = makkelijk). Kompas nodig bij B, E, F en H; liniaal bij H. Print het boekje op 100% (niet 'passend maken'), anders klopt de schaal van de helikopterroute (1 cm = ${scaleH} m) niet.</p>
+  <p>Makkelijk → uitdagend → weer makkelijker naar de finish (moe = makkelijk). Kompas nodig bij B, E en H; liniaal bij H. Print het boekje op 100% (niet 'passend maken'), anders klopt de schaal van de helikopterroute (1 cm = ${scaleH} m) niet.</p>
   <h2 class="sub">Materiaal per patrouille</h2>
   <p>Routeboekje (dubbelzijdig A4), potlood, plaatkompas, telefoon met Hike Tracker + powerbank, telefoonnummer leiding. In het donker: hesjes en zaklamp.</p>
   <h2 class="sub">Ter plekke controleren vóór de hike</h2>
@@ -488,13 +537,13 @@ const leiding = `<section class="page">
   <p class="note">Het routeboekje bevat alleen de routes, geen uitleg. Neem dit vóór vertrek met de patrouilles door. Bladzijden = boekje Routetechnieken voor Scouts.</p>
   <table><tr><th>Deel</th><th>Techniek</th><th>Zo werkt het</th><th>Oplossing in het kort</th></tr>
   <tr><td>A</td><td>Kruispuntenroute (${PARTS[0].pdf})</td><td>Elk kruispunt getekend; je komt altijd van onderen aan; volg de rode pijl.</td><td>${cpsIn(PARTS[0]).map((c) => LRD(c.turn).replace('D', 'RD')).join(' ')}</td></tr>
-  <tr><td>B</td><td>Bolletje-pijltje met windrichting (${PARTS[1].pdf})</td><td>Stokje = windrichting (noord boven), streepjes = aantal kruispunten. Bij elk kruispunt de weg die het meest die kant op gaat. Kompas nodig.</td><td>${windB.map((g, i) => `${i + 1}: ${g.w} × ${g.cps.length}`).join(' · ')}</td></tr>
+  <tr><td>B</td><td>Bolletje-pijltje met windrichting (${PARTS[1].pdf})</td><td>Stokje = windrichting (noord boven), streepjes = aantal kruispunten. Bij elk kruispunt de weg die het meest die kant op gaat. Kompas nodig. Teken met dwarsbalk = rechtdoor lopen tot een T-splitsing of tot je niet verder kunt. Het getal bij een teken = kruispuntnummer(s).</td><td>${windB.map((g) => `${g.label}: ${g.w} × ${g.n}${g.sign ? ' → doorlopen tot T' : ''}`).join(' · ')}</td></tr>
   <tr><td>C</td><td>Ogenroute (${PARTS[2].pdf})</td><td>Ogen kijken links = linksaf, rechts = rechtsaf, omhoog = rechtdoor. Elk zijpaadje telt.</td><td>${cpsIn(PARTS[2]).map((c) => LRD(c.turn).replace('D', 'RD')).join(' ')}</td></tr>
   <tr><td>D</td><td>Stripkaart (${PARTS[3].pdf})</td><td>Lees van onder naar boven; streepjes = wegen die je laat liggen (links/rechts). Tel vanaf links met de klok mee.</td><td>${cpsIn(PARTS[3]).map((c) => LRD(c.turn).replace('D', 'RD')).join(' ')}</td></tr>
-  <tr><td>E</td><td>Kompasroute (${PARTS[4].pdf})</td><td>Koers instellen, rood in het hok, afstand lopen (≈130 passen per 100 m). Begint aan de noordkant van de rotonde: over het voetpad om de rotonde heen.</td><td>${legsE.map((l) => `${l.course}°/${l.dist} m`).join(' · ')}</td></tr>
-  <tr><td>F</td><td>Tijdenroute (${PARTS[5].pdf})</td><td>Teken de klok, kleine wijzer naar het noorden; grote wijzer = looprichting. Koers = minuten×6 − (uren×30 + minuten×0,5).</td><td>${timesF.map((t) => `${t.course}°`).join(' · ')}</td></tr>
+  <tr><td>E</td><td>Kompasroute (${PARTS[4].pdf})</td><td>Koers instellen, rood in het hok, afstand lopen (≈130 passen per 100 m). Begint aan de noordkant van de rotonde: over het voetpad om de rotonde heen en rechtdoor de Doude van Troostwijkstraat in. De laatste koers brengt je naar het eerste kruispunt van deel F.</td><td>${legsE.map((l) => `${l.course}°/${l.dist} m`).join(' · ')}</td></tr>
+  <tr><td>F</td><td>Tijdenroute (${PARTS[5].pdf})</td><td>Teken de klok. Kleine wijzer = waar je vandaan komt, grote wijzer = de weg die je neemt. Houd het boekje zo dat de kleine wijzer naar de weg wijst waar je vandaan kwam; geen kompas nodig.</td><td>${timesF.map((t) => `${nr(t.c.seq)}: ${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')} = ${LRD(norm(t.angle - 180)).replace('D', 'RD')}`).join(' · ')}</td></tr>
   <tr><td>G</td><td>Doolhof (${PARTS[6].pdf})</td><td>Los het doolhof op met potlood; schrijf bij elke splitsing op de goede weg L, R of RD. Volg dat lijstje bij de kruispunten.</td><td>${mazeSteps.map((m) => (m.out === 'D' ? 'RD' : m.out)).join(' ')}</td></tr>
-  <tr><td>H</td><td>Helikopterroute (${PARTS[7].pdf})</td><td>Alle pijlen vanuit één punt, dikke pijl = noord. Koers meten met het kompas op het papier, lengte meten met liniaal (1 cm = ${scaleH} m). Pijlen in volgorde 1, 2, 3… Een pijl met twee nummers loop je twee keer.</td><td>${legsH.map((l) => `${l.course}°/${l.dist} m`).join(' · ')}</td></tr>
+  <tr><td>H</td><td>Helikopterroute (${PARTS[7].pdf})</td><td>Alle pijlen vanuit één punt, dikke pijl = noord. Koers meten met het kompas op het papier, lengte meten met liniaal (1 cm = ${scaleH} m). Het getal bij een pijl = het kruispunt waar die pijl naartoe gaat; loop ze op volgorde. Een pijl met twee nummers loop je twee keer.</td><td>${legsH.map((l) => `${l.course}°/${l.dist} m`).join(' · ')}</td></tr>
   <tr><td>I</td><td>Geheimschrift (${PARTS[8].pdf})</td><td>Elke letter is één plek opgeschoven; schuif terug (alfabetrij in het spiekbriefje). Het getal is het kruispuntnummer.</td><td>${linesI.map(esc).join(' · ')}</td></tr>
   </table>
 </section>

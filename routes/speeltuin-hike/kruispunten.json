@@ -1,6 +1,6 @@
 {
  "name": "Speeltuin hike",
- "total": 4196,
+ "total": 4166,
  "route": [
   {
    "lat": 52.269979,
@@ -551,80 +551,52 @@
    "lon": 4.9672894
   },
   {
-   "lat": 52.267129,
-   "lon": 4.9671993
+   "lat": 52.2671247,
+   "lon": 4.9672987
   },
   {
-   "lat": 52.2671215,
-   "lon": 4.9670775
+   "lat": 52.267065,
+   "lon": 4.9674035
   },
   {
-   "lat": 52.267115,
-   "lon": 4.9669339
+   "lat": 52.2667789,
+   "lon": 4.9675397
   },
   {
-   "lat": 52.2671105,
-   "lon": 4.9668217
+   "lat": 52.2667323,
+   "lon": 4.9674837
   },
   {
-   "lat": 52.2670948,
-   "lon": 4.9667462
+   "lat": 52.2667088,
+   "lon": 4.9674516
   },
   {
-   "lat": 52.2670881,
-   "lon": 4.966725
+   "lat": 52.2666821,
+   "lon": 4.9674036
   },
   {
-   "lat": 52.2670661,
-   "lon": 4.9666549
+   "lat": 52.2666674,
+   "lon": 4.9673611
   },
   {
-   "lat": 52.2670527,
-   "lon": 4.9666219
+   "lat": 52.2665762,
+   "lon": 4.967013
   },
   {
-   "lat": 52.2670412,
-   "lon": 4.9666516
+   "lat": 52.2665307,
+   "lon": 4.9668444
   },
   {
-   "lat": 52.2670143,
-   "lon": 4.9666996
+   "lat": 52.2665012,
+   "lon": 4.9667672
   },
   {
-   "lat": 52.2670039,
-   "lon": 4.9667534
+   "lat": 52.2664687,
+   "lon": 4.9667003
   },
   {
-   "lat": 52.266852,
-   "lon": 4.9667946
-  },
-  {
-   "lat": 52.266776,
-   "lon": 4.9665415
-  },
-  {
-   "lat": 52.2667232,
-   "lon": 4.9664116
-  },
-  {
-   "lat": 52.2666828,
-   "lon": 4.9663696
-  },
-  {
-   "lat": 52.2665967,
-   "lon": 4.9662799
-  },
-  {
-   "lat": 52.2665205,
-   "lon": 4.9662082
-  },
-  {
-   "lat": 52.2664925,
-   "lon": 4.9662619
-  },
-  {
-   "lat": 52.2663931,
-   "lon": 4.9664483
+   "lat": 52.2664038,
+   "lon": 4.9665944
   },
   {
    "lat": 52.2663514,
@@ -1126,6 +1098,7 @@
  },
  "cps": [
   {
+   "id": 101,
    "seq": 0,
    "lat": 52.2700019,
    "lon": 4.973156,
@@ -1182,6 +1155,7 @@
    }
   },
   {
+   "id": 102,
    "seq": 1,
    "lat": 52.2704022,
    "lon": 4.9721719,
@@ -1238,6 +1212,7 @@
    }
   },
   {
+   "id": 103,
    "seq": 2,
    "lat": 52.2701518,
    "lon": 4.9717221,
@@ -1294,6 +1269,7 @@
    }
   },
   {
+   "id": 104,
    "seq": 3,
    "lat": 52.2700054,
    "lon": 4.972047,
@@ -1352,6 +1328,7 @@
    }
   },
   {
+   "id": 105,
    "seq": 4,
    "lat": 52.2694037,
    "lon": 4.9715973,
@@ -1417,6 +1394,7 @@
    }
   },
   {
+   "id": 106,
    "seq": 5,
    "lat": 52.2692404,
    "lon": 4.9710092,
@@ -1473,6 +1451,7 @@
    }
   },
   {
+   "id": 107,
    "seq": 6,
    "lat": 52.2691582,
    "lon": 4.9707134,
@@ -1538,6 +1517,7 @@
    }
   },
   {
+   "id": 108,
    "seq": 7,
    "lat": 52.26972,
    "lon": 4.9703945,
@@ -1594,7 +1574,65 @@
    }
   },
   {
+   "id": 187,
    "seq": 8,
+   "lat": 52.2699564,
+   "lon": 4.9703319,
+   "d": 414,
+   "source": "osm-node",
+   "inB": 346,
+   "outB": 342,
+   "backB": 170,
+   "fwdB": 342,
+   "turn": -4,
+   "outRel": -4,
+   "sideLeft": [],
+   "sideRight": [
+    86
+   ],
+   "nArms": 3,
+   "matchErr": 0,
+   "inErr": 4,
+   "ring": false,
+   "outName": "Proostdijstraat",
+   "inName": "Proostdijstraat",
+   "arms": [
+    {
+     "bearing": 166,
+     "name": "Proostdijstraat",
+     "hw": "residential",
+     "cls": "countable",
+     "rel": 180
+    },
+    {
+     "bearing": 342,
+     "name": "Proostdijstraat",
+     "hw": "residential",
+     "cls": "countable",
+     "rel": -4
+    },
+    {
+     "bearing": 72,
+     "name": "Proostdijstraat",
+     "hw": "footway",
+     "cls": "countable",
+     "rel": 86
+    }
+   ],
+   "inIdx": 0,
+   "outIdx": 1,
+   "names": [
+    "Proostdijstraat"
+   ],
+   "legFromPrev": {
+    "walk": 26,
+    "air": 27,
+    "course": 351
+   }
+  },
+  {
+   "id": 109,
+   "seq": 9,
    "lat": 52.2701393,
    "lon": 4.9702359,
    "d": 436,
@@ -1645,13 +1683,14 @@
     "Proostdijstraat"
    ],
    "legFromPrev": {
-    "walk": 48,
-    "air": 48,
-    "course": 347
+    "walk": 22,
+    "air": 21,
+    "course": 342
    }
   },
   {
-   "seq": 9,
+   "id": 110,
+   "seq": 10,
    "lat": 52.2700462,
    "lon": 4.9697748,
    "d": 469,
@@ -1717,7 +1756,8 @@
    }
   },
   {
-   "seq": 10,
+   "id": 111,
+   "seq": 11,
    "lat": 52.2704177,
    "lon": 4.9695827,
    "d": 512,
@@ -1783,7 +1823,8 @@
    }
   },
   {
-   "seq": 11,
+   "id": 112,
+   "seq": 12,
    "lat": 52.270719,
    "lon": 4.9694268,
    "d": 547,
@@ -1839,7 +1880,8 @@
    }
   },
   {
-   "seq": 12,
+   "id": 113,
+   "seq": 13,
    "lat": 52.2709174,
    "lon": 4.9693243,
    "d": 570,
@@ -1905,7 +1947,8 @@
    }
   },
   {
-   "seq": 13,
+   "id": 114,
+   "seq": 14,
    "lat": 52.2710996,
    "lon": 4.9692279,
    "d": 592,
@@ -1962,7 +2005,8 @@
    }
   },
   {
-   "seq": 14,
+   "id": 115,
+   "seq": 15,
    "lat": 52.2712231,
    "lon": 4.969854,
    "d": 636,
@@ -2019,7 +2063,8 @@
    }
   },
   {
-   "seq": 15,
+   "id": 116,
+   "seq": 16,
    "lat": 52.2714829,
    "lon": 4.9697119,
    "d": 667,
@@ -2075,7 +2120,8 @@
    }
   },
   {
-   "seq": 16,
+   "id": 117,
+   "seq": 17,
    "lat": 52.2716353,
    "lon": 4.9696285,
    "d": 685,
@@ -2131,7 +2177,8 @@
    }
   },
   {
-   "seq": 17,
+   "id": 118,
+   "seq": 18,
    "lat": 52.2713937,
    "lon": 4.9685681,
    "d": 764,
@@ -2187,7 +2234,8 @@
    }
   },
   {
-   "seq": 18,
+   "id": 119,
+   "seq": 19,
    "lat": 52.2713196,
    "lon": 4.9686083,
    "d": 772,
@@ -2243,7 +2291,8 @@
    }
   },
   {
-   "seq": 19,
+   "id": 120,
+   "seq": 20,
    "lat": 52.2711572,
    "lon": 4.9678067,
    "d": 830,
@@ -2299,7 +2348,8 @@
    }
   },
   {
-   "seq": 20,
+   "id": 121,
+   "seq": 21,
    "lat": 52.2708393,
    "lon": 4.9678576,
    "d": 865,
@@ -2356,7 +2406,8 @@
    }
   },
   {
-   "seq": 21,
+   "id": 122,
+   "seq": 22,
    "lat": 52.27057188610658,
    "lon": 4.966321875587183,
    "d": 975,
@@ -2421,7 +2472,8 @@
    }
   },
   {
-   "seq": 22,
+   "id": 123,
+   "seq": 23,
    "lat": 52.2705205,
    "lon": 4.9660302,
    "d": 998,
@@ -2477,7 +2529,8 @@
    }
   },
   {
-   "seq": 23,
+   "id": 124,
+   "seq": 24,
    "lat": 52.2702946,
    "lon": 4.9648539,
    "d": 1082,
@@ -2534,7 +2587,8 @@
    }
   },
   {
-   "seq": 24,
+   "id": 125,
+   "seq": 25,
    "lat": 52.2708077,
    "lon": 4.9645895,
    "d": 1142,
@@ -2598,7 +2652,8 @@
    }
   },
   {
-   "seq": 25,
+   "id": 126,
+   "seq": 26,
    "lat": 52.2708725,
    "lon": 4.9649273,
    "d": 1166,
@@ -2654,7 +2709,8 @@
    }
   },
   {
-   "seq": 26,
+   "id": 127,
+   "seq": 27,
    "lat": 52.2709504,
    "lon": 4.9653332,
    "d": 1195,
@@ -2710,7 +2766,8 @@
    }
   },
   {
-   "seq": 27,
+   "id": 128,
+   "seq": 28,
    "lat": 52.2709462,
    "lon": 4.9658198,
    "d": 1236,
@@ -2764,7 +2821,8 @@
    }
   },
   {
-   "seq": 28,
+   "id": 129,
+   "seq": 29,
    "lat": 52.27055213317611,
    "lon": 4.966013431549073,
    "d": 1282,
@@ -2820,7 +2878,8 @@
    }
   },
   {
-   "seq": 29,
+   "id": 130,
+   "seq": 30,
    "lat": 52.27053082510819,
    "lon": 4.966268257403251,
    "d": 1302,
@@ -2878,37 +2937,74 @@
    }
   },
   {
-   "seq": 30,
-   "lat": 52.269856249323624,
-   "lon": 4.9666866720109715,
-   "d": 1384,
-   "source": "manual",
-   "inB": 163,
+   "id": 131,
+   "seq": 31,
+   "lat": 52.2703542,
+   "lon": 4.9664395,
+   "d": 1326,
+   "source": "osm-node",
+   "inB": 164,
    "outB": 163,
-   "backB": 345,
-   "fwdB": 161,
-   "turn": 0,
-   "outRel": 0,
-   "sideLeft": [],
+   "backB": 343,
+   "fwdB": 163,
+   "turn": -1,
+   "outRel": -1,
+   "sideLeft": [
+    -92,
+    -27
+   ],
    "sideRight": [],
-   "nArms": 0,
-   "matchErr": 1000000000,
-   "inErr": 1000000000,
+   "nArms": 4,
+   "matchErr": 0,
+   "inErr": 1,
    "ring": false,
-   "outName": null,
-   "inName": null,
-   "arms": [],
-   "inIdx": -1,
-   "outIdx": -1,
-   "names": [],
+   "outName": "Piet van Wijngaerdtlaan",
+   "inName": "Piet van Wijngaerdtlaan",
+   "arms": [
+    {
+     "bearing": 344,
+     "name": "Piet van Wijngaerdtlaan",
+     "hw": "tertiary",
+     "cls": "countable",
+     "rel": 180
+    },
+    {
+     "bearing": 163,
+     "name": "Piet van Wijngaerdtlaan",
+     "hw": "tertiary",
+     "cls": "countable",
+     "rel": -1
+    },
+    {
+     "bearing": 72,
+     "name": "Torenlaan",
+     "hw": "residential",
+     "cls": "countable",
+     "rel": -92
+    },
+    {
+     "bearing": 137,
+     "name": null,
+     "hw": "footway",
+     "cls": "countable",
+     "rel": -27
+    }
+   ],
+   "inIdx": 0,
+   "outIdx": 1,
+   "names": [
+    "Piet van Wijngaerdtlaan",
+    "Torenlaan"
+   ],
    "legFromPrev": {
-    "walk": 82,
-    "air": 80,
-    "course": 159
+    "walk": 24,
+    "air": 23,
+    "course": 149
    }
   },
   {
-   "seq": 31,
+   "id": 132,
+   "seq": 32,
    "lat": 52.2693168,
    "lon": 4.9669623,
    "d": 1447,
@@ -2968,13 +3064,71 @@
     "Nellestein"
    ],
    "legFromPrev": {
-    "walk": 63,
-    "air": 63,
+    "walk": 121,
+    "air": 121,
     "course": 163
    }
   },
   {
-   "seq": 32,
+   "id": 188,
+   "seq": 33,
+   "lat": 52.2693426,
+   "lon": 4.9674199,
+   "d": 1478,
+   "source": "osm-node",
+   "inB": 83,
+   "outB": 81,
+   "backB": 264,
+   "fwdB": 81,
+   "turn": -2,
+   "outRel": -2,
+   "sideLeft": [],
+   "sideRight": [
+    91
+   ],
+   "nArms": 3,
+   "matchErr": 0,
+   "inErr": 1,
+   "ring": false,
+   "outName": "Nellestein",
+   "inName": "Nellestein",
+   "arms": [
+    {
+     "bearing": 263,
+     "name": "Nellestein",
+     "hw": "residential",
+     "cls": "countable",
+     "rel": 180
+    },
+    {
+     "bearing": 81,
+     "name": "Nellestein",
+     "hw": "residential",
+     "cls": "countable",
+     "rel": -2
+    },
+    {
+     "bearing": 174,
+     "name": null,
+     "hw": "footway",
+     "cls": "countable",
+     "rel": 91
+    }
+   ],
+   "inIdx": 0,
+   "outIdx": 1,
+   "names": [
+    "Nellestein"
+   ],
+   "legFromPrev": {
+    "walk": 31,
+    "air": 31,
+    "course": 85
+   }
+  },
+  {
+   "id": 133,
+   "seq": 34,
    "lat": 52.2693796,
    "lon": 4.9677927,
    "d": 1504,
@@ -3025,13 +3179,14 @@
     "Moinatstraat"
    ],
    "legFromPrev": {
-    "walk": 57,
-    "air": 57,
-    "course": 83
+    "walk": 26,
+    "air": 26,
+    "course": 81
    }
   },
   {
-   "seq": 33,
+   "id": 134,
+   "seq": 35,
    "lat": 52.2694201,
    "lon": 4.9680535,
    "d": 1522,
@@ -3088,7 +3243,65 @@
    }
   },
   {
-   "seq": 34,
+   "id": 189,
+   "seq": 36,
+   "lat": 52.2694473,
+   "lon": 4.9682076,
+   "d": 1533,
+   "source": "osm-node",
+   "inB": 74,
+   "outB": 73,
+   "backB": 254,
+   "fwdB": 73,
+   "turn": -1,
+   "outRel": -1,
+   "sideLeft": [],
+   "sideRight": [
+    87
+   ],
+   "nArms": 3,
+   "matchErr": 0,
+   "inErr": 0,
+   "ring": false,
+   "outName": "Nellestein",
+   "inName": "Nellestein",
+   "arms": [
+    {
+     "bearing": 254,
+     "name": "Nellestein",
+     "hw": "residential",
+     "cls": "countable",
+     "rel": 180
+    },
+    {
+     "bearing": 73,
+     "name": "Nellestein",
+     "hw": "residential",
+     "cls": "countable",
+     "rel": -1
+    },
+    {
+     "bearing": 161,
+     "name": null,
+     "hw": "footway",
+     "cls": "countable",
+     "rel": 87
+    }
+   ],
+   "inIdx": 0,
+   "outIdx": 1,
+   "names": [
+    "Nellestein"
+   ],
+   "legFromPrev": {
+    "walk": 11,
+    "air": 11,
+    "course": 74
+   }
+  },
+  {
+   "id": 135,
+   "seq": 37,
    "lat": 52.2695274,
    "lon": 4.9686429,
    "d": 1564,
@@ -3139,13 +3352,14 @@
     "Aasdomstraat"
    ],
    "legFromPrev": {
-    "walk": 42,
-    "air": 42,
+    "walk": 31,
+    "air": 31,
     "course": 73
    }
   },
   {
-   "seq": 35,
+   "id": 136,
+   "seq": 38,
    "lat": 52.2687351,
    "lon": 4.969097,
    "d": 1657,
@@ -3210,7 +3424,8 @@
    }
   },
   {
-   "seq": 36,
+   "id": 137,
+   "seq": 39,
    "lat": 52.2686047,
    "lon": 4.9682237,
    "d": 1719,
@@ -3276,7 +3491,8 @@
    }
   },
   {
-   "seq": 37,
+   "id": 138,
+   "seq": 40,
    "lat": 52.26834776536021,
    "lon": 4.968379135900768,
    "d": 1749,
@@ -3332,7 +3548,8 @@
    }
   },
   {
-   "seq": 38,
+   "id": 139,
+   "seq": 41,
    "lat": 52.2677449,
    "lon": 4.9685901,
    "d": 1822,
@@ -3386,7 +3603,8 @@
    }
   },
   {
-   "seq": 39,
+   "id": 140,
+   "seq": 42,
    "lat": 52.2677817,
    "lon": 4.9674363,
    "d": 1901,
@@ -3440,7 +3658,8 @@
    }
   },
   {
-   "seq": 40,
+   "id": 141,
+   "seq": 43,
    "lat": 52.26741587705713,
    "lon": 4.967331144542676,
    "d": 1922,
@@ -3496,360 +3715,20 @@
    }
   },
   {
-   "seq": 41,
-   "lat": 52.2671371,
-   "lon": 4.9672894,
-   "d": 1997,
-   "source": "osm-node",
-   "inB": 145,
-   "outB": 263,
-   "backB": 331,
-   "fwdB": 263,
-   "turn": 118,
-   "outRel": 118,
-   "sideLeft": [
-    -9
-   ],
-   "sideRight": [],
-   "nArms": 3,
-   "matchErr": 0,
-   "inErr": 6,
-   "ring": false,
-   "outName": null,
-   "inName": "Doude van Troostwijkstraat",
-   "arms": [
-    {
-     "bearing": 325,
-     "name": "Doude van Troostwijkstraat",
-     "hw": "cycleway",
-     "cls": "countable",
-     "rel": 180
-    },
-    {
-     "bearing": 136,
-     "name": "Doude van Troostwijkstraat",
-     "hw": "cycleway",
-     "cls": "countable",
-     "rel": -9
-    },
-    {
-     "bearing": 263,
-     "name": null,
-     "hw": "footway",
-     "cls": "countable",
-     "rel": 118
-    }
-   ],
-   "inIdx": 0,
-   "outIdx": 2,
-   "names": [
-    "Doude van Troostwijkstraat"
-   ],
-   "legFromPrev": {
-    "walk": 75,
-    "air": 31,
-    "course": 185
-   }
-  },
-  {
-   "seq": 42,
-   "lat": 52.2670881,
-   "lon": 4.966725,
-   "d": 2036,
-   "source": "osm-node",
-   "inB": 258,
-   "outB": 241,
-   "backB": 76,
-   "fwdB": 212,
-   "turn": -17,
-   "outRel": -17,
-   "sideLeft": [],
-   "sideRight": [
-    58
-   ],
-   "nArms": 3,
-   "matchErr": 29,
-   "inErr": 2,
-   "ring": false,
-   "outName": null,
-   "inName": null,
-   "arms": [
-    {
-     "bearing": 78,
-     "name": null,
-     "hw": "footway",
-     "cls": "countable",
-     "rel": 180
-    },
-    {
-     "bearing": 241,
-     "name": null,
-     "hw": "footway",
-     "cls": "countable",
-     "rel": -17
-    },
-    {
-     "bearing": 316,
-     "name": null,
-     "hw": "footway",
-     "cls": "countable",
-     "rel": 58
-    }
-   ],
-   "inIdx": 0,
-   "outIdx": 1,
-   "names": [],
-   "legFromPrev": {
-    "walk": 39,
-    "air": 39,
-    "course": 262
-   }
-  },
-  {
-   "seq": 43,
-   "lat": 52.2670527,
-   "lon": 4.9666219,
-   "d": 2044,
-   "source": "osm-node",
-   "inB": 241,
-   "outB": 135,
-   "backB": 63,
-   "fwdB": 126,
-   "turn": -106,
-   "outRel": -106,
-   "sideLeft": [],
-   "sideRight": [
-    27
-   ],
-   "nArms": 3,
-   "matchErr": 9,
-   "inErr": 2,
-   "ring": false,
-   "outName": null,
-   "inName": null,
-   "arms": [
-    {
-     "bearing": 61,
-     "name": null,
-     "hw": "footway",
-     "cls": "countable",
-     "rel": 180
-    },
-    {
-     "bearing": 135,
-     "name": null,
-     "hw": "footway",
-     "cls": "countable",
-     "rel": -106
-    },
-    {
-     "bearing": 268,
-     "name": null,
-     "hw": "footway",
-     "cls": "countable",
-     "rel": 27
-    }
-   ],
-   "inIdx": 0,
-   "outIdx": 1,
-   "names": [],
-   "legFromPrev": {
-    "walk": 8,
-    "air": 8,
-    "course": 241
-   }
-  },
-  {
+   "id": 190,
    "seq": 44,
-   "lat": 52.266776,
-   "lon": 4.9665415,
-   "d": 2091,
+   "lat": 52.2667789,
+   "lon": 4.9675397,
+   "d": 2041,
    "source": "osm-node",
-   "inB": 244,
-   "outB": 236,
-   "backB": 64,
-   "fwdB": 234,
-   "turn": -8,
-   "outRel": -8,
+   "inB": 164,
+   "outB": 222,
+   "backB": 344,
+   "fwdB": 219,
+   "turn": 58,
+   "outRel": 58,
    "sideLeft": [
-    -74
-   ],
-   "sideRight": [
-    106
-   ],
-   "nArms": 4,
-   "matchErr": 2,
-   "inErr": 0,
-   "ring": false,
-   "outName": "Koppelrust",
-   "inName": "Koppelrust",
-   "arms": [
-    {
-     "bearing": 236,
-     "name": "Koppelrust",
-     "hw": "residential",
-     "cls": "countable",
-     "rel": -8
-    },
-    {
-     "bearing": 64,
-     "name": "Koppelrust",
-     "hw": "residential",
-     "cls": "countable",
-     "rel": 180
-    },
-    {
-     "bearing": 350,
-     "name": null,
-     "hw": "footway",
-     "cls": "countable",
-     "rel": 106
-    },
-    {
-     "bearing": 170,
-     "name": null,
-     "hw": "footway",
-     "cls": "countable",
-     "rel": -74
-    }
-   ],
-   "inIdx": 1,
-   "outIdx": 0,
-   "names": [
-    "Koppelrust"
-   ],
-   "legFromPrev": {
-    "walk": 47,
-    "air": 31,
-    "course": 190
-   }
-  },
-  {
-   "seq": 45,
-   "lat": 52.2667232,
-   "lon": 4.9664116,
-   "d": 2102,
-   "source": "osm-node",
-   "inB": 236,
-   "outB": 212,
-   "backB": 57,
-   "fwdB": 212,
-   "turn": -24,
-   "outRel": -24,
-   "sideLeft": [],
-   "sideRight": [
-    79
-   ],
-   "nArms": 3,
-   "matchErr": 0,
-   "inErr": 1,
-   "ring": false,
-   "outName": "Koppelrust",
-   "inName": "Koppelrust",
-   "arms": [
-    {
-     "bearing": 212,
-     "name": "Koppelrust",
-     "hw": "residential",
-     "cls": "countable",
-     "rel": -24
-    },
-    {
-     "bearing": 56,
-     "name": "Koppelrust",
-     "hw": "residential",
-     "cls": "countable",
-     "rel": 180
-    },
-    {
-     "bearing": 315,
-     "name": null,
-     "hw": "service",
-     "cls": "countable",
-     "rel": 79
-    }
-   ],
-   "inIdx": 1,
-   "outIdx": 0,
-   "names": [
-    "Koppelrust"
-   ],
-   "legFromPrev": {
-    "walk": 11,
-    "air": 11,
-    "course": 236
-   }
-  },
-  {
-   "seq": 46,
-   "lat": 52.2665205,
-   "lon": 4.9662082,
-   "d": 2128,
-   "source": "osm-node",
-   "inB": 211,
-   "outB": 131,
-   "backB": 30,
-   "fwdB": 131,
-   "turn": -80,
-   "outRel": -80,
-   "sideLeft": [],
-   "sideRight": [
-    94
-   ],
-   "nArms": 3,
-   "matchErr": 0,
-   "inErr": 1,
-   "ring": false,
-   "outName": "Koppelrust",
-   "inName": "Koppelrust",
-   "arms": [
-    {
-     "bearing": 131,
-     "name": "Koppelrust",
-     "hw": "residential",
-     "cls": "countable",
-     "rel": -80
-    },
-    {
-     "bearing": 31,
-     "name": "Koppelrust",
-     "hw": "residential",
-     "cls": "countable",
-     "rel": 180
-    },
-    {
-     "bearing": 305,
-     "name": null,
-     "hw": "service",
-     "cls": "countable",
-     "rel": 94
-    }
-   ],
-   "inIdx": 1,
-   "outIdx": 0,
-   "names": [
-    "Koppelrust"
-   ],
-   "legFromPrev": {
-    "walk": 26,
-    "air": 26,
-    "course": 212
-   }
-  },
-  {
-   "seq": 47,
-   "lat": 52.2663514,
-   "lon": 4.9665267,
-   "d": 2157,
-   "source": "osm-node",
-   "inB": 131,
-   "outB": 187,
-   "backB": 311,
-   "fwdB": 190,
-   "turn": 56,
-   "outRel": 56,
-   "sideLeft": [
-    -89
+    -62
    ],
    "sideRight": [],
    "nArms": 3,
@@ -3857,47 +3736,48 @@
    "inErr": 0,
    "ring": false,
    "outName": "Lindewetering",
-   "inName": "Koppelrust",
+   "inName": "Doude van Troostwijkstraat",
    "arms": [
     {
-     "bearing": 42,
-     "name": "Lindewetering",
+     "bearing": 102,
+     "name": "Doude van Troostwijkstraat",
      "hw": "residential",
      "cls": "countable",
-     "rel": -89
+     "rel": -62
     },
     {
-     "bearing": 187,
-     "name": "Lindewetering",
-     "hw": "residential",
-     "cls": "countable",
-     "rel": 56
-    },
-    {
-     "bearing": 311,
-     "name": "Koppelrust",
+     "bearing": 344,
+     "name": "Doude van Troostwijkstraat",
      "hw": "residential",
      "cls": "countable",
      "rel": 180
+    },
+    {
+     "bearing": 222,
+     "name": "Lindewetering",
+     "hw": "residential",
+     "cls": "countable",
+     "rel": 58
     }
    ],
-   "inIdx": 2,
-   "outIdx": 1,
+   "inIdx": 1,
+   "outIdx": 2,
    "names": [
-    "Lindewetering",
-    "Koppelrust"
+    "Doude van Troostwijkstraat",
+    "Lindewetering"
    ],
    "legFromPrev": {
-    "walk": 29,
-    "air": 29,
-    "course": 131
+    "walk": 119,
+    "air": 72,
+    "course": 169
    }
   },
   {
-   "seq": 48,
+   "id": 149,
+   "seq": 45,
    "lat": 52.2662155,
    "lon": 4.9665006,
-   "d": 2172,
+   "d": 2142,
    "source": "osm-node",
    "inB": 186,
    "outB": 150,
@@ -3944,16 +3824,17 @@
     "Lindewetering"
    ],
    "legFromPrev": {
-    "walk": 15,
-    "air": 15,
-    "course": 187
+    "walk": 101,
+    "air": 94,
+    "course": 228
    }
   },
   {
-   "seq": 49,
+   "id": 150,
+   "seq": 46,
    "lat": 52.2660295,
    "lon": 4.9667359,
-   "d": 2199,
+   "d": 2169,
    "source": "osm-node",
    "inB": 133,
    "outB": 132,
@@ -4007,10 +3888,11 @@
    }
   },
   {
-   "seq": 50,
+   "id": 151,
+   "seq": 47,
    "lat": 52.2658173,
    "lon": 4.9671151,
-   "d": 2234,
+   "d": 2204,
    "source": "osm-node",
    "inB": 132,
    "outB": 133,
@@ -4063,10 +3945,11 @@
    }
   },
   {
-   "seq": 51,
+   "id": 152,
+   "seq": 48,
    "lat": 52.2652348,
    "lon": 4.9681494,
-   "d": 2330,
+   "d": 2300,
    "source": "osm-node",
    "inB": 132,
    "outB": 137,
@@ -4120,10 +4003,11 @@
    }
   },
   {
-   "seq": 52,
+   "id": 153,
+   "seq": 49,
    "lat": 52.2648691,
    "lon": 4.9686575,
-   "d": 2383,
+   "d": 2353,
    "source": "osm-node",
    "inB": 137,
    "outB": 135,
@@ -4177,10 +4061,11 @@
    }
   },
   {
-   "seq": 53,
+   "id": 154,
+   "seq": 50,
    "lat": 52.2645473,
    "lon": 4.9691,
-   "d": 2430,
+   "d": 2400,
    "source": "osm-node",
    "inB": 149,
    "outB": 150,
@@ -4234,10 +4119,11 @@
    }
   },
   {
-   "seq": 54,
+   "id": 155,
+   "seq": 51,
    "lat": 52.2644217,
    "lon": 4.9692173,
-   "d": 2446,
+   "d": 2416,
    "source": "osm-node",
    "inB": 150,
    "outB": 137,
@@ -4291,10 +4177,11 @@
    }
   },
   {
-   "seq": 55,
+   "id": 156,
+   "seq": 52,
    "lat": 52.2641477,
    "lon": 4.9696954,
-   "d": 2491,
+   "d": 2461,
    "source": "osm-node",
    "inB": 129,
    "outB": 126,
@@ -4348,10 +4235,11 @@
    }
   },
   {
-   "seq": 56,
+   "id": 157,
+   "seq": 53,
    "lat": 52.2639808,
    "lon": 4.9700695,
-   "d": 2522,
+   "d": 2493,
    "source": "osm-node",
    "inB": 126,
    "outB": 126,
@@ -4399,16 +4287,17 @@
     "Molenzicht"
    ],
    "legFromPrev": {
-    "walk": 31,
+    "walk": 32,
     "air": 32,
     "course": 126
    }
   },
   {
-   "seq": 57,
+   "id": 158,
+   "seq": 54,
    "lat": 52.2638087,
    "lon": 4.9704614,
-   "d": 2555,
+   "d": 2525,
    "source": "osm-node",
    "inB": 126,
    "outB": 126,
@@ -4456,16 +4345,17 @@
     "Vlaserf"
    ],
    "legFromPrev": {
-    "walk": 33,
+    "walk": 32,
     "air": 33,
     "course": 126
    }
   },
   {
-   "seq": 58,
+   "id": 159,
+   "seq": 55,
    "lat": 52.2637063,
    "lon": 4.9707412,
-   "d": 2578,
+   "d": 2548,
    "source": "osm-node",
    "inB": 118,
    "outB": 52,
@@ -4518,10 +4408,11 @@
    }
   },
   {
-   "seq": 59,
+   "id": 160,
+   "seq": 56,
    "lat": 52.2638293,
    "lon": 4.9709822,
-   "d": 2600,
+   "d": 2570,
    "source": "osm-node",
    "inB": 45,
    "outB": 45,
@@ -4574,10 +4465,11 @@
    }
   },
   {
-   "seq": 60,
+   "id": 161,
+   "seq": 57,
    "lat": 52.2639641,
    "lon": 4.971205,
-   "d": 2621,
+   "d": 2591,
    "source": "osm-node",
    "inB": 45,
    "outB": 45,
@@ -4630,10 +4522,11 @@
    }
   },
   {
-   "seq": 61,
+   "id": 162,
+   "seq": 58,
    "lat": 52.2640071,
    "lon": 4.9712762,
-   "d": 2628,
+   "d": 2598,
    "source": "osm-node",
    "inB": 45,
    "outB": 45,
@@ -4687,10 +4580,11 @@
    }
   },
   {
-   "seq": 62,
+   "id": 163,
+   "seq": 59,
    "lat": 52.2643719,
    "lon": 4.9718333,
-   "d": 2683,
+   "d": 2653,
    "source": "osm-node",
    "inB": 41,
    "outB": 40,
@@ -4744,10 +4638,11 @@
    }
   },
   {
-   "seq": 63,
+   "id": 164,
+   "seq": 60,
    "lat": 52.2648571,
    "lon": 4.9725094,
-   "d": 2754,
+   "d": 2724,
    "source": "osm-node",
    "inB": 40,
    "outB": 14,
@@ -4800,10 +4695,11 @@
    }
   },
   {
-   "seq": 64,
+   "id": 165,
+   "seq": 61,
    "lat": 52.2649165,
    "lon": 4.9725335,
-   "d": 2761,
+   "d": 2731,
    "source": "osm-node",
    "inB": 14,
    "outB": 316,
@@ -4858,10 +4754,11 @@
    }
   },
   {
-   "seq": 65,
+   "id": 166,
+   "seq": 62,
    "lat": 52.2652317,
    "lon": 4.9719772,
-   "d": 2813,
+   "d": 2783,
    "source": "osm-node",
    "inB": 312,
    "outB": 42,
@@ -4915,10 +4812,42 @@
    }
   },
   {
-   "seq": 66,
+   "id": 191,
+   "seq": 63,
+   "lat": 52.2658,
+   "lon": 4.97203,
+   "d": 2872,
+   "source": "manual",
+   "inB": 306,
+   "outB": 306,
+   "backB": 128,
+   "fwdB": 304,
+   "turn": 0,
+   "outRel": 0,
+   "sideLeft": [],
+   "sideRight": [],
+   "nArms": 0,
+   "matchErr": 1000000000,
+   "inErr": 1000000000,
+   "ring": false,
+   "outName": null,
+   "inName": null,
+   "arms": [],
+   "inIdx": -1,
+   "outIdx": -1,
+   "names": [],
+   "legFromPrev": {
+    "walk": 89,
+    "air": 63,
+    "course": 3
+   }
+  },
+  {
+   "id": 167,
+   "seq": 64,
    "lat": 52.2656473,
    "lon": 4.9712139,
-   "d": 2978,
+   "d": 2948,
    "source": "osm-node",
    "inB": 222,
    "outB": 312,
@@ -4966,16 +4895,72 @@
     "Groene Wetering"
    ],
    "legFromPrev": {
-    "walk": 165,
-    "air": 70,
-    "course": 312
+    "walk": 76,
+    "air": 58,
+    "course": 253
    }
   },
   {
-   "seq": 67,
+   "id": 192,
+   "seq": 65,
+   "lat": 52.266,
+   "lon": 4.9706,
+   "d": 3005,
+   "source": "manual",
+   "inB": 313,
+   "outB": 221,
+   "backB": 133,
+   "fwdB": 133,
+   "turn": -92,
+   "outRel": -92,
+   "sideLeft": [],
+   "sideRight": [
+    0
+   ],
+   "nArms": 3,
+   "matchErr": 88,
+   "inErr": 0,
+   "ring": false,
+   "outName": null,
+   "inName": null,
+   "arms": [
+    {
+     "bearing": 133,
+     "name": null,
+     "hw": "cycleway",
+     "cls": "countable",
+     "rel": 180
+    },
+    {
+     "bearing": 313,
+     "name": null,
+     "hw": "cycleway",
+     "cls": "countable",
+     "rel": 0
+    },
+    {
+     "bearing": 221,
+     "name": null,
+     "hw": "footway",
+     "cls": "countable",
+     "rel": -92
+    }
+   ],
+   "inIdx": 0,
+   "outIdx": 2,
+   "names": [],
+   "legFromPrev": {
+    "walk": 57,
+    "air": 57,
+    "course": 313
+   }
+  },
+  {
+   "id": 168,
+   "seq": 66,
    "lat": 52.2660806,
    "lon": 4.9704502,
-   "d": 3049,
+   "d": 3019,
    "source": "osm-node",
    "inB": 313,
    "outB": 313,
@@ -5020,16 +5005,17 @@
    "outIdx": 1,
    "names": [],
    "legFromPrev": {
-    "walk": 71,
-    "air": 71,
-    "course": 313
+    "walk": 14,
+    "air": 14,
+    "course": 311
    }
   },
   {
-   "seq": 68,
+   "id": 169,
+   "seq": 67,
    "lat": 52.266214,
    "lon": 4.970255,
-   "d": 3069,
+   "d": 3039,
    "source": "osm-node",
    "inB": 320,
    "outB": 74,
@@ -5082,10 +5068,11 @@
    }
   },
   {
-   "seq": 69,
+   "id": 170,
+   "seq": 68,
    "lat": 52.2663521,
    "lon": 4.9710191,
-   "d": 3123,
+   "d": 3093,
    "source": "osm-node",
    "inB": 74,
    "outB": 74,
@@ -5139,74 +5126,11 @@
    }
   },
   {
-   "seq": 70,
-   "lat": 52.2665546,
-   "lon": 4.9717896,
-   "d": 3187,
-   "source": "osm-node",
-   "inB": 343,
-   "outB": 74,
-   "backB": 201,
-   "fwdB": 74,
-   "turn": 91,
-   "outRel": 91,
-   "sideLeft": [
-    -2,
-    -89
-   ],
-   "sideRight": [],
-   "nArms": 4,
-   "matchErr": 0,
-   "inErr": 38,
-   "ring": false,
-   "outName": null,
-   "inName": "Theo Snoekstraat",
-   "arms": [
-    {
-     "bearing": 163,
-     "name": "Theo Snoekstraat",
-     "hw": "residential",
-     "cls": "countable",
-     "rel": 180
-    },
-    {
-     "bearing": 341,
-     "name": "Theo Snoekstraat",
-     "hw": "residential",
-     "cls": "countable",
-     "rel": -2
-    },
-    {
-     "bearing": 254,
-     "name": null,
-     "hw": "footway",
-     "cls": "countable",
-     "rel": -89
-    },
-    {
-     "bearing": 74,
-     "name": null,
-     "hw": "footway",
-     "cls": "countable",
-     "rel": 91
-    }
-   ],
-   "inIdx": 0,
-   "outIdx": 3,
-   "names": [
-    "Theo Snoekstraat"
-   ],
-   "legFromPrev": {
-    "walk": 64,
-    "air": 57,
-    "course": 67
-   }
-  },
-  {
-   "seq": 71,
+   "id": 172,
+   "seq": 69,
    "lat": 52.2666853,
    "lon": 4.9725204,
-   "d": 3239,
+   "d": 3209,
    "source": "osm-node",
    "inB": 74,
    "outB": 341,
@@ -5261,16 +5185,17 @@
     "Henk Oostveenstraat"
    ],
    "legFromPrev": {
-    "walk": 52,
-    "air": 52,
-    "course": 74
+    "walk": 116,
+    "air": 109,
+    "course": 70
    }
   },
   {
-   "seq": 72,
+   "id": 173,
+   "seq": 70,
    "lat": 52.2675964,
    "lon": 4.9720153,
-   "d": 3346,
+   "d": 3316,
    "source": "osm-node",
    "inB": 341,
    "outB": 70,
@@ -5324,10 +5249,11 @@
    }
   },
   {
-   "seq": 73,
+   "id": 174,
+   "seq": 71,
    "lat": 52.2678003,
    "lon": 4.9727284,
-   "d": 3400,
+   "d": 3370,
    "source": "osm-node",
    "inB": 54,
    "outB": 46,
@@ -5390,10 +5316,11 @@
    }
   },
   {
-   "seq": 74,
+   "id": 175,
+   "seq": 72,
    "lat": 52.2681325,
    "lon": 4.9733243,
-   "d": 3454,
+   "d": 3425,
    "source": "osm-node",
    "inB": 49,
    "outB": 153,
@@ -5441,16 +5368,17 @@
     "Koppelland"
    ],
    "legFromPrev": {
-    "walk": 54,
+    "walk": 55,
     "air": 55,
     "course": 48
    }
   },
   {
-   "seq": 75,
+   "id": 176,
+   "seq": 73,
    "lat": 52.267458,
    "lon": 4.9749565,
-   "d": 3628,
+   "d": 3598,
    "source": "osm-node",
    "inB": 70,
    "outB": 70,
@@ -5508,16 +5436,17 @@
     "Koppeldijk"
    ],
    "legFromPrev": {
-    "walk": 174,
+    "walk": 173,
     "air": 134,
     "course": 124
    }
   },
   {
-   "seq": 76,
+   "id": 177,
+   "seq": 74,
    "lat": 52.2677313,
    "lon": 4.9761933,
-   "d": 3718,
+   "d": 3688,
    "source": "osm-node",
    "inB": 70,
    "outB": 341,
@@ -5571,10 +5500,11 @@
    }
   },
   {
-   "seq": 77,
+   "id": 178,
+   "seq": 75,
    "lat": 52.2681529,
    "lon": 4.9759586,
-   "d": 3767,
+   "d": 3737,
    "source": "osm-node",
    "inB": 341,
    "outB": 341,
@@ -5627,10 +5557,11 @@
    }
   },
   {
-   "seq": 78,
+   "id": 179,
+   "seq": 76,
    "lat": 52.2684207,
    "lon": 4.9758096,
-   "d": 3799,
+   "d": 3769,
    "source": "osm-node",
    "inB": 341,
    "outB": 341,
@@ -5683,10 +5614,11 @@
    }
   },
   {
-   "seq": 79,
+   "id": 180,
+   "seq": 77,
    "lat": 52.2687612,
    "lon": 4.97562,
-   "d": 3839,
+   "d": 3809,
    "source": "osm-node",
    "inB": 341,
    "outB": 358,
@@ -5740,10 +5672,11 @@
    }
   },
   {
-   "seq": 80,
+   "id": 181,
+   "seq": 78,
    "lat": 52.269033,
    "lon": 4.9756893,
-   "d": 3871,
+   "d": 3841,
    "source": "osm-node",
    "inB": 18,
    "outB": 289,
@@ -5797,10 +5730,11 @@
    }
   },
   {
-   "seq": 81,
+   "id": 182,
+   "seq": 79,
    "lat": 52.2692057,
    "lon": 4.9748606,
-   "d": 3930,
+   "d": 3900,
    "source": "osm-node",
    "inB": 289,
    "outB": 250,
@@ -5853,10 +5787,11 @@
    }
   },
   {
-   "seq": 82,
+   "id": 183,
+   "seq": 80,
    "lat": 52.2694898,
    "lon": 4.9743252,
-   "d": 3997,
+   "d": 3967,
    "source": "osm-node",
    "inB": 342,
    "outB": 290,
@@ -5907,10 +5842,11 @@
    }
   },
   {
-   "seq": 83,
+   "id": 184,
+   "seq": 81,
    "lat": 52.269858,
    "lon": 4.9737065,
-   "d": 4072,
+   "d": 4042,
    "source": "osm-node",
    "inB": 290,
    "outB": 195,
@@ -5974,10 +5910,11 @@
    }
   },
   {
-   "seq": 84,
+   "id": 185,
+   "seq": 82,
    "lat": 52.2696495,
    "lon": 4.9736427,
-   "d": 4096,
+   "d": 4066,
    "source": "osm-node",
    "inB": 186,
    "outB": 259,
@@ -6031,10 +5968,11 @@
    }
   },
   {
-   "seq": 85,
+   "id": 186,
+   "seq": 83,
    "lat": 52.2697326,
    "lon": 4.9729991,
-   "d": 4142,
+   "d": 4112,
    "source": "osm-node",
    "inB": 294,
    "outB": 20,
