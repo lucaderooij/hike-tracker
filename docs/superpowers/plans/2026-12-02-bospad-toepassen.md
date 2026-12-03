@@ -181,7 +181,7 @@ Doel: inline `<style>`-blokken verdwijnen naar een stylesheet (`public/css/gesch
 - [x] Ongebruikte regels uit `app.css`/`leiding.css`/`beheer.css` verwijderd; elke pagina laadt `bospad.css` als eerste eigen stylesheet.
 - [x] Review Focus 1–5 opnieuw gecontroleerd in de browser (375 en 1280).
 - [x] Volledige generale repetitie zoals in `docs/VALIDATION.md` (setup, simulator, leiding + patrouille naast elkaar, afronden, geschiedenis).
-- [ ] Offline: service worker v9 actief, herladen zonder netwerk toont inloggen/patrouille met juiste lettertypen. — *Statisch gecontroleerd (cache `ht-shell-v10`, alle SHELL-paden 200, parity-test groen); live offline-check kan niet in de ingebouwde browser (geen service workers) → open voor de gebruiker op een echte telefoon.*
+- [ ] Offline: service worker v10 actief, herladen zonder netwerk toont inloggen/patrouille met juiste lettertypen. — *Statisch gecontroleerd (cache `ht-shell-v10`, alle SHELL-paden 200, parity-test groen); live offline-check kan niet in de ingebouwde browser (geen service workers) → open voor de gebruiker op een echte telefoon.*
 - [x] `DESIGN.md` status → "toegepast"; `docs/HANDOVER.md` bijgewerkt; beslissingen in `docs/DECISIONS.md`.
-- [ ] `npm test` groen; eindreview (reviewer opus/high) over alle Bospad-commits; bevindingen opgelost.
+- [x] `npm test` groen (265/265); eindreview (reviewer opus/high) over alle Bospad-commits; bevindingen opgelost (367232d, 1726bd2; herreview goedgekeurd).
 - [x] Commit + push.

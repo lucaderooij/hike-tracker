@@ -38,11 +38,11 @@ Het design system "Bospad" (`DESIGN.md`, `docs/design-system/`) is in 8 taken op
   previews/showcase. `test/design.parity.test.js` faalt als iets niet opnieuw gegenereerd is. Voeg je een bestand toe aan de SHELL in
   `public/sw.js`, verhoog dan de cacheversie.
 - **Wat nog bij jou ligt:** Docker-image opnieuw bouwen en `docker compose up -d` om Bospad op poort 3000 / de Funnel te zetten;
-  offline-check op een echte telefoon (service worker v8 actief, vliegtuigmodus, herladen toont inloggen/patrouille met de juiste
+  offline-check op een echte telefoon (service worker `ht-shell-v10` actief, vliegtuigmodus, herladen toont inloggen/patrouille met de juiste
   lettertypen — in de ingebouwde browser van de Claude-app kan geen service worker draaien); en de bewust open gelaten punten:
   markerdichtheid bij overzichtszoom (44px-markers overlappen), teamkaartknoppen die op een telefoon over twee regels lopen,
   witrand (stille zone) van de QR-code (serverwijziging), het `<details>`-menu op het leidingscherm dat niet sluit bij klikken
-  buiten/Escape, en de kopstructuur van hike.html.
+  buiten/Escape, de kopstructuur van hike.html, lange teamnamen die op een telefoon worden afgekapt zonder manier om ze volledig te zien, en hike.html die „Laden…" blijft tonen bij een onbekend hike-id.
 
 ## Wat jij nu moet doen (zie ook `docs/VALIDATION.md` → "Acties voor de gebruiker")
 1. **Test met echte telefoons (iOS + Android) via `https://homebound.duiker-fahrenheit.ts.net`**: QR scannen, locatietoestemming, scherm-aan, offline buffer. Meet de nauwkeurigheid (Beheer toont mediaan/p90) en stel de afstreepstraal bij.
