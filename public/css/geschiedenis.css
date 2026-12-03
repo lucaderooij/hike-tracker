@@ -31,7 +31,7 @@
 }
 .gs-team { display: inline-flex; align-items: center; gap: var(--ruimte-2); font-weight: 700; }
 .gs-team .ht-schijf { width: 30px; height: 30px; font-size: 12px; box-shadow: none; }
-.gs-sub { display: block; font-size: 13px; font-weight: 400; color: var(--inkt-zacht); }
+.gs-sub { display: block; font-size: 13px; font-weight: 400; color: var(--inkt-zacht); overflow-wrap: anywhere; }
 .gs-corr { display: block; font-size: 14px; }
 .gs-cplijst { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ruimte-4); }
 .gs-cpteam + .gs-cpteam { border-top: 1px solid var(--lijn); padding-top: var(--ruimte-4); }

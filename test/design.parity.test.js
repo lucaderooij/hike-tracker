@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { buildAppCss, buildIconsJs, buildBosJs } from '../docs/design-system/tools/export-app.mjs';
 import { TEAM_COLORS, TEAM_ON, TEAM_LETTER } from '../public/js/shared/colors.js';
 
@@ -63,4 +63,17 @@ test('TEAM_LETTER: eigen, verschillende letter per teamkleur', () => {
   assert.deepEqual(Object.keys(TEAM_LETTER).sort(), [...kleuren].sort());
   for (const k of kleuren) assert.ok(TEAM_LETTER[k] && TEAM_LETTER[k].length <= 2, k);
   assert.equal(new Set(kleuren.map((k) => TEAM_LETTER[k])).size, 4);
+});
+
+test('public/fonts is byte-identical to docs/design-system/fonts', () => {
+  const abs = (p) => new URL('../' + p, import.meta.url);
+  const src = 'docs/design-system/fonts';
+  const files = readdirSync(abs(src)).filter((f) => f.endsWith('.woff2') || /^OFL-.*\.txt$/.test(f));
+  assert.ok(files.length > 0);
+  for (const f of files) {
+    assert.ok(existsSync(abs(`public/fonts/${f}`)), `ontbreekt: public/fonts/${f}`);
+    assert.ok(readFileSync(abs(`${src}/${f}`)).equals(readFileSync(abs(`public/fonts/${f}`))), `verschilt: ${f}`);
+  }
+  const extra = readdirSync(abs('public/fonts')).filter((f) => !files.includes(f));
+  assert.deepEqual(extra, [], 'public/fonts bevat bestanden die niet uit het design system komen');
 });

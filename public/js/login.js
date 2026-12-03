@@ -20,7 +20,7 @@ const tabList = [...tabs];
 tabList.forEach((t, i) => t.addEventListener('keydown', (ev) => {
   const n = tabList.length;
   const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[ev.key];
-  if (to === undefined) return;
+  if (to === undefined || ev.altKey || ev.ctrlKey || ev.metaKey) return;
   ev.preventDefault();
   selectTab(tabList[to].dataset.tab);
   tabList[to].focus();

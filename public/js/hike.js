@@ -107,15 +107,15 @@ function buildMap(data, tracks) {
   L.control.layers({ 'Kaart (OSM)': osm, 'Luchtfoto (PDOK)': pdok }).addTo(map);
   const bounds = L.latLngBounds([]);
   const route = (data.hike.route ?? []).map((p) => (Array.isArray(p) ? [p[0], p[1]] : [p.lat, p.lon]));
-  if (route.length) { L.polyline(route, { color: getComputedStyle(document.documentElement).getPropertyValue('--den').trim() || '#2c5a42', weight: 4, opacity: 0.9 }).addTo(map); bounds.extend(route); }
+  if (route.length) { L.polyline(route, { color: getComputedStyle(document.documentElement).getPropertyValue('--den').trim(), weight: 4, opacity: 0.9 }).addTo(map); bounds.extend(route); }
 
   // statuses[i] hoort bij data.checkpoints[i]; nummering 1-based op volgorde van seq.
   const order = data.checkpoints.map((cp, i) => ({ cp, i })).sort((a, b) => a.cp.seq - b.cp.seq);
   const statusOf = (teamId, i) => data.teams.find((t) => t.id === teamId)?.statuses?.[i] ?? 'pending';
   order.forEach(({ cp, i }, n) => {
     const svg = allTeamsSvg(n, data.teams, (teamId) => statusOf(teamId, i));
-    const icon = L.divIcon({ html: svg.outerHTML, className: 'cp-icon', iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -20] });
-    const m = L.marker([cp.lat, cp.lon], { icon, keyboard: false }).addTo(map);
+    const cpIcon = L.divIcon({ html: svg.outerHTML, className: 'cp-icon', iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -20] });
+    const m = L.marker([cp.lat, cp.lon], { icon: cpIcon, keyboard: false }).addTo(map);
     m.bindPopup(() => {
       const box = node('div'); box.append(node('strong', `Checkpoint ${n + 1}`));
       for (const t of data.teams) {
@@ -181,14 +181,15 @@ function renderRanking(teams) {
   const sorted = [...teams].sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.name.localeCompare(b.name, 'nl'));
   for (const t of sorted) {
     const tr = node('tr');
+    const corrText = (c) => `${signed(c.deltaMs)}${c.reason ? ` — ${c.reason}` : ''}`;
     const corr = node('td', null, 'gs-breed');
     if (!t.corrections.length) corr.textContent = '—';
-    for (const c of t.corrections) corr.append(node('span', `${signed(c.deltaMs)}${c.reason ? ` — ${c.reason}` : ''}`, 'gs-corr'));
+    for (const c of t.corrections) corr.append(node('span', corrText(c), 'gs-corr'));
     const nameTd = node('td'); nameTd.append(teamLabel(t));
     if (t.clock.status !== 'finished') nameTd.append(node('span', 'niet gefinisht', 'gs-sub'));
     // Smal scherm: correcties en eindtijd als tweede regel onder de teamnaam (de kolommen zijn dan verborgen).
-    const n = t.corrections.length;
-    nameTd.append(node('span', `Eindtijd ${formatDuration(t.totalMs)}${n ? ` · ${n} ${n === 1 ? 'correctie' : 'correcties'}` : ''}`, 'gs-sub gs-smal'));
+    nameTd.append(node('span', `Eindtijd ${formatDuration(t.totalMs)}`, 'gs-sub gs-smal'));
+    for (const c of t.corrections) nameTd.append(node('span', `Correctie ${corrText(c)}`, 'gs-sub gs-smal'));
     const plaats = node('td'); plaats.append(node('span', t.rank ?? '—', `ht-plaats${t.rank === 1 ? ' ht-plaats--1' : ''}`));
     tr.append(plaats, nameTd, node('td', formatDuration(t.clock.elapsedMs), 'num'), corr,
       node('td', formatDuration(t.totalMs), 'num gs-breed'));

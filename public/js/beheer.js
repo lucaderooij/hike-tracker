@@ -1,12 +1,11 @@
 import { getToken } from './shared/api.js';
-import { TEAM_COLORS, TEAM_LETTER } from './shared/colors.js';
+import { TEAM_COLORS, TEAM_LETTER, TEAM_NAME } from './shared/colors.js';
 import { decorate } from './shared/ui.js';
 
 const $ = (id) => document.getElementById(id);
 const STATUS = { concept: 'Concept', active: 'Actief', finished: 'Afgerond' };
 const STATUS_CHIP = { concept: 'ht-chip--let-op', active: 'ht-chip--goed ht-chip--dot', finished: 'ht-chip--info' };
 const chipClass = (st) => `ht-chip ${STATUS_CHIP[st] ?? 'ht-chip--rust'}`;
-const COLOR_NAMES = { rood: 'Rood', geel: 'Geel', blauw: 'Blauw', groen: 'Groen' };
 const SOURCE = { 'osm-node': 'OSM-kruispunt', crossing: 'Kruising', roundabout: 'Rotonde', manual: 'Handmatig' };
 const SETTINGS = ['radiusM', 'alertMinutes', 'lookahead', 'mergeM',
   'maxAccuracyM', 'matchToleranceM', 'maxSpeedMps', 'progressSlackM', 'progressWindowM'];
@@ -137,7 +136,7 @@ function render() {
   for (const t of teams) ul.append(teamItem(t, st));
   const used = new Set(teams.map((t) => t.color));
   const sel = $('team-form').color; sel.replaceChildren();
-  for (const c of Object.keys(TEAM_COLORS)) if (!used.has(c)) sel.append(el('option', { value: c, textContent: COLOR_NAMES[c] ?? c }));
+  for (const c of Object.keys(TEAM_COLORS)) if (!used.has(c)) sel.append(el('option', { value: c, textContent: TEAM_NAME[c] ?? c }));
   $('team-form').hidden = st !== 'concept' || teams.length >= 4;
 }
 
@@ -191,7 +190,7 @@ function teamItem(t, st) {
     actions.append(del);
   }
   return el('li', { className: 'ht-kaart bh-team' },
-    el('div', { className: 'bh-team__kop' }, disc, el('span', { className: 'bh-team__kleur', textContent: COLOR_NAMES[t.color] ?? t.color })),
+    el('div', { className: 'bh-team__kop' }, disc, el('span', { className: 'bh-team__kleur', textContent: TEAM_NAME[t.color] ?? t.color })),
     name,
     el('div', { className: 'bh-team__body' },
       el('div', { className: 'bh-qrvlak' }, img),
@@ -256,7 +255,7 @@ function renderMap() {
   if (!map) initMap();
   const { hike, checkpoints } = state;
   if (routeLine) routeLine.remove();
-  routeLine = hike.route?.length ? L.polyline(hike.route, { color: getComputedStyle(document.documentElement).getPropertyValue('--den').trim() || '#2c5a42', weight: 4, opacity: 0.9 }).addTo(map) : null;
+  routeLine = hike.route?.length ? L.polyline(hike.route, { color: getComputedStyle(document.documentElement).getPropertyValue('--den').trim(), weight: 4, opacity: 0.9 }).addTo(map) : null;
   if (routeLine && !fitted) { map.fitBounds(routeLine.getBounds(), { padding: [20, 20] }); fitted = true; }
   cpLayer.clearLayers();
   const editable = hike.status === 'concept';

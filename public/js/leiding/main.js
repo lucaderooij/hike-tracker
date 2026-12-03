@@ -1,11 +1,10 @@
 import { apiFetch, connectSocket, getToken } from '../shared/api.js';
-import { TEAM_COLORS, TEAM_ON } from '../shared/colors.js';
+import { TEAM_COLORS, TEAM_ON, TEAM_NAME } from '../shared/colors.js';
 import { startSending } from '../shared/geoSender.js';
 import { decorate } from '../shared/ui.js';
 import { createMap } from './map.js';
 import { createPanel } from './panel.js';
 
-const COLOR_NAMES = { rood: 'Rood', geel: 'Geel', blauw: 'Blauw', groen: 'Groen' };
 const RECHECK_MS = 30000;
 
 /**
@@ -71,13 +70,13 @@ function renderFilters(teams) {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = label;
     b.className = 'ht-chip filter-chip';
-    if (color) { b.classList.add(`c-${color}`); b.style.setProperty('--team', TEAM_COLORS[color]); b.style.setProperty('--team-on', TEAM_ON[color]); }
+    if (color) { b.classList.add('filter-chip--team', `c-${color}`); b.style.setProperty('--team', TEAM_COLORS[color]); b.style.setProperty('--team-on', TEAM_ON[color]); }
     const on = (filter ?? null) === color;
     b.setAttribute('aria-pressed', String(on));
     b.addEventListener('click', () => { filter = color; mapApi.setTeamFilter(color); renderFilters(teams); });
     return b;
   };
-  box.append(mk('Alle', null), ...colors.map((c) => mk(COLOR_NAMES[c], c)));
+  box.append(mk('Alle', null), ...colors.map((c) => mk(TEAM_NAME[c], c)));
   mapApi.setTeamFilter(filter);
 }
 

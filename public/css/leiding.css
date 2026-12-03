@@ -14,7 +14,7 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
   background: var(--blad-zacht); color: var(--op-blad-zacht); box-shadow: inset 0 0 0 2px var(--blad);
 }
 .leiding-geluid svg { width: 22px; height: 22px; flex: none; }
-.leiding-geluid.attention { background: var(--blad-zacht); color: var(--op-blad-zacht); box-shadow: inset 0 0 0 2px var(--blad), 0 0 0 3px var(--blad-zacht); }
+.leiding-geluid.attention { background: var(--blad-zacht); color: var(--op-blad-zacht); box-shadow: inset 0 0 0 2px var(--blad), 0 0 0 3px var(--blad); }
 .leiding-geluid.is-aan { background: transparent; color: var(--den); box-shadow: inset 0 0 0 1.5px var(--lijn); }
 .leiding-geluid.is-aan:hover { background: var(--mos-zacht); }
 @media (max-width: 479px) {
@@ -118,7 +118,6 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 }
 .panel[hidden], .view-tabs[hidden] { display: none !important; }
 /* ---- Kaart (Bospad Task 5) ---- */
-.osm-laag { filter: saturate(.75) sepia(.08); }
 .map { background: var(--vlak-diep); }
 
 /* Filterknoppen als chips; aan = teamkleur met leesbare tekst. */
@@ -127,12 +126,12 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
   height: auto; min-height: 44px; min-width: 64px; padding: 0 16px; justify-content: center; flex: none; cursor: pointer;
   border: 0; font-size: 13px; background: var(--vlak); color: var(--inkt); box-shadow: inset 0 0 0 1.5px var(--lijn-sterk);
 }
-.filters .filter-chip[class*="c-"] { --chip-dot: block; }
-.filters .filter-chip[class*="c-"]::before { width: 10px; height: 10px; background: var(--team); }
+.filters .filter-chip--team { --chip-dot: block; }
+.filters .filter-chip--team::before { width: 10px; height: 10px; background: var(--team); }
 .filters .filter-chip:hover { background: var(--mos-zacht); }
 .filters .filter-chip[aria-pressed="true"] { background: var(--den); color: var(--op-den); box-shadow: none; }
-.filters .filter-chip[class*="c-"][aria-pressed="true"] { background: var(--team); color: var(--team-on); }
-.filters .filter-chip[class*="c-"][aria-pressed="true"]::before { background: currentColor; }
+.filters .filter-chip--team[aria-pressed="true"] { background: var(--team); color: var(--team-on); }
+.filters .filter-chip--team[aria-pressed="true"]::before { background: currentColor; }
 .filters .filter-chip:focus-visible { outline: 3px solid var(--den); outline-offset: 2px; }
 
 /* Checkpointmarkers */
@@ -147,7 +146,7 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
   display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: var(--radius-rond);
   font: 700 13px/18px var(--font-tekst); white-space: nowrap; box-shadow: 0 0 0 2px #fff, var(--schaduw-zwevend);
 }
-.team-label__letter { font: 700 11px/16px var(--font-cijfer); opacity: .85; }
+.team-label__letter { font: 700 11px/16px var(--font-cijfer); }
 .stale { opacity: .45; }
 
 /* Leaflet-bediening, legenda, popups als vlak-pillen */
@@ -173,7 +172,6 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 .leiding .leaflet-popup-content-wrapper { background: var(--vlak); color: var(--inkt); border-radius: var(--radius-l); box-shadow: var(--schaduw-zwevend); }
 .leiding .leaflet-popup-tip { background: var(--vlak); box-shadow: none; }
 .leiding .leaflet-popup-content { margin: 14px 16px; font: 15px/20px var(--font-tekst); }
-.leiding .leaflet-popup-close-button { width: 44px !important; height: 44px !important; font: 22px/44px var(--font-tekst) !important; color: var(--inkt-zacht) !important; }
 .cp-popup h3 { margin: 0 32px 8px 0; font: 400 19px/24px var(--font-display); color: var(--inkt); }
 .cp-popup ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .cp-popup li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }

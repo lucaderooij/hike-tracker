@@ -179,9 +179,11 @@ function renderStatus() {
   }
   const sent = $('st-sent');
   sent.textContent = s.lastSentAt ? `${formatTime(s.lastSentAt)} (${formatAgo(Date.now() - s.lastSentAt)})` : 'nog niets';
+  sent.classList.toggle('ht-num', !!s.lastSentAt); // getallen in cijferfont, woorden in tekstfont
   const age = s.lastSentAt ? Date.now() - s.lastSentAt : Infinity;
   setState(sent, !tracking || (!s.lastSentAt && !s.queued) ? '' : age > 180000 ? 'fout' : age > 60000 ? 'let-op' : '');
   const acc = $('st-acc');
+  acc.classList.toggle('ht-num', s.lastAccuracy != null);
   if (s.lastAccuracy == null) { acc.textContent = '–'; setState(acc, ''); } else {
     acc.textContent = `± ${Math.round(s.lastAccuracy)} m`;
     setState(acc, s.lastAccuracy <= 10 ? 'goed' : s.lastAccuracy <= 25 ? 'let-op' : 'fout');

@@ -1,6 +1,6 @@
 # Design — Hike Tracker "Bospad"
 
-Status: **voorstel (2026-12-02), wacht op goedkeuring van de gebruiker.** Nog niet toegepast in `public/`.
+Status: **toegepast (2026-12-03)** op alle pagina's in `public/` (inloggen, patrouille, leiding + kaart, beheer, geschiedenis, hike-detail). `public/css/bospad.css`, `public/fonts/`, `icons.js` en `bos.js` worden gegenereerd met `node docs/design-system/tools/export-app.mjs`.
 
 - Merkboek, regels en schermkeuzes: [`docs/design-system/README.md`](docs/design-system/README.md)
 - Tokens (bron van waarheid): [`docs/design-system/tokens.json`](docs/design-system/tokens.json)

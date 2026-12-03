@@ -32,7 +32,9 @@ export const ic = {
   scherm: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
   terug: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
 };
-export const icon = (n, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra}>${ic[n]}</svg>`;
+/** Gedeelde attributen van elk icoon-<svg> (ook gebruikt door export-app.mjs voor public/js/shared/icons.js). */
+export const ICON_SVG_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+export const icon = (n, extra = '') => `<svg ${ICON_SVG_ATTRS}${extra}>${ic[n]}</svg>`;
 
 export const logo = `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="15" fill="var(--den)"/><circle cx="34" cy="14" r="5" fill="var(--maan)"/><path d="M22 8 13.5 20h4.5L11 29h5.5L9.5 38h25L27.5 29H33l-7-9h4.5L22 8Z" fill="var(--op-den)"/><path d="M22 38v4" stroke="var(--op-den)" stroke-width="3" stroke-linecap="round"/></svg>`;
 

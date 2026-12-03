@@ -5,7 +5,7 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 const COLOR_ORDER = ['rood', 'geel', 'blauw', 'groen'];
 const TRAIL_MS = 15 * 60 * 1000;
 const STALE_MS = 2 * 60 * 1000;
-// Tokens met terugvaller: hike.html laadt bospad.css (nog) niet.
+// Kleuren als tokens (bospad.css staat op elke kaartpagina).
 const INKT = 'var(--inkt)';
 const AFGEKEURD = 'var(--afgekeurd)';
 const WIT = '#fff';
@@ -193,7 +193,7 @@ export function createMap(container) {
     routeLayer.clearLayers();
     const latlngs = (points ?? []).map((p) => (Array.isArray(p) ? [p[0], p[1]] : [p.lat, p.lon]));
     if (!latlngs.length) return;
-    const line = L.polyline(latlngs, { color: getComputedStyle(document.documentElement).getPropertyValue('--den').trim() || '#2c5a42', weight: 4, opacity: 0.9 }).addTo(routeLayer);
+    const line = L.polyline(latlngs, { color: getComputedStyle(document.documentElement).getPropertyValue('--den').trim(), weight: 4, opacity: 0.9 }).addTo(routeLayer);
     if (!fitted) { map.fitBounds(line.getBounds(), { padding: [20, 20] }); fitted = true; }
   }
 

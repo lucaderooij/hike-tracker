@@ -16,7 +16,7 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
 .bh-main > .ht-kaart { min-width: 0; padding: var(--ruimte-4); }
 @media (min-width: 600px) { .bh-main > .ht-kaart { padding: var(--ruimte-5); } }
 .bh .ht-kaart__kop { flex-wrap: wrap; }
-.bh .ht-kaart__titel { flex: 1 1 10ch; min-width: auto; overflow-wrap: break-word; hyphens: manual; }
+.bh .ht-kaart__titel { flex: 1 1 10ch; min-width: auto; max-width: 100%; overflow-wrap: break-word; hyphens: manual; }
 .bh-stap { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: var(--radius-rond); background: var(--den); color: var(--op-den); font: 700 14px/1 var(--font-cijfer); flex: none; }
 .bh-terug { margin: 0; }
 .bh-terug .ht-btn { padding-left: 6px; }
@@ -43,7 +43,6 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
 
 /* Editorkaart */
 .bh-kaart { height: 60vh; min-height: 320px; margin-top: var(--ruimte-3); border-radius: var(--radius-m); border: 1px solid var(--lijn); }
-.osm-laag { filter: saturate(.75) sepia(.08); }
 .cp-marker span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; box-sizing: border-box;
   background: var(--vlak); border: 2.5px solid var(--den); color: var(--den); font: 700 12px/1 var(--font-cijfer); box-shadow: var(--schaduw-kaart); }
 .cp-marker.editable span { cursor: move; background: var(--den); color: var(--op-den); border-color: var(--vlak); }

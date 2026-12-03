@@ -1,10 +1,9 @@
 // Leiding-zijpaneel (Task 21): teamkaarten, klokknoppen, klassement met correcties en meldingen.
 // Alle door gebruikers ingevoerde tekst (teamnamen, redenen) via textContent.
-import { TEAM_LETTER } from '../shared/colors.js';
+import { TEAM_LETTER, TEAM_NAME } from '../shared/colors.js';
 import { icon } from '../shared/icons.js';
 import { formatAgo, formatDuration, formatTime } from '../shared/format.js';
 
-const COLOR_NAMES = { rood: 'Rood', geel: 'Geel', blauw: 'Blauw', groen: 'Groen' };
 const CLOCK_LABELS = { not_started: 'Nog niet gestart', running: 'Loopt', paused: 'Gepauzeerd', finished: 'Gefinisht' };
 const COLOR_ORDER = ['rood', 'geel', 'blauw', 'groen'];
 const CLOCK_CHIP = { not_started: 'ht-chip--rust', running: 'ht-chip--goed ht-chip--dot', paused: 'ht-chip--let-op ht-chip--dot', finished: 'ht-chip--info' };
@@ -182,6 +181,8 @@ export function createPanel(els, hub, api) {
     r.counts.textContent = `${hit} van ${s.length} gehaald`;
     r.extra.textContent = `${skipped} overgeslagen · ${rejected} afgekeurd`;
     r.fill.style.width = `${s.length ? Math.round((hit / s.length) * 100) : 0}%`;
+    // Zonder checkpoints geen voortgangsbalk (aria-valuemax=0 is ongeldig).
+    r.bar.hidden = !s.length;
     r.bar.setAttribute('aria-valuemax', String(s.length));
     r.bar.setAttribute('aria-valuenow', String(hit));
     let lastSeq = -1;
@@ -277,7 +278,7 @@ export function createPanel(els, hub, api) {
   }
   const alertText = (a) => `${a.teamName}: ${a.minutes} min geen checkpoint`;
   function toast(a) {
-    const sluit = el('button', { type: 'button', class: 'ht-toast__sluit', 'aria-label': 'Gezien', title: 'Gezien', onclick: (e) => dismiss(a.id, e.currentTarget) });
+    const sluit = el('button', { type: 'button', class: 'ht-toast__sluit', 'aria-label': `Gezien: ${a.teamName}`, title: 'Gezien', onclick: (e) => dismiss(a.id, e.currentTarget) });
     sluit.innerHTML = icon('vink');
     const box = el('div', { class: `ht-toast ht-toast--nieuw toast ${teamClass(a.color)}`, role: 'alert' }, disc(a.color),
       el('div', { class: 'ht-toast__tekst' }, el('span', { text: alertText(a) }), a.createdAt ? el('small', { text: `Melding om ${formatTime(a.createdAt)}` }) : null),
@@ -314,7 +315,7 @@ export function createPanel(els, hub, api) {
       els.soundBtn.classList.remove('attention');
       els.soundBtn.classList.add('is-aan');
       els.soundBtn.innerHTML = `${icon('geluid')}<span class="leiding-geluid__tekst">Geluid staat aan</span>`;
-      els.soundBtn.setAttribute('aria-label', 'Geluid staat aan'); els.soundBtn.setAttribute('aria-pressed', 'true');
+      els.soundBtn.setAttribute('aria-pressed', 'true');
       beep();
     } catch { say('Geluid wordt niet ondersteund', true); }
   });

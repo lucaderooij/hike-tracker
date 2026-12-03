@@ -177,11 +177,11 @@ Doel: inline `<style>`-blokken verdwijnen naar een stylesheet (`public/css/gesch
 
 ### Task 8: Eindvalidatie, opruimen en documentatie
 
-- [ ] Oude kleuren weg: `grep -rn "#1f4d3a\|#d62828\|#f2c200\|#1d4ed8\|#15803d" public/` geeft niets (behalve iconen-PNG's).
-- [ ] Ongebruikte regels uit `app.css`/`leiding.css`/`beheer.css` verwijderd; elke pagina laadt `bospad.css` als eerste eigen stylesheet.
-- [ ] Review Focus 1–5 opnieuw gecontroleerd in de browser (375 en 1280).
-- [ ] Volledige generale repetitie zoals in `docs/VALIDATION.md` (setup, simulator, leiding + patrouille naast elkaar, afronden, geschiedenis).
-- [ ] Offline: service worker v6 actief, herladen zonder netwerk toont inloggen/patrouille met juiste lettertypen.
-- [ ] `DESIGN.md` status → "toegepast"; `docs/HANDOVER.md` bijgewerkt; beslissingen in `docs/DECISIONS.md`.
+- [x] Oude kleuren weg: `grep -rn "#1f4d3a\|#d62828\|#f2c200\|#1d4ed8\|#15803d" public/` geeft niets (behalve iconen-PNG's).
+- [x] Ongebruikte regels uit `app.css`/`leiding.css`/`beheer.css` verwijderd; elke pagina laadt `bospad.css` als eerste eigen stylesheet.
+- [x] Review Focus 1–5 opnieuw gecontroleerd in de browser (375 en 1280).
+- [x] Volledige generale repetitie zoals in `docs/VALIDATION.md` (setup, simulator, leiding + patrouille naast elkaar, afronden, geschiedenis).
+- [ ] Offline: service worker v6 actief, herladen zonder netwerk toont inloggen/patrouille met juiste lettertypen. — *Statisch gecontroleerd (cache `ht-shell-v8`, alle SHELL-paden 200, parity-test groen); live offline-check kan niet in de ingebouwde browser (geen service workers) → open voor de gebruiker op een echte telefoon.*
+- [x] `DESIGN.md` status → "toegepast"; `docs/HANDOVER.md` bijgewerkt; beslissingen in `docs/DECISIONS.md`.
 - [ ] `npm test` groen; eindreview (reviewer opus/high) over alle Bospad-commits; bevindingen opgelost.
-- [ ] Commit + push.
+- [x] Commit + push.

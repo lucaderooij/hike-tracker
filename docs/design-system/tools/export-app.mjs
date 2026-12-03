@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ic, logo, tokensCss } from './build.mjs';
+import { ic, logo, tokensCss, ICON_SVG_ATTRS } from './build.mjs';
 import { forest } from './forest.mjs';
 
 const P = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -23,7 +23,7 @@ export function buildIconsJs() {
   const entries = Object.entries(ic).map(([k, v]) => `  ${k}: ${JSON.stringify(v)},`).join('\n');
   return `${JSHEAD}export const ICONS = {\n${entries}\n};\n\n` +
     `export function icon(name, cls = '') {\n` +
-    `  return \`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"\${cls ? \` class="\${cls}"\` : ''}>\${ICONS[name] ?? ''}</svg>\`;\n}\n`;
+    `  return \`<svg ${ICON_SVG_ATTRS}\${cls ? \` class="\${cls}"\` : ''}>\${ICONS[name] ?? ''}</svg>\`;\n}\n`;
 }
 
 export function buildBosJs() {

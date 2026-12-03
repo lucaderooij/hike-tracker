@@ -204,8 +204,8 @@
 .ht-raster { display: flex; flex-wrap: wrap; gap: 4px; }
 .ht-cel { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-s); font: 700 12px/1 var(--font-cijfer); background: var(--vlak); box-shadow: inset 0 0 0 1.5px var(--lijn-sterk); color: var(--inkt-zacht); }
 .ht-cel--gehaald { background: var(--team); color: var(--op-team); box-shadow: none; }
-.ht-cel--goedgekeurd { background: var(--team); color: var(--op-team); box-shadow: none; opacity: .55; }
-/* Goedgekeurd overgeslagen: naast de lichtere vulling een vinkje rechtsboven, zodat het niet alleen op dekking rust. */
+/* Goedgekeurd overgeslagen: lichtere vulling (alleen de achtergrond; cijfer en vinkje houden volle inkt-contrast ≥ 5,7:1), teamrand en een vinkje rechtsboven. */
+.ht-cel--goedgekeurd { background: color-mix(in srgb, var(--team) 35%, var(--vlak)); color: var(--inkt); box-shadow: inset 0 0 0 1.5px var(--team); }
 .ht-cel--goedgekeurd { position: relative; }
 .ht-cel--goedgekeurd::after { content: ""; position: absolute; top: 3px; right: 4px; width: 3px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .ht-cel--open { background: repeating-linear-gradient(45deg, var(--team) 0 3px, var(--vlak) 3px 7px); color: var(--inkt); box-shadow: inset 0 0 0 1.5px var(--team); }

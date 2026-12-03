@@ -1,6 +1,6 @@
 # Overdracht — Hike Tracker
 
-Datum: 2026-12-02 (bijgewerkt ~21:00) · Fase: **development afgerond (Task 1–25), productiestack draait, klaar voor test met echte telefoons**
+Datum: 2026-12-03 (Bospad toegepast; eerder 2026-12-02 ~21:00) · Fase: **development afgerond (Task 1–25), productiestack draait, klaar voor test met echte telefoons**
 
 ## Eindstatus (development-sessie, autonoom uitgevoerd)
 | Fase | Status | Document |
@@ -24,6 +24,25 @@ Datum: 2026-12-02 (bijgewerkt ~21:00) · Fase: **development afgerond (Task 1–
 - Extra hike-instellingen (onder "Geavanceerd" in Beheer): `maxSpeedMps`, `progressSlackM`, `progressWindowM`.
 - "Hervat na Stop" vanuit pauze telt de tussentijd als pauze; "Hervat alle" heropent geen gefinishte teams.
 - QR-code leidt nu naar `/?code=…` (werkt ook op een telefoon met een oude sessie).
+
+## Bospad toegepast (2026-12-03)
+Het design system "Bospad" (`DESIGN.md`, `docs/design-system/`) is in 8 taken op de hele app toegepast
+(plan: `docs/superpowers/plans/2026-12-02-bospad-toepassen.md`). Gedrag, ids, API-aanroepen en aria-semantiek zijn gelijk gebleven.
+- **Wat er veranderde:** Dag-thema op inloggen, leiding, beheer, geschiedenis en hike-detail; Nacht-thema altijd op het patrouillescherm.
+  Eigen lettertypen uit `public/fonts/` (Young Serif, Atkinson Hyperlegible Next/Mono), iconen als inline SVG, teamschijven met letter
+  (R/G/B/Gr), checkpointmarkers en -raster in de nieuwe stijl, tikdoelen ≥ 48px. Oude kleuren en ongebruikte CSS zijn weg;
+  elke pagina laadt `/css/bospad.css` als eerste eigen stylesheet, daarna `app.css` (+ pagina-CSS). Service worker: `ht-shell-v8`.
+- **CSS opnieuw genereren** na een wijziging in `docs/design-system/tokens.json`, `components/bundle.css`, iconen of fonts:
+  `node docs/design-system/tools/export-app.mjs` (schrijft `public/css/bospad.css`, `public/fonts/`, `public/js/shared/icons.js` en `bos.js`;
+  nooit met de hand bewerken), daarna `node docs/design-system/tools/build.mjs` en `node docs/design-system/tools/showcase.mjs` voor de
+  previews/showcase. `test/design.parity.test.js` faalt als iets niet opnieuw gegenereerd is. Voeg je een bestand toe aan de SHELL in
+  `public/sw.js`, verhoog dan de cacheversie.
+- **Wat nog bij jou ligt:** Docker-image opnieuw bouwen en `docker compose up -d` om Bospad op poort 3000 / de Funnel te zetten;
+  offline-check op een echte telefoon (service worker v8 actief, vliegtuigmodus, herladen toont inloggen/patrouille met de juiste
+  lettertypen — in de ingebouwde browser van de Claude-app kan geen service worker draaien); en de bewust open gelaten punten:
+  markerdichtheid bij overzichtszoom (44px-markers overlappen), teamkaartknoppen die op een telefoon over twee regels lopen,
+  witrand (stille zone) van de QR-code (serverwijziging), het `<details>`-menu op het leidingscherm dat niet sluit bij klikken
+  buiten/Escape, en de kopstructuur van hike.html.
 
 ## Wat jij nu moet doen (zie ook `docs/VALIDATION.md` → "Acties voor de gebruiker")
 1. **Test met echte telefoons (iOS + Android) via `https://homebound.duiker-fahrenheit.ts.net`**: QR scannen, locatietoestemming, scherm-aan, offline buffer. Meet de nauwkeurigheid (Beheer toont mediaan/p90) en stel de afstreepstraal bij.

@@ -23,7 +23,7 @@ async function load() {
   let hikes;
   try { hikes = await apiFetch('/api/hikes'); } catch (e) {
     if (e.status === 401 || e.status === 403) return toLogin();
-    $('msg').textContent = e.message; $('msg').hidden = false;  return;
+    $('msg').textContent = e.message; $('msg').hidden = false; return;
   }
   // Nieuwste eerst (datum, dan id); server sorteert al zo, hier nogmaals voor de zekerheid.
   hikes.sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')) || b.id - a.id);
