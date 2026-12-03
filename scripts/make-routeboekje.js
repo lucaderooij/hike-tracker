@@ -33,7 +33,7 @@ const PARTS = [
   { id: 'E', from: 40, to: 46, name: 'Kompasroute', level: 'gemiddeld', pdf: 'blz. 26' },
   { id: 'F', from: 47, to: 58, name: 'Tijdenroute', level: 'uitdagend', pdf: 'blz. 31' },
   { id: 'G', from: 59, to: 69, name: 'Doolhof', level: 'gemiddeld', pdf: 'blz. 23' },
-  { id: 'H', from: 70, to: 79, name: 'Morseroute', level: 'gemiddeld', pdf: 'blz. 36-37' },
+  { id: 'H', from: 70, to: 79, name: 'Helikopterroute', level: 'uitdagend', pdf: 'blz. 30' },
   { id: 'I', from: 80, to: 85, name: 'Geheimschrift naar de finish', level: 'makkelijk', pdf: 'blz. 35' },
 ];
 const PART_COLORS = ['#2f6b47', '#b5542b', '#3a6ea5', '#8a5a9e', '#c28f1c', '#1f8a8a', '#a33b5b', '#5b6b2f', '#555'];
@@ -217,11 +217,14 @@ function armClosest(c, bearing) {
   const cand = c.arms.map((a, k) => ({ k, diff: Math.abs(norm(a.bearing - bearing)) })).filter((x) => x.k !== c.inIdx).sort((p, q) => p.diff - q.diff);
   return { ok: cand[0]?.k === c.outIdx, margin: cand.length > 1 ? Math.round(cand[1].diff - cand[0].diff) : 180 };
 }
-const MORSE = { A: '·−', B: '−···', C: '−·−·', D: '−··', E: '·', F: '··−·', G: '−−·', H: '····', I: '··', J: '·−−−', K: '−·−', L: '·−··', M: '−−', N: '−·', O: '−−−', P: '·−−·', Q: '−−·−', R: '·−·', S: '···', T: '−', U: '··−', V: '···−', W: '·−−', X: '−··−', Y: '−·−−', Z: '−−··' };
 const shift = (s, k) => s.toUpperCase().replace(/[A-Z]/g, (ch) => String.fromCharCode(((ch.charCodeAt(0) - 65 + k + 26) % 26) + 65));
 
 const issues = [];
 // E: kompasroute — benen van kruispunt naar kruispunt (hemelsbreed); rotonde (40) wordt overgeslagen.
+const leg = (a, b) => {
+  const dy = (b.lat - a.lat) * 111320, dx = (b.lon - a.lon) * 111320 * Math.cos(rad(a.lat));
+  return { to: b, course: Math.round(((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360), dist: Math.round(Math.hypot(dx, dy)) };
+};
 const legsE = [];
 {
   const pts = [CP[39], ...cpsIn(PARTS[4]).filter((c) => c.seq !== 40)];
@@ -264,8 +267,31 @@ const maze = makeMaze(mazeSteps);
     if (t !== mazeSteps[k].out) throw new Error(`doolhof: splitsing ${k + 1} is ${t}, moet ${mazeSteps[k].out}`);
   });
 }
-// H: morse
-const morseH = cpsIn(PARTS[7]).map((c) => ({ c, l: LRD(c.turn) }));
+// H: helikopterroute — pijlen vanuit één punt: richting = koers, lengte = afstand (hemelsbreed) op schaal
+const legsH = cpsIn(PARTS[7]).map((c) => leg(CP[c.seq - 1], c));
+for (const l of legsH) { const chk = armClosest(l.to.seq === 0 ? l.to : CP[l.to.seq - 1], l.course); if (!chk.ok) issues.push(`Helikopter naar kp ${nr(l.to.seq)}: koers ${l.course}° wijst bij kp ${nr(l.to.seq - 1)} niet eenduidig naar de goede weg`); }
+const maxH = Math.max(...legsH.map((l) => l.dist));
+const scaleH = [10, 15, 20, 25, 50, 100].find((m) => maxH / m <= 9); // meter per cm
+function svgHeli(legs, mPerCm) {
+  const S = 170, c = S / 2; // mm
+  let s = `<svg viewBox="0 0 ${S} ${S}" style="width:${S}mm;max-width:100%;height:auto" class="heli">${ARROW('ah', '#1d1d1b')}${ARROW('an', '#1d1d1b')}`;
+  s += `<line x1="14" y1="40" x2="14" y2="12" stroke="#1d1d1b" stroke-width="2.6" marker-end="url(#an)"/><text x="14" y="8" text-anchor="middle" font-size="7" font-weight="700">N</text>`;
+  const placed = [];
+  legs.forEach((l, i) => {
+    const len = (l.dist / mPerCm) * 10;
+    const [x, y] = P(l.course, len);
+    s += `<line x1="${c}" y1="${c}" x2="${(c + x).toFixed(1)}" y2="${(c + y).toFixed(1)}" stroke="#1d1d1b" stroke-width="0.6" marker-end="url(#ah)"/>`;
+    const [tx, ty] = P(l.course, len), [ux, uy] = P(l.course + 90, 1);
+    const cands = [[0, 4.5], [0, -4.5], [4, 0], [4, 6], [4, -6], [0, 10], [0, -10], [9, 0], [9, 8], [9, -8]]
+      .map(([al, pe]) => [tx + (x / len) * al + ux * pe, ty + (y / len) * al + uy * pe]);
+    const [lx, ly] = cands.find(([qx, qy]) => !placed.some(([px, py]) => Math.hypot(px - qx, py - qy) < 6.5)) ?? cands[0];
+    placed.push([lx, ly]);
+    s += `<text x="${(c + lx).toFixed(1)}" y="${(c + ly + 1.6).toFixed(1)}" text-anchor="middle" font-size="4.6" font-weight="700">${i + 1}</text>`;
+  });
+  s += `<circle cx="${c}" cy="${c}" r="1.4" fill="#1d1d1b"/>`;
+  s += `<line x1="8" y1="${S - 8}" x2="18" y2="${S - 8}" stroke="#1d1d1b" stroke-width="0.8"/><line x1="8" y1="${S - 10}" x2="8" y2="${S - 6}" stroke="#1d1d1b" stroke-width="0.8"/><line x1="18" y1="${S - 10}" x2="18" y2="${S - 6}" stroke="#1d1d1b" stroke-width="0.8"/><text x="21" y="${S - 6.6}" font-size="4">1 cm = ${mPerCm} m</text>`;
+  return s + '</svg>';
+}
 // I: geheimschrift (letter opschuiven, 1 verder)
 const linesI = cpsIn(PARTS[8]).map((c) => `${nr(c.seq)} ${turnWord(c.turn).toUpperCase()}`);
 linesI.push('SPEELTUIN');
@@ -314,19 +340,15 @@ const kmTot = (A.total / 1000).toFixed(1).replace('.', ',');
 const pageCover = `<section class="page">
   <h1>Speeltuin-hike Abcoude</h1>
   <p class="big">Routeboekje voor patrouille: ____________________</p>
-  <p>Een rondje van <b>${kmTot} km</b> door Abcoude, van de speeltuin aan het Raadhuisplein terug naar de speeltuin.
-  Onderweg kom je <b>${CP.length} kruispunten</b> tegen. De route is verdeeld in <b>9 delen</b>; elk deel gebruikt een andere routetechniek.
-  Begin makkelijk, eindig als echte routekraker.</p>
-  <table><tr><th>Deel</th><th>Techniek</th><th>Kruispunten</th><th>Niveau</th><th>Klaar</th></tr>
-  ${PARTS.map((p) => `<tr><td>${p.id}</td><td>${esc(p.name)}</td><td>${nr(p.from)}–${nr(p.to)}</td><td>${p.level}</td><td><span class="vink"></span></td></tr>`).join('')}</table>
   <h2 class="sub">Wat neem je mee?</h2>
-  <p>Dit boekje, een potlood, een <b>plaatkompas</b> (vanaf deel E), de telefoon met de Hike Tracker aan (scherm aan laten!) en het telefoonnummer van de leiding.</p>
-  <h2 class="sub">Spelregels</h2>
+  <p>Dit boekje, een potlood, een <b>plaatkompas</b> (vanaf deel B), een liniaal (deel H), de telefoon met de Hike Tracker aan (scherm aan laten!) en het telefoonnummer van de leiding.</p>
+  <h2 class="sub">Veilig onderweg</h2>
   <ul>
-    <li><b>Elk kruispunt telt</b>, ook een klein voetpad of fietspad.</li>
-    <li>Streep elk kruispunt af als je het gehad hebt. Twijfel je? Loop terug naar het laatste kruispunt dat zeker klopte.</li>
-    <li>Blijf bij elkaar, houd je aan de verkeersregels en steek alleen over waar het veilig is.</li>
-    <li>Echt de weg kwijt? Stop, blijf samen, kijk in het boekje en bel zo nodig de leiding.</li>
+    <li>Blijf altijd bij je groep. Niemand loopt alleen verder en niemand wordt alleen achtergelaten. Wacht op elkaar.</li>
+    <li>Houd je aan de verkeersregels. Steek alleen over waar het veilig is.</li>
+    <li>Neem het telefoonnummer van de leiding mee, en een opgeladen telefoon.</li>
+    <li>In het donker: draag een reflecterend hesje en neem een zaklamp mee.</li>
+    <li>Ben je de weg echt kwijt? Stop, blijf samen, kijk in je routeboekje en bel zo nodig de leiding.</li>
   </ul>
   <h2 class="sub">Start</h2>
   <p>Loop vanaf het speeltuintje naar het voetpad en volg dat tot het fietspad (Voordijk). Daar is <b>kruispunt 1</b>: begin met deel A.</p>
@@ -356,26 +378,20 @@ const pageEF = (() => { const pe = PARTS[4], pf = PARTS[5]; return `<section cla
   ${timesF.map((t) => `<tr><td>${nr(t.c.seq)}</td><td class="mono big">${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')}</td><td style="height:52px;width:40%"></td><td><span class="vink"></span></td></tr>`).join('')}</table></div></section>`; })();
 
 const pageG = (() => { const p = PARTS[6]; return `<section class="page">${head(p)}
-  <div class="maze">${svgMaze(maze, false)}</div>
-  ${pageH_inline()}</section>`; })();
+  <div class="maze">${svgMaze(maze, false)}</div></section>`; })();
 
-function pageH_inline() {
-  const p = PARTS[7];
-  return `<div style="margin-top:28px">${head(p)}
-  <table><tr><th>Kruispunt</th><th>Morse</th><th>Letter</th><th></th></tr>
-  ${morseH.map((m) => `<tr><td>${nr(m.c.seq)}</td><td class="mono big">${MORSE[m.l]}</td><td style="width:70px"></td><td><span class="vink"></span></td></tr>`).join('')}</table></div>`;
-}
+const pageH = (() => { const p = PARTS[7]; return `<section class="page">${head(p)}
+  ${svgHeli(legsH, scaleH)}</section>`; })();
 
 const pageI = (() => { const p = PARTS[8]; return `<section class="page">${head(p)}
   <table>${linesI.map((l) => { const m = /^(\d+) (.*)$/.exec(l); return `<tr><td class="mono">${m ? m[1] : ''}</td><td class="mono big">${shift(m ? m[2] : l, 1)}</td></tr><tr><td></td><td style="height:30px;border-bottom:1px dashed #b7cba6"></td></tr>`; }).join('')}</table>
   <h3 style="margin-top:24px">Spiekbriefje</h3>
   <div class="cols"><div><table><tr><th>Windrichting</th><th>Graden</th></tr>
   ${W8.map((w, k) => `<tr><td>${W8_LANG[w]} (${w})</td><td class="mono">${k * 45}°</td></tr>`).join('')}</table></div>
-  <div><table><tr><th>Letter</th><th>Morse</th><th>Letter</th><th>Morse</th></tr>
-  ${Array.from({ length: 13 }, (_, k) => { const a = String.fromCharCode(65 + k), b = String.fromCharCode(78 + k); return `<tr><td>${a}</td><td class="mono">${MORSE[a]}</td><td>${b}</td><td class="mono">${MORSE[b]}</td></tr>`; }).join('')}</table></div></div>
+  </div>
 </section>`; })();
 
-writeFileSync(join(outDir, 'routeboekje.html'), doc('Routeboekje Speeltuin-hike', pageCover + pageA + pageB + pageD + pageEF + pageG + pageI));
+writeFileSync(join(outDir, 'routeboekje.html'), doc('Routeboekje Speeltuin-hike', pageCover + pageA + pageB + pageD + pageEF + pageG + pageH + pageI));
 
 // ---------- leidingversie ----------
 function svgMap() {
@@ -399,7 +415,7 @@ const techAnswer = (c) => {
   if (pi === 5) { const t = timesF.find((x) => x.c.seq === c.seq); return `${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')} → ${t.course}° ${svgKlok(t.h, t.m)}`; }
   if (pi === 1) { const g = windB.find((x) => x.cps.includes(c)); return `${g.w} (${W8.indexOf(g.w) * 45}°), groepje van ${g.cps.length}`; }
   if (pi === 6) { const m = mazeSteps.find((x) => x.c === c); return `doolhof: ${m.out === 'D' ? 'RD' : m.out}`; }
-  if (pi === 7) return `${MORSE[LRD(c.turn)]} = ${LRD(c.turn)}`;
+  if (pi === 7) { const i = legsH.findIndex((l) => l.to === c); return `pijl ${i + 1}: ${legsH[i].course}° · ${legsH[i].dist} m (${((legsH[i].dist / scaleH)).toFixed(1).replace('.', ',')} cm)`; }
   if (pi === 3) return `${c.sideLeft.length} links · ${c.sideRight.length} rechts`;
   if (pi === 2) return { L: 'kijkt links', R: 'kijkt rechts', D: 'kijkt omhoog' }[LRD(c.turn)];
   return '';
@@ -411,7 +427,7 @@ const leiding = `<section class="page">
   <div class="legend">${PARTS.map((p, i) => `<span><i style="background:${PART_COLORS[i]}"></i>${p.id} ${esc(p.name)} (${nr(p.from)}–${nr(p.to)})</span>`).join('')}</div>
   <div class="map">${svgMap()}</div>
   <h2 class="sub">Opbouw</h2>
-  <p>Makkelijk → uitdagend → weer makkelijker naar de finish (moe = makkelijk). Delen A–D zonder kompas; E–G met kompas; H–I met de tabellen achterin het boekje.</p>
+  <p>Makkelijk → uitdagend → weer makkelijker naar de finish (moe = makkelijk). Kompas nodig bij B, E, F en H; liniaal bij H. Print het boekje op 100% (niet 'passend maken'), anders klopt de schaal van de helikopterroute (1 cm = ${scaleH} m) niet.</p>
   <h2 class="sub">Materiaal per patrouille</h2>
   <p>Routeboekje (dubbelzijdig A4), potlood, plaatkompas, telefoon met Hike Tracker + powerbank, telefoonnummer leiding. In het donker: hesjes en zaklamp.</p>
   <h2 class="sub">Ter plekke controleren vóór de hike</h2>
