@@ -1,11 +1,30 @@
 // Leiding-zijpaneel (Task 21): teamkaarten, klokknoppen, klassement met correcties en meldingen.
 // Alle door gebruikers ingevoerde tekst (teamnamen, redenen) via textContent.
-import { TEAM_COLORS } from '../shared/colors.js';
+import { TEAM_LETTER } from '../shared/colors.js';
+import { icon } from '../shared/icons.js';
 import { formatAgo, formatDuration, formatTime } from '../shared/format.js';
 
 const COLOR_NAMES = { rood: 'Rood', geel: 'Geel', blauw: 'Blauw', groen: 'Groen' };
 const CLOCK_LABELS = { not_started: 'Nog niet gestart', running: 'Loopt', paused: 'Gepauzeerd', finished: 'Gefinisht' };
 const COLOR_ORDER = ['rood', 'geel', 'blauw', 'groen'];
+const CLOCK_CHIP = { not_started: 'ht-chip--rust', running: 'ht-chip--goed ht-chip--dot', paused: 'ht-chip--let-op ht-chip--dot', finished: 'ht-chip--info' };
+const BTN_ICON = { start: 'play', pause: 'pauze', resume: 'play', stop: 'vlag' };
+const teamClass = (color) => `ht-team${TEAM_LETTER[color] ? ` ht-team--${color}` : ''}`;
+/** Teamschijf: kleur altijd samen met letter (en naam ernaast). */
+const disc = (color, small = false) => {
+  const d = document.createElement('span');
+  d.className = `ht-schijf${small ? ' ht-schijf--s' : ''} ${teamClass(color)}`;
+  d.setAttribute('aria-hidden', 'true');
+  d.textContent = TEAM_LETTER[color] ?? 'L';
+  return d;
+};
+/** Knop met optioneel icoon; label als tekst zodat het icoon blijft staan. */
+const iconBtn = (cls, label, iconName, props = {}) => {
+  const b = el('button', { type: 'button', class: cls, ...props });
+  if (iconName) b.insertAdjacentHTML('afterbegin', icon(iconName));
+  b.append(label);
+  return b;
+};
 
 function el(tag, props = {}, ...children) {
   const e = document.createElement(tag);
@@ -100,22 +119,31 @@ export function createPanel(els, hub, api) {
   // ---- Teamkaarten ----
   function buildCard(t) {
     const r = {};
-    r.name = el('strong');
-    r.clock = el('span', { class: 'clock-status' });
-    r.time = el('span', { class: 'clock-time' });
-    r.update = el('div', { class: 'muted' });
-    r.warn = el('div', { class: 'start-warn', hidden: true, text: 'Nog niet gestart — controleer of de klok moet starten' });
-    r.counts = el('div');
-    r.last = el('div', { class: 'muted' });
+    r.name = el('h3', { class: 'ht-teamkaart__naam' });
+    r.update = el('div', { class: 'ht-teamkaart__sub' });
+    r.time = el('div', { class: 'ht-teamkaart__klok clock-time' });
+    r.clock = el('span', { class: 'ht-chip clock-status' });
+    r.last = el('span', { class: 'ht-chip ht-chip--rust' });
+    r.warn = el('p', { class: 'start-warn', hidden: true });
+    r.warn.insertAdjacentHTML('afterbegin', icon('waarschuwing'));
+    r.warn.append('Nog niet gestart — controleer of de klok moet starten');
+    r.counts = el('span');
+    r.extra = el('span', { class: 'ht-muted' });
+    r.fill = el('div', { class: 'ht-voortgang__vul' });
+    r.bar = el('div', { class: 'ht-voortgang__balk', role: 'progressbar', 'aria-label': 'Checkpoints gehaald', 'aria-valuemin': '0' }, r.fill);
     r.btns = {};
     const labels = { start: 'Start', pause: 'Pauze', resume: 'Hervat', stop: 'Stop' };
-    const row = el('div', { class: 'btn-row' });
+    const row = el('div', { class: 'ht-teamkaart__acties' });
     for (const [a, l] of Object.entries(labels)) {
-      r.btns[a] = el('button', { type: 'button', text: l, onclick: () => { const cur = hub.state?.teams.get(t.id); if (cur) guarded(`clock${t.id}`, null, () => teamClock(cur, a)).then(() => updateCard(cur)); } });
+      r.btns[a] = iconBtn(`ht-btn ht-btn--klein ${a === 'start' ? 'ht-btn--primair' : 'ht-btn--secundair'}`, l, BTN_ICON[a], { onclick: () => { const cur = hub.state?.teams.get(t.id); if (cur) guarded(`clock${t.id}`, null, () => teamClock(cur, a)).then(() => updateCard(cur)); } });
       row.append(r.btns[a]);
     }
-    r.root = el('article', { class: 'team-card' },
-      el('div', { class: 'team-head' }, r.name, r.clock, r.time), r.warn, r.update, r.counts, r.last, row);
+    r.root = el('article', { class: `ht-teamkaart team-card ${teamClass(t.color)}` },
+      el('div', { class: 'ht-teamkaart__kop' }, disc(t.color), el('div', {}, r.name, r.update), r.time),
+      el('div', { class: 'ht-teamkaart__telling' }, r.clock, r.last),
+      r.warn,
+      el('div', { class: 'ht-voortgang' }, el('div', { class: 'ht-voortgang__rij' }, r.counts, r.extra), r.bar),
+      row);
     return r;
   }
 
@@ -132,30 +160,35 @@ export function createPanel(els, hub, api) {
 
   function updateCard(t, now = Date.now()) {
     const r = cards.get(t.id); if (!r) return;
-    r.root.style.borderLeftColor = TEAM_COLORS[t.color] ?? '#999';
     r.name.textContent = t.name;
     const status = t.clock?.status ?? 'not_started';
     r.clock.textContent = CLOCK_LABELS[status] ?? status;
     r.root.classList.toggle('not-started', status === 'not_started');
     // Spec §6b: een team dat nooit automatisch start krijgt geen meldingen -> zichtbaar markeren.
     const warn = status === 'not_started' && othersStarted(t, now);
-    r.root.classList.toggle('start-warning', warn);
+    r.root.classList.toggle('ht-teamkaart--aandacht', warn);
     r.warn.hidden = !warn;
     r.clock.dataset.status = status;
-    r.time.textContent = status === 'not_started' ? '' : formatDuration(elapsed(t, now));
+    r.clock.className = `ht-chip clock-status ${CLOCK_CHIP[status] ?? 'ht-chip--rust'}`;
+    r.time.textContent = status === 'not_started' ? '–:–' : formatDuration(elapsed(t, now));
+    r.time.classList.toggle('ht-muted', status === 'not_started');
     r.update.textContent = t.lastFix
-      ? `Laatste update: ${formatAgo(Math.max(0, now - t.lastFix.ts))}${t.lastFix.accuracy != null ? ` (±${Math.round(t.lastFix.accuracy)} m)` : ''}`
+      ? `${formatAgo(Math.max(0, now - t.lastFix.ts))}${t.lastFix.accuracy != null ? ` · ±${Math.round(t.lastFix.accuracy)} m` : ''}`
       : 'Nog geen locatie ontvangen';
     const s = t.statuses ?? [];
     const hit = s.filter((x) => x === 'hit').length;
     const skipped = s.filter((x) => x === 'skipped_open' || x === 'skipped_approved').length;
     const rejected = s.filter((x) => x === 'rejected').length;
-    r.counts.textContent = `Gehaald ${hit} · Overgeslagen ${skipped} · Afgekeurd ${rejected}`;
+    r.counts.textContent = `${hit} van ${s.length} gehaald`;
+    r.extra.textContent = `${skipped} overgeslagen · ${rejected} afgekeurd`;
+    r.fill.style.width = `${s.length ? Math.round((hit / s.length) * 100) : 0}%`;
+    r.bar.setAttribute('aria-valuemax', String(s.length));
+    r.bar.setAttribute('aria-valuenow', String(hit));
     let lastSeq = -1;
     s.forEach((x, i) => { if (x === 'hit') lastSeq = i; });
     r.last.textContent = lastSeq >= 0
-      ? `Laatst gehaald: checkpoint ${lastSeq + 1}${t.lastHitAt ? ` · ${formatAgo(now - t.lastHitAt)}` : ''}`
-      : 'Nog geen checkpoint gehaald';
+      ? `Laatst CP ${lastSeq + 1}${t.lastHitAt ? ` · ${formatAgo(now - t.lastHitAt)}` : ''}`
+      : 'Nog geen CP gehaald';
     const v = validActions(status);
     for (const [a, b] of Object.entries(r.btns)) b.disabled = !v[a] || busy.has(`clock${t.id}`);
   }
@@ -164,10 +197,10 @@ export function createPanel(els, hub, api) {
   function formFor(t) {
     let f = forms.get(t.id);
     if (f) return f;
-    const sign = el('select', { 'aria-label': 'Teken' }, el('option', { value: '+', text: '+' }), el('option', { value: '-', text: '−' }));
-    const time = el('input', { type: 'text', inputmode: 'numeric', placeholder: 'mm:ss', size: '5', 'aria-label': 'Tijd (mm:ss)' });
-    const reason = el('input', { type: 'text', placeholder: 'reden', 'aria-label': 'Reden' });
-    f = el('form', { class: 'corr-form' }, el('span', { text: 'Correctie:' }), sign, time, reason, el('button', { type: 'submit', text: 'Toevoegen' }));
+    const sign = el('select', { class: 'ht-invoer corr-teken', 'aria-label': 'Teken' }, el('option', { value: '+', text: '+' }), el('option', { value: '-', text: '−' }));
+    const time = el('input', { type: 'text', class: 'ht-invoer ht-num corr-tijd', inputmode: 'numeric', placeholder: 'mm:ss', size: '5', 'aria-label': 'Tijd (mm:ss)' });
+    const reason = el('input', { type: 'text', class: 'ht-invoer corr-reden', placeholder: 'reden', 'aria-label': 'Reden' });
+    f = el('form', { class: 'corr-form' }, el('span', { class: 'corr-label', text: 'Correctie' }), sign, time, reason, el('button', { type: 'submit', class: 'ht-btn ht-btn--secundair ht-btn--klein', text: 'Toevoegen' }));
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
       const p = parseMmSs(time.value);
@@ -196,29 +229,29 @@ export function createPanel(els, hub, api) {
     rankingRefs = [];
     rankingBox.replaceChildren();
     list.forEach((t, i) => {
-      const measured = el('span'); const final = el('strong'); const paused = el('span');
+      const measured = el('span', { class: 'ht-num' }); const final = el('strong', { class: 'ht-num' }); const paused = el('span', { class: 'ht-num' });
       rankingRefs.push({ t, measured, final, paused });
       const corr = el('ul', { class: 'corr-list' });
       for (const c of t.corrections ?? []) {
-        corr.append(el('li', {}, el('span', { text: `${signed(c.deltaMs)} ${c.reason}` }),
-          el('button', { type: 'button', class: 'link-btn', text: 'Verwijder', 'aria-label': 'Correctie verwijderen', onclick: (e) => {
+        corr.append(el('li', {}, el('span', { class: 'ht-num corr-delta', text: signed(c.deltaMs) }), el('span', { class: 'corr-reden-tekst', text: c.reason }),
+          el('button', { type: 'button', class: 'ht-btn ht-btn--stil ht-btn--klein link-btn', text: 'Verwijder', 'aria-label': 'Correctie verwijderen', onclick: (e) => {
             if (!confirm(`Correctie ${signed(c.deltaMs)} (${c.reason}) verwijderen?`)) return;
             guarded(`del${c.id}`, e.currentTarget, () => call(`/api/corrections/${c.id}`, undefined, 'DELETE')); // 'totals'-event werkt alle tabs bij
           } })));
       }
       const status = t.clock?.status ?? 'not_started';
-      rankingBox.append(el('div', { class: 'rank-row' },
+      rankingBox.append(el('div', { class: `rank-row ${teamClass(t.color)}` },
         el('div', { class: 'rank-head' },
-          el('span', { class: 'rank-pos', text: status === 'finished' ? `${i + 1}.` : '–' }),
-          el('span', { class: 'swatch', style: `background:${TEAM_COLORS[t.color] ?? '#999'}` }),
+          el('span', { class: `ht-plaats rank-pos${status === 'finished' && i === 0 ? ' ht-plaats--1' : ''}`, text: status === 'finished' ? `${i + 1}` : '–' }),
+          disc(t.color, true),
           el('span', { class: 'rank-name', text: t.name }),
-          el('span', { class: 'muted', text: CLOCK_LABELS[status] ?? status })),
-        el('div', { class: 'rank-times muted' }, el('span', { text: `Start: ${t.clock?.startedAt ? formatTime(t.clock.startedAt) : '—'} · Pauzeduur: ` }), paused),
+          el('span', { class: `ht-chip ${CLOCK_CHIP[status] ?? 'ht-chip--rust'}`, text: CLOCK_LABELS[status] ?? status })),
+        el('div', { class: 'rank-times ht-muted' }, el('span', { text: `Start: ${t.clock?.startedAt ? formatTime(t.clock.startedAt) : '—'} · Pauzeduur: ` }), paused),
         el('div', { class: 'rank-times' }, el('span', { text: 'Gemeten: ' }), measured, el('span', { text: ' · Eindtijd: ' }), final),
         corr.children.length ? corr : null,
         formFor(t)));
     });
-    if (!list.length) rankingBox.append(el('p', { class: 'muted', text: 'Geen teams' }));
+    if (!list.length) rankingBox.append(el('p', { class: 'ht-muted', text: 'Geen teams' }));
     tickRanking(now);
   }
   function tickRanking(now) {
@@ -242,11 +275,13 @@ export function createPanel(els, hub, api) {
       o.start(); o.stop(audio.currentTime + 0.6);
     } catch { /* geen geluid */ }
   }
-  const alertText = (a) => `⚠ ${a.teamName}: ${a.minutes} min geen checkpoint`;
+  const alertText = (a) => `${a.teamName}: ${a.minutes} min geen checkpoint`;
   function toast(a) {
-    const box = el('div', { class: 'toast', role: 'alert' }, el('span', { text: alertText(a) }),
-      el('button', { type: 'button', text: 'Gezien', onclick: (e) => dismiss(a.id, e.currentTarget) }));
-    box.style.borderLeftColor = TEAM_COLORS[a.color] ?? '#999';
+    const sluit = el('button', { type: 'button', class: 'ht-toast__sluit', 'aria-label': 'Gezien', title: 'Gezien', onclick: (e) => dismiss(a.id, e.currentTarget) });
+    sluit.innerHTML = icon('vink');
+    const box = el('div', { class: `ht-toast ht-toast--nieuw toast ${teamClass(a.color)}`, role: 'alert' }, disc(a.color),
+      el('div', { class: 'ht-toast__tekst' }, el('span', { text: alertText(a) }), a.createdAt ? el('small', { text: `Melding om ${formatTime(a.createdAt)}` }) : null),
+      sluit);
     box.dataset.alertId = String(a.id);
     els.toasts.append(box);
   }
@@ -259,13 +294,13 @@ export function createPanel(els, hub, api) {
     renderAlerts();
   }
   function renderAlerts() {
-    els.alerts.replaceChildren(el('h2', { text: 'Meldingen' }));
-    if (!alerts.length) { els.alerts.append(el('p', { class: 'muted', text: 'Geen open meldingen' })); }
+    els.alerts.replaceChildren(el('h2', { class: 'panel-kop', text: 'Meldingen' }));
+    if (!alerts.length) { els.alerts.append(el('p', { class: 'ht-muted', text: 'Geen open meldingen' })); }
     const ul = el('ul', { class: 'alert-list' });
     for (const a of [...alerts].reverse()) {
-      const li = el('li', {}, el('span', { class: 'swatch', style: `background:${TEAM_COLORS[a.color] ?? '#999'}` }),
-        el('span', { class: 'alert-text', text: `${alertText(a)} (${formatTime(a.createdAt)})` }),
-        el('button', { type: 'button', text: 'Gezien', onclick: (e) => dismiss(a.id, e.currentTarget) }));
+      const li = el('li', { class: teamClass(a.color) }, disc(a.color),
+        el('div', { class: 'alert-text' }, el('span', { text: alertText(a) }), el('small', { class: 'ht-muted', text: `Om ${formatTime(a.createdAt)}` })),
+        iconBtn('ht-btn ht-btn--secundair ht-btn--klein', 'Gezien', 'vink', { onclick: (e) => dismiss(a.id, e.currentTarget) }));
       ul.append(li);
     }
     if (alerts.length) els.alerts.append(ul);
@@ -277,19 +312,21 @@ export function createPanel(els, hub, api) {
       audio ??= new (globalThis.AudioContext || globalThis.webkitAudioContext)();
       audio.resume?.();
       els.soundBtn.classList.remove('attention');
-      els.soundBtn.textContent = 'Geluid staat aan'; els.soundBtn.setAttribute('aria-pressed', 'true');
+      els.soundBtn.classList.add('is-aan');
+      els.soundBtn.innerHTML = `${icon('geluid')}<span class="leiding-geluid__tekst">Geluid staat aan</span>`;
+      els.soundBtn.setAttribute('aria-label', 'Geluid staat aan'); els.soundBtn.setAttribute('aria-pressed', 'true');
       beep();
     } catch { say('Geluid wordt niet ondersteund', true); }
   });
 
   // ---- Opbouw ----
   const allRow = el('div', { class: 'btn-row all-row' },
-    el('button', { type: 'button', text: 'Start alle', onclick: () => hikeClock('start') }),
-    el('button', { type: 'button', text: 'Pauzeer alle', onclick: () => hikeClock('pause') }),
-    el('button', { type: 'button', text: 'Hervat alle', onclick: () => hikeClock('resume') }));
+    iconBtn('ht-btn ht-btn--primair ht-btn--klein', 'Start alle', 'play', { onclick: () => hikeClock('start') }),
+    iconBtn('ht-btn ht-btn--secundair ht-btn--klein', 'Pauzeer alle', 'pauze', { onclick: () => hikeClock('pause') }),
+    iconBtn('ht-btn ht-btn--secundair ht-btn--klein', 'Hervat alle', 'play', { onclick: () => hikeClock('resume') }));
   const cardBox = el('div', { class: 'cards' });
   const rankingBox = el('div', { class: 'ranking' });
-  els.teams.replaceChildren(el('h2', { text: 'Teams' }), allRow, msg, cardBox, el('h2', { text: 'Klassement' }), rankingBox);
+  els.teams.replaceChildren(el('h2', { class: 'panel-kop', text: 'Teams' }), allRow, msg, cardBox, el('h2', { class: 'panel-kop', text: 'Klassement' }), rankingBox);
 
   function renderAll() {
     const now = Date.now();
@@ -297,7 +334,7 @@ export function createPanel(els, hub, api) {
     for (const id of [...cards.keys()]) if (!hub.state?.teams.has(id)) cards.delete(id);
     for (const t of list) if (!cards.has(t.id)) cards.set(t.id, buildCard(t));
     cardBox.replaceChildren(...list.map((t) => cards.get(t.id).root));
-    if (!list.length) cardBox.append(el('p', { class: 'muted', text: 'Geen teams in deze hike' }));
+    if (!list.length) cardBox.append(el('p', { class: 'ht-muted', text: 'Geen teams in deze hike' }));
     for (const t of list) updateCard(t, now);
     renderRanking();
   }

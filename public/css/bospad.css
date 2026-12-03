@@ -174,7 +174,7 @@
 .ht-toast { display: flex; align-items: center; gap: var(--ruimte-3); padding: 10px 10px 10px 14px; border-radius: var(--radius-m); background: var(--vlak); border: 1px solid var(--lijn); box-shadow: var(--schaduw-zwevend); }
 .ht-toast__tekst { flex: 1; font-weight: 700; line-height: 20px; }
 .ht-toast__tekst small { display: block; font-weight: 400; color: var(--inkt-zacht); font-size: 14px; }
-.ht-toast__sluit { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--inkt-zacht); cursor: pointer; flex: none; }
+.ht-toast__sluit { display: grid; place-items: center; width: var(--raak); height: var(--raak); border: 0; border-radius: 50%; background: transparent; color: var(--inkt-zacht); cursor: pointer; flex: none; }
 .ht-toast__sluit:hover { background: var(--vlak-diep); }
 .ht-toast__sluit svg { width: 20px; height: 20px; }
 @media (prefers-reduced-motion: no-preference) { .ht-toast--nieuw { animation: ht-toast-in .28s cubic-bezier(.2,.8,.2,1) both; } }

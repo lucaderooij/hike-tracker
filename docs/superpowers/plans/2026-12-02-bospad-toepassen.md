@@ -117,15 +117,15 @@ Voorbeeld: `components/Patrouillescherm/preview.html`, `Klok`, `Statuslijst`, `M
 
 Voorbeeld: `components/Leidingscherm/preview.html`, `Teamkaart`, `Segment`, `Melding`, `Schakelaar`. Doel: kopbalk op `vlak` met logo, hike-naam (Young Serif, afkappen met ellips), geluidknop (`.ht-icoonknop`/pil; `blad` zolang geluid uit; `.attention` zonder animatie), Beheer/Geschiedenis als stille knoppen of een menu, "Deel mijn locatie" als `.ht-schakel` (zelfde `#share-loc`-checkbox). View-tabs als `.ht-segment` met icoon + `.ht-teller` (`#alert-count`). Teamkaarten als `.ht-teamkaart` met `.ht-schijf` (vervangt `borderLeftColor`), klokstatus-chip, klok in monospace, voortgangsbalk `.ht-voortgang` (checkpoints gehaald / totaal, als de data er al is; anders weglaten — geen nieuwe API), knoppen als `.ht-btn` klein. "Niet gestart"-waarschuwing in `blad`. Toasts `.ht-toast` met teamschijf, schuiven in (280 ms) behalve bij reduced motion. Meldingenlijst en correcties in dezelfde stijl. Geen actieve hike: verzorgde lege staat met bosje.
 
-- [ ] Stap 1: markup + CSS + JS-klassen (alleen presentatie).
-- [ ] Stap 2: Browser met simulator (`--scenario grondig --speed 20`, `alertMinutes 1`): 375 (Kaart/Teams/Meldingen) en 1280 (paneel naast kaart). Toast verschijnt, "Gezien" werkt, geluid aanzetten werkt, correctie invoeren werkt, start/pauze/stop werkt.
-- [ ] Stap 3: `npm test`; commit + push `feat(ui): leidingscherm (paneel, teamkaarten, meldingen) in Bospad`.
+- [x] Stap 1: markup + CSS + JS-klassen (alleen presentatie).
+- [x] Stap 2: Browser met simulator (`--scenario grondig --speed 20`, `alertMinutes 1`): 375 (Kaart/Teams/Meldingen) en 1280 (paneel naast kaart). Toast verschijnt, "Gezien" werkt, geluid aanzetten werkt, correctie invoeren werkt, start/pauze/stop werkt.
+- [x] Stap 3: `npm test`; commit + push `feat(ui): leidingscherm (paneel, teamkaarten, meldingen) in Bospad`.
 
 **DoD**
-- [ ] Alle bovenstaande interacties gedaan in de browser, geen consolefouten.
-- [ ] Hike-naam van 80 tekens laat de kopbalk niet overlopen (375).
-- [ ] Geen `border-left` met teamkleur meer in `leiding.css`/`panel.js`.
-- [ ] Lege staat "geen actieve hike" gecontroleerd.
+- [x] Alle bovenstaande interacties gedaan in de browser, geen consolefouten.
+- [x] Hike-naam van 80 tekens laat de kopbalk niet overlopen (375).
+- [x] Geen `border-left` met teamkleur meer in `leiding.css`/`panel.js`.
+- [x] Lege staat "geen actieve hike" gecontroleerd.
 
 ---
 

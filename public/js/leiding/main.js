@@ -1,6 +1,7 @@
 import { apiFetch, connectSocket, getToken } from '../shared/api.js';
 import { TEAM_COLORS } from '../shared/colors.js';
 import { startSending } from '../shared/geoSender.js';
+import { decorate } from '../shared/ui.js';
 import { createMap } from './map.js';
 import { createPanel } from './panel.js';
 
@@ -36,6 +37,7 @@ function backToLogin(msg) {
 function backToLoginAndHalt(msg) { backToLogin(msg); throw new Error('Niet ingelogd'); }
 if (!getToken()) backToLoginAndHalt('Log in als leiding.');
 
+decorate();
 const mapApi = createMap($('map'));
 hub.map = mapApi;
 let filter = null;
