@@ -89,9 +89,9 @@ function svgOgen(c) {
 
 /** Stripkaart: rechte lijn van onder naar boven, streepjes = wegen die je laat liggen. */
 function svgStrip(cps) {
-  const step = 62, h = cps.length * step + 110, cx = 110;
+  const step = 36, h = cps.length * step + 100, cx = 110;
   const y = (i) => h - 40 - (i + 1) * step;
-  let s = `<svg viewBox="0 0 220 ${h}" class="strip"><line x1="${cx}" y1="${h - 30}" x2="${cx}" y2="22" stroke="#1d1d1b" stroke-width="4"/>
+  let s = `<svg viewBox="0 0 220 ${h}" style="height:${h}px" class="strip"><line x1="${cx}" y1="${h - 30}" x2="${cx}" y2="22" stroke="#1d1d1b" stroke-width="4"/>
     <circle cx="${cx}" cy="${h - 30}" r="8" fill="#1d1d1b"/><text x="${cx + 16}" y="${h - 25}" class="lbl">start</text>
     <line x1="${cx - 22}" y1="22" x2="${cx + 22}" y2="22" stroke="#1d1d1b" stroke-width="8"/><text x="${cx + 30}" y="27" class="lbl">einde</text>`;
   cps.forEach((c, i) => {
@@ -365,7 +365,7 @@ h1{font-size:34px;line-height:1.1}h2{font-size:24px}h3,h2.sub{font-size:17px;mar
 svg.kp{width:100%;max-width:120px}svg.bp{width:84px}svg.og{width:80px}svg.klok{width:46px;vertical-align:middle}
 .row{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:flex-end}
 .row .it{text-align:center;font:12px "Atkinson Mono",monospace;color:#6b6457}
-svg.strip{height:640px;display:block;margin:0 auto}svg .lbl{font:13px "Atkinson Next",sans-serif;fill:#1d1d1b}svg .kpnr{font:12px "Atkinson Mono",monospace;fill:#55604f}
+svg.strip{display:block;margin:0 auto}svg .lbl{font:13px "Atkinson Next",sans-serif;fill:#1d1d1b}svg .kpnr{font:12px "Atkinson Mono",monospace;fill:#55604f}
 svg.wd{height:62px}
 .abc{display:grid;grid-template-columns:repeat(26,1fr);border:1.5px solid #284c3a;border-radius:6px;overflow:hidden;margin:6px 0 14px}.abc span{font:700 15px "Atkinson Mono",monospace;text-align:center;padding:6px 0;border-right:1px solid #b7cba6}.abc span:last-child{border-right:0}
 .maze svg{width:100%;max-height:140mm;display:block;margin:0 auto}
@@ -414,15 +414,16 @@ function pageC_inline() {
   <div class="row">${cpsIn(p).map((c) => `<div class="it">${svgOgen(c)}<br>${nr(c.seq)}</div>`).join('')}</div></div>`;
 }
 
-const pageD = (() => { const p = PARTS[3]; return `<section class="page">${head(p)}
-  <div>${svgStrip(cpsIn(p))}</div></section>`; })();
-
-const pageEF = (() => { const pe = PARTS[4], pf = PARTS[5]; return `<section class="page">${head(pe)}
+const pageDE = (() => { const p = PARTS[3], pe = PARTS[4]; return `<section class="page">${head(p)}
+  <div>${svgStrip(cpsIn(p))}</div>
+  <div style="margin-top:14px">${head(pe)}
   <table><tr><th>Stap</th><th>Koers</th><th>Afstand</th><th>Passen (ca.)</th><th>Kruispunt</th><th></th></tr>
-  ${legsE.map((l, i) => `<tr><td>${i + 1}</td><td class="mono big">${l.course}°</td><td class="mono">${l.dist} m</td><td class="mono">${Math.round(l.dist * 1.3)}</td><td>${nr(l.to.seq)}</td><td><span class="vink"></span></td></tr>`).join('')}</table>
-  <div style="margin-top:18px">${head(pf)}
+  ${legsE.map((l, i) => `<tr><td>${i + 1}</td><td class="mono big">${l.course}°</td><td class="mono">${l.dist} m</td><td class="mono">${Math.round(l.dist * 1.3)}</td><td>${nr(l.to.seq)}</td><td><span class="vink"></span></td></tr>`).join('')}</table></div></section>`; })();
+
+const pageF = (() => { const pf = PARTS[5]; return `<section class="page">
+  <div>${head(pf)}
   <table><tr><th>Kruispunt</th><th>Tijd</th><th>Teken hier je klok</th><th></th></tr>
-  ${timesF.map((t) => `<tr><td>${nr(t.c.seq)}</td><td class="mono big">${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')}</td><td style="height:44px;width:40%"></td><td><span class="vink"></span></td></tr>`).join('')}</table></div></section>`; })();
+  ${timesF.map((t) => `<tr><td>${nr(t.c.seq)}</td><td class="mono big">${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')}</td><td style="height:74px;width:55%"></td><td><span class="vink"></span></td></tr>`).join('')}</table></div></section>`; })();
 
 const pageG = (() => { const p = PARTS[6]; return `<section class="page">${head(p)}
   <div class="maze">${svgMaze(maze, false)}</div></section>`; })();
@@ -439,7 +440,7 @@ const pageI = (() => { const p = PARTS[8]; return `<section class="page">${head(
   </div>
 </section>`; })();
 
-writeFileSync(join(outDir, 'routeboekje.html'), doc('Routeboekje Speeltuin-hike', pageCover + pageA + pageB + pageD + pageEF + pageG + pageH + pageI));
+writeFileSync(join(outDir, 'routeboekje.html'), doc('Routeboekje Speeltuin-hike', pageCover + pageA + pageB + pageDE + pageF + pageG + pageH + pageI));
 
 // ---------- leidingversie ----------
 function svgMap() {
