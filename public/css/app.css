@@ -4,7 +4,8 @@ html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; }
 label { display: block; font-weight: 600; margin: 12px 0 6px; }
 label:first-child { margin-top: 0; }
-input {
+/* Alleen tekstachtige velden; radio/checkbox/range/file (o.a. Leaflet-lagenkiezer, .ht-schakel) houden hun eigen maat. */
+input:not([type=radio], [type=checkbox], [type=range], [type=file]) {
   width: 100%; min-height: var(--raak); padding: 10px 12px; font: inherit; font-size: 1.1rem;
   border: 1px solid var(--lijn); border-radius: var(--radius-s); background: var(--vlak); color: var(--inkt);
 }
@@ -13,6 +14,31 @@ input {
 /* Leaflet-popup sluitknop: 44px en zichtbare hover/focus (hogere specificiteit dan leaflet.css, zonder !important). */
 :is(.leiding, .bh) a.leaflet-popup-close-button { width: 44px; height: 44px; font: 22px/44px var(--font-tekst); color: var(--inkt-zacht); border-radius: var(--radius-m); }
 :is(.leiding, .bh) a.leaflet-popup-close-button:is(:hover, :focus-visible) { color: var(--inkt); background: var(--mos-zacht); }
+
+/* Leaflet-bediening, lagenkiezer, attributie en popups als vlak-pillen: gedeeld door leiding, beheer en hike-detail. */
+:is(.leiding, .bh) :is(.leaflet-bar, .leaflet-control-layers) { border: 0; border-radius: var(--radius-l); box-shadow: var(--schaduw-zwevend); background: var(--vlak); overflow: hidden; }
+:is(.leiding, .bh) .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font: 700 22px/44px var(--font-tekst); background: var(--vlak); color: var(--den); border-bottom-color: var(--lijn); }
+:is(.leiding, .bh) .leaflet-bar a:hover { background: var(--mos-zacht); }
+:is(.leiding, .bh) .leaflet-bar a.leaflet-disabled { color: var(--lijn-sterk); background: var(--vlak); }
+:is(.leiding, .bh) .leaflet-control-layers-toggle { width: 44px; height: 44px; background-size: 22px; }
+:is(.leiding, .bh) .leaflet-control-layers-expanded { padding: 8px 12px; color: var(--inkt); font: 15px/20px var(--font-tekst); }
+:is(.leiding, .bh) .leaflet-control-layers-list label { display: block; margin: 0; font-weight: 400; cursor: pointer; }
+:is(.leiding, .bh) .leaflet-control-layers-list label > :is(span, div) { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+:is(.leiding, .bh) .leaflet-control-layers-selector { width: 20px; height: 20px; margin: 0; accent-color: var(--den); }
+:is(.leiding, .bh) .leaflet-control-attribution { background: color-mix(in srgb, var(--vlak) 85%, transparent); color: var(--inkt-zacht); border-radius: var(--radius-s) 0 0 0; }
+:is(.leiding, .bh) .leaflet-control-attribution a { color: var(--den); }
+:is(.leiding, .bh) .leaflet-popup-content-wrapper { background: var(--vlak); color: var(--inkt); border-radius: var(--radius-l); box-shadow: var(--schaduw-zwevend); }
+:is(.leiding, .bh) .leaflet-popup-tip { background: var(--vlak); box-shadow: none; }
+:is(.leiding, .bh) .leaflet-popup-content { margin: 14px 16px; font: 15px/20px var(--font-tekst); }
+
+/* Teamstip-label (pil met teamletter), gedeeld door leiding en hike-detail. */
+.leaflet-tooltip:has(.team-label) { padding: 0; border: 0; background: none; box-shadow: none; }
+.leaflet-tooltip:has(.team-label)::before { display: none; }
+.team-label {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: var(--radius-rond);
+  font: 700 13px/18px var(--font-tekst); white-space: nowrap; box-shadow: 0 0 0 2px var(--vlak), var(--schaduw-zwevend);
+}
+.team-label__letter { font: 700 11px/16px var(--font-cijfer); }
 
 /* Kaartlaag (OSM) iets ingetogener, gedeeld door beheer, leiding en hike-detail. */
 .osm-laag { filter: saturate(.75) sepia(.08); }

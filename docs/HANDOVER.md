@@ -8,7 +8,7 @@ Datum: 2026-12-03 (Bospad toegepast; eerder 2026-12-02 ~21:00) · Fase: **develo
 | Brainstorm / ontwerp | ✅ afgerond en goedgekeurd | `docs/superpowers/specs/2026-12-02-hike-tracker-design.md` |
 | Bouwplan | ✅ alle 25 taken af; DoD afgevinkt (behalve "echte route", wacht op jou) | `docs/superpowers/plans/2026-12-02-hike-tracker.md` |
 | Development | ✅ Task 1–25 af, elke taak gereviewd (spec + kwaliteit) + eindreview over alles | git log op `main` |
-| Tests | ✅ `npm test`: 250 tests, 250 geslaagd | `test/` |
+| Tests | ✅ `npm test`: 265 tests, 265 geslaagd | `test/` |
 | Validatie | ✅ 94 spec-eisen: 81 ✅, 13 ⚠️ (vooral: alleen op echte telefoon te testen), 0 ❌ | `docs/VALIDATION.md` |
 | Beslissingen | ✅ alle zelfstandige keuzes vastgelegd | `docs/DECISIONS.md` |
 | Uitrol | ✅ Docker-stack `hike-tracker` draait **healthy** op 127.0.0.1:3000, gebouwd vanaf de definitieve code; `https://homebound.duiker-fahrenheit.ts.net/api/health` → `{"ok":true}` | `docs/DEPLOY.md` |

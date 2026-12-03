@@ -8,7 +8,9 @@ const STALE_MS = 2 * 60 * 1000;
 // Kleuren als tokens (bospad.css staat op elke kaartpagina).
 const INKT = 'var(--inkt)';
 const AFGEKEURD = 'var(--afgekeurd)';
-const WIT = '#fff';
+/** Witte ring om stippen op de kaart (bewust vast wit, los van het thema). */
+export const WIT = '#fff';
+const OP_DONKER = 'var(--team-op-donker)';
 
 export const STATUS_LABELS = {
   pending: 'Nog niet', hit: 'Gehaald', skipped_open: 'Overgeslagen (open)',
@@ -21,7 +23,7 @@ const el = (tag, attrs = {}) => {
   for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
   return n;
 };
-const hexOf = (color) => TEAM_COLORS[color] ?? '#888888';
+const hexOf = (color) => TEAM_COLORS[color] ?? LEIDING_COLOR;
 // Kwadranten (zie components/Checkpoint): rood rechtsboven, dan met de klok mee.
 const QUAD = ['M22 22 L22 4 A18 18 0 0 1 40 22 Z', 'M22 22 L40 22 A18 18 0 0 1 22 40 Z', 'M22 22 L22 40 A18 18 0 0 1 4 22 Z', 'M22 22 L4 22 A18 18 0 0 1 22 4 Z'];
 const QMID = [[29, 15], [29, 29], [15, 29], [15, 15]];
@@ -101,10 +103,11 @@ function legendControl() {
   return ctl;
 }
 
-function tooltipEl(name, color) {
+/** Teamlabel-pil (teamkleur + letter + naam); ook gebruikt door hike-detail. */
+export function tooltipEl(name, color) {
   const s = document.createElement('span'); s.className = 'team-label';
   const bg = color ? hexOf(color) : LEIDING_COLOR;
-  s.style.background = bg; s.style.color = color ? (TEAM_ON[color] ?? '#fff') : '#fff';
+  s.style.background = bg; s.style.color = color ? (TEAM_ON[color] ?? OP_DONKER) : OP_DONKER;
   if (color && TEAM_LETTER[color]) { const b = document.createElement('b'); b.className = 'team-label__letter'; b.textContent = TEAM_LETTER[color]; s.append(b); }
   s.append(document.createTextNode(name ?? ''));
   return s;
@@ -254,7 +257,7 @@ export function createMap(container) {
     if (fix.ts < t.ts) return; // ouder dan de huidige positie
     const hex = hexOf(t.team.color);
     if (!t.marker) {
-      t.marker = L.circleMarker([fix.lat, fix.lon], { pane: 'dots', radius: 9, color: '#fff', weight: 3, fillColor: hex, fillOpacity: 1 })
+      t.marker = L.circleMarker([fix.lat, fix.lon], { pane: 'dots', radius: 9, color: WIT, weight: 3, fillColor: hex, fillOpacity: 1 })
         .bindTooltip(tooltipEl(t.team.name, t.team.color), { permanent: true, direction: 'right', offset: [10, 0] })
         .addTo(dotLayer);
     } else t.marker.setLatLng([fix.lat, fix.lon]);
@@ -269,7 +272,7 @@ export function createMap(container) {
     let l = leiding.get(name);
     if (l && fix.ts < l.ts) return;
     if (!l) {
-      const marker = L.circleMarker([fix.lat, fix.lon], { pane: 'dots', radius: 7, color: '#fff', weight: 2, fillColor: LEIDING_COLOR, fillOpacity: 1 })
+      const marker = L.circleMarker([fix.lat, fix.lon], { pane: 'dots', radius: 7, color: WIT, weight: 2, fillColor: LEIDING_COLOR, fillOpacity: 1 })
         .bindTooltip(tooltipEl(name, null), { permanent: true, direction: 'right', offset: [8, 0] })
         .addTo(dotLayer);
       l = { marker, ts: 0 }; leiding.set(name, l);

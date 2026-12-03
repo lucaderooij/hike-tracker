@@ -1,6 +1,6 @@
 // Leiding-zijpaneel (Task 21): teamkaarten, klokknoppen, klassement met correcties en meldingen.
 // Alle door gebruikers ingevoerde tekst (teamnamen, redenen) via textContent.
-import { TEAM_LETTER, TEAM_NAME } from '../shared/colors.js';
+import { TEAM_LETTER } from '../shared/colors.js';
 import { icon } from '../shared/icons.js';
 import { formatAgo, formatDuration, formatTime } from '../shared/format.js';
 
@@ -314,7 +314,7 @@ export function createPanel(els, hub, api) {
       audio.resume?.();
       els.soundBtn.classList.remove('attention');
       els.soundBtn.classList.add('is-aan');
-      els.soundBtn.innerHTML = `${icon('geluid')}<span class="leiding-geluid__tekst">Geluid staat aan</span>`;
+      els.soundBtn.innerHTML = `${icon('geluid')}<span class="leiding-geluid__tekst">Geluid<span class="leiding-geluid__staat" aria-hidden="true">aan</span></span>`;
       els.soundBtn.setAttribute('aria-pressed', 'true');
       beep();
     } catch { say('Geluid wordt niet ondersteund', true); }

@@ -5,7 +5,7 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 
 /* ---- Kopbalk ---- */
 .leiding-bar { flex-wrap: wrap; gap: var(--ruimte-2) var(--ruimte-3); padding: 6px var(--ruimte-3); position: relative; z-index: 1100; }
-.leiding-logo { display: grid; place-items: center; width: 40px; height: var(--raak); flex: none; }
+.leiding-logo { display: grid; place-items: center; width: var(--raak); height: var(--raak); flex: none; }
 .leiding-logo svg { width: 34px; height: 34px; }
 .leiding-bar .ht-balk__titel { font-size: 19px; }
 .leiding-geluid {
@@ -13,6 +13,7 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
   border: 0; border-radius: var(--radius-rond); cursor: pointer; font: 700 15px/20px var(--font-tekst);
   background: var(--blad-zacht); color: var(--op-blad-zacht); box-shadow: inset 0 0 0 2px var(--blad);
 }
+.leiding-geluid__staat { margin-left: 6px; padding: 0 6px; border-radius: var(--radius-rond); background: var(--vlak-diep); color: var(--inkt); font-size: 12px; line-height: 18px; }
 .leiding-geluid svg { width: 22px; height: 22px; flex: none; }
 .leiding-geluid.attention { background: var(--blad-zacht); color: var(--op-blad-zacht); box-shadow: inset 0 0 0 2px var(--blad), 0 0 0 3px var(--blad); }
 .leiding-geluid.is-aan { background: transparent; color: var(--den); box-shadow: inset 0 0 0 1.5px var(--lijn); }
@@ -123,7 +124,7 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 /* Filterknoppen als chips; aan = teamkleur met leesbare tekst. */
 .filters { display: flex; gap: var(--ruimte-2); padding: 6px var(--ruimte-3); overflow-x: auto; background: var(--grond); border-bottom: 1px solid var(--lijn); }
 .filters .filter-chip {
-  height: auto; min-height: 44px; min-width: 64px; padding: 0 16px; justify-content: center; flex: none; cursor: pointer;
+  height: auto; min-height: var(--raak); min-width: 64px; padding: 0 16px; justify-content: center; flex: none; cursor: pointer;
   border: 0; font-size: 13px; background: var(--vlak); color: var(--inkt); box-shadow: inset 0 0 0 1.5px var(--lijn-sterk);
 }
 .filters .filter-chip--team { --chip-dot: block; }
@@ -139,28 +140,7 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 .cp-icon .ht-cp { filter: drop-shadow(0 1px 1px rgba(27, 42, 32, .25)); }
 .ht-cp--legenda { width: 28px; height: 28px; flex: none; }
 
-/* Teamstip-label */
-.leaflet-tooltip.leaflet-tooltip-right:has(.team-label) { padding: 0; border: 0; background: none; box-shadow: none; }
-.leaflet-tooltip:has(.team-label)::before { display: none; }
-.team-label {
-  display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: var(--radius-rond);
-  font: 700 13px/18px var(--font-tekst); white-space: nowrap; box-shadow: 0 0 0 2px #fff, var(--schaduw-zwevend);
-}
-.team-label__letter { font: 700 11px/16px var(--font-cijfer); }
 .stale { opacity: .45; }
-
-/* Leaflet-bediening, legenda, popups als vlak-pillen */
-.leiding .leaflet-bar, .leiding .leaflet-control-layers { border: 0; border-radius: var(--radius-l); box-shadow: var(--schaduw-zwevend); background: var(--vlak); overflow: hidden; }
-.leiding .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font: 700 22px/44px var(--font-tekst); background: var(--vlak); color: var(--den); border-bottom-color: var(--lijn); }
-.leiding .leaflet-bar a:hover { background: var(--mos-zacht); }
-.leiding .leaflet-bar a.leaflet-disabled { color: var(--lijn-sterk); background: var(--vlak); }
-.leiding .leaflet-control-layers-toggle { width: 44px; height: 44px; background-size: 22px; }
-.leiding .leaflet-control-layers-expanded { padding: 8px 12px; color: var(--inkt); font: 15px/20px var(--font-tekst); }
-.leiding .leaflet-control-layers-list label { display: block; cursor: pointer; }
-.leiding .leaflet-control-layers-list label > span, .leiding .leaflet-control-layers-list label > div { display: flex; align-items: center; gap: 8px; min-height: 44px; }
-.leiding .leaflet-control-layers-selector { width: 20px; height: 20px; margin: 0; accent-color: var(--den); }
-.leiding .leaflet-control-attribution { background: color-mix(in srgb, var(--vlak) 85%, transparent); color: var(--inkt-zacht); border-radius: var(--radius-s) 0 0 0; }
-.leiding .leaflet-control-attribution a { color: var(--den); }
 
 .legend { background: var(--vlak); color: var(--inkt); border-radius: var(--radius-l); box-shadow: var(--schaduw-zwevend); font: 14px/18px var(--font-tekst); max-width: 260px; }
 .legend summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; padding: 0 16px; color: var(--den); }
@@ -169,9 +149,6 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 .legend li { display: flex; align-items: center; gap: 10px; }
 .legend .legend__noot { display: block; color: var(--inkt-zacht); font-size: 13px; padding-top: 4px; }
 
-.leiding .leaflet-popup-content-wrapper { background: var(--vlak); color: var(--inkt); border-radius: var(--radius-l); box-shadow: var(--schaduw-zwevend); }
-.leiding .leaflet-popup-tip { background: var(--vlak); box-shadow: none; }
-.leiding .leaflet-popup-content { margin: 14px 16px; font: 15px/20px var(--font-tekst); }
 .cp-popup h3 { margin: 0 32px 8px 0; font: 400 19px/24px var(--font-display); color: var(--inkt); }
 .cp-popup ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .cp-popup li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }

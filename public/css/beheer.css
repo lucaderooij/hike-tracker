@@ -2,7 +2,7 @@
 body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-tekst); }
 .bh label { margin: 0; font-weight: inherit; }
 .bh-balk { position: sticky; top: 0; z-index: 1100; gap: var(--ruimte-2); padding: 6px var(--ruimte-3); }
-.bh-logo { display: grid; place-items: center; width: 40px; height: var(--raak); flex: none; }
+.bh-logo { display: grid; place-items: center; width: var(--raak); height: var(--raak); flex: none; }
 .bh-logo svg { width: 34px; height: 34px; }
 .bh-balk .ht-balk__titel a { color: inherit; text-decoration: none; }
 .bh-nav { display: flex; gap: 2px; flex: none; }

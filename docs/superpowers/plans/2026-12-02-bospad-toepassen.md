@@ -29,7 +29,7 @@
 1. **Lange namen** (teamnaam van 40 tekens, hike-naam van 80) moeten afbreken en mogen de kopbalk, teamkaart of de patrouillekop niet laten overlopen op 320–375px.
 2. **Lege en foutstaten** (geen actieve hike, geen teams, geen hikes, laden mislukt, `#fatal`, `#st-error`, opnieuw inloggen) zien er verzorgd uit en blijven leesbaar in beide thema's.
 3. **Leaflet in Dag** (zoom-, laag- en legendaknoppen, popups, tooltips met teamnaam) erft geen browserstandaard: ze volgen de tokens en blijven ≥ 44px raakvlak.
-4. **Offline / service worker**: na het bijwerken laadt de app met lettertypen en CSS uit de nieuwe cache (`ht-shell-v6`), ook zonder netwerk.
+4. **Offline / service worker**: na het bijwerken laadt de app met lettertypen en CSS uit de nieuwe cache (`ht-shell-v9`), ook zonder netwerk.
 5. **Geel team**: elke plek met teamkleur als achtergrond (schijf, filterchip, toast, kwadrant-vink, label-pil) gebruikt donkere tekst op geel en groen.
 
 Elke regel heeft een controle in de DoD van de taak die het betreffende scherm bezit, en Task 8 controleert ze alle vijf nog eens.
@@ -181,7 +181,7 @@ Doel: inline `<style>`-blokken verdwijnen naar een stylesheet (`public/css/gesch
 - [x] Ongebruikte regels uit `app.css`/`leiding.css`/`beheer.css` verwijderd; elke pagina laadt `bospad.css` als eerste eigen stylesheet.
 - [x] Review Focus 1–5 opnieuw gecontroleerd in de browser (375 en 1280).
 - [x] Volledige generale repetitie zoals in `docs/VALIDATION.md` (setup, simulator, leiding + patrouille naast elkaar, afronden, geschiedenis).
-- [ ] Offline: service worker v6 actief, herladen zonder netwerk toont inloggen/patrouille met juiste lettertypen. — *Statisch gecontroleerd (cache `ht-shell-v8`, alle SHELL-paden 200, parity-test groen); live offline-check kan niet in de ingebouwde browser (geen service workers) → open voor de gebruiker op een echte telefoon.*
+- [ ] Offline: service worker v9 actief, herladen zonder netwerk toont inloggen/patrouille met juiste lettertypen. — *Statisch gecontroleerd (cache `ht-shell-v9`, alle SHELL-paden 200, parity-test groen); live offline-check kan niet in de ingebouwde browser (geen service workers) → open voor de gebruiker op een echte telefoon.*
 - [x] `DESIGN.md` status → "toegepast"; `docs/HANDOVER.md` bijgewerkt; beslissingen in `docs/DECISIONS.md`.
 - [ ] `npm test` groen; eindreview (reviewer opus/high) over alle Bospad-commits; bevindingen opgelost.
 - [x] Commit + push.

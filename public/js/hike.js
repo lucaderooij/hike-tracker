@@ -1,9 +1,9 @@
 import { apiFetch, getToken } from './shared/api.js';
 import { formatDuration, formatTime } from './shared/format.js';
-import { TEAM_COLORS, TEAM_LETTER } from './shared/colors.js';
+import { TEAM_COLORS, TEAM_LETTER, LEIDING_COLOR } from './shared/colors.js';
 import { icon } from './shared/icons.js';
 import { decorate } from './shared/ui.js';
-import { allTeamsSvg } from './leiding/map.js';
+import { allTeamsSvg, tooltipEl, WIT } from './leiding/map.js';
 
 const L = globalThis.L;
 const $ = (id) => document.getElementById(id);
@@ -16,7 +16,7 @@ const CP_LABELS = {
   rejected: 'Afgekeurd', pending: 'Gemist',
 };
 const CLOCK = { start: 'gestart', pause: 'gepauzeerd', resume: 'hervat', stop: 'gestopt' };
-const hexOf = (c) => TEAM_COLORS[c] ?? '#888888';
+const hexOf = (c) => TEAM_COLORS[c] ?? LEIDING_COLOR;
 const hikeId = Number(new URLSearchParams(location.search).get('id'));
 
 function toLogin() {
@@ -40,7 +40,6 @@ function formatDate(d) {
   const dt = new Date(`${d}T12:00:00`);
   return Number.isNaN(dt.getTime()) ? d : dt.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
-const tip = (name) => { const s = node('span'); s.textContent = name ?? ''; return s; };
 const GAP_MS = 2 * 60 * 1000;
 const signed = (ms) => (ms >= 1000 ? '+' : '') + formatDuration(ms);
 
@@ -134,10 +133,11 @@ function buildMap(data, tracks) {
     if (!t.fixes.length) continue;
     const hex = hexOf(t.color);
     const ll = t.fixes.map((f) => [f[0], f[1]]);
-    L.polyline(ll, { color: hex, weight: 3, opacity: 0.75 }).bindTooltip(tip(t.name)).addTo(map);
+    L.polyline(ll, { color: hex, weight: 3, opacity: 0.75 }).bindTooltip(tooltipEl(t.name, t.color), { sticky: true }).addTo(map);
     bounds.extend(ll);
     tMin = Math.min(tMin, t.fixes[0][2]); tMax = Math.max(tMax, t.fixes[t.fixes.length - 1][2]);
-    const dot = L.circleMarker(ll[0], { radius: 8, color: '#111', weight: 2, fillColor: hex, fillOpacity: 1 }).bindTooltip(tip(t.name));
+    const dot = L.circleMarker(ll[0], { radius: 8, color: WIT, weight: 2, fillColor: hex, fillOpacity: 1 })
+      .bindTooltip(tooltipEl(t.name, t.color), { direction: 'right', offset: [8, 0] });
     dots.push({ team: t, dot });
   }
   if (bounds.isValid()) map.fitBounds(bounds, { padding: [20, 20] }); else map.setView([52.2, 5.3], 7);
