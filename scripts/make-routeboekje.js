@@ -53,7 +53,7 @@ const PARTS = [
   { id: 'C', start: 123, name: 'Ogenroute', level: 'makkelijk', pdf: 'blz. 14-15' },
   { id: 'D', start: 132, name: 'Stripkaart (visgraat)', level: 'gemiddeld', pdf: 'blz. 22-23' },
   { id: 'E', start: 141, name: 'Kompasroute', level: 'gemiddeld', pdf: 'blz. 26' },
-  { id: 'F', start: 149, name: 'Tijdenroute', level: 'uitdagend', pdf: 'blz. 31' },
+  { id: 'F', start: 152, name: 'Tijdenroute', level: 'uitdagend', pdf: 'blz. 31' },
   { id: 'G', start: 160, name: 'Doolhof', level: 'gemiddeld', pdf: 'blz. 23' },
   { id: 'H', start: 172, name: 'Helikopterroute', level: 'uitdagend', pdf: 'blz. 30' },
   { id: 'I', start: 181, name: 'Geheimschrift naar de finish', level: 'makkelijk', pdf: 'blz. 35' },
@@ -261,10 +261,11 @@ const leg = (a, b) => {
 };
 const legsE = [];
 {
-  const pts = [CP[PARTS[4].from - 1], ...cpsIn(PARTS[4]).filter((c) => c.source !== 'roundabout'), CP[PARTS[5].from]];
+  const pts = [...cpsIn(PARTS[4]), CP[PARTS[5].from]]; // elke rij = koers vanaf dit kruispunt naar het volgende
   for (let i = 1; i < pts.length; i++) {
     const l = leg(pts[i - 1], pts[i]);
-    if (i > 1) { const chk = armClosest(pts[i - 1], l.course); if (!chk.ok) issues.push(`Kompasroute bij kp ${nr(pts[i - 1].seq)}: koers ${l.course}° wijst niet eenduidig naar de goede weg`); }
+    l.from = pts[i - 1];
+    if (pts[i - 1].source !== 'roundabout') { const chk = armClosest(pts[i - 1], l.course); if (!chk.ok) issues.push(`Kompasroute bij kp ${nr(pts[i - 1].seq)}: koers ${l.course}° wijst niet eenduidig naar de goede weg`); }
     legsE.push(l);
   }
 }
@@ -465,14 +466,14 @@ function pageC_inline() {
 const pageDE = (() => { const p = PARTS[3], pe = PARTS[4]; return `<section class="page">${head(p)}
   <div>${svgStrip(cpsIn(p))}</div>
   <div style="margin-top:14px">${head(pe)}
-  <table><tr><th>Naar kruispunt</th><th>Koers</th><th>Afstand</th><th>Passen (ca.)</th><th></th></tr>
-  ${legsE.map((l) => `<tr><td>${nr(l.to.seq)}</td><td class="mono big">${l.course}°</td><td class="mono">${l.dist} m</td><td class="mono">${Math.round(l.dist * 1.3)}</td><td><span class="vink"></span></td></tr>`).join('')}</table></div></section>`; })();
+  <table><tr><th>Kruispunt</th><th>Koers</th><th>Afstand</th><th>Passen (ca.)</th><th></th></tr>
+  ${legsE.map((l) => `<tr><td>${nr(l.from.seq)}</td><td class="mono big">${l.course}°</td><td class="mono">${l.dist} m</td><td class="mono">${Math.round(l.dist * 1.3)}</td><td><span class="vink"></span></td></tr>`).join('')}</table></div></section>`; })();
 
 const pageF = (() => { const pf = PARTS[5]; return `<section class="page">
   <div>${head(pf)}
   <p class="big" style="margin:4px 0 12px">De <b>kleine wijzer</b> wijst naar waar je vandaan komt. De <b>grote wijzer</b> wijst de weg die je neemt.</p>
   <table><tr><th>Kruispunt</th><th>Tijd</th><th>Teken hier je klok</th><th></th></tr>
-  ${timesF.map((t) => `<tr><td>${nr(t.c.seq)}</td><td class="mono big">${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')}</td><td style="height:74px;width:55%"></td><td><span class="vink"></span></td></tr>`).join('')}</table></div></section>`; })();
+  ${timesF.map((t) => `<tr><td>${nr(t.c.seq)}</td><td class="mono big">${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')}</td><td style="height:104px;width:60%"></td><td><span class="vink"></span></td></tr>`).join('')}</table></div></section>`; })();
 
 const pageG = (() => { const p = PARTS[6]; return `<section class="page">${head(p)}
   <div class="maze">${svgMaze(maze, false)}</div></section>`; })();
@@ -509,8 +510,8 @@ function svgMap() {
 }
 const techAnswer = (c) => {
   const pi = partOf(c.seq);
-  if (pi === 4) { const l = legsE.find((x) => x.to.seq === c.seq); return l ? `${l.course}° · ${l.dist} m` : 'rotonde (geen eigen stap)'; }
-  if (pi === 5) { const t = timesF.find((x) => x.c.seq === c.seq); const l = legsE.find((x) => x.to.seq === c.seq); return `${l ? `kompas ${l.course}° · ${l.dist} m; ` : ''}${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')} → ${t.angle}° vanaf waar je vandaan komt (= ${t.course}°) ${svgKlok(t.h, t.m)}`; }
+  if (pi === 4) { const l = legsE.find((x) => x.from === c); return `${l.course}° · ${l.dist} m naar kp ${nr(l.to.seq)}`; }
+  if (pi === 5) { const t = timesF.find((x) => x.c.seq === c.seq); return `${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')} → ${t.angle}° vanaf waar je vandaan komt (= ${t.course}°) ${svgKlok(t.h, t.m)}`; }
   if (pi === 1) { const g = windB.find((x) => x.cps.includes(c)); return `${g.w} (${W8.indexOf(g.w) * 45}°), teken ${g.label}: ${g.n} streepje${g.n > 1 ? 's' : ''}${g.extra ? ` (waarvan ${g.extra} kruispunt zonder checkpoint)` : ''}${g.sign && g.cps.at(-1) === c ? '; daarna doorlopen tot T-splitsing' : ''}`; }
   if (pi === 6) { const m = mazeSteps.find((x) => x.c === c); return `doolhof: ${m.out === 'D' ? 'RD' : m.out}`; }
   if (pi === 7) { const i = legsH.findIndex((l) => l.to === c); const g = mergeLegs(legsH).find((x) => x.nums.includes(nr(c.seq))); return `pijl ${nr(c.seq)}: ${legsH[i].course}° · ${legsH[i].dist} m (${(legsH[i].dist / scaleH).toFixed(1).replace('.', ',')} cm)${g.nums.length > 1 ? ` — getekend als één pijl "${g.nums.join(' en ')}"` : ''}`; }
@@ -540,7 +541,7 @@ const leiding = `<section class="page">
   <tr><td>B</td><td>Bolletje-pijltje met windrichting (${PARTS[1].pdf})</td><td>Stokje = windrichting (noord boven), streepjes = aantal kruispunten. Bij elk kruispunt de weg die het meest die kant op gaat. Kompas nodig. Teken met dwarsbalk = rechtdoor lopen tot een T-splitsing of tot je niet verder kunt. Het getal bij een teken = kruispuntnummer(s).</td><td>${windB.map((g) => `${g.label}: ${g.w} × ${g.n}${g.sign ? ' → doorlopen tot T' : ''}`).join(' · ')}</td></tr>
   <tr><td>C</td><td>Ogenroute (${PARTS[2].pdf})</td><td>Ogen kijken links = linksaf, rechts = rechtsaf, omhoog = rechtdoor. Elk zijpaadje telt.</td><td>${cpsIn(PARTS[2]).map((c) => LRD(c.turn).replace('D', 'RD')).join(' ')}</td></tr>
   <tr><td>D</td><td>Stripkaart (${PARTS[3].pdf})</td><td>Lees van onder naar boven; streepjes = wegen die je laat liggen (links/rechts). Tel vanaf links met de klok mee.</td><td>${cpsIn(PARTS[3]).map((c) => LRD(c.turn).replace('D', 'RD')).join(' ')}</td></tr>
-  <tr><td>E</td><td>Kompasroute (${PARTS[4].pdf})</td><td>Koers instellen, rood in het hok, afstand lopen (≈130 passen per 100 m). Begint aan de noordkant van de rotonde: over het voetpad om de rotonde heen en rechtdoor de Doude van Troostwijkstraat in. De laatste koers brengt je naar het eerste kruispunt van deel F.</td><td>${legsE.map((l) => `${l.course}°/${l.dist} m`).join(' · ')}</td></tr>
+  <tr><td>E</td><td>Kompasroute (${PARTS[4].pdf})</td><td>Koers instellen, rood in het hok, afstand lopen (≈130 passen per 100 m). Elke rij = de koers die je vanaf dat kruispunt neemt tot het volgende. Bij de rotonde: over het voetpad om de rotonde heen en rechtdoor de Doude van Troostwijkstraat in. De laatste koers brengt je naar het eerste kruispunt van deel F.</td><td>${legsE.map((l) => `${l.course}°/${l.dist} m`).join(' · ')}</td></tr>
   <tr><td>F</td><td>Tijdenroute (${PARTS[5].pdf})</td><td>Teken de klok. Kleine wijzer = waar je vandaan komt, grote wijzer = de weg die je neemt. Houd het boekje zo dat de kleine wijzer naar de weg wijst waar je vandaan kwam; geen kompas nodig.</td><td>${timesF.map((t) => `${nr(t.c.seq)}: ${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')} = ${LRD(norm(t.angle - 180)).replace('D', 'RD')}`).join(' · ')}</td></tr>
   <tr><td>G</td><td>Doolhof (${PARTS[6].pdf})</td><td>Los het doolhof op met potlood; schrijf bij elke splitsing op de goede weg L, R of RD. Volg dat lijstje bij de kruispunten.</td><td>${mazeSteps.map((m) => (m.out === 'D' ? 'RD' : m.out)).join(' ')}</td></tr>
   <tr><td>H</td><td>Helikopterroute (${PARTS[7].pdf})</td><td>Alle pijlen vanuit één punt, dikke pijl = noord. Koers meten met het kompas op het papier, lengte meten met liniaal (1 cm = ${scaleH} m). Het getal bij een pijl = het kruispunt waar die pijl naartoe gaat; loop ze op volgorde. Een pijl met twee nummers loop je twee keer.</td><td>${legsH.map((l) => `${l.course}°/${l.dist} m`).join(' · ')}</td></tr>
