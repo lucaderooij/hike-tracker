@@ -151,13 +151,13 @@ Doel: OSM-tegels gedempt (`filter: saturate(.75) sepia(.08)` alleen op de OSM-la
 
 Doel: `data-theme="dag"`, kopbalk zoals leiding (logo, titel, links). Secties als `.ht-kaart`; stappen Hike → Route → Checkpoints → Teams → Activeren als genummerde kaarten (nummer-pil + serif-titel). Formulieren met `.ht-veld`/`.ht-invoer`, knoppen `.ht-btn` (primair / secundair / gevaar voor Verwijderen). Statuschip (`Concept/Actief/Afgerond`). Instellingen: label boven veld, hulptekst eronder; tabel nauwkeurigheid als `.ht-tabel`. Teams: kaart per team met schijf, naam, code (`--code`-stijl, monospace) en QR op wit. Editor-kaart: zelfde markerstijl als Task 5 waar beheer.js eigen markers tekent (`.cp-marker`). Meldingsbalk `#msg` als `.ht-banner`.
 
-- [ ] Stap 1: implementeren. Stap 2: browser: hike aanmaken, GPX uploaden, kruispunten berekenen, checkpoint toevoegen/slepen/verwijderen, team toevoegen, instellingen opslaan, activeren/afronden/heropenen, verwijderen (bevestiging), 375 en 1280.
-- [ ] Stap 3: `npm test`; commit + push `feat(ui): beheer in Bospad`.
+- [x] Stap 1: implementeren. Stap 2: browser: hike aanmaken, GPX uploaden, kruispunten berekenen, checkpoint toevoegen/slepen/verwijderen, team toevoegen, instellingen opslaan, activeren/afronden/heropenen, verwijderen (bevestiging), 375 en 1280.
+- [x] Stap 3: `npm test`; commit + push `feat(ui): beheer in Bospad`.
 
 **DoD**
-- [ ] Volledige beheerflow in de browser doorlopen, geen consolefouten.
-- [ ] Lege staat (geen hikes, geen teams) gecontroleerd.
-- [ ] QR-codes blijven scanbaar (zwart op wit, stille zone intact).
+- [x] Volledige beheerflow in de browser doorlopen, geen consolefouten.
+- [x] Lege staat (geen hikes, geen teams) gecontroleerd.
+- [x] QR-codes blijven scanbaar (zwart op wit, stille zone intact).
 
 ---
 

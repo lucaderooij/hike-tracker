@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl">
+<html lang="nl" data-theme="dag">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,101 +8,106 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/css/bospad.css">
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/beheer.css">
 </head>
-<body class="beheer">
-  <header class="beheer-bar">
-    <h1><a href="/beheer.html">Beheer</a></h1>
-    <nav><a href="/leiding.html">Live kaart</a> <a href="/geschiedenis.html">Geschiedenis</a></nav>
+<body class="ht bh">
+  <header class="ht-balk bh-balk">
+    <a href="/beheer.html" class="bh-logo" aria-label="Hike Tracker — alle hikes"><span data-logo></span></a>
+    <h1 class="ht-balk__titel"><a href="/beheer.html">Beheer</a></h1>
+    <nav class="bh-nav">
+      <a href="/leiding.html" class="ht-btn ht-btn--stil"><span data-icon="kaart"></span><span class="bh-nav__tekst">Live kaart</span></a>
+      <a href="/geschiedenis.html" class="ht-btn ht-btn--stil"><span data-icon="archief"></span><span class="bh-nav__tekst">Geschiedenis</span></a>
+    </nav>
   </header>
-  <p id="msg" class="msg" role="status" aria-live="polite" hidden></p>
+  <p id="msg" class="ht-banner ht-banner--goed bh-msg" role="status" aria-live="polite" hidden></p>
 
-  <main id="list-view">
-    <section class="card">
-      <h2>Nieuwe hike</h2>
-      <form id="new-hike" class="grid-form">
-        <label>Naam <input name="name" required maxlength="80"></label>
-        <label>Datum <input name="date" type="date"></label>
-        <label>Kopie van <select name="copyFrom"><option value="">— geen —</option></select></label>
-        <button type="submit">Aanmaken</button>
+  <main id="list-view" class="bh-main">
+    <section class="ht-kaart">
+      <div class="ht-kaart__kop"><span class="bh-stap" aria-hidden="true">+</span><h2 class="ht-kaart__titel">Nieuwe hike</h2></div>
+      <form id="new-hike" class="bh-form">
+        <label class="ht-veld"><span class="ht-veld__label">Naam</span><input class="ht-invoer" name="name" required maxlength="80"></label>
+        <label class="ht-veld"><span class="ht-veld__label">Datum</span><input class="ht-invoer" name="date" type="date"></label>
+        <label class="ht-veld"><span class="ht-veld__label">Kopie van</span><select class="ht-invoer" name="copyFrom"><option value="">— geen —</option></select></label>
+        <button type="submit" class="ht-btn ht-btn--primair">Aanmaken</button>
       </form>
     </section>
-    <section class="card">
-      <h2>Hikes</h2>
-      <ul id="hike-list" class="hike-list"></ul>
+    <section class="ht-kaart">
+      <div class="ht-kaart__kop"><span data-icon="archief"></span><h2 class="ht-kaart__titel">Hikes</h2></div>
+      <ul id="hike-list" class="bh-hikes"></ul>
     </section>
   </main>
 
-  <main id="detail-view" hidden>
-    <p><a href="/beheer.html">&larr; Alle hikes</a></p>
-    <section class="card">
-      <h2><span id="d-title"></span> <span id="d-status" class="status"></span></h2>
-      <form id="meta-form" class="grid-form">
-        <label>Naam <input name="name" required maxlength="80"></label>
-        <label>Datum <input name="date" type="date"></label>
-        <button type="submit">Opslaan</button>
+  <main id="detail-view" class="bh-main" hidden>
+    <p class="bh-terug"><a href="/beheer.html" class="ht-btn ht-btn--stil"><span data-icon="terug"></span>Alle hikes</a></p>
+    <section class="ht-kaart">
+      <div class="ht-kaart__kop"><span class="bh-stap" aria-hidden="true">1</span><h2 class="ht-kaart__titel"><span id="d-title"></span></h2><span id="d-status" class="ht-chip ht-chip--rust"></span></div>
+      <form id="meta-form" class="bh-form">
+        <label class="ht-veld"><span class="ht-veld__label">Naam</span><input class="ht-invoer" name="name" required maxlength="80"></label>
+        <label class="ht-veld"><span class="ht-veld__label">Datum</span><input class="ht-invoer" name="date" type="date"></label>
+        <button type="submit" class="ht-btn ht-btn--secundair">Opslaan</button>
       </form>
-      <div class="actions">
-        <button type="button" id="btn-activate">Activeren</button>
-        <button type="button" id="btn-finish">Afronden</button>
-        <button type="button" id="btn-reopen">Heropenen</button>
-        <button type="button" id="btn-delete" class="danger">Verwijderen</button>
+      <div class="bh-acties">
+        <button type="button" id="btn-activate" class="ht-btn ht-btn--primair"><span data-icon="play"></span>Activeren</button>
+        <button type="button" id="btn-finish" class="ht-btn ht-btn--primair"><span data-icon="vlag"></span>Afronden</button>
+        <button type="button" id="btn-reopen" class="ht-btn ht-btn--secundair">Heropenen</button>
+        <button type="button" id="btn-delete" class="ht-btn ht-btn--gevaar">Verwijderen</button>
       </div>
-      <p id="status-help" class="help"></p>
+      <p id="status-help" class="ht-muted bh-hulp"></p>
     </section>
 
-    <section class="card">
-      <h2>Route en checkpoints <span id="cp-count" class="pill"></span></h2>
-      <div id="route-tools" class="actions">
-        <label class="file" id="gpx-label">GPX-bestand <input type="file" id="gpx-file" accept=".gpx,application/gpx+xml"></label>
-        <button type="button" id="btn-compute">Kruispunten berekenen</button>
+    <section class="ht-kaart">
+      <div class="ht-kaart__kop"><span class="bh-stap" aria-hidden="true">2</span><h2 class="ht-kaart__titel">Route en checkpoints</h2><span id="cp-count" class="ht-chip ht-chip--rust"></span></div>
+      <div id="route-tools" class="bh-acties">
+        <label class="ht-btn ht-btn--secundair bh-bestand" id="gpx-label"><span data-icon="export"></span>GPX-bestand <input type="file" id="gpx-file" accept=".gpx,application/gpx+xml"></label>
+        <button type="button" id="btn-compute" class="ht-btn ht-btn--secundair">Kruispunten berekenen</button>
       </div>
-      <p id="editor-help" class="help"></p>
-      <div id="map" class="editor-map"></div>
+      <p id="editor-help" class="ht-muted bh-hulp"></p>
+      <div id="map" class="bh-kaart"></div>
     </section>
 
-    <section class="card">
-      <h2>Instellingen</h2>
-      <form id="settings-form" class="settings">
-        <label>Afstreepstraal (m) <input name="radiusM" type="number" min="5" max="50" step="1" required></label>
-        <p class="help">Hoe dichtbij (in meter) een patrouille bij een kruispunt moet komen om het af te strepen.
+    <section class="ht-kaart">
+      <div class="ht-kaart__kop"><span class="bh-stap" aria-hidden="true">3</span><h2 class="ht-kaart__titel">Instellingen</h2></div>
+      <form id="settings-form" class="bh-instellingen">
+        <label class="ht-veld"><span class="ht-veld__label">Afstreepstraal (m)</span><input class="ht-invoer ht-num" name="radiusM" type="number" min="5" max="50" step="1" required></label>
+        <p class="ht-veld__hulp bh-veldhulp">Hoe dichtbij (in meter) een patrouille bij een kruispunt moet komen om het af te strepen.
           Kies ongeveer de p90 van de gemeten GPS-nauwkeurigheid hieronder: te klein mist kruispunten, te groot streept
           kruispunten af die net naast de route liggen.</p>
-        <table class="acc"><caption id="acc-caption">Gemeten nauwkeurigheid</caption>
+        <div class="bh-tabelwrap"><table class="ht-tabel bh-acc"><caption id="acc-caption">Gemeten nauwkeurigheid</caption>
           <thead><tr><th>Team</th><th>Mediaan</th><th>p90</th><th>Metingen</th></tr></thead>
-          <tbody id="acc-body"></tbody></table>
-        <label>Meldingsdrempel (min) <input name="alertMinutes" type="number" min="1" max="60" step="1" required></label>
-        <p class="help">Na hoeveel minuten zonder nieuw kruispunt de leiding een melding krijgt.</p>
-        <label>Vooruitkijkvenster (checkpoints) <input name="lookahead" type="number" min="1" max="50" step="1" required></label>
-        <p class="help">Hoeveel checkpoints vooruit een patrouille mag afstrepen (bij afsnijden of overslaan).</p>
-        <label>Samenvoegafstand (m) <input name="mergeM" type="number" min="0" max="50" step="1" required></label>
-        <p class="help">Kruispunten die dichter dan dit bij elkaar liggen worden bij het berekenen samengevoegd.</p>
-        <details>
+          <tbody id="acc-body"></tbody></table></div>
+        <label class="ht-veld"><span class="ht-veld__label">Meldingsdrempel (min)</span><input class="ht-invoer ht-num" name="alertMinutes" type="number" min="1" max="60" step="1" required></label>
+        <p class="ht-veld__hulp bh-veldhulp">Na hoeveel minuten zonder nieuw kruispunt de leiding een melding krijgt.</p>
+        <label class="ht-veld"><span class="ht-veld__label">Vooruitkijkvenster (checkpoints)</span><input class="ht-invoer ht-num" name="lookahead" type="number" min="1" max="50" step="1" required></label>
+        <p class="ht-veld__hulp bh-veldhulp">Hoeveel checkpoints vooruit een patrouille mag afstrepen (bij afsnijden of overslaan).</p>
+        <label class="ht-veld"><span class="ht-veld__label">Samenvoegafstand (m)</span><input class="ht-invoer ht-num" name="mergeM" type="number" min="0" max="50" step="1" required></label>
+        <p class="ht-veld__hulp bh-veldhulp">Kruispunten die dichter dan dit bij elkaar liggen worden bij het berekenen samengevoegd.</p>
+        <details class="bh-details">
           <summary>Geavanceerd</summary>
-          <label>Max. GPS-onnauwkeurigheid (m) <input name="maxAccuracyM" type="number" min="1" max="200" step="1"></label>
-          <p class="help">Locaties die onnauwkeuriger zijn dan dit worden genegeerd voor het afstrepen.</p>
-          <label>Matchtolerantie route (m) <input name="matchToleranceM" type="number" min="1" max="200" step="1"></label>
-          <p class="help">Hoe ver een punt van de route mag liggen om nog als "op de route" te gelden.</p>
-          <label>Max. snelheid (m/s) <input name="maxSpeedMps" type="number" min="1" max="100" step="0.5"></label>
-          <p class="help">Sneller dan dit kan een patrouille niet over de route vooruitgaan; voorkomt afstrepen van
+          <label class="ht-veld"><span class="ht-veld__label">Max. GPS-onnauwkeurigheid (m)</span><input class="ht-invoer ht-num" name="maxAccuracyM" type="number" min="1" max="200" step="1"></label>
+          <p class="ht-veld__hulp bh-veldhulp">Locaties die onnauwkeuriger zijn dan dit worden genegeerd voor het afstrepen.</p>
+          <label class="ht-veld"><span class="ht-veld__label">Matchtolerantie route (m)</span><input class="ht-invoer ht-num" name="matchToleranceM" type="number" min="1" max="200" step="1"></label>
+          <p class="ht-veld__hulp bh-veldhulp">Hoe ver een punt van de route mag liggen om nog als "op de route" te gelden.</p>
+          <label class="ht-veld"><span class="ht-veld__label">Max. snelheid (m/s)</span><input class="ht-invoer ht-num" name="maxSpeedMps" type="number" min="1" max="100" step="0.5"></label>
+          <p class="ht-veld__hulp bh-veldhulp">Sneller dan dit kan een patrouille niet over de route vooruitgaan; voorkomt afstrepen van
             latere routedelen die toevallig dichtbij liggen.</p>
-          <label>Voortgangsmarge (m) <input name="progressSlackM" type="number" min="0" max="1000" step="1"></label>
-          <p class="help">Extra afstand die bovenop snelheid &times; tijd mag worden overbrugd.</p>
-          <label>Voortgangsvenster (m) <input name="progressWindowM" type="number" min="0" max="500" step="1"></label>
-          <p class="help">Een checkpoint telt alleen als het binnen deze afstand van de gemeten voortgang op de route ligt.</p>
+          <label class="ht-veld"><span class="ht-veld__label">Voortgangsmarge (m)</span><input class="ht-invoer ht-num" name="progressSlackM" type="number" min="0" max="1000" step="1"></label>
+          <p class="ht-veld__hulp bh-veldhulp">Extra afstand die bovenop snelheid &times; tijd mag worden overbrugd.</p>
+          <label class="ht-veld"><span class="ht-veld__label">Voortgangsvenster (m)</span><input class="ht-invoer ht-num" name="progressWindowM" type="number" min="0" max="500" step="1"></label>
+          <p class="ht-veld__hulp bh-veldhulp">Een checkpoint telt alleen als het binnen deze afstand van de gemeten voortgang op de route ligt.</p>
         </details>
-        <button type="submit">Instellingen opslaan</button>
+        <button type="submit" class="ht-btn ht-btn--primair">Instellingen opslaan</button>
       </form>
     </section>
 
-    <section class="card">
-      <h2>Teams <span id="team-count" class="pill"></span></h2>
-      <ul id="team-list" class="team-list"></ul>
-      <form id="team-form" class="grid-form">
-        <label>Naam <input name="name" required maxlength="40"></label>
-        <label>Kleur <select name="color" required></select></label>
-        <button type="submit">Team toevoegen</button>
+    <section class="ht-kaart">
+      <div class="ht-kaart__kop"><span class="bh-stap" aria-hidden="true">4</span><h2 class="ht-kaart__titel">Teams</h2><span id="team-count" class="ht-chip ht-chip--rust"></span></div>
+      <ul id="team-list" class="bh-teams"></ul>
+      <form id="team-form" class="bh-form">
+        <label class="ht-veld"><span class="ht-veld__label">Naam</span><input class="ht-invoer" name="name" required maxlength="40"></label>
+        <label class="ht-veld"><span class="ht-veld__label">Kleur</span><select class="ht-invoer" name="color" required></select></label>
+        <button type="submit" class="ht-btn ht-btn--primair">Team toevoegen</button>
       </form>
     </section>
   </main>

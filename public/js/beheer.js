@@ -1,8 +1,12 @@
 import { getToken } from './shared/api.js';
-import { TEAM_COLORS } from './shared/colors.js';
+import { TEAM_COLORS, TEAM_LETTER } from './shared/colors.js';
+import { decorate } from './shared/ui.js';
 
 const $ = (id) => document.getElementById(id);
 const STATUS = { concept: 'Concept', active: 'Actief', finished: 'Afgerond' };
+const STATUS_CHIP = { concept: 'ht-chip--let-op', active: 'ht-chip--goed ht-chip--dot', finished: 'ht-chip--info' };
+const chipClass = (st) => `ht-chip ${STATUS_CHIP[st] ?? 'ht-chip--rust'}`;
+const COLOR_NAMES = { rood: 'Rood', geel: 'Geel', blauw: 'Blauw', groen: 'Groen' };
 const SOURCE = { 'osm-node': 'OSM-kruispunt', crossing: 'Kruising', roundabout: 'Rotonde', manual: 'Handmatig' };
 const SETTINGS = ['radiusM', 'alertMinutes', 'lookahead', 'mergeM',
   'maxAccuracyM', 'matchToleranceM', 'maxSpeedMps', 'progressSlackM', 'progressWindowM'];
@@ -17,7 +21,8 @@ if (!getToken()) toLogin('Log in als leiding.');
 let msgTimer;
 function say(text, isError = false) {
   const el = $('msg');
-  el.textContent = text; el.hidden = !text; el.classList.toggle('error', isError);
+  el.textContent = text; el.hidden = !text;
+  el.classList.toggle('ht-banner--fout', isError); el.classList.toggle('ht-banner--goed', !isError);
   clearTimeout(msgTimer);
   if (text && !isError) msgTimer = setTimeout(() => { el.hidden = true; }, 4000);
 }
@@ -58,12 +63,13 @@ async function showList() {
   const hikes = await api('/api/hikes');
   if (!hikes) return;
   const ul = $('hike-list'); ul.replaceChildren();
-  if (!hikes.length) ul.append(el('li', { className: 'empty', textContent: 'Nog geen hikes.' }));
+  if (!hikes.length) ul.append(el('li', { className: 'bh-leeg ht-muted', textContent: 'Nog geen hikes. Maak hierboven je eerste hike aan.' }));
   for (const h of hikes) {
-    const a = el('a', { href: `/beheer.html?hike=${h.id}`, textContent: h.name });
-    ul.append(el('li', {}, a, ' ',
-      el('span', { className: `status ${h.status}`, textContent: STATUS[h.status] ?? h.status }),
-      el('span', { className: 'muted', textContent: ` ${h.date ?? 'geen datum'} · ${h.teamCount} teams` })));
+    const a = el('a', { href: `/beheer.html?hike=${h.id}`, className: 'bh-hike' },
+      el('span', { className: 'bh-hike__naam', textContent: h.name }),
+      el('span', { className: 'bh-hike__meta ht-muted', textContent: `${h.date ?? 'geen datum'} · ${h.teamCount} teams` }),
+      el('span', { className: chipClass(h.status), textContent: STATUS[h.status] ?? h.status }));
+    ul.append(el('li', {}, a));
     form.copyFrom.append(el('option', { value: h.id, textContent: `${h.name} (${h.date ?? '-'})` }));
   }
   form.addEventListener('submit', async (ev) => {
@@ -95,7 +101,7 @@ function render() {
   const st = hike.status;
   document.title = `Beheer - ${hike.name}`;
   $('d-title').textContent = hike.name;
-  const badge = $('d-status'); badge.textContent = STATUS[st]; badge.className = `status ${st}`;
+  const badge = $('d-status'); badge.textContent = STATUS[st]; badge.className = chipClass(st);
   const meta = $('meta-form');
   if (!dirty.has(meta)) { meta.name.value = hike.name; meta.date.value = hike.date ?? ''; }
   const finished = st === 'finished';
@@ -127,10 +133,11 @@ function render() {
   // teams
   $('team-count').textContent = `${teams.length}/4`;
   const ul = $('team-list'); ul.replaceChildren();
+  if (!teams.length) ul.append(el('li', { className: 'bh-leeg ht-muted', textContent: 'Nog geen teams. Voeg hieronder een team toe.' }));
   for (const t of teams) ul.append(teamItem(t, st));
   const used = new Set(teams.map((t) => t.color));
   const sel = $('team-form').color; sel.replaceChildren();
-  for (const c of Object.keys(TEAM_COLORS)) if (!used.has(c)) sel.append(el('option', { value: c, textContent: c }));
+  for (const c of Object.keys(TEAM_COLORS)) if (!used.has(c)) sel.append(el('option', { value: c, textContent: COLOR_NAMES[c] ?? c }));
   $('team-form').hidden = st !== 'concept' || teams.length >= 4;
 }
 
@@ -151,23 +158,24 @@ async function loadQr(t, img) {
     dropQr(t.id);
     qrUrls.set(t.id, { code: t.code, url }); img.src = url;
   } catch (e) {
-    img.replaceWith(el('span', { className: 'qr qr-error', textContent: `QR laden mislukt (${e.message})` }));
+    img.replaceWith(el('span', { className: 'bh-qr bh-qr--fout', textContent: `QR laden mislukt (${e.message})` }));
   }
 }
 
 function teamItem(t, st) {
-  const swatch = el('span', { className: 'swatch' }); swatch.style.background = TEAM_COLORS[t.color];
-  const name = el('input', { value: t.name, maxLength: 40, disabled: st === 'finished', ariaLabel: 'Teamnaam' });
+  const disc = el('span', { className: `ht-schijf ht-team ht-team--${t.color}`, textContent: TEAM_LETTER[t.color] ?? '?' });
+  disc.setAttribute('aria-hidden', 'true');
+  const name = el('input', { className: 'ht-invoer', value: t.name, maxLength: 40, disabled: st === 'finished', ariaLabel: 'Teamnaam' });
   name.addEventListener('change', async () => {
     if (await api(`/api/teams/${t.id}`, { method: 'PATCH', body: { name: name.value } })) say('Teamnaam opgeslagen');
     await reload();
   });
-  const img = el('img', { className: 'qr', alt: `QR-code voor ${t.name}` });
+  const img = el('img', { className: 'bh-qr', width: 132, height: 132, alt: `QR-code voor ${t.name}` });
   loadQr(t, img);
-  const code = el('code', { className: 'code', textContent: t.code });
-  const actions = el('div', { className: 'actions' });
+  const code = el('code', { className: 'bh-code', textContent: t.code });
+  const actions = el('div', { className: 'bh-acties' });
   if (st !== 'finished') {
-    const nc = el('button', { type: 'button', textContent: 'Nieuwe code' });
+    const nc = el('button', { type: 'button', className: 'ht-btn ht-btn--secundair ht-btn--klein', textContent: 'Nieuwe code' });
     nc.addEventListener('click', async () => {
       if (!confirm(`Nieuwe code voor ${t.name}? De oude code en QR werken dan niet meer.`)) return;
       if (await api(`/api/teams/${t.id}/new-code`, { method: 'POST' })) { dropQr(t.id); await reload(); }
@@ -175,27 +183,30 @@ function teamItem(t, st) {
     actions.append(nc);
   }
   if (st === 'concept') {
-    const del = el('button', { type: 'button', className: 'danger', textContent: 'Verwijderen' });
+    const del = el('button', { type: 'button', className: 'ht-btn ht-btn--gevaar ht-btn--klein', textContent: 'Verwijderen' });
     del.addEventListener('click', async () => {
       if (!confirm(`Team ${t.name} verwijderen?`)) return;
       if (await api(`/api/teams/${t.id}`, { method: 'DELETE' })) { dropQr(t.id); await reload(); }
     });
     actions.append(del);
   }
-  return el('li', { className: 'team' }, img,
-    el('div', { className: 'team-info' }, el('div', {}, swatch, ' ', el('span', { textContent: t.color })),
-      name, el('div', {}, 'Code: ', code), actions));
+  return el('li', { className: 'ht-kaart bh-team' },
+    el('div', { className: 'bh-team__kop' }, disc, el('span', { className: 'bh-team__kleur', textContent: COLOR_NAMES[t.color] ?? t.color })),
+    el('div', { className: 'bh-team__body' },
+      el('div', { className: 'bh-qrvlak' }, img),
+      el('div', { className: 'bh-team__info' }, name,
+        el('div', { className: 'bh-team__code' }, el('span', { className: 'ht-veld__label', textContent: 'Code' }), code), actions)));
 }
 
 function cpIcon(seq, editable) {
   return L.divIcon({ className: `cp-marker${editable ? ' editable' : ''}`, html: `<span>${Number(seq) + 1}</span>`,
-    iconSize: [26, 26], iconAnchor: [13, 13] });
+    iconSize: [32, 32], iconAnchor: [16, 16] });
 }
 
 function initMap() {
   map = L.map('map');
   const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers' });
+    maxZoom: 19, className: 'osm-laag', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers' });
   const pdok = L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg', {
     maxZoom: 19, attribution: 'Luchtfoto &copy; <a href="https://www.pdok.nl">PDOK</a>' });
   osm.addTo(map);
@@ -244,7 +255,7 @@ function renderMap() {
   if (!map) initMap();
   const { hike, checkpoints } = state;
   if (routeLine) routeLine.remove();
-  routeLine = hike.route?.length ? L.polyline(hike.route, { color: '#7c3aed', weight: 4, opacity: 0.8 }).addTo(map) : null;
+  routeLine = hike.route?.length ? L.polyline(hike.route, { color: getComputedStyle(document.documentElement).getPropertyValue('--den').trim() || '#2c5a42', weight: 4, opacity: 0.9 }).addTo(map) : null;
   if (routeLine && !fitted) { map.fitBounds(routeLine.getBounds(), { padding: [20, 20] }); fitted = true; }
   cpLayer.clearLayers();
   const editable = hike.status === 'concept';
@@ -255,7 +266,7 @@ function renderMap() {
       el('div', { textContent: `Bron: ${SOURCE[cp.source] ?? cp.source ?? '-'}` }),
       cp.routeDistanceM != null ? el('div', { textContent: `Op ${(cp.routeDistanceM / 1000).toFixed(2)} km` }) : null);
     if (editable) {
-      const del = el('button', { type: 'button', className: 'danger', textContent: 'Verwijderen' });
+      const del = el('button', { type: 'button', className: 'ht-btn ht-btn--gevaar ht-btn--klein', textContent: 'Verwijderen' });
       del.addEventListener('click', async () => {
         if (await api(`/api/checkpoints/${cp.id}`, { method: 'DELETE' })) { say('Checkpoint verwijderd'); await reload(); }
       });
@@ -363,6 +374,8 @@ function wireDetail() {
     }
   });
 }
+
+decorate();
 
 if (hikeId) {
   $('list-view').hidden = true; $('detail-view').hidden = false;

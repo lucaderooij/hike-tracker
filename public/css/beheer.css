@@ -3,7 +3,7 @@
 .beheer-bar a { color: #fff; margin-left: .8rem; }
 .beheer-bar h1 { margin: 0; font-size: 1.2rem; }
 .beheer main { max-width: 960px; margin: 0 auto; padding: 1rem; }
-.card { background: #fff; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.card { background: white; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
 .card h2 { margin-top: 0; font-size: 1.1rem; }
 .grid-form { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; }
 .grid-form label, .settings label { display: flex; flex-direction: column; font-size: .9rem; gap: .2rem; }
@@ -19,7 +19,7 @@
 .muted { color: #666; font-size: .85rem; }
 .hike-list { list-style: none; padding: 0; } .hike-list li { padding: .4rem 0; border-bottom: 1px solid #eee; }
 .editor-map { height: 60vh; min-height: 320px; border-radius: 6px; }
-.cp-marker span { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 2px solid #1f4d3a; font: bold 11px sans-serif; color: #1f4d3a; }
+.cp-marker span { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: white; border: 2px solid #1f4d3a; font: bold 11px sans-serif; color: #1f4d3a; }
 .cp-marker.editable span { cursor: move; }
 .cp-popup button { margin-top: .4rem; }
 .acc { border-collapse: collapse; margin: .5rem 0; font-size: .85rem; } .acc td, .acc th { border: 1px solid #ddd; padding: .2rem .5rem; } .acc caption { text-align: left; font-weight: bold; }
@@ -35,3 +35,84 @@
 .beheer .ht-cp { position: relative; width: 44px; height: 44px; }
 .beheer .ht-cp svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .beheer .ht-cp__nr { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); min-width: 22px; height: 20px; padding: 0 5px; border-radius: 999px; background: #1b2a20; color: #e8ebdc; font: 700 12px/20px ui-monospace, monospace; text-align: center; box-sizing: border-box; }
+
+/* ======== Beheer in Bospad (Dag) — alleen voor body.bh; de oude regels hierboven dienen nog
+   geschiedenis.html en hike.html tot Task 7. Alleen tokens. ======== */
+body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-tekst); }
+.bh label { margin: 0; font-weight: inherit; }
+.bh-balk { position: sticky; top: 0; z-index: 1100; gap: var(--ruimte-2); padding: 6px var(--ruimte-3); }
+.bh-logo { display: grid; place-items: center; width: 40px; height: var(--raak); flex: none; }
+.bh-logo svg { width: 34px; height: 34px; }
+.bh-balk .ht-balk__titel a { color: inherit; text-decoration: none; }
+.bh-nav { display: flex; gap: 2px; flex: none; }
+.bh-nav .ht-btn { min-height: var(--raak); padding-inline: 12px; }
+@media (max-width: 479px) {
+  .bh-nav .ht-btn { padding: 0; width: var(--raak); justify-content: center; }
+  .bh-nav__tekst { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.bh-msg { position: sticky; top: 61px; z-index: 1050; margin: var(--ruimte-3) auto 0; max-width: 960px; width: calc(100% - 2 * var(--ruimte-3)); box-shadow: var(--schaduw-zwevend); }
+.bh-main { max-width: 960px; margin: 0 auto; padding: var(--ruimte-3) var(--ruimte-3) var(--ruimte-6); display: grid; gap: var(--ruimte-4); }
+.bh-main > .ht-kaart { min-width: 0; padding: var(--ruimte-4); }
+@media (min-width: 600px) { .bh-main > .ht-kaart { padding: var(--ruimte-5); } }
+.bh .ht-kaart__kop { flex-wrap: wrap; }
+.bh .ht-kaart__titel { min-width: 0; overflow-wrap: break-word; }
+.bh-stap { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: var(--radius-rond); background: var(--den); color: var(--op-den); font: 700 14px/1 var(--font-cijfer); flex: none; }
+.bh-terug { margin: 0; }
+.bh-terug .ht-btn { padding-left: 6px; }
+
+.bh-form { display: grid; gap: var(--ruimte-3); align-items: end; }
+@media (min-width: 640px) { .bh-form { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); } .bh-form > .ht-btn { justify-self: start; } }
+.bh .ht-invoer { width: 100%; min-width: 0; }
+.bh select.ht-invoer { appearance: auto; }
+.bh-acties { display: flex; flex-wrap: wrap; gap: var(--ruimte-2); align-items: center; margin-top: var(--ruimte-4); }
+.bh-hulp { margin: var(--ruimte-3) 0 0; font-size: 15px; }
+.bh-bestand { position: relative; cursor: pointer; }
+.bh-bestand input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; min-height: 0; }
+.bh-bestand:focus-within { outline: 3px solid var(--den); outline-offset: 2px; }
+
+/* Hikelijst */
+.bh-hikes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ruimte-2); }
+.bh-hike { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--ruimte-3); align-items: center; min-height: var(--raak);
+  padding: 12px 14px; border: 1px solid var(--lijn); border-radius: var(--radius-m); background: var(--vlak); color: var(--inkt); text-decoration: none; }
+.bh-hike:hover, .bh-hike:focus-visible { border-color: var(--den); background: var(--mos-zacht); }
+.bh-hike__naam { font-weight: 700; overflow-wrap: anywhere; }
+.bh-hike__meta { grid-row: 2; font-size: 14px; }
+.bh-hike .ht-chip { grid-row: 1 / span 2; grid-column: 2; }
+.bh-leeg { list-style: none; padding: var(--ruimte-3) 0; }
+
+/* Editorkaart */
+.bh-kaart { height: 60vh; min-height: 320px; margin-top: var(--ruimte-3); border-radius: var(--radius-m); border: 1px solid var(--lijn); }
+.osm-laag { filter: saturate(.75) sepia(.08); }
+.cp-marker span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; box-sizing: border-box;
+  background: var(--vlak); border: 2.5px solid var(--den); color: var(--den); font: 700 12px/1 var(--font-cijfer); box-shadow: var(--schaduw-kaart); }
+.cp-marker.editable span { cursor: move; background: var(--den); color: var(--op-den); border-color: var(--vlak); }
+.cp-popup { display: grid; gap: 4px; font-family: var(--font-tekst); }
+.cp-popup .ht-btn { margin-top: 6px; }
+
+/* Instellingen */
+.bh-instellingen { display: grid; gap: var(--ruimte-2); max-width: 560px; }
+.bh-instellingen .ht-veld { margin-top: var(--ruimte-3); }
+.bh-instellingen .ht-veld .ht-invoer { max-width: 200px; }
+.bh-veldhulp { margin: 0; }
+.bh-tabelwrap { overflow-x: auto; margin: var(--ruimte-3) 0; }
+.bh-acc caption { text-align: left; font-weight: 700; padding-bottom: var(--ruimte-2); }
+.bh-acc td:not(:first-child), .bh-acc th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.bh-details { margin-top: var(--ruimte-3); border-top: 1px solid var(--lijn); padding-top: var(--ruimte-2); }
+.bh-details summary { min-height: var(--raak); display: flex; align-items: center; font-weight: 700; color: var(--den); cursor: pointer; }
+.bh-instellingen > .ht-btn { justify-self: start; margin-top: var(--ruimte-3); }
+
+/* Teams */
+.bh-teams { list-style: none; margin: 0 0 var(--ruimte-4); padding: 0; display: grid; gap: var(--ruimte-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.bh-team { padding: var(--ruimte-3); min-width: 0; box-shadow: none; }
+.bh-team__kop { display: flex; align-items: center; gap: var(--ruimte-3); margin-bottom: var(--ruimte-3); }
+.bh-team__kleur { font-weight: 700; }
+.bh-team__body { display: flex; gap: var(--ruimte-3); align-items: flex-start; min-width: 0; }
+.bh-team__info { display: grid; gap: var(--ruimte-2); min-width: 0; flex: 1; }
+.bh-team__info .bh-acties { margin-top: 0; }
+.bh-team__code { display: grid; gap: 2px; }
+.bh-code { font-family: var(--font-cijfer); font-size: 22px; letter-spacing: .2em; text-transform: uppercase; color: var(--inkt); overflow-wrap: anywhere; }
+/* QR altijd zwart op wit met eigen witte rand (stille zone blijft intact). */
+.bh-qrvlak { flex: none; background: white; padding: 8px; border-radius: var(--radius-s); border: 1px solid var(--lijn); }
+.bh-qr { display: block; width: 132px; height: 132px; background: white; }
+.bh-qr--fout { display: grid; place-items: center; text-align: center; font-size: 13px; color: var(--fout); }
+@media (max-width: 359px) { .bh-team__body { flex-direction: column; } }
