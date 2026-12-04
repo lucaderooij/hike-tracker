@@ -222,12 +222,12 @@ Een al ingelogd toestel zonder contactgegevens krijgt op het patrouille- c.q. le
   `map.js`: `openPersonPopup(kind, id)` — gedeelde pop-up die Taak 10 uitbreidt.
 
 **Definition of Done:**
-- [ ] Test: `/live` levert contacts per team en phone per leiding; zonder contact `[]`/`null`.
-- [ ] Tik op het naamlabel of de stip van een team → pop-up met teamnaam, per contact naam + nummer + knop "Bel" (`<a href="tel:+31…">`), en "laatste update x s geleden".
-- [ ] Zelfde voor leiding-stippen (naam, nummer, Bel); geen nummer bekend → tekst "Geen telefoonnummer bekend".
-- [ ] Pop-up sluiten: tik op de kaart, op een ander label/stip (opent dat label), buiten de kaart (paneel, kop, filterchips) of Escape → pop-up dicht.
+- [x] Test: `/live` levert contacts per team en phone per leiding; zonder contact `[]`/`null`.
+- [x] Tik op het naamlabel of de stip van een team → pop-up met teamnaam, per contact naam + nummer + knop "Bel" (`<a href="tel:+31…">`), en "laatste update x s geleden".
+- [x] Zelfde voor leiding-stippen (naam, nummer, Bel); geen nummer bekend → tekst "Geen telefoonnummer bekend".
+- [x] Pop-up sluiten: tik op de kaart, op een ander label/stip (opent dat label), buiten de kaart (paneel, kop, filterchips) of Escape → pop-up dicht.
       Tik ín de pop-up (ook op Bel of tekst selecteren) → blijft open. Er is ook een zichtbare sluitknop (×, ≥ 48 px tikvlak).
-- [ ] Belknop ≥ 48 px, werkt met toetsenbord; browsercontrole op 375 px.
+- [x] Belknop ≥ 48 px, werkt met toetsenbord; browsercontrole op 375 px.
 
 ### Taak 10: Teamkleur kiezen → kaart springt naar het team + navigeerknop
 

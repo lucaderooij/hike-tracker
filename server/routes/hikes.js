@@ -66,9 +66,11 @@ export function hikesRouter(deps) {
       const corrections = repo.listCorrections(team.id);
       return { id: team.id, name: team.name, color: team.color, lastFix: repo.lastFix(team.id),
         ...tracking.progressOf(team, checkpoints), clock,
-        totalMs: totalWithCorrections(clock.elapsedMs, corrections), corrections };
+        totalMs: totalWithCorrections(clock.elapsedMs, corrections), corrections,
+        contacts: repo.contactsForTeam(team.id).map(({ name, phone }) => ({ name, phone })) };
     });
-    const leiding = repo.lastFixesByLeiding(hike.id).map((f) => ({ name: f.leidingName, lastFix: f }));
+    const leiding = repo.lastFixesByLeiding(hike.id).map((f) => ({ name: f.leidingName, lastFix: f,
+      phone: repo.contactForLeiding(f.leidingName)?.phone ?? null }));
     return { hike, checkpoints, teams, leiding, openAlerts: repo.listAlerts(hike.id, { open: true }),
       canUndoStop: deps.timingService.canUndoStop(hike.id) };
   }));

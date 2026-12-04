@@ -639,3 +639,31 @@ test('Uitbreiding Taak 8 privacy: contactgegevens niet in export.csv, track.gpx 
       assert.ok(!gpxText.includes(s), `gpx: ${s}`);
     }
   }));
+
+test('Uitbreiding Taak 9: leiding-location bevat phone; contact-event alleen naar leiding, niet naar team-room', () => withServer(
+  async ({ base, post, leiding, team, teamId, sockets }) => {
+    const connect = (token) => new Promise((resolve, reject) => {
+      const s = ioc(base, { auth: { token }, transports: ['websocket'], reconnection: false });
+      sockets.push(s); s.on('connect', () => resolve(s)); s.on('connect_error', reject);
+    });
+    const ls = await connect(leiding); const ts = await connect(team);
+    const teamEvents = []; ts.onAny((evt, ...args) => teamEvents.push([evt, args]));
+    await new Promise((r) => setTimeout(r, 50));
+    const gotLoc = new Promise((r) => ls.on('location', r));
+    await post('/api/locations', { fixes: [fix(at(0), 9_000_000)] }, leiding);
+    const loc = await gotLoc;
+    assert.equal(loc.kind, 'leiding'); assert.equal(loc.phone, '+31612345678');
+    const contacts = [];
+    ls.on('contact', (m) => contacts.push(m));
+    await post('/api/auth/team', { code: 'ABCDEF', name: 'Kees', phone: '0622222222' });
+    await post('/api/auth/leiding', { code: 'L', name: 'Bert', phone: '0633333333' });
+    await post('/api/auth/contact', { name: 'Piet', phone: '0644444444' }, team);
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal(contacts.length, 3);
+    assert.equal(contacts[0].kind, 'team'); assert.equal(contacts[0].teamId, teamId);
+    assert.deepEqual(contacts[0].contacts.map((c) => c.name).sort(), ['Kees', 'Piet']);
+    assert.deepEqual(contacts[1], { kind: 'leiding', name: 'Bert', contacts: [{ name: 'Bert', phone: '+31633333333' }] });
+    assert.ok(contacts[2].contacts.some((c) => c.phone === '+31644444444'));
+    const dump = JSON.stringify(teamEvents);
+    for (const s of ['Kees', 'Bert', '622222222', '633333333', '644444444', '612345678']) assert.ok(!dump.includes(s), `team-socket: ${s}`);
+  }));

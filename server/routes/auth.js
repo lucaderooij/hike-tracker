@@ -11,13 +11,24 @@ function readContact(body) {
   return { name, phone };
 }
 
-export function authRouter({ repo, config }) {
+export function authRouter({ repo, config, realtime }) {
   const r = Router();
 
   /** Slaat het contact op voor dit team / deze leiding; geeft het contact-id (token-claim `cid`). */
-  const storeContact = (user, { name, phone }) => (user.role === 'team'
-    ? repo.upsertContact({ hikeId: user.hikeId, teamId: user.teamId, name, phone })
-    : repo.upsertContact({ hikeId: repo.getActiveHike()?.id ?? null, leidingName: user.name, name, phone }));
+  // Na opslaan: socket `contact` naar de leiding van die hike (Uitbreiding Taak 9).
+  const storeContact = (user, { name, phone }) => {
+    if (user.role === 'team') {
+      const id = repo.upsertContact({ hikeId: user.hikeId, teamId: user.teamId, name, phone });
+      const contacts = repo.contactsForTeam(user.teamId).map((c) => ({ name: c.name, phone: c.phone }));
+      realtime?.emitContact(user.hikeId, { kind: 'team', teamId: user.teamId, contacts });
+      return id;
+    }
+    const hikeId = repo.getActiveHike()?.id ?? null;
+    const id = repo.upsertContact({ hikeId, leidingName: user.name, name, phone });
+    const c = repo.contactForLeiding(user.name);
+    if (hikeId != null) realtime?.emitContact(hikeId, { kind: 'leiding', name: user.name, contacts: c ? [c] : [] });
+    return id;
+  };
 
   const issue = (req, res, payload) => {
     const token = signToken(payload, config.tokenSecret);

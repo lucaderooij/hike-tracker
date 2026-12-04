@@ -37,6 +37,8 @@ export function createRealtime(io, { verifyToken: verify = verifyToken, secret, 
       activeId = id ?? null;
     },
     emitLocation: (hikeId, loc) => hikeRoom(hikeId).emit('location', loc),
+    /** Contactgegevens (naam/telefoon): alleen naar de leiding-room van de hike, nooit naar team-rooms. */
+    emitContact: (hikeId, payload) => hikeRoom(hikeId).emit('contact', payload),
     emitProgress: (hikeId, p) => hikeRoom(hikeId).emit('progress', p),
     emitClock: (hikeId, teamId, clock) => io.to([`hike:${hikeId}`, `team:${teamId}`]).emit('clock', { teamId, clock }),
     emitAlert: (hikeId, alert) => hikeRoom(hikeId).emit('alert', alert),

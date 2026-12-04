@@ -1,5 +1,6 @@
 import { TEAM_COLORS, TEAM_ON, TEAM_LETTER, LEIDING_COLOR } from '../shared/colors.js';
 import { closeOnOutside } from '../shared/closeOnOutside.js';
+import { formatAgo, formatPhone } from '../shared/format.js';
 
 const L = globalThis.L;
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -228,7 +229,15 @@ export function createMap(container) {
 
   let bulk = false;
   /** Meerdere updates bundelen: checkpoints worden pas aan het eind één keer getekend. */
-  function batch(fn) { bulk = true; try { fn(); } finally { bulk = false; renderCheckpoints(); } }
+  function batch(fn) {
+    bulk = true;
+    try { fn(); } finally {
+      bulk = false; renderCheckpoints();
+      // Na herladen (bv. socket-reconnect): eerder open pop-up terugzetten als die persoon nog een stip heeft.
+      const re = reopenAfterReset; reopenAfterReset = null;
+      if (re) openPersonPopup(re.kind, re.id);
+    }
+  }
 
   function updateTeam(team) {
     let t = teams.get(team.id);
@@ -240,8 +249,9 @@ export function createMap(container) {
     if (team.color != null) t.team.color = team.color;
     const hex = hexOf(t.team.color);
     t.trail.setStyle({ color: hex });
-    if (t.marker) { t.marker.setStyle({ fillColor: hex }); t.marker.setTooltipContent(tooltipEl(t.team.name, t.team.color)); }
+    if (t.marker) { t.marker.setStyle({ fillColor: hex }); t.marker.setTooltipContent(personLabel('team', team.id, t.team.name, t.team.color)); }
     if (team.statuses) t.statuses = team.statuses;
+    if (team.contacts) t.contacts = team.contacts;
     if (team.lastFix) updateTeamPosition(team.id, team.lastFix);
     if (!bulk) renderCheckpoints();
   }
@@ -260,27 +270,170 @@ export function createMap(container) {
     const hex = hexOf(t.team.color);
     if (!t.marker) {
       t.marker = L.circleMarker([fix.lat, fix.lon], { pane: 'dots', radius: 9, color: WIT, weight: 3, fillColor: hex, fillOpacity: 1 })
-        .bindTooltip(tooltipEl(t.team.name, t.team.color), { permanent: true, direction: 'right', offset: [10, 0] })
+        .bindTooltip(personLabel('team', teamId, t.team.name, t.team.color), { permanent: true, direction: 'right', offset: [10, 0] })
         .addTo(dotLayer);
+      makeClickable(t.marker, 'team', teamId);
     } else t.marker.setLatLng([fix.lat, fix.lon]);
     t.ts = fix.ts;
+    movePerson('team', teamId);
     if (!t.points.length || t.points[t.points.length - 1][2] !== fix.ts) t.points.push([fix.lat, fix.lon, fix.ts]);
     prune(t);
     applyStale(t.marker, t.ts);
   }
 
-  function updateLeidingPosition(name, fix) {
+  /** phone: undefined = ongewijzigd laten, null = geen nummer bekend. */
+  function updateLeidingPosition(name, fix, phone) {
     if (fix?.lat == null) return;
     let l = leiding.get(name);
+    if (l && phone !== undefined && phone !== l.phone) { l.phone = phone; refreshPerson('leiding', name); }
     if (l && fix.ts < l.ts) return;
     if (!l) {
       const marker = L.circleMarker([fix.lat, fix.lon], { pane: 'dots', radius: 7, color: WIT, weight: 2, fillColor: LEIDING_COLOR, fillOpacity: 1 })
-        .bindTooltip(tooltipEl(name, null), { permanent: true, direction: 'right', offset: [8, 0] })
+        .bindTooltip(personLabel('leiding', name, name, null), { permanent: true, direction: 'right', offset: [8, 0] })
         .addTo(dotLayer);
-      l = { marker, ts: 0 }; leiding.set(name, l);
+      l = { marker, ts: 0, phone: phone ?? null }; leiding.set(name, l);
+      makeClickable(marker, 'leiding', name);
     } else l.marker.setLatLng([fix.lat, fix.lon]);
     l.ts = fix.ts;
+    movePerson('leiding', name);
     applyStale(l.marker, l.ts);
+  }
+
+  // ---- Persoon-pop-up (Uitbreiding Taak 9): naam, nummer(s), Bel; Taak 10 voegt acties toe ----
+  const personPopup = L.popup({ closeButton: false, autoClose: true, closeOnClick: false, closeOnEscapeKey: false,
+    className: 'person-popup-wrap', offset: [0, -6], maxWidth: 300, minWidth: 220 });
+  let openPerson = null; // { kind, id }
+  let agoTimer = null;
+  let reopenAfterReset = null;
+  let returnFocus = null; // { kind, id } bij openen via toetsenbord
+  let dirty = false; // contactupdate gemist omdat er focus in de pop-up stond
+  const isPerson = (target) => target instanceof Element && target.closest('[data-person]');
+
+  function contactRow(name, phone) {
+    const li = document.createElement('li'); li.className = 'person-popup__contact';
+    const txt = document.createElement('div'); txt.className = 'person-popup__tekst';
+    const n = document.createElement('span'); n.className = 'person-popup__naam'; n.textContent = name ?? '';
+    txt.append(n);
+    if (phone) {
+      const nr = document.createElement('span'); nr.className = 'person-popup__nr'; nr.textContent = formatPhone(phone);
+      txt.append(nr); li.append(txt);
+      const a = document.createElement('a'); a.className = 'ht-btn ht-btn--primair person-popup__bel';
+      a.href = `tel:${phone}`; a.textContent = 'Bel'; a.setAttribute('aria-label', `Bel ${name ?? ''}`.trim());
+      li.append(a);
+    } else {
+      const g = document.createElement('span'); g.className = 'person-popup__geen'; g.textContent = 'Geen telefoonnummer bekend';
+      txt.append(g); li.append(txt);
+    }
+    return li;
+  }
+
+  /** Bouwt de inhoud: kop (naam + ×), contacten, "laatste update", en een lege .person-popup__acties voor extra knoppen. */
+  function personContent(kind, id) {
+    const p = kind === 'team' ? teams.get(id) : leiding.get(id);
+    const box = document.createElement('div'); box.className = 'person-popup'; box.dataset.kind = kind;
+    const head = document.createElement('div'); head.className = 'person-popup__kop';
+    const h = document.createElement('h3'); h.textContent = kind === 'team' ? (p.team.name ?? '') : id;
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'ht-icoonknop person-popup__sluit';
+    x.setAttribute('aria-label', 'Sluiten'); x.textContent = '×';
+    x.addEventListener('click', () => closePersonPopup());
+    head.append(h, x);
+    const ul = document.createElement('ul'); ul.className = 'person-popup__lijst';
+    if (kind === 'team') {
+      if (p.contacts?.length) for (const c of p.contacts) ul.append(contactRow(c.name, c.phone));
+      else { const li = document.createElement('li'); li.className = 'person-popup__geen'; li.textContent = 'Geen telefoonnummer bekend'; ul.append(li); }
+    } else ul.append(contactRow(id, p.phone));
+    const ago = document.createElement('p'); ago.className = 'person-popup__ago';
+    const actions = document.createElement('div'); actions.className = 'person-popup__acties';
+    box.append(head, ul, ago, actions);
+    box.addEventListener('focusout', (e) => {
+      if (dirty && !box.contains(e.relatedTarget)) { dirty = false; queueMicrotask(() => refreshPerson(kind, id)); }
+    });
+    return box;
+  }
+
+  function refreshAgo() {
+    if (!openPerson) return;
+    const p = openPerson.kind === 'team' ? teams.get(openPerson.id) : leiding.get(openPerson.id);
+    const ago = personPopup.getElement()?.querySelector('.person-popup__ago');
+    if (ago && p) ago.textContent = p.ts ? `Laatste update ${formatAgo(Date.now() - p.ts)}` : 'Nog geen locatie';
+  }
+
+  /** Opent de gedeelde pop-up voor een team (id) of leiding (naam). */
+  function openPersonPopup(kind, id, { keyboard = false } = {}) {
+    const p = kind === 'team' ? teams.get(id) : leiding.get(id);
+    if (!p?.marker) return;
+    openPerson = { kind, id }; dirty = false;
+    returnFocus = keyboard ? { kind, id } : null;
+    personPopup.setLatLng(p.marker.getLatLng()).setContent(personContent(kind, id)).openOn(map);
+    refreshAgo();
+    clearInterval(agoTimer); agoTimer = setInterval(refreshAgo, 1000);
+    if (keyboard) personPopup.getElement()?.querySelector('.person-popup__sluit')?.focus();
+  }
+  function closePersonPopup() { map.closePopup(personPopup); }
+  personPopup.on('remove', () => {
+    const el = personPopup.getElement();
+    const back = returnFocus; returnFocus = null;
+    const focusLost = document.activeElement === document.body || el?.contains(document.activeElement);
+    openPerson = null; clearInterval(agoTimer); agoTimer = null;
+    if (back && focusLost) labelOf(back.kind, back.id)?.focus();
+  });
+  const labelOf = (kind, id) => {
+    const m = (kind === 'team' ? teams.get(id) : leiding.get(id))?.marker;
+    const c = m?.getTooltip()?.getContent();
+    return c instanceof Element ? c : null;
+  };
+
+  const isOpen = (kind, id) => openPerson?.kind === kind && openPerson.id === id;
+  /** Nieuwe positie: pop-up meeverplaatsen; inhoud blijft staan (tekstselectie blijft intact). */
+  function movePerson(kind, id) {
+    if (!isOpen(kind, id)) return;
+    const p = kind === 'team' ? teams.get(id) : leiding.get(id);
+    if (p?.marker) personPopup.setLatLng(p.marker.getLatLng());
+    refreshAgo();
+  }
+  /** Nieuwe contactgegevens: inhoud opnieuw opbouwen (niet terwijl er focus in staat). */
+  function refreshPerson(kind, id) {
+    if (!isOpen(kind, id)) return;
+    if (personPopup.getElement()?.contains(document.activeElement)) { dirty = true; return; }
+    personPopup.setContent(personContent(kind, id)); refreshAgo();
+  }
+
+  /** Stip klikbaar maken: opent de pop-up. */
+  function makeClickable(marker, kind, id) {
+    marker.on('click', () => openPersonPopup(kind, id));
+  }
+  /** Naamlabel (tooltipEl) als knop die de pop-up opent; gebruikt bij aanmaken én bij elke labelwissel. */
+  function personLabel(kind, id, name, color) {
+    const label = tooltipEl(name, color);
+    label.dataset.person = '';
+    label.setAttribute('role', 'button'); label.tabIndex = 0;
+    label.addEventListener('click', (e) => { e.stopPropagation(); openPersonPopup(kind, id); });
+    label.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPersonPopup(kind, id, { keyboard: true }); }
+    });
+    return label;
+  }
+
+  // Sluiten: tik (geen sleep) buiten de pop-up en niet op een ander label/stip, of Escape.
+  let downAt = null;
+  document.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY, target: e.target }; }, true);
+  document.addEventListener('pointerup', (e) => {
+    const d = downAt; downAt = null;
+    if (!openPerson || !d) return;
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return; // kaart verslepen
+    const el = personPopup.getElement();
+    if (el?.contains(d.target) || isPerson(d.target)) return;
+    closePersonPopup();
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !openPerson || e.defaultPrevented || document.querySelector('dialog[open]')) return;
+    closePersonPopup();
+  });
+
+  function setContacts(kind, id, contacts) {
+    if (kind === 'team') { const t = teams.get(id); if (!t) return; t.contacts = contacts ?? []; }
+    else { const l = leiding.get(id); if (!l) return; l.phone = contacts?.[0]?.phone ?? null; }
+    refreshPerson(kind, id);
   }
 
   function setStatuses(teamId, statuses) {
@@ -291,6 +444,8 @@ export function createMap(container) {
   /** Teams en leiding wissen (bij herladen van /live). */
   /** refit: kaart opnieuw op de route passen (alleen bij een andere hike), anders zoom/pan behouden. */
   function reset({ refit = false } = {}) {
+    reopenAfterReset = refit ? null : openPerson;
+    closePersonPopup();
     teams.forEach((t) => { t.trail.remove(); t.marker?.remove(); }); teams.clear();
     leiding.forEach((l) => l.marker.remove()); leiding.clear();
     if (refit) fitted = false;
@@ -302,5 +457,5 @@ export function createMap(container) {
     leiding.forEach((l) => applyStale(l.marker, l.ts));
   }, 15000);
 
-  return { map, setOverrideHandler, setRoute, setCheckpoints, setTeamFilter, updateTeam, updateTeamPosition, updateLeidingPosition, setStatuses, seedTrail, reset, batch };
+  return { map, setOverrideHandler, setRoute, setCheckpoints, setTeamFilter, updateTeam, updateTeamPosition, updateLeidingPosition, setStatuses, setContacts, openPersonPopup, seedTrail, reset, batch };
 }

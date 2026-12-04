@@ -205,3 +205,28 @@ test('startRadiusM: 9 en 201 geweigerd, 10 en 200 geaccepteerd', async () => {
   for (const v of [9, 201]) assert.throws(() => validateSettings({ startRadiusM: v }), /Startstraal moet tussen 10 en 200 m/);
   for (const v of [10, 200]) assert.deepEqual(validateSettings({ startRadiusM: v }), { startRadiusM: v });
 });
+
+test('Uitbreiding Taak 9: /live levert contacts per team en phone per leiding; zonder contact [] / null', () =>
+  withServer(async ({ base, call, repo }) => {
+    const { hikeId, teamId } = await readyHike(call, repo);
+    const t2 = (await call('POST', `/api/hikes/${hikeId}/teams`, { name: 'Geel', color: 'geel' })).body.id;
+    assert.equal((await call('POST', `/api/hikes/${hikeId}/activate`)).status, 200);
+    const code = (await call('GET', `/api/hikes/${hikeId}`)).body.teams.find((t) => t.id === teamId).code;
+    const loginTeam = (name, phone) => fetch(base + '/api/auth/team', { method: 'POST',
+      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, name, phone }) }).then((r) => r.json());
+    await loginTeam('Piet', '0611111111');
+    const kees = await loginTeam('Kees', '0622222222');
+    repo.insertFixes([{ hikeId, teamId: null, leidingName: 'Anna', lat: 52.2, lon: 4.9, accuracy: 5, ts: 1 },
+      { hikeId, teamId: null, leidingName: 'Bert', lat: 52.2, lon: 4.9, accuracy: 5, ts: 2 }]);
+    const r = await call('GET', `/api/hikes/${hikeId}/live`);
+    assert.equal(r.status, 200);
+    const names = r.body.teams.find((t) => t.id === teamId).contacts.map((c) => c.name).sort();
+    assert.deepEqual(names, ['Kees', 'Piet']);
+    assert.deepEqual(Object.keys(r.body.teams.find((t) => t.id === teamId).contacts[0]).sort(), ['name', 'phone']);
+    assert.ok(r.body.teams.find((t) => t.id === teamId).contacts.some((c) => c.phone === '+31622222222'));
+    assert.deepEqual(r.body.teams.find((t) => t.id === t2).contacts, []);
+    assert.equal(r.body.leiding.find((l) => l.name === 'Anna').phone, '+31612345678');
+    assert.equal(r.body.leiding.find((l) => l.name === 'Bert').phone, null);
+    const teamLive = await fetch(base + `/api/hikes/${hikeId}/live`, { headers: { authorization: `Bearer ${kees.token}` } });
+    assert.equal(teamLive.status, 403);
+  }));

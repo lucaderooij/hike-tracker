@@ -162,7 +162,7 @@ async function doLoad() {
       mapApi.setCheckpoints(live.checkpoints);
       for (const t of live.teams) mapApi.updateTeam(t);
       for (const tr of tracks.teams ?? []) mapApi.seedTrail(tr.id, tr.fixes);
-      for (const l of live.leiding) mapApi.updateLeidingPosition(l.name, l.lastFix);
+      for (const l of live.leiding) mapApi.updateLeidingPosition(l.name, l.lastFix, l.phone ?? null);
     });
     renderFilters(live.teams);
     hub.emit('live', hub.state);
@@ -191,11 +191,16 @@ socket.on('location', (loc) => {
     team.lastFix = { lat: loc.lat, lon: loc.lon, accuracy: loc.accuracy, ts: loc.ts };
     mapApi.updateTeamPosition(loc.id, team.lastFix);
   } else if (loc.kind === 'leiding') {
-    mapApi.updateLeidingPosition(loc.name, { lat: loc.lat, lon: loc.lon, accuracy: loc.accuracy, ts: loc.ts });
+    mapApi.updateLeidingPosition(loc.name, { lat: loc.lat, lon: loc.lon, accuracy: loc.accuracy, ts: loc.ts }, loc.phone);
   }
   hub.emit('location', loc);
 });
 for (const evt of ['progress', 'clock', 'totals']) socket.on(evt, (m) => onTeamEvent(evt, m));
+// Nieuwe login van een patrouillelid of leiding: contactgegevens in de pop-up bijwerken (Uitbreiding Taak 9).
+socket.on('contact', (m) => {
+  if (m.kind === 'team') { const t = hub.state?.teams.get(m.teamId); if (t) t.contacts = m.contacts; mapApi.setContacts('team', m.teamId, m.contacts); }
+  else mapApi.setContacts('leiding', m.name, m.contacts);
+});
 socket.on('hike', (h) => { hub.emit('hike', h); load(); });
 for (const evt of ['alert', 'alertDismissed']) socket.on(evt, (msg) => { if (loading) pending.push([evt, msg]); else applyAlertEvent(evt, msg); hub.emit(evt, msg); });
 

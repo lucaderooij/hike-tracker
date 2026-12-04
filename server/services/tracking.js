@@ -78,7 +78,7 @@ export function createTracking({ repo, realtime, now = Date.now }) {
       repo.insertFixes(fixes.map((f) => ({ ...f, hikeId: hike.id, leidingName: user.name, receivedAt: t })));
       const l = fixes.at(-1);
       realtime?.emitLocation(hike.id, { kind: 'leiding', id: user.name, name: user.name, color: null,
-        lat: l.lat, lon: l.lon, accuracy: l.accuracy, ts: l.ts });
+        lat: l.lat, lon: l.lon, accuracy: l.accuracy, ts: l.ts, phone: repo.contactForLeiding(user.name)?.phone ?? null });
     }
     return { accepted: fixes.length };
   }

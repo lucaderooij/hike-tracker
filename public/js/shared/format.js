@@ -21,3 +21,12 @@ export function formatTime(ts) {
   const d = new Date(ts);
   return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }
+
+/** E.164 -> leesbaar: '+31612345678' -> '+31 6 12345678', ander NL-nummer '+31 …', buitenland ongewijzigd. */
+export function formatPhone(e164) {
+  const s = String(e164 ?? '');
+  const m = /^\+31(6)(\d{8})$/.exec(s);
+  if (m) return `+31 6 ${m[2]}`;
+  if (s.startsWith('+31')) return `+31 ${s.slice(3)}`;
+  return s;
+}
