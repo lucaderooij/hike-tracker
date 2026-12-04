@@ -118,11 +118,11 @@ Schemawijzigingen zijn **additief** via een kleine migratiestap, zodat de produc
 `offRouteM` van de route liggen. Tekst: "Rode Rakkers: 4 min buiten de route". Opnieuw na elke volgende `offRouteMinutes`, reset zodra het team weer binnen `offRouteM` is.
 
 **Definition of Done:**
-- [ ] Tests `offRouteDue`: 3 min op 80 m van de route → due; 2 min → niet; één onnauwkeurige uitschieter telt niet; terug op route → reset.
-- [ ] Migratie-test: database met het oude schema (zonder `kind`) opent, bestaande meldingen krijgen `no_checkpoint`; twee keer migreren is veilig.
-- [ ] Migratie op een lokale kopie van de productiedatabase: aantallen fixes/hits/clock_events/alerts vóór = na.
-- [ ] Leidingscherm toont beide soorten meldingen met eigen tekst (browsercontrole met simulator `--skip`).
-- [ ] Replay van hike 2: ≥ 1 "buiten de route"-melding voor een team dat aantoonbaar van de route afweek (resultaat in commitbeschrijving).
+- [x] Tests `offRouteDue`: 3 min op 80 m van de route → due; 2 min → niet; één onnauwkeurige uitschieter telt niet; terug op route → reset.
+- [x] Migratie-test: database met het oude schema (zonder `kind`) opent, bestaande meldingen krijgen `no_checkpoint`; twee keer migreren is veilig.
+- [x] Migratie op een lokale kopie van de productiedatabase: aantallen fixes/hits/clock_events/alerts vóór = na.
+- [x] Leidingscherm toont beide soorten meldingen met eigen tekst (browsercontrole met simulator `--skip`).
+- [x] Replay van hike 2: ≥ 1 "buiten de route"-melding voor een team dat aantoonbaar van de route afweek (resultaat in commitbeschrijving).
 
 ### Taak 3: Alle-knoppen robuust + "Stop alle" met bevestiging en ongedaan maken
 

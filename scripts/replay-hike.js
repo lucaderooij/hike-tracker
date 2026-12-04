@@ -9,7 +9,7 @@
 // - Teamfixes gaan in volgorde van ontvangst (received_at, dan ts) als uploadbatches door tracking.ingest, met een
 //   geïnjecteerde klok = ontvangsttijd. Tussen batches tikt de alertLoop elke --tick seconden (standaard 5) gesimuleerde tijd.
 // - --settings overschrijft hike-instellingen (bv. startRadiusM, radiusM, alertMinutes).
-// - Uitvoer per team: klokevents, hits en meldingen met UTC-tijden. Nooit echte GPS-data naar git.
+// - Uitvoer per team: klokevents, hits en meldingen (met soort: no_checkpoint | off_route) met UTC-tijden. Nooit echte GPS-data naar git.
 // Herbruikbaar: `replay({ db, hikeId, settings })` geeft { teams: [{ name, clock, hits, alerts }] } terug.
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
@@ -71,7 +71,7 @@ export function replay({ db: file, hikeId, settings = {}, tickMs = 5000 }) {
       clock: repo.listClockEvents(t.id).map((e) => ({ type: e.type, at: e.at, by: e.by,
         fallback: !!log.find((l) => l.action === `clock.${e.type}` && l.detail?.teamId === t.id && l.detail?.at === e.at)?.detail?.fallback })),
       hits: repo.listHits(t.id).map((h) => ({ seq: h.checkpointSeq, at: h.at })),
-      alerts: alerts.filter((a) => a.teamId === t.id).map((a) => ({ at: a.createdAt, minutes: a.minutes })),
+      alerts: alerts.filter((a) => a.teamId === t.id).map((a) => ({ at: a.createdAt, kind: a.kind, minutes: a.minutes })),
     })),
   };
 }
@@ -94,6 +94,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     console.log(`\n${t.name} — ${t.fixes} fixes, ${t.hits.length} hits, ${t.alerts.length} meldingen`);
     for (const c of t.clock) console.log(`  klok ${c.type} ${utc(c.at)} (${c.by}${c.fallback ? ', terugval' : ''})`);
     console.log(`  hits: ${t.hits.map((h) => `cp${h.seq + 1} ${utc(h.at)}`).join(', ') || '–'}`);
-    for (const a of t.alerts) console.log(`  melding ${utc(a.at)} (${a.minutes} min zonder checkpoint)`);
+    for (const a of t.alerts) console.log(`  melding ${a.kind} ${utc(a.at)} (${a.minutes} min ${a.kind === 'off_route' ? 'buiten de route' : 'zonder checkpoint'})`);
   }
 }

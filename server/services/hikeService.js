@@ -13,6 +13,8 @@ const fail = (status, message) => { throw new HttpError(status, message); };
 const SETTING_RULES = {
   radiusM: { min: 5, max: 50, msg: 'Afstreepstraal moet tussen 5 en 50 m liggen' },
   startRadiusM: { min: 10, max: 200, msg: 'Startstraal moet tussen 10 en 200 m liggen' },
+  offRouteM: { min: 20, max: 500, msg: 'Afstand buiten de route moet tussen 20 en 500 m liggen' },
+  offRouteMinutes: { min: 1, max: 30, msg: 'Tijd buiten de route moet tussen 1 en 30 minuten liggen' },
   alertMinutes: { min: 1, max: 60, msg: 'Meldingsdrempel moet tussen 1 en 60 minuten liggen' },
   lookahead: { min: 1, max: 50, integer: true, msg: 'Vooruitkijkvenster moet een geheel getal tussen 1 en 50 zijn' },
   mergeM: { min: 0, max: 50, msg: 'Samenvoegafstand moet tussen 0 en 50 m liggen' },

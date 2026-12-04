@@ -11,7 +11,7 @@ function setup() {
 
 test('DEFAULT_SETTINGS values', () => {
   assert.deepEqual(DEFAULT_SETTINGS, { radiusM: 15, alertMinutes: 5, lookahead: 8, mergeM: 5, maxAccuracyM: 50, matchToleranceM: 12,
-    maxSpeedMps: 3, progressSlackM: 75, progressWindowM: 40, startRadiusM: 30 });
+    maxSpeedMps: 3, progressSlackM: 75, progressWindowM: 40, startRadiusM: 30, offRouteM: 50, offRouteMinutes: 3 });
 });
 
 test('createHike uses default settings and concept status', () => {
@@ -136,4 +136,33 @@ test('R10: inner transaction throws, outer catches and commits', () => {
   assert.equal(repo.getHike(hikeId).name, 'Buiten');
   assert.equal(repo.getHike(hikeId).date, '2026-12-05');
   assert.equal(repo.transaction(() => repo.transaction(() => 1)), 1);
+});
+
+test('migrate: oud schema zonder alerts.kind krijgt kolom met no_checkpoint; twee keer migreren is veilig', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const { readFileSync } = await import('node:fs');
+  const { migrate } = await import('../server/db/index.js');
+  const db = new DatabaseSync(':memory:');
+  db.exec(readFileSync(new URL('../server/db/schema.sql', import.meta.url), 'utf8'));
+  // Oud schema: alerts zonder kind (schema.sql zelf blijft het oude schema; kolommen komen via migrate).
+  assert.equal(db.prepare('PRAGMA table_info(alerts)').all().some((c) => c.name === 'kind'), false);
+  db.exec(`INSERT INTO hikes (id, name, date, status, settings_json, created_at) VALUES (1, 'H', 'd', 'concept', '{}', 1);
+    INSERT INTO teams (id, hike_id, name, color, code) VALUES (1, 1, 'Rood', 'rood', 'AAAAAA');
+    INSERT INTO alerts (team_id, ref_at, n, created_at) VALUES (1, 5, 1, 10);`);
+  migrate(db);
+  migrate(db);
+  assert.equal(db.prepare('PRAGMA table_info(alerts)').all().filter((c) => c.name === 'kind').length, 1);
+  const repo = createRepo(db);
+  assert.equal(repo.listAlerts(1)[0].kind, 'no_checkpoint');
+  repo.insertAlert({ teamId: 1, refAt: 5, n: 3, createdAt: 20, kind: 'off_route' });
+  assert.equal(repo.maxAlertN(1, 5), 1);
+  assert.equal(repo.maxAlertN(1, 5, 'off_route'), 3);
+});
+
+test('openDb migreert: nieuwe database heeft alerts.kind', () => {
+  const repo = createRepo(openDb(':memory:'));
+  const h = repo.createHike({ name: 'x' });
+  const t = repo.createTeam({ hikeId: h, name: 'R', color: 'rood', code: 'BBBBBB' });
+  repo.insertAlert({ teamId: t, refAt: 1, n: 1, createdAt: 2 });
+  assert.equal(repo.listAlerts(h)[0].kind, 'no_checkpoint');
 });

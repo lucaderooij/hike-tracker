@@ -234,7 +234,9 @@ function renderLog(data) {
   const byId = new Map(data.teams.map((t) => [t.id, t.name]));
   const teamName = (id) => byId.get(id);
   const alertText = (a) => {
-    let s = `Melding: ${teamName(a.teamId) ?? 'onbekend team'} staat stil (${a.n}e melding)`;
+    let s = a.kind === 'off_route'
+      ? `Melding: ${teamName(a.teamId) ?? 'onbekend team'} buiten de route (${a.n}e melding)`
+      : `Melding: ${teamName(a.teamId) ?? 'onbekend team'} staat stil (${a.n}e melding)`;
     if (a.dismissedAt) s += `, afgehandeld om ${formatTime(a.dismissedAt)}${a.dismissedBy ? ` door ${a.dismissedBy}` : ''}`;
     return s;
   };

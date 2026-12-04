@@ -7,8 +7,9 @@ const STATUS = { concept: 'Concept', active: 'Actief', finished: 'Afgerond' };
 const STATUS_CHIP = { concept: 'ht-chip--let-op', active: 'ht-chip--goed ht-chip--dot', finished: 'ht-chip--info' };
 const chipClass = (st) => `ht-chip ${STATUS_CHIP[st] ?? 'ht-chip--rust'}`;
 const SOURCE = { 'osm-node': 'OSM-kruispunt', crossing: 'Kruising', roundabout: 'Rotonde', manual: 'Handmatig' };
+const DEFAULTS = { startRadiusM: 30, offRouteM: 50, offRouteMinutes: 3 };
 const SETTINGS = ['radiusM', 'alertMinutes', 'lookahead', 'mergeM',
-  'maxAccuracyM', 'matchToleranceM', 'maxSpeedMps', 'progressSlackM', 'progressWindowM', 'startRadiusM'];
+  'maxAccuracyM', 'matchToleranceM', 'maxSpeedMps', 'progressSlackM', 'progressWindowM', 'startRadiusM', 'offRouteM', 'offRouteMinutes'];
 
 function toLogin(msg) {
   try { sessionStorage.setItem('ht_login_msg', msg); } catch { /* negeren */ }
@@ -126,7 +127,7 @@ function render() {
 
   // settings
   const sf = $('settings-form');
-  if (!dirty.has(sf)) for (const k of SETTINGS) if (sf[k]) sf[k].value = hike.settings?.[k] ?? (k === 'startRadiusM' ? 30 : '');
+  if (!dirty.has(sf)) for (const k of SETTINGS) if (sf[k]) sf[k].value = hike.settings?.[k] ?? DEFAULTS[k] ?? '';
   for (const i of sf.elements) i.disabled = finished;
 
   // teams

@@ -30,7 +30,7 @@ test('5:00 een alert, 5:01 geen, herstart 5:02 geen, 10:00 n=2', () => {
   s.at(5); loop.tick();
   assert.equal(s.emits.length, 1);
   const a = s.emits[0].a;
-  assert.deepEqual(a, { id: a.id, teamId: s.teamId, teamName: 'Rood', color: 'rood', minutes: 5, createdAt: T0 + 5 * M });
+  assert.deepEqual(a, { id: a.id, teamId: s.teamId, teamName: 'Rood', color: 'rood', kind: 'no_checkpoint', minutes: 5, createdAt: T0 + 5 * M });
   assert.equal(s.emits[0].h, s.hikeId);
   s.at(5 + 1 / 60); loop.tick(); assert.equal(s.emits.length, 1);
   const loop2 = s.mk(); s.at(5 + 2 / 60); loop2.tick(); assert.equal(s.emits.length, 1);
@@ -165,4 +165,56 @@ test('team zonder geraakte startcirkel krijgt na alertMinutes zonder checkpoint 
   clock.t = T0 + 5.9 * M; loop.tick(); assert.equal(emits.length, 0);
   clock.t = T0 + 6 * M; loop.tick();
   assert.equal(emits.length, 1); assert.equal(emits[0].minutes, 5);
+});
+
+// --- Melding "buiten de route" (Uitbreiding Taak 2) ---
+function offSetup({ start = true, hit = false } = {}) {
+  const repo = createRepo(openDb(':memory:'));
+  const hikeId = repo.createHike({ name: 'T', settings: { alertMinutes: 60 } });
+  repo.setRoute(hikeId, [[52, 4.9], [52.01, 4.9]], 1112);
+  repo.replaceCheckpoints(hikeId, [2, 5, 8].map((i, seq) => ({ seq, lat: 52 + i / 1000, lon: 4.9, routeDistanceM: i * 111.2 })));
+  const teamId = repo.createTeam({ hikeId, name: 'Rode Rakkers', color: 'rood', code: 'AAAAAA' });
+  repo.setHikeStatus(hikeId, 'active', T0);
+  if (start) repo.insertClockEvent({ teamId, type: 'start', at: T0 });
+  if (hit) repo.insertHit({ teamId, checkpointSeq: 0, at: T0 });
+  const clock = { t: T0 };
+  const emits = [];
+  const realtime = { emitAlert: (h, a) => emits.push(a) };
+  const tracking = createTracking({ repo, realtime, now: () => clock.t });
+  const loop = createAlertLoop({ repo, realtime, tracking, now: () => clock.t, startupGraceMs: 0 });
+  // 80 m oost van de route vanaf minuut 1
+  const fix = (min, lon) => repo.insertFixes([{ hikeId, teamId, lat: 52.003, lon, accuracy: 5, ts: T0 + min * M, receivedAt: T0 + min * M }]);
+  fix(0, 4.9); for (let m = 1; m <= 12; m++) fix(m, 4.90117);
+  return { repo, hikeId, teamId, clock, emits, loop, fix, at: (min) => { clock.t = T0 + min * M; } };
+}
+
+test('buiten de route: melding na offRouteMinutes, met kind en werkelijke minuten; opnieuw na elke 3 min', () => {
+  const s = offSetup();
+  s.at(3.9); s.loop.tick(); assert.equal(s.emits.length, 0);
+  s.at(4.5); s.loop.tick();
+  assert.equal(s.emits.length, 1);
+  assert.deepEqual(s.emits[0], { id: s.emits[0].id, teamId: s.teamId, teamName: 'Rode Rakkers', color: 'rood', kind: 'off_route', minutes: 3, createdAt: T0 + 4.5 * M });
+  s.at(5); s.loop.tick(); assert.equal(s.emits.length, 1);
+  s.at(7); s.loop.tick(); assert.equal(s.emits.length, 2); assert.equal(s.emits[1].minutes, 6);
+  const a = s.repo.listAlerts(s.hikeId);
+  assert.deepEqual(a.map((x) => [x.kind, x.n, x.refAt]), [['off_route', 1, T0 + M], ['off_route', 2, T0 + M]]);
+});
+
+test('buiten de route: niet zonder lopende klok en zonder hits; wel met hit; niet na stop of in pauze', () => {
+  const s = offSetup({ start: false }); s.at(10); s.loop.tick(); assert.equal(s.emits.length, 0);
+  const h = offSetup({ start: false, hit: true }); h.at(4); h.loop.tick(); assert.equal(h.emits.length, 1);
+  const f = offSetup(); f.repo.insertClockEvent({ teamId: f.teamId, type: 'stop', at: T0 + M });
+  f.at(10); f.loop.tick(); assert.equal(f.emits.length, 0);
+  const p = offSetup(); p.repo.insertClockEvent({ teamId: p.teamId, type: 'pause', at: T0 + M });
+  p.at(10); p.loop.tick(); assert.equal(p.emits.length, 0);
+});
+
+test('buiten de route: terug op route reset, nieuwe afwijking geeft weer melding', () => {
+  const s = offSetup();
+  s.at(4); s.loop.tick(); assert.equal(s.emits.length, 1);
+  s.fix(12.5, 4.9);
+  s.at(13); s.loop.tick(); assert.equal(s.emits.length, 1);
+  for (let m = 14; m <= 17; m++) s.fix(m, 4.90117);
+  s.at(16.9); s.loop.tick(); assert.equal(s.emits.length, 1);
+  s.at(17); s.loop.tick(); assert.equal(s.emits.length, 2); assert.equal(s.emits[1].minutes, 3);
 });

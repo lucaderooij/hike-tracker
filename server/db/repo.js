@@ -1,6 +1,6 @@
 export const DEFAULT_SETTINGS = Object.freeze({
   radiusM: 15, alertMinutes: 5, lookahead: 8, mergeM: 5, maxAccuracyM: 50, matchToleranceM: 12,
-  maxSpeedMps: 3, progressSlackM: 75, progressWindowM: 40, startRadiusM: 30,
+  maxSpeedMps: 3, progressSlackM: 75, progressWindowM: 40, startRadiusM: 30, offRouteM: 50, offRouteMinutes: 3,
 });
 
 const parse = (s) => (s == null ? null : JSON.parse(s));
@@ -25,7 +25,7 @@ const ovRow = (r) => ({ teamId: r.team_id, checkpointSeq: r.checkpoint_seq, stat
 const clockRow = (r) => ({ id: r.id, teamId: r.team_id, type: r.type, at: r.at, by: r.by });
 const corrRow = (r) => ({ id: r.id, teamId: r.team_id, deltaMs: r.delta_ms, reason: r.reason, by: r.by, at: r.at });
 const alertRow = (r) => ({
-  id: r.id, teamId: r.team_id, refAt: r.ref_at, n: r.n, createdAt: r.created_at,
+  id: r.id, teamId: r.team_id, kind: r.kind ?? 'no_checkpoint', refAt: r.ref_at, n: r.n, createdAt: r.created_at,
   dismissedAt: r.dismissed_at, dismissedBy: r.dismissed_by,
 });
 const logRow = (r) => ({
@@ -180,16 +180,16 @@ export function createRepo(db) {
       all('SELECT * FROM corrections WHERE team_id = ? ORDER BY at, id', teamId).map(corrRow),
 
     // alerts
-    insertAlert: ({ teamId, refAt, n, createdAt }) =>
-      ins('INSERT INTO alerts (team_id, ref_at, n, created_at) VALUES (?,?,?,?)', teamId, refAt, n, createdAt),
+    insertAlert: ({ teamId, refAt, n, createdAt, kind = 'no_checkpoint' }) =>
+      ins('INSERT INTO alerts (team_id, ref_at, n, created_at, kind) VALUES (?,?,?,?,?)', teamId, refAt, n, createdAt, kind),
     listAlerts(hikeId, { open } = {}) {
       const openSql = open ? 'AND a.dismissed_at IS NULL' : '';
       return all(`SELECT a.* FROM alerts a JOIN teams t ON t.id = a.team_id
         WHERE t.hike_id = ? ${openSql} ORDER BY a.created_at, a.id`, hikeId).map(alertRow);
     },
     getAlert: (id) => { const r = one('SELECT * FROM alerts WHERE id = ?', id); return r && alertRow(r); },
-    maxAlertN: (teamId, refAt) =>
-      one('SELECT MAX(n) AS m FROM alerts WHERE team_id = ? AND ref_at = ?', teamId, refAt)?.m ?? 0,
+    maxAlertN: (teamId, refAt, kind = 'no_checkpoint') =>
+      one('SELECT MAX(n) AS m FROM alerts WHERE team_id = ? AND ref_at = ? AND kind = ?', teamId, refAt, kind)?.m ?? 0,
     dismissAlert(id, by, at) {
       db.prepare('UPDATE alerts SET dismissed_at = ?, dismissed_by = ? WHERE id = ?').run(at, by ?? null, id);
     },

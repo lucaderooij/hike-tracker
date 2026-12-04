@@ -76,7 +76,7 @@ export function createPanel(els, hub, api) {
   const forms = new Map();   // teamId -> correctieformulier (hergebruikt, focus blijft)
   const dirty = new Set();
   let rankingRefs = [];
-  let alerts = [];           // open meldingen {id, teamId, teamName, color, minutes, createdAt}
+  let alerts = [];           // open meldingen {id, teamId, teamName, color, kind, minutes, createdAt}
   let audio = null;
   const msg = el('p', { class: 'panel-msg', 'aria-live': 'polite' });
 
@@ -291,7 +291,7 @@ export function createPanel(els, hub, api) {
       o.start(); o.stop(audio.currentTime + 0.6);
     } catch { /* geen geluid */ }
   }
-  const alertText = (a) => `${a.teamName}: ${a.minutes} min geen checkpoint`;
+  const alertText = (a) => `${a.teamName}: ${a.minutes} min ${a.kind === 'off_route' ? 'buiten de route' : 'geen checkpoint'}`;
   function toast(a) {
     const sluit = el('button', { type: 'button', class: 'ht-toast__sluit', 'aria-label': `Gezien: ${a.teamName}`, title: 'Gezien', onclick: (e) => dismiss(a.id, e.currentTarget) });
     sluit.innerHTML = icon('vink');
@@ -366,7 +366,9 @@ export function createPanel(els, hub, api) {
     const per = st?.hike?.settings?.alertMinutes ?? 5;
     alerts = (st?.openAlerts ?? []).map((a) => ({
       id: a.id, teamId: a.teamId, teamName: a.teamName ?? names.get(a.teamId)?.name ?? '?',
-      color: a.color ?? names.get(a.teamId)?.color, minutes: a.minutes ?? (a.n ?? 1) * per, createdAt: a.createdAt,
+      color: a.color ?? names.get(a.teamId)?.color, kind: a.kind ?? 'no_checkpoint', createdAt: a.createdAt,
+      minutes: a.minutes ?? (a.kind === 'off_route' && a.refAt != null
+        ? Math.floor((a.createdAt - a.refAt) / 60000) : (a.n ?? 1) * per),
     }));
     renderAll(); renderAlerts();
   }
