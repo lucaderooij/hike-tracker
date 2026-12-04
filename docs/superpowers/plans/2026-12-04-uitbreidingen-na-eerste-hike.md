@@ -359,11 +359,11 @@ een stap telt pas als de positie ≥ max(5 m, gemiddelde accuracy van beide fixe
 snelheid > 6 m/s worden overgeslagen (GPS-sprong). Wordt in Taak 16 vervangen door de wegvolgende afstand als die er is.
 
 **Definition of Done:**
-- [ ] Tests: rechte lijn 1000 m met ruis σ 3 m → 970–1030 m; 10 min stilstaan met ruis σ 5 m → < 20 m; één sprong van 300 m in 3 s → telt niet; fixes vóór klokstart tellen niet.
-- [ ] Tests `formatDistance`: 0 → "0 m"; 999,4 → "999 m"; 999,6 → "1,00 km"; 1000 → "1,00 km"; 3413 → "3,41 km"; 12345 → "12,35 km".
-- [ ] Leiding-teamkaart toont de afstand met `formatDistance` (bv. "850 m gelopen" / "3,41 km gelopen"), ververst minstens elke 30 s tijdens de hike.
-- [ ] Archief (hike.html) toont per team de afstand met `formatDistance` (geen aparte exacte-metersaanduiding); CSV-export heeft kolom `afstand_m`.
-- [ ] Lokale replay hike 2: afstanden per team in de commitbeschrijving, naast routelengte 4166 m en de ruwe som (Blauw 3413, Groen 3251, Rood 4703 m).
+- [x] Tests: rechte lijn 1000 m met ruis σ 3 m → 970–1030 m; 10 min stilstaan met ruis σ 5 m → < 20 m; één sprong van 300 m in 3 s → telt niet; fixes vóór klokstart tellen niet.
+- [x] Tests `formatDistance`: 0 → "0 m"; 999,4 → "999 m"; 999,6 → "1,00 km"; 1000 → "1,00 km"; 3413 → "3,41 km"; 12345 → "12,35 km".
+- [x] Leiding-teamkaart toont de afstand met `formatDistance` (bv. "850 m gelopen" / "3,41 km gelopen"), ververst minstens elke 30 s tijdens de hike.
+- [x] Archief (hike.html) toont per team de afstand met `formatDistance` (geen aparte exacte-metersaanduiding); CSV-export heeft kolom `afstand_m`.
+- [x] Lokale replay hike 2: afstanden per team in de commitbeschrijving, naast routelengte 4166 m en de ruwe som (Blauw 3413, Groen 3251, Rood 4703 m).
 
 ### Taak 15: Onderzoek — spoor over echte wegen/paden (map matching)
 

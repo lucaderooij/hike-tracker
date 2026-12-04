@@ -2,7 +2,7 @@
 // Alle door gebruikers ingevoerde tekst (teamnamen, redenen) via textContent.
 import { TEAM_LETTER } from '../shared/colors.js';
 import { icon } from '../shared/icons.js';
-import { formatAgo, formatDuration, formatTime } from '../shared/format.js';
+import { formatAgo, formatDuration, formatTime, formatDistance } from '../shared/format.js';
 
 const CLOCK_LABELS = { not_started: 'Nog niet gestart', running: 'Loopt', paused: 'Gepauzeerd', finished: 'Gefinisht' };
 const distM = (a, b) => {
@@ -163,6 +163,7 @@ export function createPanel(els, hub, api) {
     r.time = el('div', { class: 'ht-teamkaart__klok clock-time' });
     r.clock = el('span', { class: 'ht-chip clock-status' });
     r.last = el('span', { class: 'ht-chip ht-chip--rust' });
+    r.dist = el('span', { class: 'ht-muted team-distance' });
     r.warn = el('p', { class: 'start-warn', hidden: true });
     r.warn.insertAdjacentHTML('afterbegin', icon('waarschuwing'));
     r.warn.append('Nog niet gestart — controleer of de klok moet starten');
@@ -179,7 +180,7 @@ export function createPanel(els, hub, api) {
     }
     r.root = el('article', { class: `ht-teamkaart team-card ${teamClass(t.color)}` },
       el('div', { class: 'ht-teamkaart__kop' }, disc(t.color), el('div', {}, r.name, r.update), r.time),
-      el('div', { class: 'ht-teamkaart__telling' }, r.clock, r.last),
+      el('div', { class: 'ht-teamkaart__telling' }, r.clock, r.last, r.dist),
       r.warn,
       el('div', { class: 'ht-voortgang' }, el('div', { class: 'ht-voortgang__rij' }, r.counts, r.extra), r.bar),
       row);
@@ -224,6 +225,7 @@ export function createPanel(els, hub, api) {
     r.update.textContent = t.lastFix
       ? `${formatAgo(Math.max(0, now - t.lastFix.ts))}${t.lastFix.accuracy != null ? ` · ±${Math.round(t.lastFix.accuracy)} m` : ''}`
       : 'Nog geen locatie ontvangen';
+    r.dist.textContent = `${formatDistance(t.distanceM ?? 0)} gelopen`;
     const s = t.statuses ?? [];
     const hit = s.filter((x) => x === 'hit').length;
     const skipped = s.filter((x) => x === 'skipped_open' || x === 'skipped_approved').length;
@@ -434,6 +436,7 @@ export function createPanel(els, hub, api) {
   hub.on('live', onLive);
   hub.on('location', (loc) => { if (loc.kind === 'team') dirty.add(loc.id); });
   hub.on('progress', (p) => { dirty.add(p.teamId); });
+  hub.on('distance', (d) => { dirty.add(d.teamId); });
   hub.on('clock', (c) => { clockAt.set(c.teamId, Date.now()); dirty.add(c.teamId); scheduleRanking(); });
   hub.on('totals', (m) => {
     const t = hub.state?.teams.get(m.teamId); if (!t) return;

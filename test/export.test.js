@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { teamDistanceM } from '../server/logic/distance.js';
 import assert from 'node:assert/strict';
 import { createApp } from '../server/app.js';
 import { loadConfig } from '../server/config.js';
@@ -7,7 +8,7 @@ import { createRepo } from '../server/db/repo.js';
 import { parseGpx } from '../server/geo/gpx.js';
 import { formatDuration, buildCsv, buildTeamGpx, decimateFixes, statusTimeline, CSV_HEADER } from '../server/services/export.js';
 
-const HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist';
+const HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist;afstand_m';
 
 test('formatDuration', () => {
   assert.equal(formatDuration(5263000), '1:27:43');
@@ -26,14 +27,14 @@ test('buildCsv: BOM, header, ; separator, CRLF, escaping', () => {
   assert.equal(CSV_HEADER, HEADER);
   const csv = buildCsv([
     { name: 'B;x', color: 'geel', rank: null, clock: { elapsedMs: 0 }, corrections: [], totalMs: 0,
-      counts: { hit: 0, skipped_approved: 0, skipped_open: 0, rejected: 0, pending: 3 } },
+      counts: { hit: 0, skipped_approved: 0, skipped_open: 0, rejected: 0, pending: 3 }, distanceM: 0 },
     { name: 'A', color: 'rood', rank: 1, clock: { elapsedMs: 5263000 }, corrections: [{ deltaMs: 120000 }], totalMs: 5383000,
-      counts: { hit: 2, skipped_approved: 1, skipped_open: 0, rejected: 0, pending: 0 } },
+      counts: { hit: 2, skipped_approved: 1, skipped_open: 0, rejected: 0, pending: 0 }, distanceM: 3413 },
   ]);
   assert.ok(csv.startsWith('﻿' + HEADER + '\r\n'));
   const lines = csv.slice(1).split('\r\n');
-  assert.equal(lines[1], '1;A;rood;1:27:43;+0:02:00;1:29:43;2;1;0;0;0');
-  assert.equal(lines[2], ';"B;x";geel;0:00:00;0:00:00;0:00:00;0;0;0;0;3');
+  assert.equal(lines[1], '1;A;rood;1:27:43;+0:02:00;1:29:43;2;1;0;0;0;3413');
+  assert.equal(lines[2], ';"B;x";geel;0:00:00;0:00:00;0:00:00;0;0;0;0;3;0');
 });
 
 test('buildTeamGpx: trkpt count and parseable', () => {
@@ -59,6 +60,7 @@ async function withServer(fn) {
   const t1 = repo.createTeam({ hikeId, name: 'Rood', color: 'rood', code: 'AAAAAA' });
   const t2 = repo.createTeam({ hikeId, name: 'Geel', color: 'geel', code: 'BBBBBB' });
   const t3 = repo.createTeam({ hikeId, name: 'Blauw', color: 'blauw', code: 'CCCCCC' });
+  const t4 = repo.createTeam({ hikeId, name: 'Groen', color: 'groen', code: 'DDDDDD' });
   const clock = (team, start, stop) => { repo.insertClockEvent({ teamId: team, type: 'start', at: start }); repo.insertClockEvent({ teamId: team, type: 'stop', at: stop }); };
   clock(t1, 0, 3_000_000); clock(t2, 0, 2_000_000);
   repo.insertCorrection({ teamId: t2, deltaMs: 1_500_000, at: 1 }); // t2 total 3.5M > t1 3M
@@ -67,7 +69,9 @@ async function withServer(fn) {
   repo.setOverride({ teamId: t2, checkpointSeq: 1, status: 'rejected', at: 900 });
   repo.insertFixes([{ hikeId, teamId: t2, lat: 52, lon: 4.9, accuracy: 10, ts: 0, receivedAt: 1 }, { hikeId, teamId: t2, lat: 52, lon: 4.9, accuracy: 80, ts: 9000, receivedAt: 1 }, { hikeId, teamId: t3, lat: 52, lon: 4.9, accuracy: null, ts: 0, receivedAt: 1 }]);
   repo.insertFixes(Array.from({ length: 12 }, (_, i) => ({ hikeId, teamId: t1, lat: 52, lon: 4.9, accuracy: 5, ts: i * 1000, receivedAt: 1 })));
-  try { await fn({ base, get, hikeId, t1, t2, t3 }); } finally {
+  // Uitbreiding Taak 14: Groen (t4) loopt 495 m noordwaarts (geen klok → alle fixes tellen).
+  repo.insertFixes(Array.from({ length: 100 }, (_, i) => ({ hikeId, teamId: t4, lat: 52 + (i * 5) / 111_195, lon: 4.9, accuracy: 5, ts: 100_000 + i * 4000, receivedAt: 1 })));
+  try { await fn({ base, get, repo, hikeId, t1, t2, t3, t4 }); } finally {
     io.close(); await new Promise((r) => httpServer.close(() => r()));
   }
 }
@@ -77,7 +81,7 @@ test('API requires leiding', () => withServer(async ({ base, hikeId, t1 }) => {
   assert.equal((await fetch(`${base}/api/teams/${t1}/track.gpx`)).status, 401);
 }));
 
-test('results: rank by totalMs, counts, unknown 404', () => withServer(async ({ get, hikeId, t1, t2, t3 }) => {
+test('results: rank by totalMs, counts, unknown 404', () => withServer(async ({ get, repo, hikeId, t1, t2, t3, t4 }) => {
   const r = await get(`/api/hikes/${hikeId}/results`);
   assert.equal(r.status, 200);
   const b = await r.json();
@@ -92,6 +96,10 @@ test('results: rank by totalMs, counts, unknown 404', () => withServer(async ({ 
   assert.deepEqual(by[t1].statusTimeline, [{ at: 100, statuses: ['hit', 'pending'] }]);
   assert.deepEqual(by[t2].statusTimeline, [{ at: 150, statuses: ['hit', 'pending'] }, { at: 900, statuses: ['hit', 'rejected'] }]);
   assert.deepEqual(by[t3].statusTimeline, []);
+  // Uitbreiding Taak 14: gelopen afstand per team (t1 staat stil, t4 loopt ~495 m).
+  assert.equal(by[t1].distanceM, 0);
+  assert.ok(by[t4].distanceM >= 470 && by[t4].distanceM <= 500, String(by[t4].distanceM));
+  assert.equal(by[t4].distanceM, teamDistanceM(repo.listFixes({ hikeId, teamId: t4 }), repo.listClockEvents(t4), repo.getHike(hikeId).settings, 10_000_000));
   assert.ok(Array.isArray(b.alerts) && Array.isArray(b.log) && b.hike.id === hikeId && b.checkpoints.length === 2);
   assert.equal((await get('/api/hikes/999/results')).status, 404);
   assert.equal((await get('/api/teams/999/track.gpx')).status, 404);
@@ -113,7 +121,7 @@ test('export.csv', () => withServer(async ({ get, hikeId }) => {
   assert.deepEqual([...buf.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
   const lines = buf.toString('utf8').slice(1).split('\r\n');
   assert.equal(lines[0], HEADER);
-  assert.match(lines[1], /^1;Rood;rood;0:50:00;0:00:00;0:50:00;1;0;0;0;1$/);
+  assert.match(lines[1], /^1;Rood;rood;0:50:00;0:00:00;0:50:00;1;0;0;0;1;0$/);
   assert.match(lines[2], /^2;Geel;/);
   assert.match(lines[3], /^;Blauw;/);
 }));

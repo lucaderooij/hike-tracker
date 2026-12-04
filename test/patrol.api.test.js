@@ -63,9 +63,9 @@ test('team-socket ontvangt geen location/progress terwijl andere teams lopen', (
     const s = ioc(base, { auth: { token: tk }, transports: ['websocket'], reconnection: false });
     s.on('connect', () => resolve(s)); s.on('connect_error', reject);
   });
-  const sa = await conn(tokA), sl = await conn(lei);
-  const got = { a: [], l: [] };
-  sa.onAny((n) => got.a.push(n)); sl.onAny((n) => got.l.push(n));
+  const sa = await conn(tokA), sb = await conn(tokB), sl = await conn(lei);
+  const got = { a: [], b: [], l: [] };
+  sa.onAny((n) => got.a.push(n)); sb.onAny((n) => got.b.push(n)); sl.onAny((n) => got.l.push(n));
   try {
     sa.emit('join', { hikeId: 1 }); // poging om de leidingroom in te gaan
     const t0 = Date.now() - 400_000;
@@ -75,7 +75,10 @@ test('team-socket ontvangt geen location/progress terwijl andere teams lopen', (
     assert.ok(got.l.includes('location'), 'leiding krijgt location (controle dat er events waren)');
     assert.ok(got.l.includes('progress'), 'leiding krijgt progress');
     assert.ok(!got.a.includes('location') && !got.a.includes('progress'), got.a.join(','));
-  } finally { sa.close(); sl.close(); }
+    // Uitbreiding Taak 14: gelopen afstand alleen naar de leiding, ook niet naar het eigen team.
+    assert.ok(got.l.includes('distance'), 'leiding krijgt distance');
+    assert.ok(!got.a.includes('distance') && !got.b.includes('distance'), [...got.a, ...got.b].join(','));
+  } finally { sa.close(); sb.close(); sl.close(); }
 }));
 
 test('patrol track: begrensd op de nieuwste TRACK_MAX_POINTS fixes, oudste eerst', () => withServer(async ({ repo, get, hikeId, a, tokA }) => {

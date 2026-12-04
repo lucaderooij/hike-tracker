@@ -12,7 +12,7 @@ const RECHECK_MS = 30000;
 /**
  * Kleine event-hub zodat een paneelmodule (Task 21) kan meeluisteren:
  *   hub.on('live', (state) => …)      volledige toestand na (her)laden van /live
- *   hub.on('location' | 'progress' | 'clock' | 'totals' | 'alert' | 'alertDismissed' | 'hike', (msg, state) => …)
+ *   hub.on('location' | 'progress' | 'clock' | 'totals' | 'distance' | 'alert' | 'alertDismissed' | 'hike', (msg, state) => …)
  *   hub.state = { hike, checkpoints, teams: Map(id -> team), leiding, openAlerts }
  */
 export const hub = {
@@ -182,13 +182,14 @@ function load() {
 let lastHikeId = null;
 let pending = []; // [evt, msg] ontvangen tijdens een load
 
-/** Werkt hub.state bij voor progress/clock/totals; true als het team bekend is. */
+/** Werkt hub.state bij voor progress/clock/totals/distance; true als het team bekend is. */
 function applyEvent(evt, m) {
   const team = hub.state?.teams.get(m.teamId);
   if (!team) return false;
   if (evt === 'progress') { team.statuses = m.statuses; team.lastHitAt = m.lastHitAt; }
   else if (evt === 'clock') team.clock = m.clock;
   else if (evt === 'totals') { team.corrections = m.corrections; team.totalMs = m.totalMs; }
+  else if (evt === 'distance') team.distanceM = m.distanceM;
   return true;
 }
 /** Meldingen die tijdens een load binnenkwamen in de nieuwe snapshot verwerken. */
@@ -262,7 +263,7 @@ socket.on('location', (loc) => {
   }
   hub.emit('location', loc);
 });
-for (const evt of ['progress', 'clock', 'totals']) socket.on(evt, (m) => onTeamEvent(evt, m));
+for (const evt of ['progress', 'clock', 'totals', 'distance']) socket.on(evt, (m) => onTeamEvent(evt, m));
 // Nieuwe login van een patrouillelid of leiding: contactgegevens in de pop-up bijwerken (Uitbreiding Taak 9).
 socket.on('contact', (m) => {
   if (m.kind === 'team') { const t = hub.state?.teams.get(m.teamId); if (t) t.contacts = m.contacts; mapApi.setContacts('team', m.teamId, m.contacts); }

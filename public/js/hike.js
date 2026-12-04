@@ -1,5 +1,5 @@
 import { apiFetch, getToken } from './shared/api.js';
-import { formatDuration, formatTime } from './shared/format.js';
+import { formatDuration, formatTime, formatDistance } from './shared/format.js';
 import { TEAM_COLORS, TEAM_LETTER, LEIDING_COLOR } from './shared/colors.js';
 import { icon } from './shared/icons.js';
 import { decorate } from './shared/ui.js';
@@ -219,9 +219,10 @@ function renderRanking(teams) {
     // Smal scherm: correcties en eindtijd als tweede regel onder de teamnaam (de kolommen zijn dan verborgen).
     nameTd.append(node('span', `Eindtijd ${formatDuration(t.totalMs)}`, 'gs-sub gs-smal'));
     for (const c of t.corrections) nameTd.append(node('span', `Correctie ${corrText(c)}`, 'gs-sub gs-smal'));
+    nameTd.append(node('span', `${formatDistance(t.distanceM ?? 0)} gelopen`, 'gs-sub gs-smal'));
     const plaats = node('td'); plaats.append(node('span', t.rank ?? '—', `ht-plaats${t.rank === 1 ? ' ht-plaats--1' : ''}`));
     tr.append(plaats, nameTd, node('td', formatDuration(t.clock.elapsedMs), 'num'), corr,
-      node('td', formatDuration(t.totalMs), 'num gs-breed'));
+      node('td', formatDuration(t.totalMs), 'num gs-breed'), node('td', formatDistance(t.distanceM ?? 0), 'num gs-breed'));
     tbody.append(tr);
   }
 }

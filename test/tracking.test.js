@@ -8,6 +8,7 @@ import { createRepo } from '../server/db/repo.js';
 import { createTracking } from '../server/services/tracking.js';
 import { clockState } from '../server/logic/clock.js';
 import { computeProgress } from '../server/logic/progress.js';
+import { teamDistanceM } from '../server/logic/distance.js';
 
 // Rechte route noord: 0.001° lat ≈ 111 m. Start (52.300,4.950), finish (52.310,4.950) ≈ 1112 m.
 const LON = 4.95;
@@ -17,7 +18,7 @@ function fakeRealtime() {
   const emits = [];
   const rec = (name) => (...args) => emits.push({ name, args });
   return { emits, emitLocation: rec('location'), emitProgress: rec('progress'), emitClock: rec('clock'),
-    emitAlert: rec('alert'), emitHike: rec('hike') };
+    emitAlert: rec('alert'), emitHike: rec('hike'), emitDistance: rec('distance') };
 }
 
 function setup({ route, cps, routeLengthM }) {
@@ -167,7 +168,7 @@ async function withServer(fn) {
 }
 
 test('POST /api/locations accepts team fixes and returns clock; status + live snapshot', () => withServer(
-  async ({ post, get, leiding, team, hikeId, teamId }) => {
+  async ({ post, get, repo, leiding, team, hikeId, teamId }) => {
     const r = await post('/api/locations', { fixes: [fix(at(0), 9_000_000), fix(at(1), 9_010_000)] }, team);
     assert.equal(r.status, 200); assert.equal(r.body.accepted, 2); assert.equal(r.body.clock.status, 'running');
     const st = await get('/api/patrol/status', team);
@@ -183,6 +184,13 @@ test('POST /api/locations accepts team fixes and returns clock; status + live sn
     assert.equal(live.body.teams[0].clock.status, 'running');
     assert.equal(live.body.teams[0].totalMs, live.body.teams[0].clock.elapsedMs);
     assert.deepEqual(live.body.teams[0].statuses, ['pending']);
+    // Uitbreiding Taak 14: echt spoor (~1 m/s, 333 m) → distanceM > 0 en gelijk aan de herberekening.
+    const walkOn = [2, 3, 4].map((i) => fix(at(i), 9_010_000 + (i - 1) * 111_000));
+    assert.equal((await post('/api/locations', { fixes: walkOn }, team)).status, 200);
+    const live2 = (await get(`/api/hikes/${hikeId}/live`, leiding)).body.teams[0];
+    assert.ok(live2.distanceM >= 200, String(live2.distanceM));
+    assert.equal(live2.distanceM, teamDistanceM(repo.listFixes({ hikeId, teamId }), repo.listClockEvents(teamId),
+      repo.getHike(hikeId).settings, 10_000_000));
     assert.equal(live.body.leiding[0].name, 'Anna');
     assert.equal(live.body.checkpoints.length, 1);
     assert.deepEqual(live.body.openAlerts, []);
@@ -667,3 +675,21 @@ test('Uitbreiding Taak 9: leiding-location bevat phone; contact-event alleen naa
     const dump = JSON.stringify(teamEvents);
     for (const s of ['Kees', 'Bert', '622222222', '633333333', '644444444', '612345678']) assert.ok(!dump.includes(s), `team-socket: ${s}`);
   }));
+
+test('Uitbreiding Taak 14: gelopen afstand naar de hike-room, hoogstens eens per 25 s per team', () => {
+  const s = straight();
+  const dist = () => s.realtime.emits.filter((e) => e.name === 'distance').map((e) => e.args);
+  s.clock.t = 9_000_000;
+  s.tracking.ingest(s.team, [fix(at(0), 8_940_000), fix(at(1), 9_000_000)]);
+  assert.equal(dist().length, 1);
+  assert.equal(dist()[0][0], s.hikeId);
+  assert.equal(dist()[0][1].teamId, s.teamId);
+  assert.equal(dist()[0][1].distanceM, s.tracking.distanceOf(s.repo.getTeam(s.teamId), s.repo.getHike(s.hikeId), s.clock.t));
+  s.clock.t = 9_020_000;
+  s.tracking.ingest(s.team, [fix(at(2), 9_020_000)]);
+  assert.equal(dist().length, 1); // binnen 25 s: niet opnieuw
+  s.clock.t = 9_025_000; // precies 25 s na de vorige push
+  s.tracking.ingest(s.team, [fix(at(2.2), 9_025_000)]);
+  assert.equal(dist().length, 2);
+  assert.ok(dist()[1][1].distanceM > dist()[0][1].distanceM);
+});

@@ -1,7 +1,7 @@
 import { clockState, totalWithCorrections } from '../logic/clock.js';
 import { statusesFrom } from '../logic/progress.js';
 
-export const CSV_HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist';
+export const CSV_HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist;afstand_m';
 const STATUSES = ['hit', 'skipped_approved', 'skipped_open', 'rejected', 'pending'];
 
 /** ms -> 'u:mm:ss' (uren niet opgevuld), afgerond richting nul; negatief met '-'. */
@@ -35,12 +35,12 @@ export function statusTimeline({ checkpointCount, hits, overrides }) {
 
 /** data: {hike, checkpoints, teams:[{team, statuses, events, corrections}], alerts, log, now} */
 export function buildResults({ hike, checkpoints, teams, alerts, log, now }) {
-  const rows = teams.map(({ team, statuses, statusTimeline = [], events, corrections }) => {
+  const rows = teams.map(({ team, statuses, statusTimeline = [], events, corrections, distanceM = 0 }) => {
     const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
     for (const s of statuses) counts[s] = (counts[s] ?? 0) + 1;
     const clock = clockState(events, now);
     return { id: team.id, name: team.name, color: team.color, statuses, statusTimeline, counts, clock, corrections,
-      totalMs: totalWithCorrections(clock.elapsedMs, corrections), rank: null };
+      totalMs: totalWithCorrections(clock.elapsedMs, corrections), distanceM, rank: null };
   });
   const finished = rows.filter((r) => r.clock.status === 'finished').sort((a, b) => a.totalMs - b.totalMs);
   finished.forEach((r, i) => { r.rank = i > 0 && r.totalMs === finished[i - 1].totalMs ? finished[i - 1].rank : i + 1; });
@@ -59,7 +59,7 @@ export function buildCsv(teams) {
     const corrStr = corr >= 1000 ? '+' + formatDuration(corr) : formatDuration(corr);
     const name = /^[=+\-@]/.test(t.name) ? "'" + t.name : t.name; // formule-injectie voorkomen
     return [t.rank ?? '', name, t.color, formatDuration(t.clock.elapsedMs), corrStr, formatDuration(t.totalMs),
-      t.counts.hit, t.counts.skipped_approved, t.counts.skipped_open, t.counts.rejected, t.counts.pending].map(csvField).join(';');
+      t.counts.hit, t.counts.skipped_approved, t.counts.skipped_open, t.counts.rejected, t.counts.pending, Math.round(t.distanceM ?? 0)].map(csvField).join(';');
   });
   return '\uFEFF' + [CSV_HEADER, ...lines].join('\r\n') + '\r\n';
 }

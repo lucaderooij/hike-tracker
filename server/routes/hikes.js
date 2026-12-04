@@ -65,7 +65,7 @@ export function hikesRouter(deps) {
       const clock = clockState(repo.listClockEvents(team.id), t);
       const corrections = repo.listCorrections(team.id);
       return { id: team.id, name: team.name, color: team.color, lastFix: repo.lastFix(team.id),
-        ...tracking.progressOf(team, checkpoints), clock,
+        ...tracking.progressOf(team, checkpoints), clock, distanceM: tracking.distanceOf(team, hike, t),
         totalMs: totalWithCorrections(clock.elapsedMs, corrections), corrections,
         contacts: repo.contactsForTeam(team.id).map(({ name, phone }) => ({ name, phone })) };
     });

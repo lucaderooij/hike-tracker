@@ -13,13 +13,15 @@ export function exportRouter({ repo, tracking, now = Date.now }) {
   function results(hikeId) {
     const hike = hikeOf(hikeId);
     const checkpoints = repo.listCheckpoints(hike.id);
+    const t = now();
     const teams = repo.listTeams(hike.id).map((team) => ({
       team, statuses: tracking.progressOf(team, checkpoints).statuses,
       statusTimeline: statusTimeline({ checkpointCount: checkpoints.length,
         hits: repo.listHits(team.id), overrides: repo.listOverrides(team.id) }),
       events: repo.listClockEvents(team.id), corrections: repo.listCorrections(team.id),
+      distanceM: tracking.distanceOf(team, hike, t),
     }));
-    return buildResults({ hike, checkpoints, teams, alerts: repo.listAlerts(hike.id), log: repo.listLog(hike.id), now: now() });
+    return buildResults({ hike, checkpoints, teams, alerts: repo.listAlerts(hike.id), log: repo.listLog(hike.id), now: t });
   }
 
   r.get('/hikes/:id/results', leiding, handle((req) => results(req.params.id)));

@@ -3,6 +3,7 @@ import { haversineM } from '../geo/geo.js';
 import { statusesFrom, detectHits } from '../logic/progress.js';
 import { clockState } from '../logic/clock.js';
 import { techniqueCompletions } from '../logic/technique.js';
+import { teamDistanceM } from '../logic/distance.js';
 import { DEFAULT_SETTINGS } from '../db/repo.js';
 import { routeIndex, distToRouteM, matchDetail } from '../geo/route.js';
 
@@ -13,6 +14,7 @@ const MAX_AGE_MS = 24 * 3_600_000;
 const ANCHOR_MARGIN_M = 30;
 const MAX_JUMP_SLACK_M = 40;
 const LATE_START_M = 100;
+const DISTANCE_EVERY_MS = 25_000; // < 30 s, zodat bij uploads van ~3 s de push binnen 30 s komt
 
 const pt = (p) => (Array.isArray(p) ? { lat: p[0], lon: p[1] } : p);
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -92,6 +94,12 @@ export function createTracking({ repo, realtime, now = Date.now }) {
       realtime?.emitTechnique?.(team.id, t);
     }
   }
+
+  // Uitbreiding Taak 14: gelopen afstand binnen het klokvenster (herberekend uit de opgeslagen fixes).
+  function distanceOf(team, hike, t) {
+    return teamDistanceM(repo.listFixes({ hikeId: hike.id, teamId: team.id }), repo.listClockEvents(team.id), hike.settings, t);
+  }
+  const distanceSentAt = new Map(); // teamId -> laatste 'distance'-push (geheugen)
 
   function ingestLeiding(user, fixes, t) {
     const hike = repo.getActiveHike();
@@ -230,11 +238,17 @@ export function createTracking({ repo, realtime, now = Date.now }) {
       emitNewTechniques(team, hike, cps);
     }
     if (clockChanged) realtime?.emitClock(hike.id, team.id, clock);
+    // Alleen naar de hike-room (leiding), gedrosseld: hoogstens eens per 25 s per team.
+    if (accepted.length && t - (distanceSentAt.get(team.id) ?? -Infinity) >= DISTANCE_EVERY_MS) {
+      distanceSentAt.set(team.id, t);
+      realtime?.emitDistance?.(hike.id, { teamId: team.id, distanceM: distanceOf(team, hike, t) });
+    }
     return { accepted: accepted.length, clock };
   }
 
   return {
     progressOf,
+    distanceOf,
     techniquesOf,
     seedTechniques,
     emitNewTechniques,

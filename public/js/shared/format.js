@@ -30,3 +30,9 @@ export function formatPhone(e164) {
   if (s.startsWith('+31')) return `+31 ${s.slice(3)}`;
   return s;
 }
+
+/** Meters -> '850 m' (< 1 km, hele meters) / '3,41 km' (2 decimalen, komma). Eerst afronden op hele meters. */
+export function formatDistance(m) {
+  const r = Math.round(m);
+  return r < 1000 ? `${r} m` : `${(Math.round(r / 10) / 100).toFixed(2).replace('.', ',')} km`;
+}

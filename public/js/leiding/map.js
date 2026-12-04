@@ -1,6 +1,6 @@
 import { TEAM_COLORS, TEAM_ON, TEAM_LETTER, LEIDING_COLOR } from '../shared/colors.js';
 import { closeOnOutside } from '../shared/closeOnOutside.js';
-import { formatAgo, formatPhone } from '../shared/format.js';
+import { formatAgo, formatPhone, formatDistance } from '../shared/format.js';
 
 const L = globalThis.L;
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -81,11 +81,6 @@ export function filterSvg(seq, status, color = 'blauw') {
   svg.append(el('circle', { cx: 22, cy: 22, r: 18, fill: fillFor(defs, status, hexOf(color)), stroke: INKT, 'stroke-width': 2 }));
   mark(svg, status, 22, 22, 7, color);
   return wrap(svg, seq);
-}
-
-/** "850 m" / "1,2 km". */
-export function formatDistance(m) {
-  return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`;
 }
 
 function legendControl() {
