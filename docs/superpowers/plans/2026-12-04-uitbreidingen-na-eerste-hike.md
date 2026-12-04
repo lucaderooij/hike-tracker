@@ -377,11 +377,11 @@ bij een GPS-gat of -sprong = kortste pad tussen de twee punten.
 en een zelf-gehoste OSRM/Valhalla-container (extra opslag/RAM voor een NL-extract, extra onderhoud).
 
 **Definition of Done:**
-- [ ] Prototype draait op de lokale kopie van hike 2 voor 3 teams; per team: ruwe afstand, gefilterde afstand (Taak 14), gematchte afstand, rekentijd.
-- [ ] Visuele controle: gematcht spoor als laag over de luchtfoto in de ingebouwde browser (screenshot per team in het verslag, niet in git).
-- [ ] Go-criteria: (a) gematchte afstand van het team dat de route het volledigst liep binnen ±10 % van 4166 m; (b) ≤ 2 s rekentijd per 1500 fixes;
+- [x] Prototype draait op de lokale kopie van hike 2 voor 3 teams; per team: ruwe afstand, gefilterde afstand (Taak 14), gematchte afstand, rekentijd.
+- [x] Visuele controle: gematcht spoor als laag over de luchtfoto in de ingebouwde browser (screenshot per team in het verslag, niet in git).
+- [x] Go-criteria: (a) gematchte afstand van het team dat de route het volledigst liep binnen ±10 % van 4166 m; (b) ≤ 2 s rekentijd per 1500 fixes;
       (c) op ≥ 95 % van het spoor geen omweg via een verkeerde straat > 50 m.
-- [ ] Verslag (go/no-go + gekozen aanpak + alternatieven) in `docs/DECISIONS.md` en kort in de chat. Bij **no-go**: Taak 16 overslaan, gefilterde afstand blijft.
+- [x] Verslag (go/no-go + gekozen aanpak + alternatieven) in `docs/DECISIONS.md` en kort in de chat. Bij **no-go**: Taak 16 overslaan, gefilterde afstand blijft.
 
 ### Taak 16: Wegvolgend spoor en afstand (alleen bij go uit Taak 15)
 
