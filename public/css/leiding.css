@@ -61,6 +61,14 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 .panel-kop { margin: var(--ruimte-5) 0 var(--ruimte-3); font: 700 13px/16px var(--font-tekst); letter-spacing: .09em; text-transform: uppercase; color: var(--inkt-zacht); }
 .panel-alerts .panel-kop:first-child, .panel-teams .panel-kop:first-child { margin-top: var(--ruimte-3); }
 .btn-row { display: flex; flex-wrap: wrap; gap: var(--ruimte-2); }
+.all-row { display: grid; grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 600px) and (max-width: 899px) { .all-row { grid-template-columns: repeat(4, 1fr); } }
+.all-row .ht-btn, .undo-stop { min-height: 48px; }
+.undo-stop { width: 100%; margin-top: var(--ruimte-2); }
+.undo-stop[hidden] { display: none; }
+.stop-dialoog { max-width: min(92vw, 420px); border: 1px solid var(--lijn); border-radius: var(--radius-m); padding: var(--ruimte-4); background: var(--vlak); color: var(--inkt); box-shadow: var(--schaduw-zwevend); }
+.stop-dialoog::backdrop { background: rgb(0 0 0 / .4); }
+.stop-dialoog__knoppen { justify-content: flex-end; }
 .panel-msg { min-height: 20px; margin: var(--ruimte-2) 0; font-size: 14px; color: var(--inkt-zacht); }
 .panel-msg.error { color: var(--fout); font-weight: 700; }
 

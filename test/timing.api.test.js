@@ -77,7 +77,7 @@ test('hike clock: start-all skips started teams; pause-all/resume-all', () => wi
   assert.equal(r.status, 200); assert.deepEqual(r.body.applied, [t2]);
   assert.deepEqual((await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'pause' })).body.applied, [t1, t2]);
   assert.deepEqual((await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'resume' })).body.applied, [t1, t2]);
-  assert.equal((await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'stop' })).status, 400);
+  assert.equal((await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'x' })).status, 400);
   assert.ok(actions(repo, hikeId).some((l) => l.action === 'clock.all.start' && l.actor === 'Anna'));
 }));
 
@@ -193,4 +193,91 @@ test('hike clock: resume-all skips finished teams', () => withServer(async ({ ca
   assert.deepEqual((await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'resume' })).body.applied, [t2]);
   const live = (await call('GET', `/api/hikes/${hikeId}/live`)).body;
   assert.equal(live.teams.find((t) => t.id === t1).clock.status, 'finished');
+}));
+
+async function fourTeams({ call, repo, hikeId, t1, t2 }) {
+  repo.setHikeStatus(hikeId, 'active');
+  const t3 = repo.createTeam({ hikeId, name: 'Blauw', color: 'blauw', code: 'CCCCCC' });
+  const t4 = repo.createTeam({ hikeId, name: 'Groen', color: 'groen', code: 'DDDDDD' });
+  // t1 not_started, t2 running, t3 paused, t4 finished
+  for (const t of [t2, t3, t4]) await call('POST', `/api/teams/${t}/clock`, { action: 'start' });
+  await call('POST', `/api/teams/${t3}/clock`, { action: 'pause' });
+  await call('POST', `/api/teams/${t4}/clock`, { action: 'stop' });
+  return { t3, t4 };
+}
+const reasons = (body) => Object.fromEntries(body.skipped.map((s) => [s.teamId, s.reason]));
+
+test('alle-acties: alleen geldige toestanden, skipped met reden', async () => {
+  for (const [action, want, why] of [
+    ['start', [0], { 1: 'al bezig', 2: 'al bezig', 3: 'gefinisht' }],
+    ['pause', [1], { 0: 'niet gestart', 2: 'gepauzeerd', 3: 'gefinisht' }],
+    ['resume', [2], { 0: 'niet gestart', 1: 'loopt', 3: 'gefinisht' }],
+    ['stop', [1, 2], { 0: 'niet gestart', 3: 'gefinisht' }],
+  ]) {
+    await withServer(async (ctx) => {
+      const { t3, t4 } = await fourTeams(ctx);
+      const ids = [ctx.t1, ctx.t2, t3, t4];
+      const r = await ctx.call('POST', `/api/hikes/${ctx.hikeId}/clock`, { action });
+      assert.equal(r.status, 200, action);
+      assert.deepEqual(r.body.applied, want.map((i) => ids[i]), action);
+      assert.deepEqual(reasons(r.body), Object.fromEntries(Object.entries(why).map(([i, w]) => [ids[i], w])), action);
+    });
+  }
+});
+
+test('stop alle + undo_stop: zelfde teams lopen weer, tussentijd telt mee', () => withServer(async (ctx) => {
+  const { call, repo, clock, hikeId, t2 } = ctx;
+  const { t3, t4 } = await fourTeams(ctx);
+  clock.t += 10_000;
+  assert.deepEqual((await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'stop' })).body.applied, [t2, t3]);
+  assert.equal((await call('GET', `/api/hikes/${hikeId}/live`)).body.canUndoStop, true);
+  clock.t += 5_000;
+  const u = await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'undo_stop' });
+  assert.equal(u.status, 200); assert.deepEqual(u.body.applied, [t2, t3]);
+  assert.deepEqual(reasons(u.body), {});
+  assert.deepEqual(u.body.restored, { [t2]: 'running', [t3]: 'paused' });
+  const st = (id) => clockState(repo.listClockEvents(id), clock.t);
+  assert.equal(st(t2).status, 'running'); assert.equal(st(t2).elapsedMs, 15_000);
+  assert.equal(st(t3).status, 'paused'); assert.equal(st(t3).elapsedMs, 0);
+  clock.t += 5_000;
+  assert.equal(st(t2).elapsedMs, 20_000); assert.equal(st(t3).elapsedMs, 0); assert.equal(st(t4).status, 'finished');
+  assert.equal((await call('GET', `/api/hikes/${hikeId}/live`)).body.canUndoStop, false);
+  assert.equal((await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'undo_stop' })).status, 409);
+  assert.ok(actions(repo, hikeId).some((l) => l.action === 'clock.all.undo_stop'));
+}));
+
+test('undo_stop raakt team dat na de stop handmatig hervat en opnieuw gestopt is niet', () => withServer(async ({ call, repo, clock, hikeId, t1, t2 }) => {
+  repo.setHikeStatus(hikeId, 'active');
+  await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'start' });
+  clock.t += 10_000;
+  await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'stop' });
+  clock.t += 1_000;
+  await call('POST', `/api/teams/${t1}/clock`, { action: 'resume' });
+  clock.t += 1_000;
+  await call('POST', `/api/teams/${t1}/clock`, { action: 'stop' });
+  const before = repo.listClockEvents(t1).length;
+  const u = await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'undo_stop' });
+  assert.deepEqual(u.body.applied, [t2]);
+  assert.deepEqual(reasons(u.body), { [t1]: 'handmatig gewijzigd' });
+  assert.equal(repo.listClockEvents(t1).length, before);
+  assert.equal(clockState(repo.listClockEvents(t1), clock.t).status, 'finished');
+}));
+
+test('undo_stop zonder eerdere stop → 409', () => withServer(async ({ call, repo, hikeId }) => {
+  repo.setHikeStatus(hikeId, 'active');
+  const r = await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'undo_stop' });
+  assert.equal(r.status, 409); assert.match(JSON.stringify(r.body), /Niets om ongedaan te maken/);
+  assert.equal((await call('GET', `/api/hikes/${hikeId}/live`)).body.canUndoStop, false);
+}));
+
+test('undo_stop na hike afronden en heropenen → 409', () => withServer(async ({ call, repo, clock, hikeId }) => {
+  repo.setHikeStatus(hikeId, 'active');
+  await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'start' });
+  clock.t += 10_000;
+  await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'stop' });
+  assert.equal((await call('POST', `/api/hikes/${hikeId}/finish`)).status, 200);
+  clock.t += 1_000;
+  assert.equal((await call('POST', `/api/hikes/${hikeId}/reopen`)).status, 200);
+  assert.equal((await call('GET', `/api/hikes/${hikeId}/live`)).body.canUndoStop, false);
+  assert.equal((await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'undo_stop' })).status, 409);
 }));

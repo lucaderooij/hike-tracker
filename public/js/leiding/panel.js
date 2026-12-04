@@ -12,6 +12,18 @@ const distM = (a, b) => {
 };
 const COLOR_ORDER = ['rood', 'geel', 'blauw', 'groen'];
 const CLOCK_CHIP = { not_started: 'ht-chip--rust', running: 'ht-chip--goed ht-chip--dot', paused: 'ht-chip--let-op ht-chip--dot', finished: 'ht-chip--info' };
+const ALL_DONE = { start: 'Gestart', pause: 'Gepauzeerd', resume: 'Hervat', stop: 'Gestopt', undo_stop: 'Hersteld' };
+const ALL_NONE = { start: 'Niets gestart', pause: 'Niets gepauzeerd', resume: 'Niets hervat', stop: 'Niets gestopt', undo_stop: 'Niets hersteld' };
+/** Melding na een alle-actie: "Gestart: Rood, Geel · al bezig: Blauw". */
+export function allClockText(action, r, nameOf) {
+  const names = (ids) => ids.map(nameOf).join(', ');
+  const label = (id) => (r.restored?.[id] ? `${nameOf(id)} (${r.restored[id] === 'paused' ? 'gepauzeerd' : 'loopt'})` : nameOf(id));
+  const parts = [r.applied?.length ? `${ALL_DONE[action]}: ${r.applied.map(label).join(', ')}` : ALL_NONE[action]];
+  const byReason = new Map();
+  for (const s of r.skipped ?? []) byReason.set(s.reason, [...(byReason.get(s.reason) ?? []), s.teamId]);
+  for (const [reason, ids] of byReason) parts.push(`${reason}: ${names(ids)}`);
+  return parts.join(' · ');
+}
 const BTN_ICON = { start: 'play', pause: 'pauze', resume: 'play', stop: 'vlag' };
 const teamClass = (color) => `ht-team${TEAM_LETTER[color] ? ` ht-team--${color}` : ''}`;
 /** Teamschijf: kleur altijd samen met letter (en naam ernaast). */
@@ -112,12 +124,32 @@ export function createPanel(els, hub, api) {
   async function teamClock(t, action) {
     if (action === 'stop' && !confirm(`Klok van ${t.name} stoppen?`)) return;
     const r = await call(`/api/teams/${t.id}/clock`, { action });
+    if (r?.clock) setUndo(false);
     if (r?.clock) { t.clock = r.clock; clockAt.set(t.id, Date.now()); renderAll(); }
   }
   async function hikeClock(action) {
     const st = hub.state; if (!st) return;
+    if (action === 'stop' && !await confirmStopAll()) return;
     const r = await call(`/api/hikes/${st.hike.id}/clock`, { action });
-    if (r) say(r.applied?.length ? `Toegepast op ${r.applied.length} team(s).` : 'Geen teams om dit op toe te passen.');
+    if (!r) { if (action === 'undo_stop') setUndo(false); return; }
+    setUndo(action === 'stop' && r.applied?.length > 0);
+    say(allClockText(action, r, (id) => hub.state?.teams.get(id)?.name ?? `team ${id}`));
+  }
+  let canUndo = false;
+  function setUndo(v) { canUndo = !!v; undoBtn.hidden = !canUndo; }
+  // Bevestiging voor Stop alle: native <dialog>, nooit window.confirm.
+  const stopDialog = el('dialog', { class: 'stop-dialoog', 'aria-labelledby': 'stop-dialoog-tekst' },
+    el('form', { method: 'dialog' },
+      el('p', { id: 'stop-dialoog-tekst', text: 'Alle lopende en gepauzeerde teams finishen? Je kunt dit daarna ongedaan maken.' }),
+      el('div', { class: 'btn-row stop-dialoog__knoppen' },
+        el('button', { type: 'submit', value: 'annuleer', class: 'ht-btn ht-btn--secundair', text: 'Annuleren' }),
+        el('button', { type: 'submit', value: 'stop', class: 'ht-btn ht-btn--primair', text: 'Stop alle' }))));
+  function confirmStopAll() {
+    return new Promise((resolve) => {
+      stopDialog.returnValue = '';
+      stopDialog.addEventListener('close', () => resolve(stopDialog.returnValue === 'stop'), { once: true });
+      stopDialog.showModal();
+    });
   }
 
   // ---- Teamkaarten ----
@@ -339,10 +371,13 @@ export function createPanel(els, hub, api) {
   const allRow = el('div', { class: 'btn-row all-row' },
     iconBtn('ht-btn ht-btn--primair ht-btn--klein', 'Start alle', 'play', { onclick: () => hikeClock('start') }),
     iconBtn('ht-btn ht-btn--secundair ht-btn--klein', 'Pauzeer alle', 'pauze', { onclick: () => hikeClock('pause') }),
-    iconBtn('ht-btn ht-btn--secundair ht-btn--klein', 'Hervat alle', 'play', { onclick: () => hikeClock('resume') }));
+    iconBtn('ht-btn ht-btn--secundair ht-btn--klein', 'Hervat alle', 'play', { onclick: () => hikeClock('resume') }),
+    iconBtn('ht-btn ht-btn--secundair ht-btn--klein', 'Stop alle', 'vlag', { onclick: (e) => guarded('stopAll', e.currentTarget, () => hikeClock('stop')) }));
+  const undoBtn = iconBtn('ht-btn ht-btn--secundair ht-btn--klein undo-stop', 'Stop alle ongedaan maken', 'play',
+    { hidden: '', onclick: (e) => guarded('undoStop', e.currentTarget, () => hikeClock('undo_stop')) });
   const cardBox = el('div', { class: 'cards' });
   const rankingBox = el('div', { class: 'ranking' });
-  els.teams.replaceChildren(el('h2', { class: 'panel-kop', text: 'Teams' }), allRow, msg, cardBox, el('h2', { class: 'panel-kop', text: 'Klassement' }), rankingBox);
+  els.teams.replaceChildren(el('h2', { class: 'panel-kop', text: 'Teams' }), allRow, undoBtn, msg, stopDialog, cardBox, el('h2', { class: 'panel-kop', text: 'Klassement' }), rankingBox);
 
   function renderAll() {
     const now = Date.now();
@@ -370,6 +405,7 @@ export function createPanel(els, hub, api) {
       minutes: a.minutes ?? (a.kind === 'off_route' && a.refAt != null
         ? Math.floor((a.createdAt - a.refAt) / 60000) : (a.n ?? 1) * per),
     }));
+    setUndo(st?.canUndoStop);
     renderAll(); renderAlerts();
   }
   hub.on('live', onLive);

@@ -69,7 +69,8 @@ export function hikesRouter(deps) {
         totalMs: totalWithCorrections(clock.elapsedMs, corrections), corrections };
     });
     const leiding = repo.lastFixesByLeiding(hike.id).map((f) => ({ name: f.leidingName, lastFix: f }));
-    return { hike, checkpoints, teams, leiding, openAlerts: repo.listAlerts(hike.id, { open: true }) };
+    return { hike, checkpoints, teams, leiding, openAlerts: repo.listAlerts(hike.id, { open: true }),
+      canUndoStop: deps.timingService.canUndoStop(hike.id) };
   }));
   r.get('/:id', handle((req) => svc.detail(req.params.id)));
   r.patch('/:id', handle((req) => { svc.update(req.params.id, req.body ?? {}, who(req)); }));

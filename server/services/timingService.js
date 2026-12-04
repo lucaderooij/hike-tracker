@@ -4,7 +4,12 @@ import { HttpError } from './hikeService.js';
 
 const fail = (status, message) => { throw new HttpError(status, message); };
 const TEAM_ACTIONS = ['start', 'pause', 'resume', 'stop'];
-const ALL_ACTIONS = ['start', 'pause', 'resume'];
+const ALL_ACTIONS = ['start', 'pause', 'resume', 'stop', 'undo_stop'];
+// Alle-acties: in welke toestanden een actie geldt (strenger dan canApply: Hervat alle nooit op gefinishte teams).
+const ALL_FROM = { start: ['not_started'], pause: ['running'], resume: ['paused'], stop: ['running', 'paused'] };
+const SKIP_REASON = { not_started: 'niet gestart', running: 'loopt', paused: 'gepauzeerd', finished: 'gefinisht' };
+const skipReason = (action, status) =>
+  (action === 'start' && (status === 'running' || status === 'paused') ? 'al bezig' : SKIP_REASON[status] ?? status);
 const STATUSES = ['pending', 'hit', 'skipped_open', 'skipped_approved', 'rejected'];
 const MAX_DELTA_S = 24 * 3600;
 
@@ -27,6 +32,17 @@ export function createTimingService({ repo, realtime, tracking, now = Date.now }
   // Auto-events gebruiken de telefoon-ts (tot 60 s in de toekomst); een handmatig event moet niet
   // eerder liggen, anders sorteert replay() het ervóór en wordt het stil genegeerd.
   const eventTime = (events, t) => Math.max(t, ...events.map((e) => e.at)); // gelijke at: volgorde op id
+
+  // Teams uit de laatste "Stop alle" (nog niet ongedaan gemaakt) waarvan díe stop nog het laatste klokevent is.
+  // Een latere undo, hike-finish of heropening beëindigt de ongedaan-maakbaarheid.
+  const ENDS_UNDO = ['clock.all.stop', 'clock.all.undo_stop', 'finish', 'reopen'];
+  const undoableStop = (hikeId) => {
+    const last = repo.listLog(hikeId).findLast((l) => ENDS_UNDO.includes(l.action));
+    if (last?.action !== 'clock.all.stop') return { undo: [], changed: [] };
+    const events = last.detail?.events ?? [];
+    const isLast = ({ teamId, eventId }) => repo.listClockEvents(teamId).at(-1)?.id === eventId;
+    return { undo: events.filter(isLast), changed: events.filter((e) => !isLast(e)) };
+  };
 
   return {
     teamClock(teamId, action, by) {
@@ -51,24 +67,47 @@ export function createTimingService({ repo, realtime, tracking, now = Date.now }
       const hike = repo.getHike(Number(hikeId)) ?? fail(404, 'Niet gevonden');
       requireActive(hike);
       const t = now();
-      const applied = [];
+      const applied = [], skipped = [], stopEvents = [], restored = {};
       let tMax = t;
       repo.transaction(() => {
+        if (action === 'undo_stop') {
+          const { undo, changed } = undoableStop(hike.id);
+          if (!undo.length) fail(409, 'Niets om ongedaan te maken');
+          // Zelfde pad als "Hervat na Stop" per team: een resume-event na de stop (tussentijd telt mee bij lopende teams).
+          // Was het team gepauzeerd bij Stop alle, dan direct een pause op hetzelfde moment: weer gepauzeerd, tijd ongewijzigd.
+          for (const { teamId, from } of undo) {
+            const at = eventTime(repo.listClockEvents(teamId), t);
+            tMax = Math.max(tMax, at);
+            repo.insertClockEvent({ teamId, type: 'resume', at, by });
+            if (from === 'paused') repo.insertClockEvent({ teamId, type: 'pause', at, by });
+            applied.push(teamId);
+            restored[teamId] = from === 'paused' ? 'paused' : 'running';
+          }
+          for (const { teamId } of changed) skipped.push({ teamId, reason: 'handmatig gewijzigd' });
+          repo.log(hike.id, by, 'clock.all.undo_stop', { applied, restored }, t);
+          return;
+        }
         for (const team of repo.listTeams(hike.id)) {
           const events = repo.listClockEvents(team.id);
-          if (!canApply(events, action).ok) continue;
-          // Hervat alle: alleen gepauzeerde teams, nooit gefinishte (eindtijd zou stil doorlopen).
-          if (action === 'resume' && clockState(events, t).status !== 'paused') continue;
+          const status = clockState(events, t).status;
+          if (!ALL_FROM[action].includes(status) || !canApply(events, action).ok) {
+            skipped.push({ teamId: team.id, reason: skipReason(action, status) });
+            continue;
+          }
           const at = eventTime(events, t);
           tMax = Math.max(tMax, at);
-          repo.insertClockEvent({ teamId: team.id, type: action, at, by });
+          const eventId = repo.insertClockEvent({ teamId: team.id, type: action, at, by });
           applied.push(team.id);
+          stopEvents.push({ teamId: team.id, eventId, from: status });
         }
-        repo.log(hike.id, by, `clock.all.${action}`, { applied }, t);
+        repo.log(hike.id, by, `clock.all.${action}`, action === 'stop' ? { applied, events: stopEvents } : { applied }, t);
       });
       for (const id of applied) emitClock(hike.id, id, tMax);
-      return { applied };
+      return action === 'undo_stop' ? { applied, skipped, restored } : { applied, skipped };
     },
+
+    /** Is er een "Stop alle" die nog ongedaan gemaakt kan worden? (zelfde regel als undo_stop) */
+    canUndoStop: (hikeId) => undoableStop(Number(hikeId)).undo.length > 0,
 
     addCorrection(teamId, body, by) {
       const team = teamOf(teamId);

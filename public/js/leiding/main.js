@@ -146,7 +146,7 @@ async function doLoad() {
     showNoHike(false);
     $('hike-name').textContent = live.hike.name;
     document.title = `Leiding - ${live.hike.name}`;
-    hub.state = { hike: live.hike, checkpoints: live.checkpoints, teams: new Map(live.teams.map((t) => [t.id, t])), leiding: live.leiding, openAlerts: live.openAlerts };
+    hub.state = { hike: live.hike, checkpoints: live.checkpoints, teams: new Map(live.teams.map((t) => [t.id, t])), leiding: live.leiding, openAlerts: live.openAlerts, canUndoStop: live.canUndoStop };
     // Events die tijdens het laden binnenkwamen zijn nieuwer dan de snapshot: opnieuw toepassen.
     for (const [evt, msg] of pending) (evt === 'alert' || evt === 'alertDismissed' ? applyAlertEvent : applyEvent)(evt, msg);
     pending = [];

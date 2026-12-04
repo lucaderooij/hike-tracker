@@ -135,14 +135,14 @@ Schemawijzigingen zijn **additief** via een kleine migratiestap, zodat de produc
   `undo_stop` hervat alleen de teams uit de laatste `clock.all.stop` (actionlog) waarvan díe stop nog het laatste klokevent is.
 
 **Definition of Done:**
-- [ ] Test: 4 teams in toestanden not_started / running / paused / finished → `start` past alleen toe op not_started, `pause` alleen op running, `resume` alleen op paused, `stop` op running + paused; `skipped` noemt de rest met reden.
-- [ ] Test: `stop` daarna `undo_stop` → dezelfde teams lopen weer; gemeten tijd = vóór de stop + tussentijd (zoals bestaande "Hervat na Stop").
-- [ ] Test: na `stop` handmatig team A hervatten en opnieuw stoppen → `undo_stop` raakt team A niet.
-- [ ] Test: `undo_stop` zonder eerdere `stop` → 409 "Niets om ongedaan te maken".
-- [ ] UI: rij Start alle / Pauzeer alle / Hervat alle / **Stop alle**; Stop alle toont een bevestigingsdialoog ("Alle lopende en gepauzeerde teams finishen? Je kunt dit daarna ongedaan maken.") en voert niets uit bij Annuleren.
-- [ ] UI: na Stop alle verschijnt een knop "Stop alle ongedaan maken" (zichtbaar tot de volgende klokactie of herladen-met-niets-om-te-herstellen).
-- [ ] UI: na elke alle-actie een toast/melding die zegt op welke teams het is toegepast en welke zijn overgeslagen (bijv. "Gestart: Rood, Geel · al bezig: Blauw").
-- [ ] Browsercontrole op 375 px: de vier knoppen passen netjes (geen overloop).
+- [x] Test: 4 teams in toestanden not_started / running / paused / finished → `start` past alleen toe op not_started, `pause` alleen op running, `resume` alleen op paused, `stop` op running + paused; `skipped` noemt de rest met reden.
+- [x] Test: `stop` daarna `undo_stop` → dezelfde teams lopen weer; gemeten tijd = vóór de stop + tussentijd (zoals bestaande "Hervat na Stop").
+- [x] Test: na `stop` handmatig team A hervatten en opnieuw stoppen → `undo_stop` raakt team A niet.
+- [x] Test: `undo_stop` zonder eerdere `stop` → 409 "Niets om ongedaan te maken".
+- [x] UI: rij Start alle / Pauzeer alle / Hervat alle / **Stop alle**; Stop alle toont een bevestigingsdialoog ("Alle lopende en gepauzeerde teams finishen? Je kunt dit daarna ongedaan maken.") en voert niets uit bij Annuleren.
+- [x] UI: na Stop alle verschijnt een knop "Stop alle ongedaan maken" (zichtbaar tot de volgende klokactie of herladen-met-niets-om-te-herstellen).
+- [x] UI: na elke alle-actie een toast/melding die zegt op welke teams het is toegepast en welke zijn overgeslagen (bijv. "Gestart: Rood, Geel · al bezig: Blauw").
+- [x] Browsercontrole op 375 px: de vier knoppen passen netjes (geen overloop).
 
 ### Taak 4: Geluidsknop aan/uit
 
