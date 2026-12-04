@@ -34,6 +34,12 @@
     <p id="fatal" class="ht-banner ht-banner--fout patrouille__banner" role="alert" hidden></p>
     <p id="wake-warning" class="ht-banner ht-banner--let-op patrouille__banner" role="status" hidden><span data-icon="waarschuwing"></span><span>Scherm-aan-slot werkt niet — houd het scherm zelf aan</span></p>
 
+    <nav id="patrol-tabs" class="ht-segment patrouille__tabs" role="tablist" aria-label="Weergave">
+      <button type="button" class="ht-segment__tab" role="tab" data-view="status" aria-selected="true" aria-controls="view-status"><span data-icon="klok"></span>Status</button>
+      <button type="button" class="ht-segment__tab" role="tab" data-view="kaart" aria-selected="false" aria-controls="view-kaart"><span data-icon="kaart"></span>Kaart</button>
+    </nav>
+
+    <div id="view-status" role="tabpanel">
     <section class="ht-klok patrouille__klok">
       <div id="clock" class="ht-klok__tijd ht-num">–</div>
       <div class="ht-klok__label" aria-live="polite"><span id="clock-label" class="ht-chip" hidden></span></div>
@@ -54,6 +60,12 @@
     <p id="wake-hint" class="ht-banner ht-banner--let-op patrouille__banner" hidden><span data-icon="scherm"></span><span>Tik op de knop om het scherm aan te houden</span></p>
     <button type="button" id="start" class="ht-btn ht-btn--primair ht-btn--groot ht-btn--blok">Start tracking</button>
     <p class="ht-muted patrouille__instructie"><span data-icon="scherm"></span><span>Laat dit scherm open staan en vergrendel je telefoon niet.</span></p>
+    </div>
+
+    <div id="view-kaart" class="patrouillekaart" role="tabpanel" hidden>
+      <div id="patrol-map" class="patrouillekaart__kaart"></div>
+      <p id="map-error" class="ht-banner ht-banner--let-op patrouille__banner" role="status" hidden>Kaart kan nu niet laden — tracking loopt gewoon door.</p>
+    </div>
   </main>
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/js/patrol.js"></script>

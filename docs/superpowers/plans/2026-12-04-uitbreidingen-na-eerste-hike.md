@@ -287,12 +287,12 @@ nauwkeurigheidscirkel) en het volledige eigen gelopen spoor; géén geplande rou
 uit de eigen zender worden direct toegevoegd. Tracking en scherm-aan blijven werken terwijl de kaart open is.
 
 **Definition of Done:**
-- [ ] Test: `/api/patrol/track` met token van team A bevat geen enkele fix van team B; met leidingtoken → 403; na afronden hike → 403.
-- [ ] Test: socket van een team ontvangt geen `location`/`progress`-events (bestaande room-indeling blijft).
-- [ ] Browsercontrole met simulator (2 teams): patrouillescherm van Rood toont alleen het rode spoor en de eigen stip; geen route of checkpoints.
-- [ ] Tracking-status loopt door met de kaart open (fixes blijven binnenkomen, "Nog te versturen" leeg).
-- [ ] Offline geladen patrouillescherm (zonder kaarttegels) geeft geen JS-fout; status en klok blijven werken.
-- [ ] `public/sw.js` cacheversie verhoogd; leaflet.js/css in SHELL.
+- [x] Test: `/api/patrol/track` met token van team A bevat geen enkele fix van team B; met leidingtoken → 403; na afronden hike → 403.
+- [x] Test: socket van een team ontvangt geen `location`/`progress`-events (bestaande room-indeling blijft).
+- [x] Browsercontrole met simulator (2 teams): patrouillescherm van Rood toont alleen het rode spoor en de eigen stip; geen route of checkpoints.
+- [x] Tracking-status loopt door met de kaart open (fixes blijven binnenkomen, "Nog te versturen" leeg).
+- [x] Offline geladen patrouillescherm (zonder kaarttegels) geeft geen JS-fout; status en klok blijven werken.
+- [x] `public/sw.js` cacheversie verhoogd; leaflet.js/css in SHELL.
 
 ### Taak 12: Routetechniek afgerond → permanent checkpoint voor het team
 

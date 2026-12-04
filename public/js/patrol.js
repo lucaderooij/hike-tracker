@@ -6,7 +6,8 @@ import { keepAwake } from './shared/wakeLock.js';
 import { startSending } from './shared/geoSender.js';
 import { promptContactIfMissing } from './shared/contact.js';
 
-// Zender-scherm: GEEN kaart, checkpoints of voortgang (spec-antidoel).
+// Zender-scherm: geen checkpoints of voortgang (spec-antidoel). De tab Kaart (Uitbreiding Taak 11) toont alleen
+// de eigen stip en het eigen spoor; Leaflet wordt pas bij openen van die tab geladen.
 const $ = (id) => document.getElementById(id);
 const host = location.hostname;
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(host) || host.endsWith('.localhost');
@@ -59,6 +60,10 @@ let syncOk = false;
 let socketStarted = false;
 let wake = null;
 let contactChecked = false;
+let teamColor = null;
+let patrolMap = null; // { setTrack, addFix, addTechniqueMarker, invalidate } zodra de kaart open is geweest
+let mapLoading = null;
+let lastFixTs = null;
 
 const serverNowEst = () => Date.now() + offset;
 const flagKey = (k) => `ht_${k}_${teamId}`;
@@ -81,6 +86,7 @@ function applyTeam(team, hike) {
   $('hike-name').textContent = hike?.name || '';
   const disc = $('team-disc');
   const bg = TEAM_COLORS[team.color];
+  teamColor = bg || null;
   disc.hidden = !bg;
   if (bg) {
     disc.textContent = TEAM_LETTER[team.color];
@@ -206,7 +212,7 @@ function renderStatus() {
 function startTracking(withGesture) {
   if (!sender) {
     sender = startSending({
-      onStatus: (s) => { lastStatus = s; renderStatus(); },
+      onStatus: (s) => { lastStatus = s; renderStatus(); feedMap(s); },
       onClock: (c) => { if (c?.status && c.status !== clock?.status) sync(); },
     });
   }
@@ -265,7 +271,60 @@ function connectSocketWhenReady() {
   socket.on('connect', () => { if (Date.now() - lastSync > 2000) sync(); });
 }
 
+/** Nieuwe eigen positie uit de zender direct op de kaart (alleen als die al open is geweest). */
+function feedMap(s) {
+  const p = s?.lastPosition;
+  if (!patrolMap || !p || p.ts === lastFixTs) return;
+  lastFixTs = p.ts;
+  try { patrolMap.addFix({ lat: p.lat, lon: p.lon, accuracy: s.lastAccuracy, ts: p.ts }); } catch { /* kaartfout raakt tracking niet */ }
+}
+
+function loadAsset(tag, attrs) {
+  return new Promise((resolve, reject) => {
+    const el = document.createElement(tag);
+    Object.assign(el, attrs);
+    el.onload = resolve;
+    el.onerror = () => { el.remove(); reject(new Error('laden mislukt')); };
+    document.head.append(el);
+  });
+}
+
+/** Leaflet + kaartmodule lui laden; fouten blijven binnen de kaarttab. */
+async function openMap() {
+  const errEl = $('map-error');
+  if (patrolMap) { errEl.hidden = true; patrolMap.invalidate(); return; }
+  try {
+    mapLoading ??= (async () => {
+      if (!window.L) {
+        await Promise.all([
+          loadAsset('link', { rel: 'stylesheet', href: '/vendor/leaflet/leaflet.css' }),
+          loadAsset('script', { src: '/vendor/leaflet/leaflet.js' }),
+        ]);
+      }
+      const { createPatrolMap } = await import('./patrol/map.js');
+      const m = createPatrolMap($('patrol-map'), { color: teamColor || undefined });
+      try { m.setTrack((await apiFetch('/api/patrol/track')).fixes); } catch { /* offline: alleen live fixes */ }
+      return m;
+    })();
+    patrolMap = await mapLoading;
+    errEl.hidden = true;
+    patrolMap.invalidate();
+    if (lastStatus) { lastFixTs = null; feedMap(lastStatus); }
+  } catch {
+    mapLoading = null;
+    errEl.hidden = false;
+  }
+}
+
+function showView(view) {
+  for (const b of document.querySelectorAll('#patrol-tabs [data-view]')) b.setAttribute('aria-selected', String(b.dataset.view === view));
+  $('view-status').hidden = view !== 'status';
+  $('view-kaart').hidden = view !== 'kaart';
+  if (view === 'kaart') openMap();
+}
+
 decorate();
+for (const b of document.querySelectorAll('#patrol-tabs [data-view]')) b.addEventListener('click', () => showView(b.dataset.view));
 $('start').addEventListener('click', () => startTracking(true));
 $('relogin').addEventListener('click', () => backToLogin('Log opnieuw in met jullie teamcode.'));
 $('dismiss-warning').addEventListener('click', () => { $('screen-warning').hidden = true; });

@@ -101,3 +101,10 @@ body.ht { background: var(--grond); }
 .contact-kaart__knoppen { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
 .contact-prompt--leiding { flex: none; margin: var(--ruimte-2) var(--ruimte-3) 0; }
 .contact-prompt--leiding .contact-kaart { padding: var(--ruimte-4); gap: 8px; }
+
+/* Uitbreiding Taak 11: tabs Status/Kaart en patrouillekaart (alleen eigen stip en spoor) */
+.patrouille__tabs { margin: var(--ruimte-4) 0 0; }
+.patrouille__tabs .ht-segment__tab { flex: 1; min-height: var(--raak); }
+.patrouillekaart { position: relative; margin: var(--ruimte-4) 0 0; }
+.patrouillekaart__kaart { height: min(62vh, 560px); min-height: 320px; border-radius: var(--radius-m); overflow: hidden; }
+.patrouillekaart__volg { position: absolute; right: 12px; bottom: 28px; z-index: 1000; min-height: var(--raak); }

@@ -1,7 +1,7 @@
-const CACHE = 'ht-shell-v13';
+const CACHE = 'ht-shell-v14';
 const SHELL = [
   '/', '/index.html', '/css/app.css', '/manifest.webmanifest',
-  '/js/login.js', '/js/sw-register.js', '/patrol.html', '/js/patrol.js',
+  '/js/login.js', '/js/sw-register.js', '/patrol.html', '/js/patrol.js', '/js/patrol/map.js',
   '/js/shared/api.js', '/js/shared/format.js', '/js/shared/colors.js', '/js/shared/wakeLock.js', '/js/shared/geoSender.js', '/js/shared/closeOnOutside.js', '/js/shared/contact.js', '/socket.io/socket.io.js',
   '/vendor/leaflet/leaflet.js', '/vendor/leaflet/leaflet.css',
   '/icons/icon-192.png', '/icons/icon-512.png',

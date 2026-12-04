@@ -3,6 +3,8 @@ import { requireRole, requireActiveTeam } from '../auth.js';
 import { clockState } from '../logic/clock.js';
 import { MAX_FIXES } from '../services/tracking.js';
 
+export const TRACK_MAX_POINTS = 5000;
+
 export function locationsRouter(deps) {
   const r = Router();
   r.post('/locations', requireRole('team', 'leiding'), requireActiveTeam, (req, res) => {
@@ -17,6 +19,15 @@ export function locationsRouter(deps) {
     const { team, hike } = req;
     res.json({ team: { id: team.id, name: team.name, color: team.color }, hike: { name: hike.name },
       clock: clockState(deps.repo.listClockEvents(team.id), t), serverNow: t });
+  });
+  // Uitbreiding Taak 11: eigen gelopen spoor voor de patrouillekaart (uitsluitend fixes van het eigen team).
+  r.get('/patrol/track', requireRole('team'), requireActiveTeam, (req, res) => {
+    const maxAcc = req.hike.settings?.maxAccuracyM ?? 50;
+    const fixes = deps.repo.listFixes({ hikeId: req.hike.id, teamId: req.team.id })
+      .filter((f) => f.accuracy == null || f.accuracy <= maxAcc)
+      .slice(-TRACK_MAX_POINTS)
+      .map((f) => [f.lat, f.lon, f.ts]);
+    res.json({ fixes });
   });
   return r;
 }
