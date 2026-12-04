@@ -143,3 +143,26 @@ test('startupGraceMs: geen meldingen in de eerste periode na start van de loop',
   s.at(12 + 90 / 60); loop.tick(); assert.equal(s.emits.length, 1);
   assert.equal(s.emits[0].a.minutes, 10);
 });
+
+test('team zonder geraakte startcirkel krijgt na alertMinutes zonder checkpoint een melding', () => {
+  const repo = createRepo(openDb(':memory:'));
+  const hikeId = repo.createHike({ name: 'T' });
+  const route = [[52, 4.9], [52.01, 4.9]];
+  repo.setRoute(hikeId, route, 1112);
+  repo.replaceCheckpoints(hikeId, [2, 5, 8].map((i, seq) => ({ seq, lat: 52 + i / 1000, lon: 4.9, routeDistanceM: i * 111.2 })));
+  const teamId = repo.createTeam({ hikeId, name: 'Rood', color: 'rood', code: 'AAAAAA' });
+  repo.setHikeStatus(hikeId, 'active', T0);
+  const clock = { t: T0 };
+  const emits = [];
+  const noop = () => {};
+  const realtime = { emitAlert: (h, a) => emits.push(a), emitLocation: noop, emitProgress: noop, emitClock: noop };
+  const tracking = createTracking({ repo, realtime, now: () => clock.t });
+  const loop = createAlertLoop({ repo, realtime, tracking, now: () => clock.t, startupGraceMs: 0 });
+  const team = { role: 'team', teamId, hikeId };
+  // Telefoon pas 150 m na de start aan; loopt naar cp 0 (222 m) en blijft daarna staan.
+  tracking.ingest(team, [{ lat: 52.00135, lon: 4.9, accuracy: 5, ts: T0 }, { lat: 52.002, lon: 4.9, accuracy: 5, ts: T0 + M }]);
+  assert.equal(repo.listClockEvents(teamId).length, 1);
+  clock.t = T0 + 5.9 * M; loop.tick(); assert.equal(emits.length, 0);
+  clock.t = T0 + 6 * M; loop.tick();
+  assert.equal(emits.length, 1); assert.equal(emits[0].minutes, 5);
+});

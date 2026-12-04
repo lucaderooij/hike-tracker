@@ -45,6 +45,11 @@ const walk = (from, to, t0, step = 60_000) => {
   for (let i = from; i <= to; i++) out.push(fix(at(i), t0 + (i - from) * step));
   return out;
 };
+// Uitbreiding Taak 1: klokstart = geïnterpoleerd passeren van de startcirkelrand (startRadiusM, standaard 30).
+const cross = (p0, t0, p1, t1, R = 30) => {
+  const s0 = at(0), d0 = haversineM(p0, s0), d1 = haversineM(p1, s0);
+  return Math.round(t0 + (t1 - t0) * Math.min(1, Math.max(0, (R - d0) / (d1 - d0))));
+};
 const statuses = (s) => computeProgress(3, s.repo.listHits(s.teamId).map((h) => h.checkpointSeq)).statuses;
 
 test('straight route with 3 checkpoints -> 3 hits', () => {
@@ -82,7 +87,7 @@ test('auto-start: in start circle then outside -> running, startedAt = ts second
   s.tracking.ingest(s.team, [fix(at(0), 9_000_000), fix(at(1), 9_030_000)]);
   const st = clockState(s.repo.listClockEvents(s.teamId), s.clock.t);
   assert.equal(st.status, 'running');
-  assert.equal(st.startedAt, 9_030_000);
+  assert.equal(st.startedAt, cross(at(0), 9_000_000, at(1), 9_030_000));
   assert.equal(s.repo.listClockEvents(s.teamId)[0].by, 'auto');
   assert.ok(s.realtime.emits.some((e) => e.name === 'clock' && e.args[1] === s.teamId));
 });
@@ -245,7 +250,7 @@ test('auto-start not missed when an inaccurate fix sits between start circle and
   s.tracking.ingest(s.team, [fix(at(1), 9_010_000, 80)]);
   s.tracking.ingest(s.team, [fix(at(2), 9_020_000), fix(at(3), 9_030_000)]);
   const st = clockOf(s);
-  assert.equal(st.status, 'running'); assert.equal(st.startedAt, 9_020_000);
+  assert.equal(st.status, 'running'); assert.equal(st.startedAt, cross(at(0), 9_000_000, at(2), 9_020_000));
 });
 
 test('no false auto-start from an inaccurate fix inside the start circle', () => {
@@ -259,7 +264,7 @@ test('auto clock actions logged per event with detail', () => {
   s.tracking.ingest(s.team, walk(0, 10, 9_000_000));
   const log = s.repo.listLog(s.hikeId).filter((l) => l.action.startsWith('clock.'));
   assert.deepEqual(log.map((l) => [l.action, l.actor, l.detail]), [
-    ['clock.start', 'auto', { teamId: s.teamId, type: 'start', at: 9_060_000 }],
+    ['clock.start', 'auto', { teamId: s.teamId, type: 'start', at: cross(at(0), 9_000_000, at(1), 9_060_000) }],
     ['clock.stop', 'auto', { teamId: s.teamId, type: 'stop', at: 9_600_000 }]]);
 });
 
@@ -534,4 +539,70 @@ test('R17: phone switched on 600 m into the route — later checkpoints are hit 
   assert.deepEqual(r.mistimed, []);
   const after = demo.cps.filter((c) => c.routeDistanceM > 640).map((c) => c.seq);
   assert.deepEqual(after.map((k) => r.st[k]).filter((x) => x !== 'hit'), []);
+});
+
+// Uitbreiding Taak 1: startRadiusM los van radiusM + terugval-start bij eerste checkpoint-hit.
+const offset = (p, dLatM) => ({ lat: p.lat + dLatM / 111_195, lon: p.lon });
+
+test('auto-start met startRadiusM: patrouille wacht 20 m van de start (radiusM 10) en loopt weg → start', () => {
+  const s = straight();
+  s.repo.updateHike(s.hikeId, { settings: { radiusM: 10 } });
+  assert.equal(s.repo.getHike(s.hikeId).settings.startRadiusM, 30);
+  s.tracking.ingest(s.team, [fix(offset(at(0), -20), 9_000_000), fix(offset(at(0), -20), 9_010_000),
+    fix(offset(at(0), 40), 9_040_000)]);
+  const st = clockOf(s);
+  assert.equal(st.status, 'running');
+  assert.equal(st.startedAt, cross(offset(at(0), -20), 9_010_000, offset(at(0), 40), 9_040_000));
+});
+
+test('terugval-start bij eerste checkpoint-hit zonder geraakte startcirkel', () => {
+  const s = straight();
+  s.repo.updateHike(s.hikeId, { settings: { startRadiusM: 10 } });
+  // Wacht 15 m van de start (binnen 2×10 m, buiten 10 m), dan een fix op 50 m (buiten 2×), dan naar cp 0.
+  s.tracking.ingest(s.team, [fix(offset(at(0), -15), 9_000_000), fix(offset(at(0), -15), 9_020_000),
+    fix(offset(at(0), 50), 9_060_000), fix(at(1), 9_100_000), fix(at(2), 9_160_000)]);
+  // De fix op 50 m verlaat geen 10 m-cirkel vanuit een fix erbinnen, dus geen gewone auto-start.
+  const ev = s.repo.listClockEvents(s.teamId);
+  assert.equal(ev.length, 1); assert.equal(ev[0].type, 'start'); assert.equal(ev[0].by, 'auto');
+  assert.equal(ev[0].at, 9_020_000);
+  assert.deepEqual(statuses(s)[0], 'hit');
+  const log = s.repo.listLog(s.hikeId).filter((l) => l.action === 'clock.start');
+  assert.equal(log.length, 1); assert.equal(log[0].detail.fallback, true); assert.equal(log[0].detail.at, 9_020_000);
+});
+
+test('terugval-start zonder fix bij de start → start op hit-ts', () => {
+  const s = straight();
+  // Telefoon gaat pas 150 m na de start aan.
+  s.tracking.ingest(s.team, [fix(offset(at(0), 150), 9_000_000), fix(at(2), 9_060_000), fix(at(3), 9_120_000)]);
+  const hit = s.repo.listHits(s.teamId).find((h) => h.checkpointSeq === 0);
+  assert.ok(hit);
+  const st = clockOf(s);
+  assert.equal(st.status, 'running'); assert.equal(st.startedAt, hit.at);
+  assert.equal(s.repo.listClockEvents(s.teamId)[0].by, 'auto');
+  const log = s.repo.listLog(s.hikeId).filter((l) => l.action === 'clock.start');
+  assert.equal(log.length, 1); assert.equal(log[0].detail.fallback, true);
+});
+
+test('hit op checkpoint binnen de startcirkel start de klok niet; pas bij verlaten van de cirkel', () => {
+  const s = setup({ route: [at(0), at(10)], routeLengthM: 1112,
+    cps: [{ seq: 0, ...offset(at(0), 20), routeDistanceM: 20 }, ...[2, 5, 8].map((i, k) => ({ seq: k + 1, ...at(i), routeDistanceM: i * 111.2 }))] });
+  s.tracking.ingest(s.team, [fix(offset(at(0), 18), 9_000_000), fix(offset(at(0), 20), 9_060_000), fix(offset(at(0), 22), 9_120_000)]);
+  assert.ok(s.repo.listHits(s.teamId).some((h) => h.checkpointSeq === 0));
+  assert.equal(clockOf(s).status, 'not_started');
+  s.tracking.ingest(s.team, [fix(offset(at(0), 45), 9_180_000)]);
+  const st = clockOf(s);
+  assert.equal(st.status, 'running');
+  assert.equal(st.startedAt, cross(offset(at(0), 22), 9_120_000, offset(at(0), 45), 9_180_000));
+  const log = s.repo.listLog(s.hikeId).filter((l) => l.action === 'clock.start');
+  assert.equal(log.length, 1); assert.equal(log[0].detail.fallback, undefined);
+});
+
+test('klokstart na fixgat: geïnterpoleerd passeren van de startcirkel, niet de fix erbuiten', () => {
+  const s = straight();
+  s.tracking.ingest(s.team, [fix(offset(at(0), 20), 9_000_000), fix(offset(at(0), 244), 9_300_000)]);
+  const st = clockOf(s);
+  assert.equal(st.status, 'running');
+  // 20 m -> 244 m in 300 s: rand (30 m) na 10/224 × 300 s ≈ 13 s.
+  assert.equal(st.startedAt, cross(offset(at(0), 20), 9_000_000, offset(at(0), 244), 9_300_000));
+  assert.ok(st.startedAt > 9_010_000 && st.startedAt < 9_020_000);
 });

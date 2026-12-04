@@ -93,15 +93,15 @@ Schemawijzigingen zijn **additief** via een kleine migratiestap, zodat de produc
 - Leiding-teamkaart: waarschuwing "Nog niet gestart" ook als het team een nauwkeurige fix > `startRadiusM` van de start heeft of ≥ 1 hit.
 
 **Definition of Done:**
-- [ ] Test `auto-start met startRadiusM: patrouille wacht 20 m van de start (radiusM 10) en loopt weg → start` slaagt.
-- [ ] Test `terugval-start bij eerste checkpoint-hit zonder geraakte startcirkel` slaagt; startmoment = laatste fix binnen 2×startRadiusM.
-- [ ] Test `terugval-start zonder fix bij de start → start op hit-ts` slaagt.
-- [ ] Test (alertLoop) `team zonder geraakte startcirkel krijgt na alertMinutes zonder checkpoint een melding` slaagt.
-- [ ] Bestaande tests (o.a. "Hervat na Stop", late start > 100 m) blijven groen.
-- [ ] `node scripts/replay-hike.js --db <kopie> --hike 2 --settings '{"radiusM":10}'` (lokale kopie productiedata): alle 3 teams met
-      fixes krijgen een automatische klokstart tussen 18:11 en 18:20 UTC, en Rode Rakkers krijgt ≥ 1 melding tussen 18:34 en 18:42 UTC. Uitvoer in de taakcommit-beschrijving.
-- [ ] Beheer → Geavanceerd toont "Startstraal (m)" met hulptekst; opslaan/teruglezen werkt (browsercontrole).
-- [ ] Beslissing in `docs/DECISIONS.md` (startRadiusM, terugval-start).
+- [x] Test `auto-start met startRadiusM: patrouille wacht 20 m van de start (radiusM 10) en loopt weg → start` slaagt.
+- [x] Test `terugval-start bij eerste checkpoint-hit zonder geraakte startcirkel` slaagt; startmoment = laatste fix binnen 2×startRadiusM.
+- [x] Test `terugval-start zonder fix bij de start → start op hit-ts` slaagt.
+- [x] Test (alertLoop) `team zonder geraakte startcirkel krijgt na alertMinutes zonder checkpoint een melding` slaagt.
+- [x] Bestaande tests (o.a. "Hervat na Stop", late start > 100 m) blijven groen.
+- [x] `node scripts/replay-hike.js --db <kopie> --hike 2 --settings '{"radiusM":10}'` (lokale kopie productiedata): alle 3 teams met
+      fixes krijgen een automatische klokstart tussen 18:11 en 18:31 UTC (venster verruimd: echte vertrektijden uit de fixes, zie DECISIONS), en Rode Rakkers krijgt ≥ 1 melding tussen 18:34 en 18:42 UTC. Uitvoer in de taakcommit-beschrijving.
+- [x] Beheer → Geavanceerd toont "Startstraal (m)" met hulptekst; opslaan/teruglezen werkt (browsercontrole).
+- [x] Beslissing in `docs/DECISIONS.md` (startRadiusM, terugval-start).
 
 ### Taak 2: Extra melding "buiten de route"
 

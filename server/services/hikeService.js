@@ -12,6 +12,7 @@ const fail = (status, message) => { throw new HttpError(status, message); };
 // R5: grenzen per instelling (inclusief), integer = alleen gehele getallen.
 const SETTING_RULES = {
   radiusM: { min: 5, max: 50, msg: 'Afstreepstraal moet tussen 5 en 50 m liggen' },
+  startRadiusM: { min: 10, max: 200, msg: 'Startstraal moet tussen 10 en 200 m liggen' },
   alertMinutes: { min: 1, max: 60, msg: 'Meldingsdrempel moet tussen 1 en 60 minuten liggen' },
   lookahead: { min: 1, max: 50, integer: true, msg: 'Vooruitkijkvenster moet een geheel getal tussen 1 en 50 zijn' },
   mergeM: { min: 0, max: 50, msg: 'Samenvoegafstand moet tussen 0 en 50 m liggen' },

@@ -199,3 +199,9 @@ test('accuracy: median/p90 per team from fixes; n=0 gives nulls; unknown hike 40
     assert.deepEqual(r.body.teams.find((t) => t.teamId === t2), { teamId: t2, medianM: null, p90M: null, n: 0 });
     assert.equal((await call('GET', '/api/hikes/9999/accuracy')).status, 404);
   }));
+
+test('startRadiusM: 9 en 201 geweigerd, 10 en 200 geaccepteerd', async () => {
+  const { validateSettings } = await import('../server/services/hikeService.js');
+  for (const v of [9, 201]) assert.throws(() => validateSettings({ startRadiusM: v }), /Startstraal moet tussen 10 en 200 m/);
+  for (const v of [10, 200]) assert.deepEqual(validateSettings({ startRadiusM: v }), { startRadiusM: v });
+});

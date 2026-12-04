@@ -125,6 +125,12 @@ export function createTracking({ repo, realtime, now = Date.now }) {
       repo.insertFixes(accepted.map((f) => ({ ...f, hikeId: hike.id, teamId: team.id, receivedAt: t })));
       const set = (k) => s[k] ?? DEFAULT_SETTINGS[k];
       let firstGood = firstGoodTs;
+      const startR = set('startRadiusM');
+      const record = (type, at, extra = {}) => {
+        const ev = { teamId: team.id, type, at, by: 'auto' };
+        repo.insertClockEvent(ev); events.push(ev); clockChanged = true;
+        repo.log(hike.id, 'auto', `clock.${type}`, { teamId: team.id, type, at, ...extra }, t);
+      };
       for (const curr of accepted) {
         // Afstrepen ook vóór klokstart (patrouille kan het startpunt missen) — zie DECISIONS.
         if (firstGood == null && isGood(curr)) firstGood = curr.ts;
@@ -143,6 +149,9 @@ export function createTracking({ repo, realtime, now = Date.now }) {
         const matched = md.d;
         // Fix ligt op de route maar onwaarschijnlijk ver vooruit: GPS-uitschieter, telt niet voor afstrepen.
         const outlier = md.ahead;
+        // Verlaat deze fix de startcirkel? Dan regelt de gewone (geïnterpoleerde) start het, niet de terugval.
+        const leaving = !!(start && prevGood && isGood(curr)
+          && haversineM(prevGood, start) <= startR && haversineM(curr, start) > startR);
         // Gematcht: vensterregel (geen tijdpoort). Niet gematcht: R15-tijdpoort als terugval.
         for (const seq of outlier ? [] : detectHits({ prev, curr, checkpoints: prep.cps, lastHit, radiusM: s.radiusM,
           lookahead: s.lookahead, maxAccuracyM: s.maxAccuracyM,
@@ -154,25 +163,32 @@ export function createTracking({ repo, realtime, now = Date.now }) {
           maxSpeedMps: set('maxSpeedMps'), progressSlackM: set('progressSlackM') })) {
           repo.insertHit({ teamId: team.id, checkpointSeq: seq, at: curr.ts });
           lastHit = seq; lastHitAt = curr.ts; hitsChanged = true;
+          // Terugval-start: eerste automatische hit terwijl de klok nog niet loopt (startcirkel nooit geraakt,
+          // telefoon pas onderweg aan). Start op de laatste nauwkeurige fix binnen 2×startRadiusM vóór de hit, anders op de hit.
+          // Alleen voor een checkpoint buiten de startcirkel; daarbinnen geldt de gewone regel (cirkel verlaten).
+          const hitCp = cpBySeq.get(seq);
+          if (start && hitCp && !leaving && haversineM(hitCp, start) > startR && clockState(events, curr.ts).status === 'not_started') {
+            const near = repo.listFixes({ hikeId: hike.id, teamId: team.id })
+              .filter((f) => f.ts <= curr.ts && isGood(f) && haversineM(f, start) <= 2 * startR).at(-1);
+            record('start', near?.ts ?? curr.ts, { fallback: true });
+          }
         }
         if (matched != null) { P = Math.max(P, matched); lastMatchTs = curr.ts; }
         const status = clockState(events, curr.ts).status;
         const good = isGood(curr);
-        const record = (type) => {
-          const ev = { teamId: team.id, type, at: curr.ts, by: 'auto' };
-          repo.insertClockEvent(ev); events.push(ev); clockChanged = true;
-          repo.log(hike.id, 'auto', `clock.${type}`, { teamId: team.id, type, at: curr.ts }, t);
-        };
         if (good && !inFinish(curr)) finishArmed = true;
         if (status === 'not_started' && start && prevGood && good
-          && haversineM(prevGood, start) <= s.radiusM && haversineM(curr, start) > s.radiusM) {
-          record('start');
+          && haversineM(prevGood, start) <= startR && haversineM(curr, start) > startR) {
+          // Start = geïnterpoleerd moment van het passeren van de cirkelrand op prevGood→curr (ook bij een fixgat).
+          const d0 = haversineM(prevGood, start), d1 = haversineM(curr, start);
+          const frac = Math.min(1, Math.max(0, (startR - d0) / (d1 - d0)));
+          record('start', Math.round(prevGood.ts + (curr.ts - prevGood.ts) * frac));
         } else if (status === 'running' && finishArmed && good && inFinish(curr)) {
           const lastCp = cpBySeq.get(lastHit);
           const enough = cps.length
             ? lastCp != null && (lastCp.routeDistanceM ?? 0) >= half
             : clockState(events, curr.ts).elapsedMs >= NO_CP_FINISH_MS;
-          if (enough) record('stop');
+          if (enough) record('stop', curr.ts);
         }
         prev = curr;
         if (good) prevGood = curr;

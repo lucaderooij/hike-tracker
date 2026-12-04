@@ -8,7 +8,7 @@ const STATUS_CHIP = { concept: 'ht-chip--let-op', active: 'ht-chip--goed ht-chip
 const chipClass = (st) => `ht-chip ${STATUS_CHIP[st] ?? 'ht-chip--rust'}`;
 const SOURCE = { 'osm-node': 'OSM-kruispunt', crossing: 'Kruising', roundabout: 'Rotonde', manual: 'Handmatig' };
 const SETTINGS = ['radiusM', 'alertMinutes', 'lookahead', 'mergeM',
-  'maxAccuracyM', 'matchToleranceM', 'maxSpeedMps', 'progressSlackM', 'progressWindowM'];
+  'maxAccuracyM', 'matchToleranceM', 'maxSpeedMps', 'progressSlackM', 'progressWindowM', 'startRadiusM'];
 
 function toLogin(msg) {
   try { sessionStorage.setItem('ht_login_msg', msg); } catch { /* negeren */ }
@@ -126,7 +126,7 @@ function render() {
 
   // settings
   const sf = $('settings-form');
-  if (!dirty.has(sf)) for (const k of SETTINGS) if (sf[k]) sf[k].value = hike.settings?.[k] ?? '';
+  if (!dirty.has(sf)) for (const k of SETTINGS) if (sf[k]) sf[k].value = hike.settings?.[k] ?? (k === 'startRadiusM' ? 30 : '');
   for (const i of sf.elements) i.disabled = finished;
 
   // teams

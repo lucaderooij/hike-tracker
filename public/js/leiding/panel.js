@@ -5,6 +5,11 @@ import { icon } from '../shared/icons.js';
 import { formatAgo, formatDuration, formatTime } from '../shared/format.js';
 
 const CLOCK_LABELS = { not_started: 'Nog niet gestart', running: 'Loopt', paused: 'Gepauzeerd', finished: 'Gefinisht' };
+const distM = (a, b) => {
+  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+};
 const COLOR_ORDER = ['rood', 'geel', 'blauw', 'groen'];
 const CLOCK_CHIP = { not_started: 'ht-chip--rust', running: 'ht-chip--goed ht-chip--dot', paused: 'ht-chip--let-op ht-chip--dot', finished: 'ht-chip--info' };
 const BTN_ICON = { start: 'play', pause: 'pauze', resume: 'play', stop: 'vlag' };
@@ -157,6 +162,16 @@ export function createPanel(els, hub, api) {
     return now - first >= 5 * 60000;
   }
 
+  // Uitbreiding Taak 1: ook waarschuwen als het team al buiten de startstraal is of al een checkpoint haalde.
+  function leftStart(t) {
+    if ((t.statuses ?? []).includes('hit')) return true;
+    const st = hub.state?.hike?.settings ?? {};
+    const start = hub.state?.hike?.route?.[0];
+    const f = t.lastFix;
+    if (!start || !f || f.accuracy == null || f.accuracy > (st.maxAccuracyM ?? 50)) return false;
+    return distM(f, { lat: start[0] ?? start.lat, lon: start[1] ?? start.lon }) > (st.startRadiusM ?? 30);
+  }
+
   function updateCard(t, now = Date.now()) {
     const r = cards.get(t.id); if (!r) return;
     r.name.textContent = t.name;
@@ -164,7 +179,7 @@ export function createPanel(els, hub, api) {
     r.clock.textContent = CLOCK_LABELS[status] ?? status;
     r.root.classList.toggle('not-started', status === 'not_started');
     // Spec §6b: een team dat nooit automatisch start krijgt geen meldingen -> zichtbaar markeren.
-    const warn = status === 'not_started' && othersStarted(t, now);
+    const warn = status === 'not_started' && (othersStarted(t, now) || leftStart(t));
     r.root.classList.toggle('ht-teamkaart--aandacht', warn);
     r.warn.hidden = !warn;
     r.clock.dataset.status = status;
