@@ -17,6 +17,11 @@
 .gs-speler { display: flex; align-items: center; gap: var(--ruimte-3); margin-top: var(--ruimte-3); }
 .gs-play { width: var(--raak); padding: 0; justify-content: center; flex: none; }
 .gs-speler input[type=range] { flex: 1; min-width: 0; height: var(--raak); margin: 0; accent-color: var(--den); cursor: pointer; }
+/* Uitbreiding Taak 16: schakelaar ruw spoor ("GPS-punten"). */
+.gs-spoorkeuze { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ruimte-2) var(--ruimte-3); margin-top: var(--ruimte-3); }
+.gs-spoorkeuze:has(.gs-schakel[hidden]) { display: none; }
+.gs-schakel[aria-pressed="true"] { background: var(--den); color: var(--op-den); }
+.gs-spoornoot { color: var(--inkt-zacht); font-size: 14px; }
 .gs-tijd { font: 700 16px/1 var(--font-cijfer); font-variant-numeric: tabular-nums; min-width: 5.5em; text-align: right; }
 
 /* Tabellen scrollen binnen de kaart, de pagina niet. */

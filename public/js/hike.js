@@ -156,11 +156,28 @@ function buildMap(data, tracks) {
 
   const dots = [];
   let tMin = Infinity; let tMax = -Infinity;
+  // Uitbreiding Taak 16: standaard het spoor over de weg (bruggen over GPS-gaten gestippeld); de schakelaar "GPS-punten"
+  // toont het ruwe spoor met de punten. Zonder wegennet is er alleen het ruwe spoor (schakelaar verborgen).
+  const raw = L.layerGroup(); const matched = L.layerGroup(); const puntenCanvas = L.canvas();
   for (const t of tracks.teams) {
     if (!t.fixes.length) continue;
     const hex = hexOf(t.color);
     const ll = t.fixes.map((f) => [f[0], f[1]]);
-    L.polyline(ll, { color: hex, weight: 3, opacity: 0.75 }).bindTooltip(tooltipEl(t.name, t.color), { sticky: true }).addTo(map);
+    const tip = () => tooltipEl(t.name, t.color);
+    L.polyline(ll, { color: hex, weight: 2, opacity: 0.6 }).bindTooltip(tip(), { sticky: true }).addTo(raw);
+    for (const q of ll) L.circleMarker(q, { radius: 2.5, color: hex, weight: 1, fillColor: hex, fillOpacity: 0.9, interactive: false, renderer: puntenCanvas }).addTo(raw);
+    // Geen spoor over de weg voor dit team (wel GPS-punten): het ruwe spoor in de laag "over de weg", zodat het team zichtbaar blijft.
+    if (tracks.teams.some((x) => x.matched?.path?.length) && !t.matched?.path?.length) {
+      L.polyline(ll, { color: hex, weight: 3, opacity: 0.75 }).bindTooltip(tip(), { sticky: true }).addTo(matched);
+    }
+    if (t.matched?.path?.length) {
+      L.polyline(t.matched.path, { color: hex, weight: 4, opacity: 0.85 }).bindTooltip(tip(), { sticky: true }).addTo(matched);
+      for (const b of t.matched.bridges ?? []) {
+        L.polyline(b, { color: WIT, weight: 6, opacity: 0.9, interactive: false }).addTo(matched);
+        L.polyline(b, { color: hex, weight: 4, opacity: 0.9, dashArray: '2 9', lineCap: 'round' })
+          .bindTooltip(`${t.name}: geen GPS, kortste weg`, { sticky: true }).addTo(matched);
+      }
+    }
     bounds.extend(ll);
     tMin = Math.min(tMin, t.fixes[0][2]); tMax = Math.max(tMax, t.fixes[t.fixes.length - 1][2]);
     const dot = L.circleMarker(ll[0], { radius: 8, color: WIT, weight: 2, fillColor: hex, fillOpacity: 1 })
@@ -168,6 +185,16 @@ function buildMap(data, tracks) {
     dots.push({ team: t, dot });
   }
   if (bounds.isValid()) map.fitBounds(bounds, { padding: [20, 20] }); else map.setView([52.2, 5.3], 7);
+  const hasMatched = matched.getLayers().length > 0;
+  const rawBtn = $('raw-btn');
+  const setRaw = (on) => {
+    rawBtn.setAttribute('aria-pressed', String(on));
+    if (on || !hasMatched) raw.addTo(map); else raw.remove();
+    if (hasMatched) matched.addTo(map);
+  };
+  rawBtn.hidden = !hasMatched;
+  rawBtn.addEventListener('click', () => setRaw(rawBtn.getAttribute('aria-pressed') !== 'true'));
+  setRaw(false);
 
   const slider = $('slider'); const play = $('play-btn');
   if (!dots.length) { $('no-tracks').hidden = false; slider.disabled = true; play.disabled = true; return; }
@@ -219,10 +246,11 @@ function renderRanking(teams) {
     // Smal scherm: correcties en eindtijd als tweede regel onder de teamnaam (de kolommen zijn dan verborgen).
     nameTd.append(node('span', `Eindtijd ${formatDuration(t.totalMs)}`, 'gs-sub gs-smal'));
     for (const c of t.corrections) nameTd.append(node('span', `Correctie ${corrText(c)}`, 'gs-sub gs-smal'));
-    nameTd.append(node('span', `${formatDistance(t.distanceM ?? 0)} gelopen`, 'gs-sub gs-smal'));
+    const weg = t.distanceSource === 'weg' ? ' over de weg' : '';
+    nameTd.append(node('span', `${formatDistance(t.distanceM ?? 0)} gelopen${weg}`, 'gs-sub gs-smal'));
     const plaats = node('td'); plaats.append(node('span', t.rank ?? '—', `ht-plaats${t.rank === 1 ? ' ht-plaats--1' : ''}`));
     tr.append(plaats, nameTd, node('td', formatDuration(t.clock.elapsedMs), 'num'), corr,
-      node('td', formatDuration(t.totalMs), 'num gs-breed'), node('td', formatDistance(t.distanceM ?? 0), 'num gs-breed'));
+      node('td', formatDuration(t.totalMs), 'num gs-breed'), node('td', `${formatDistance(t.distanceM ?? 0)}${weg}`, 'num gs-breed'));
     tbody.append(tr);
   }
 }
@@ -288,7 +316,7 @@ async function load() {
   if (!Number.isInteger(hikeId) || hikeId <= 0) return say('Geen geldige hike gekozen.');
   let data; let tracks;
   try {
-    [data, tracks] = await Promise.all([apiFetch(`/api/hikes/${hikeId}/results`), apiFetch(`/api/hikes/${hikeId}/tracks`)]);
+    [data, tracks] = await Promise.all([apiFetch(`/api/hikes/${hikeId}/results`), apiFetch(`/api/hikes/${hikeId}/tracks?matched=1`)]);
   } catch (e) {
     if (e.status === 401 || e.status === 403) return toLogin();
     return say(e.status === 404 ? 'Deze hike bestaat niet.' : e.message);

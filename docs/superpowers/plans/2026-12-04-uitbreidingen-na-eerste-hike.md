@@ -269,7 +269,7 @@ of afslag-voor-afslag-aanwijzingen. Buiten het kaartgebied (route + 1,5 km) of z
 - [x] Graaf staat na activeren in `hike_graph` en overleeft een serverherstart (geen nieuwe Overpass-aanvraag nodig).
 - [x] Rekentijd per navigatie-aanvraag < 200 ms op de graaf van de Speeltuin-hike (gemeten en vastgelegd). — gemeten 2026-12-04: graaf 8261 knopen / 8996 segmenten (324 kB JSON), 100 willekeurige aanvragen mediaan 1 ms, p95 4,2 ms, max 7 ms (zie DECISIONS).
 - [x] Browsercontrole met simulator: route verschijnt, volgt paden (niet hemelsbreed), wordt bijgewerkt als het team verder loopt, en verdwijnt met "Stop navigatie".
-- [ ] Taak 16 gebruikt deze `walkGraph` in plaats van een eigen ophaalroutine.
+- [x] Taak 16 gebruikt deze `walkGraph` in plaats van een eigen ophaalroutine.
 
 ### Taak 11: Live kaart voor patrouilles (alleen eigen locatie en eigen spoor)
 
@@ -393,11 +393,11 @@ en een zelf-gehoste OSRM/Valhalla-container (extra opslag/RAM voor een NL-extrac
 **Interfaces:** `matchTrack(graph, fixes) → { path: [[lat, lon], …], distanceM }`; `distanceM` van teams = gematcht als het wegennet beschikbaar is, anders Taak 14-waarde met kenmerk `distanceSource: 'gps' | 'weg'`.
 
 **Definition of Done:**
-- [ ] Test: demoroute Abcoude met ruis σ 5 m → gematchte afstand binnen ±3 % van de routelengte; spoor met een gat van 2 min → kortste pad over het netwerk, geen rechte lijn door bebouwing.
-- [ ] Test: geen wegennet beschikbaar (Overpass faalt) → valt terug op Taak 14 zonder fout.
-- [ ] Archief: kaart tekent standaard het spoor over de weg, met schakelaar "GPS-punten"; afstand toont "over de weg".
-- [ ] Live: afstand op de teamkaart is de gematchte afstand (ververst ≤ 30 s); het live spoor mag ruw blijven (beslissing in DECISIONS).
-- [ ] Lokale replay hike 2: gematchte afstanden per team in de commitbeschrijving.
+- [x] Test: demoroute Abcoude met ruis σ 5 m → gematchte afstand binnen ±3 % van de routelengte; spoor met een gat van 2 min → kortste pad over het netwerk, geen rechte lijn door bebouwing.
+- [x] Test: geen wegennet beschikbaar (Overpass faalt) → valt terug op Taak 14 zonder fout.
+- [x] Archief: kaart tekent standaard het spoor over de weg, met schakelaar "GPS-punten"; afstand toont "over de weg".
+- [x] Live: afstand op de teamkaart is de gematchte afstand (ververst ≤ 30 s); het live spoor mag ruw blijven (beslissing in DECISIONS).
+- [x] Lokale replay hike 2: gematchte afstanden per team in de commitbeschrijving. — Blauw 2205, Rood 4569, Groen 2707 m (gefilterd GPS 2311 / 4171 / 2518).
 
 ### Taak 17: Eindvalidatie, uitrol en overdracht
 

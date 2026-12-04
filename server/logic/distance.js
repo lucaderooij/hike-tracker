@@ -52,9 +52,31 @@ function dropJumps(fixes) {
  * bij stilstaan de ruwe accuracy (het gemiddelde drijft nog), tijdens lopen accuracy / √n. De stap telt langs de
  * tussenliggende gedempte punten die Douglas–Peucker (3 m) overhoudt (bochten wel, ruis niet). Gaten tellen als rechte lijn.
  */
-export function walkedDistanceM(fixes, { maxAccuracyM = Infinity, fromTs = -Infinity, toTs = Infinity } = {}) {
+export function walkedDistanceM(fixes, opts = {}) {
+  let last = null, between = [], total = 0;
+  for (const f of denoise(fixes, opts)) {
+    if (!last || f.seg !== last.seg) { last = f; between = []; continue; }
+    const d = haversineM(last, f);
+    if (d / Math.max(0.001, (f.ts - last.ts) / 1000) > MAX_SPEED_MPS) continue;
+    if (d < Math.max(MIN_STEP_M, (last.acc + f.acc) / 2)) { between.push(f); continue; }
+    // Stilstaan: alleen de rechte afstand (drift van het gemiddelde is geen bocht).
+    total += last.still || f.still ? d : pathLengthM(simplify([last, ...between, f], DP_TOL_M)); last = f; between = [];
+  }
+  return Math.round(total);
+}
+
+/** Bruikbare fixes (accuracy ≤ min(maxAccuracyM, 25)), op tijd gesorteerd, sprongen eruit (met stuknummer `seg`). */
+export function cleanFixes(fixes, maxAccuracyM = Infinity) {
   const maxAcc = Math.min(maxAccuracyM ?? Infinity, ACCURACY_CAP_M);
-  const good = dropJumps([...fixes].filter(usable(maxAcc)).sort((a, b) => a.ts - b.ts));
+  return dropJumps([...fixes].filter(usable(maxAcc)).sort((a, b) => a.ts - b.ts));
+}
+
+/**
+ * Gedempte punten (zie walkedDistanceM): { lat, lon, ts, seg, acc, still } per bruikbare fix binnen [fromTs, toTs],
+ * na het verwijderen van sprongen. Ook gebruikt door de map-matching (Uitbreiding Taak 16).
+ */
+export function denoise(fixes, { maxAccuracyM = Infinity, fromTs = -Infinity, toTs = Infinity } = {}) {
+  const good = cleanFixes(fixes, maxAccuracyM);
   // Fixes rond good[i] binnen [t+from, t+to], alleen binnen hetzelfde stuk.
   const around = (i, from, to) => {
     const f = good[i];
@@ -76,16 +98,7 @@ export function walkedDistanceM(fixes, { maxAccuracyM = Infinity, fromTs = -Infi
     const p = still ? { lat: avg(w, 'lat'), lon: avg(w, 'lon') } : { lat: med(w.map((x) => x.lat)), lon: med(w.map((x) => x.lon)) };
     pts.push({ ...p, ts: f.ts, seg: f.seg, acc: still ? f.accuracy : f.accuracy / Math.sqrt(w.length), still });
   });
-  let last = null, between = [], total = 0;
-  for (const f of pts) {
-    if (!last || f.seg !== last.seg) { last = f; between = []; continue; }
-    const d = haversineM(last, f);
-    if (d / Math.max(0.001, (f.ts - last.ts) / 1000) > MAX_SPEED_MPS) continue;
-    if (d < Math.max(MIN_STEP_M, (last.acc + f.acc) / 2)) { between.push(f); continue; }
-    // Stilstaan: alleen de rechte afstand (drift van het gemiddelde is geen bocht).
-    total += last.still || f.still ? d : pathLengthM(simplify([last, ...between, f], DP_TOL_M)); last = f; between = [];
-  }
-  return Math.round(total);
+  return pts;
 }
 
 const pathLengthM = (ps) => ps.reduce((t, p, i) => t + (i ? haversineM(ps[i - 1], p) : 0), 0);
@@ -113,10 +126,15 @@ function simplify(ps, tol) {
  * Terugval: geen enkele bruikbare fix op of na de klokstart (klok achteraf gezet, venster ligt helemaal ná het spoor) → alle fixes.
  */
 export function teamDistanceM(fixes, clockEvents, settings, now) {
+  return walkedDistanceM(fixes, teamWindow(fixes, clockEvents, settings, now));
+}
+
+/** Fixselectie van teamDistanceM als opties { maxAccuracyM, fromTs, toTs } (ook voor de map-matching, Taak 16). */
+export function teamWindow(fixes, clockEvents, settings, now) {
   const c = clockState(clockEvents, now);
   const maxAccuracyM = settings?.maxAccuracyM;
   const fromTs = c.startedAt ?? -Infinity, toTs = c.status === 'finished' ? c.finishedAt : Infinity;
   const ok = fixes.filter(usable(Math.min(maxAccuracyM ?? Infinity, ACCURACY_CAP_M)));
-  if (c.startedAt != null && ok.length && !ok.some((f) => f.ts >= c.startedAt)) return walkedDistanceM(fixes, { maxAccuracyM });
-  return walkedDistanceM(fixes, { maxAccuracyM, fromTs, toTs });
+  if (c.startedAt != null && ok.length && !ok.some((f) => f.ts >= c.startedAt)) return { maxAccuracyM };
+  return { maxAccuracyM, fromTs, toTs };
 }

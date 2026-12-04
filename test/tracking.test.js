@@ -693,3 +693,77 @@ test('Uitbreiding Taak 14: gelopen afstand naar de hike-room, hoogstens eens per
   assert.equal(dist().length, 2);
   assert.ok(dist()[1][1].distanceM > dist()[0][1].distanceM);
 });
+
+test('Uitbreiding Taak 16: distance-push en distanceInfo met wegennet = weg, zonder = gps (Taak 14)', () => {
+  const s = straight();
+  s.clock.t = 9_000_000;
+  const fixes = Array.from({ length: 40 }, (_, i) => fix({ lat: 52.3 + (i * 3) / 111_195, lon: LON }, 8_880_000 + i * 3000));
+  s.tracking.ingest(s.team, fixes);
+  const team = s.repo.getTeam(s.teamId), hike = s.repo.getHike(s.hikeId);
+  const gps = s.tracking.distanceInfo(team, hike, s.clock.t);
+  assert.equal(gps.distanceSource, 'gps');
+  assert.equal(gps.distanceM, teamDistanceM(s.repo.listFixes({ hikeId: s.hikeId, teamId: s.teamId }), s.repo.listClockEvents(s.teamId), hike.settings, s.clock.t));
+  const ev = s.realtime.emits.find((e) => e.name === 'distance');
+  assert.equal(ev.args[1].distanceSource, 'gps');
+  // Met wegennet (rechte weg onder de route).
+  const nodes = Array.from({ length: 12 }, (_, i) => [52.3 + i * 0.001, LON]);
+  const graph = { nodes, edges: nodes.slice(1).map((_, i) => [i, i + 1, 111.2]) };
+  let ensured = 0;
+  const withGraph = createTracking({ repo: s.repo, realtime: s.realtime, now: () => s.clock.t,
+    walkGraph: { get: () => graph, ensure: async () => { ensured++; return graph; } } });
+  const weg = withGraph.distanceInfo(team, hike, s.clock.t);
+  assert.equal(weg.distanceSource, 'weg');
+  assert.ok(Math.abs(weg.distanceM - gps.distanceM) <= 12, `${weg.distanceM} vs ${gps.distanceM}`);
+  assert.equal(ensured, 0);
+  // Wegennet (nog) niet beschikbaar: gps, en ophalen wordt aangezet.
+  const noGraph = createTracking({ repo: s.repo, realtime: s.realtime, now: () => s.clock.t,
+    walkGraph: { get: () => null, ensure: async () => { ensured++; return null; } } });
+  assert.deepEqual(noGraph.distanceInfo(team, hike, s.clock.t), gps);
+  assert.equal(ensured, 1);
+  // Overpass faalt (ensure verwerpt): geen fout, gps.
+  const failing = createTracking({ repo: s.repo, realtime: s.realtime, now: () => s.clock.t,
+    walkGraph: { get: () => null, ensure: async () => { throw new Error('Kaartdata (Overpass) niet bereikbaar'); } } });
+  assert.deepEqual(failing.distanceInfo(team, hike, s.clock.t), gps);
+});
+
+test('Uitbreiding Taak 16: matchedOf cachet de hele matching; /live (maxAgeMs) hergebruikt ≤ 25 s bij alleen nieuwe fixes', () => {
+  const s = straight();
+  const nodes = Array.from({ length: 12 }, (_, i) => [52.3 + i * 0.001, LON]);
+  const graph = { nodes, edges: nodes.slice(1).map((_, i) => [i, i + 1, 111.2]) };
+  const tr = createTracking({ repo: s.repo, realtime: s.realtime, now: () => s.clock.t, walkGraph: { get: () => graph, ensure: async () => graph } });
+  const team = () => s.repo.getTeam(s.teamId), hike = () => s.repo.getHike(s.hikeId);
+  s.clock.t = 9_000_000;
+  tr.ingest(s.team, Array.from({ length: 40 }, (_, i) => fix({ lat: 52.3 + (i * 3) / 111_195, lon: LON }, 8_880_000 + i * 3000)));
+  const a = tr.matchedOf(team(), hike(), s.clock.t);
+  assert.ok(a.match.path.length >= 2 && a.distance.distanceSource === 'weg');
+  assert.equal(tr.matchedOf(team(), hike(), s.clock.t), a); // zelfde fixes → zelfde (gecachete) uitkomst
+  s.clock.t = 9_010_000;
+  tr.ingest(s.team, Array.from({ length: 10 }, (_, i) => fix({ lat: 52.3 + (120 + i * 3) / 111_195, lon: LON }, 9_001_000 + i * 1000)));
+  assert.equal(tr.distanceInfo(team(), hike(), s.clock.t, { maxAgeMs: 25_000 }), a.distance); // /live: < 25 s oud
+  const exact = tr.distanceInfo(team(), hike(), s.clock.t);
+  assert.ok(exact.distanceM > a.distance.distanceM, `${exact.distanceM} > ${a.distance.distanceM}`);
+});
+
+test('Uitbreiding Taak 16: klokactie of binnenkomend wegennet binnen maxAgeMs → opnieuw rekenen', () => {
+  const s = straight();
+  const nodes = Array.from({ length: 12 }, (_, i) => [52.3 + i * 0.001, LON]);
+  const graph = { nodes, edges: nodes.slice(1).map((_, i) => [i, i + 1, 111.2]) };
+  let g = null;
+  const tr = createTracking({ repo: s.repo, realtime: s.realtime, now: () => s.clock.t, walkGraph: { get: () => g, ensure: async () => g } });
+  const team = () => s.repo.getTeam(s.teamId), hike = () => s.repo.getHike(s.hikeId);
+  s.clock.t = 9_000_000;
+  tr.ingest(s.team, Array.from({ length: 40 }, (_, i) => fix({ lat: 52.3 + (i * 3) / 111_195, lon: LON }, 8_880_000 + i * 3000)));
+  const live = (t) => tr.distanceInfo(team(), hike(), t, { maxAgeMs: 25_000 });
+  assert.equal(live(9_000_000).distanceSource, 'gps');
+  g = graph; // wegennet komt binnen
+  const a = live(9_001_000);
+  assert.equal(a.distanceSource, 'weg');
+  s.repo.insertClockEvent({ teamId: s.teamId, type: 'stop', at: 8_970_000 }); // klokactie verandert het venster
+  const b = live(9_002_000);
+  assert.notEqual(b, a);
+  assert.ok(b.distanceM < a.distanceM, `${b.distanceM} < ${a.distanceM}`);
+  s.repo.insertClockEvent({ teamId: s.teamId, type: 'resume', at: 9_002_500 }); // stop ongedaan / hervat
+  const c = live(9_003_000);
+  assert.notEqual(c, b);
+  assert.equal(c.distanceM, tr.distanceInfo(team(), hike(), 9_003_000).distanceM);
+});

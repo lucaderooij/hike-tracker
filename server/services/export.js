@@ -35,12 +35,12 @@ export function statusTimeline({ checkpointCount, hits, overrides }) {
 
 /** data: {hike, checkpoints, teams:[{team, statuses, events, corrections}], alerts, log, now} */
 export function buildResults({ hike, checkpoints, teams, alerts, log, now }) {
-  const rows = teams.map(({ team, statuses, statusTimeline = [], events, corrections, distanceM = 0 }) => {
+  const rows = teams.map(({ team, statuses, statusTimeline = [], events, corrections, distanceM = 0, distanceSource = 'gps' }) => {
     const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
     for (const s of statuses) counts[s] = (counts[s] ?? 0) + 1;
     const clock = clockState(events, now);
     return { id: team.id, name: team.name, color: team.color, statuses, statusTimeline, counts, clock, corrections,
-      totalMs: totalWithCorrections(clock.elapsedMs, corrections), distanceM, rank: null };
+      totalMs: totalWithCorrections(clock.elapsedMs, corrections), distanceM, distanceSource, rank: null };
   });
   const finished = rows.filter((r) => r.clock.status === 'finished').sort((a, b) => a.totalMs - b.totalMs);
   finished.forEach((r, i) => { r.rank = i > 0 && r.totalMs === finished[i - 1].totalMs ? finished[i - 1].rank : i + 1; });

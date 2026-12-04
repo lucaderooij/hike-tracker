@@ -6,6 +6,8 @@ import { loadConfig } from '../server/config.js';
 import { openDb } from '../server/db/index.js';
 import { createRepo } from '../server/db/repo.js';
 import { parseGpx } from '../server/geo/gpx.js';
+import { routeBbox } from '../server/geo/osm.js';
+import { GRAPH_BUFFER_M } from '../server/services/walkGraph.js';
 import { formatDuration, buildCsv, buildTeamGpx, decimateFixes, statusTimeline, CSV_HEADER } from '../server/services/export.js';
 
 const HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist;afstand_m';
@@ -103,6 +105,45 @@ test('results: rank by totalMs, counts, unknown 404', () => withServer(async ({ 
   assert.ok(Array.isArray(b.alerts) && Array.isArray(b.log) && b.hike.id === hikeId && b.checkpoints.length === 2);
   assert.equal((await get('/api/hikes/999/results')).status, 404);
   assert.equal((await get('/api/teams/999/track.gpx')).status, 404);
+}));
+
+// Uitbreiding Taak 16: wegennet = rechte weg langs lon 4.9 (knopen elke ~50 m) onder het spoor van Groen (t4).
+function storeStraightGraph(repo, hikeId) {
+  const route = [{ lat: 52, lon: 4.9 }, { lat: 52.006, lon: 4.9 }];
+  repo.setRoute(hikeId, route, 667);
+  const nodes = Array.from({ length: 14 }, (_, i) => [52 - 0.0005 + i * 0.0005, 4.9]);
+  const edges = nodes.slice(1).map((_, i) => [i, i + 1, 55.6]);
+  const bbox = JSON.stringify(routeBbox(route, GRAPH_BUFFER_M));
+  repo.setHikeGraph(hikeId, JSON.stringify({ nodes, edges }), bbox, 1);
+}
+
+test('Taak 16: zonder wegennet distanceSource gps (Taak 14-waarde), met wegennet gematcht (weg)', () => withServer(async ({ get, repo, hikeId, t4 }) => {
+  const r1 = await (await get(`/api/hikes/${hikeId}/results`)).json();
+  const g1 = r1.teams.find((t) => t.id === t4);
+  assert.equal(g1.distanceSource, 'gps');
+  const live1 = await (await get(`/api/hikes/${hikeId}/live`)).json();
+  assert.equal(live1.teams.find((t) => t.id === t4).distanceSource, 'gps');
+  storeStraightGraph(repo, hikeId);
+  const r2 = await (await get(`/api/hikes/${hikeId}/results`)).json();
+  const g2 = r2.teams.find((t) => t.id === t4);
+  assert.equal(g2.distanceSource, 'weg');
+  assert.ok(g2.distanceM >= 480 && g2.distanceM <= 510, String(g2.distanceM));
+  const live2 = await (await get(`/api/hikes/${hikeId}/live`)).json();
+  assert.deepEqual(live2.teams.find((t) => t.id === t4).distanceSource, 'weg');
+}));
+
+test('Taak 16: /tracks?matched=1 geeft het spoor over de weg (of null zonder wegennet)', () => withServer(async ({ get, repo, hikeId, t4 }) => {
+  const plain = await (await get(`/api/hikes/${hikeId}/tracks`)).json();
+  assert.equal(plain.teams[0].matched, undefined);
+  const none = await (await get(`/api/hikes/${hikeId}/tracks?matched=1`)).json();
+  assert.equal(none.teams.find((t) => t.id === t4).matched, null);
+  storeStraightGraph(repo, hikeId);
+  const b = await (await get(`/api/hikes/${hikeId}/tracks?matched=1`)).json();
+  const m = b.teams.find((t) => t.id === t4).matched;
+  assert.ok(m.path.length >= 2 && m.path.every((q) => q[1] === 4.9), 'pad ligt op de weg');
+  assert.deepEqual(m.bridges, []);
+  assert.ok(m.distanceM >= 480 && m.distanceM <= 510);
+  assert.ok(b.teams.find((t) => t.id === t4).fixes.length > 0); // ruwe punten blijven voor de schakelaar "GPS-punten"
 }));
 
 test('tracks decimated', () => withServer(async ({ get, hikeId, t1 }) => {

@@ -3,7 +3,8 @@ import { haversineM } from '../geo/geo.js';
 import { statusesFrom, detectHits } from '../logic/progress.js';
 import { clockState } from '../logic/clock.js';
 import { techniqueCompletions } from '../logic/technique.js';
-import { teamDistanceM } from '../logic/distance.js';
+import { walkedDistanceM, teamWindow } from '../logic/distance.js';
+import { matchTrack } from '../geo/mapmatch.js';
 import { DEFAULT_SETTINGS } from '../db/repo.js';
 import { routeIndex, distToRouteM, matchDetail } from '../geo/route.js';
 
@@ -43,7 +44,7 @@ function resumeAfterStopAt(events) {
   return at;
 }
 
-export function createTracking({ repo, realtime, now = Date.now }) {
+export function createTracking({ repo, realtime, now = Date.now, walkGraph = null }) {
   const storedOutsideFinish = (teamId, s, since, finish) => !finish || repo.listFixes({ hikeId: repo.getTeam(teamId).hikeId, teamId, since })
     .some((f) => f.accuracy <= s.maxAccuracyM && haversineM(f, finish) > s.radiusM);
   // R17: routeindex + checkpoints met effectieve straal (rotonde: radiusM + afstand tot route), per hike gecachet.
@@ -95,10 +96,39 @@ export function createTracking({ repo, realtime, now = Date.now }) {
     }
   }
 
-  // Uitbreiding Taak 14: gelopen afstand binnen het klokvenster (herberekend uit de opgeslagen fixes).
-  function distanceOf(team, hike, t) {
-    return teamDistanceM(repo.listFixes({ hikeId: hike.id, teamId: team.id }), repo.listClockEvents(team.id), hike.settings, t);
+  // Uitbreiding Taak 14/16: gelopen afstand binnen het klokvenster (herberekend uit de opgeslagen fixes). Met het wegennet
+  // van de hike (walkGraph, hike_graph) over de weg gematcht ('weg'); zonder wegennet of als matchen mislukt de gefilterde
+  // GPS-afstand van Taak 14 ('gps'). Zelfde fixselectie (teamWindow). Uitkomst per team gecachet zolang fixes, klok en
+  // wegennet gelijk blijven (/live en /results rekenen dan niet opnieuw).
+  const matchCache = new Map(); // teamId -> { key, win, graph, at, value }
+  /**
+   * Volledige matching van een team (pad, bruggen, afstand, stats) of null zonder wegennet / bruikbare punten, plus de
+   * afstandsuitkomst. Gecachet per team op (fixes, venster, graaf). `maxAgeMs` (alleen /live): is bij een gematcht spoor enkel het aantal fixes
+   * veranderd en de uitkomst jonger dan dit, dan de vorige uitkomst (de push rekent elke 25 s exact).
+   */
+  function matchedOf(team, hike, t, { maxAgeMs = 0 } = {}) {
+    const fixes = repo.listFixes({ hikeId: hike.id, teamId: team.id });
+    const opts = teamWindow(fixes, repo.listClockEvents(team.id), hike.settings, t);
+    const graph = walkGraph?.get(hike.id) ?? null;
+    if (!graph) walkGraph?.ensure(hike.id)?.catch?.(() => {}); // ophalen op de achtergrond; fouten → terugval
+    const win = `${opts.fromTs}:${opts.toTs}:${opts.maxAccuracyM}`;
+    const key = `${fixes.length}:${fixes.at(-1)?.ts}:${win}`;
+    const hit = matchCache.get(team.id);
+    if (hit && hit.graph === graph && hit.win === win && (hit.key === key || (hit.value.match && t - hit.at < maxAgeMs))) return hit.value;
+    let match = null;
+    if (graph) {
+      try {
+        const m = matchTrack(graph, fixes, opts);
+        if (m?.stats.points) match = m;
+      } catch (e) { console.warn(`Map-matching team ${team.id} mislukt: ${e.message}`); }
+    }
+    const value = { match, distance: match ? { distanceM: match.distanceM, distanceSource: 'weg' }
+      : { distanceM: walkedDistanceM(fixes, opts), distanceSource: 'gps' } };
+    matchCache.set(team.id, { key, win, graph, at: t, value });
+    return value;
   }
+  const distanceInfo = (team, hike, t, o) => matchedOf(team, hike, t, o).distance;
+  const distanceOf = (team, hike, t) => distanceInfo(team, hike, t).distanceM;
   const distanceSentAt = new Map(); // teamId -> laatste 'distance'-push (geheugen)
 
   function ingestLeiding(user, fixes, t) {
@@ -241,7 +271,7 @@ export function createTracking({ repo, realtime, now = Date.now }) {
     // Alleen naar de hike-room (leiding), gedrosseld: hoogstens eens per 25 s per team.
     if (accepted.length && t - (distanceSentAt.get(team.id) ?? -Infinity) >= DISTANCE_EVERY_MS) {
       distanceSentAt.set(team.id, t);
-      realtime?.emitDistance?.(hike.id, { teamId: team.id, distanceM: distanceOf(team, hike, t) });
+      realtime?.emitDistance?.(hike.id, { teamId: team.id, ...distanceInfo(team, hike, t) });
     }
     return { accepted: accepted.length, clock };
   }
@@ -249,6 +279,8 @@ export function createTracking({ repo, realtime, now = Date.now }) {
   return {
     progressOf,
     distanceOf,
+    distanceInfo,
+    matchedOf,
     techniquesOf,
     seedTechniques,
     emitNewTechniques,

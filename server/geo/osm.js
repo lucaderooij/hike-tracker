@@ -48,6 +48,31 @@ export async function fetchOverpass(url, query) {
   }
 }
 
+// Uitbreiding Taak 16: publieke Overpass-servers in deze volgorde. Geen maps.mail.ru: dat zou het hikegebied aan VK
+// verraden (DECISIONS, Taak 15).
+export const OVERPASS_ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter'];
+
+/**
+ * Probeert de endpoints na elkaar. HTTP 200 met HTML (geen JSON), zonder `elements` of met een foutmelding in `remark`
+ * (runtime error/timeout) telt als mislukt → volgende. Alles faalt → fout (de aanroeper valt terug, zie walkGraph).
+ */
+export async function fetchOverpassAny(query, urls = OVERPASS_ENDPOINTS) {
+  let last;
+  for (const url of urls) {
+    try {
+      const json = await fetchOverpass(url, query);
+      if (!Array.isArray(json?.elements)) throw new Error('geen elements in antwoord');
+      if (/error|timed out/i.test(json.remark ?? '')) throw new Error(json.remark);
+      return json;
+    } catch (e) {
+      last = e;
+      console.warn(`Overpass ${url} faalde: ${e.cause?.message ?? e.message}`);
+    }
+  }
+  throw new Error('Kaartdata (Overpass) niet bereikbaar', { cause: last });
+}
+
 export function classifyWay(tags = {}) {
   if (EXCLUDED_HIGHWAY.has(tags.highway) || tags.area === 'yes' || tags.indoor === 'yes') return 'excluded';
   const footOk = FOOT_OK.has(tags.foot);

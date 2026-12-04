@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildOverpassQuery, routeBbox, fetchOverpass, classifyWay, privateAreas, buildGraph } from '../server/geo/osm.js';
+import { buildOverpassQuery, routeBbox, fetchOverpass, fetchOverpassAny, OVERPASS_ENDPOINTS, classifyWay, privateAreas, buildGraph } from '../server/geo/osm.js';
 
 const cases = [
   // R12: stoepen en oversteken
@@ -103,4 +103,27 @@ test('fetchOverpass posts data and maps errors (stubbed fetch)', async (t) => {
   await assert.rejects(fetchOverpass('http://x', 'Q'), { message: 'Kaartdata (Overpass) niet bereikbaar' });
   globalThis.fetch = async () => ({ ok: true, json: async () => { throw new SyntaxError('bad'); } });
   await assert.rejects(fetchOverpass('http://x', 'Q'), { message: 'Kaartdata (Overpass) niet bereikbaar' });
+});
+
+test('Overpass-endpoints: overpass-api.de → kumi → private.coffee, geen maps.mail.ru', () => {
+  assert.deepEqual(OVERPASS_ENDPOINTS, ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter',
+    'https://overpass.private.coffee/api/interpreter']);
+  assert.ok(!OVERPASS_ENDPOINTS.some((u) => u.includes('mail.ru')));
+});
+
+test('fetchOverpassAny: HTTP 200 met HTML of foutmelding → volgende endpoint; alles faalt → fout', async (t) => {
+  const orig = globalThis.fetch;
+  t.after(() => { globalThis.fetch = orig; });
+  const html = '<?xml version="1.0"?><html><body><p>runtime error: open64: 0 Success</p></body></html>';
+  const asResponse = (body) => ({ ok: true, status: 200, json: async () => JSON.parse(body) });
+  const tried = [];
+  const bodies = { a: html, b: JSON.stringify({ elements: [], remark: 'runtime error: Query timed out in "query" at line 1' }),
+    c: JSON.stringify({ elements: [{ type: 'way', id: 1 }] }) };
+  globalThis.fetch = async (url) => { tried.push(url); return asResponse(bodies[url]); };
+  assert.deepEqual(await fetchOverpassAny('Q', ['a', 'b', 'c']), { elements: [{ type: 'way', id: 1 }] });
+  assert.deepEqual(tried, ['a', 'b', 'c']);
+  globalThis.fetch = async () => asResponse(html);
+  await assert.rejects(fetchOverpassAny('Q', ['a', 'b']), { message: 'Kaartdata (Overpass) niet bereikbaar' });
+  globalThis.fetch = async () => asResponse('{"version":0.6}'); // geen elements
+  await assert.rejects(fetchOverpassAny('Q', ['a']), { message: 'Kaartdata (Overpass) niet bereikbaar' });
 });

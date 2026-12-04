@@ -35,8 +35,8 @@ export function createApp({ db, config, fetchOverpass, now = Date.now } = {}) {
   const httpServer = createServer(app);
   const io = new Server(httpServer);
   const realtime = createRealtime(io, { verifyToken, secret: config?.tokenSecret, repo });
-  const tracking = repo ? createTracking({ repo, realtime, now }) : null;
   const walkGraph = repo ? createWalkGraph({ repo, fetchOverpass, now }) : null;
+  const tracking = repo ? createTracking({ repo, realtime, now, walkGraph }) : null;
   app.locals.deps = { db, repo, config, fetchOverpass, now, realtime, tracking, walkGraph };
 
   app.use(express.static(publicDir));

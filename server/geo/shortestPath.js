@@ -37,7 +37,7 @@ function snap(g, p) {
   return { ...best, pt, toA: best.t * len, toB: (1 - best.t) * len };
 }
 
-class Heap {
+export class Heap {
   constructor() { this.k = []; this.v = []; }
   get size() { return this.k.length; }
   push(key, val) {

@@ -189,7 +189,7 @@ function applyEvent(evt, m) {
   if (evt === 'progress') { team.statuses = m.statuses; team.lastHitAt = m.lastHitAt; }
   else if (evt === 'clock') team.clock = m.clock;
   else if (evt === 'totals') { team.corrections = m.corrections; team.totalMs = m.totalMs; }
-  else if (evt === 'distance') team.distanceM = m.distanceM;
+  else if (evt === 'distance') { team.distanceM = m.distanceM; team.distanceSource = m.distanceSource; }
   return true;
 }
 /** Meldingen die tijdens een load binnenkwamen in de nieuwe snapshot verwerken. */
