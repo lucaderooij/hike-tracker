@@ -1,4 +1,5 @@
 import { TEAM_COLORS, TEAM_ON, TEAM_LETTER, LEIDING_COLOR } from '../shared/colors.js';
+import { closeOnOutside } from '../shared/closeOnOutside.js';
 
 const L = globalThis.L;
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -86,6 +87,7 @@ function legendControl() {
   ctl.onAdd = () => {
     const box = L.DomUtil.create('details', 'legend');
     L.DomEvent.disableClickPropagation(box);
+    closeOnOutside(box);
     const sum = document.createElement('summary'); sum.textContent = 'Legenda'; box.append(sum);
     const ul = document.createElement('ul');
     const all = COLOR_ORDER.map((color, id) => ({ id, color }));

@@ -174,9 +174,9 @@ op de kaart als "verouderd" zodra er geen nieuwe positie komt.
 **Interfaces:** `closeOnOutside(detailsEl)` — sluit een open `<details>` bij een klik/tik buiten het element (ook op de Leaflet-kaart) en bij Escape.
 
 **Definition of Done:**
-- [ ] Legenda open → tik op de kaart → legenda dicht; tik binnen de legenda → blijft open; Escape → dicht (live kaart én hike-detail).
-- [ ] Zelfde gedrag voor het `<details>`-menu op het leidingscherm (open punt uit HANDOVER).
-- [ ] Klik op de kaart die de legenda sluit plaatst in beheer géén checkpoint (beheer gebruikt de legenda niet, controleren dat er niets verandert).
+- [x] Legenda open → tik op de kaart → legenda dicht; tik binnen de legenda → blijft open; Escape → dicht (live kaart én hike-detail). _(hike-detail heeft geen `<details>`-legenda op de kaart, alleen de statische `#cp-legend`; niets te sluiten.)_
+- [x] Zelfde gedrag voor het `<details>`-menu op het leidingscherm (open punt uit HANDOVER).
+- [x] Klik op de kaart die de legenda sluit plaatst in beheer géén checkpoint (beheer gebruikt de legenda niet, controleren dat er niets verandert). _(beheer.js maakt eigen kaart zonder legenda en importeert closeOnOutside niet; ongewijzigd.)_
 
 ### Taak 7: Datumveld past in de kaart
 

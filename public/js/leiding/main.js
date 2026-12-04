@@ -2,6 +2,7 @@ import { apiFetch, connectSocket, getToken } from '../shared/api.js';
 import { TEAM_COLORS, TEAM_ON, TEAM_NAME } from '../shared/colors.js';
 import { startSending } from '../shared/geoSender.js';
 import { decorate } from '../shared/ui.js';
+import { closeOnOutside } from '../shared/closeOnOutside.js';
 import { createMap } from './map.js';
 import { createPanel } from './panel.js';
 
@@ -37,6 +38,7 @@ function backToLoginAndHalt(msg) { backToLogin(msg); throw new Error('Niet ingel
 if (!getToken()) backToLoginAndHalt('Log in als leiding.');
 
 decorate();
+closeOnOutside(document.querySelector('.leiding-menu'));
 const mapApi = createMap($('map'));
 hub.map = mapApi;
 let filter = null;
