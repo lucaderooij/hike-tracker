@@ -190,3 +190,69 @@ Testnamen verwijzen naar `test/<bestand>.test.js`; "Browser" = generale repetiti
    als nieuwe test-fixture opnemen en de kruispunten-controle uit Task 22 herhalen.
 6. **Overpass kan onbereikbaar zijn** (overpass-api.de gaf vandaag 502): later opnieuw proberen of checkpoints
    handmatig plaatsen.
+
+## Uitbreidingen na eerste hike (2026-12-04)
+
+Datum: 2026-12-04, code op commit `92314e6` (Uitbreiding Taak 1–16). Plan: `docs/superpowers/plans/2026-12-04-uitbreidingen-na-eerste-hike.md`.
+
+**Hoe:**
+- `npm test`: **385 tests, 385 geslaagd, 0 mislukt** (~21 s, `node --test`).
+- **Simulator** op een lokale server (`PORT=3001`, eigen lege `DATA_DIR` in de scratchpad, `OVERPASS_FILE=test/fixtures/demo-overpass.json`):
+  `node scripts/simulate.js --gpx test/fixtures/demo-route.gpx --setup --scenario grondig --speed 20 --settings '{"alertMinutes":1}'`
+  → **exitcode 0, geen fouten**. Hike met 105 checkpoints en 4 teams; rood 105/105 gehaald, geel 102 + 3 overgeslagen
+  (goedgekeurd), groen 103 + 1 overgeslagen + 1 afgekeurd, blauw 102 + 3 overgeslagen (slechte GPS, offline-buffer van
+  28 fixes in één batch, 360 s stilstand → melding). Alle vier klokken automatisch gestart en gefinisht.
+- **Browsercontrole** in de ingebouwde browser op **375 × 812** tijdens en na de simulatie: leiding, patrouille (rood),
+  beheer en archief (`hike.html`). Geen productiedata, geen Docker.
+- **Replay van hike 2** (Speeltuin-hike, 2026-12-03) op een eigen kopie van de productiedatabase, met het wegennet
+  (`hike_graph`) uit de spike-kopie: `node scripts/replay-hike.js --db <kopie> --hike 2`.
+
+### E-eisen (browser, 375 px)
+
+| Eis | Wat gezien | Resultaat |
+|---|---|---|
+| E1 Meldingen | Leiding: teller "Meldingen 1" en "Patrouille blauw: 1 min geen checkpoint" tijdens de stilstand; replay hieronder geeft meldingen voor alle teams | ✅ (geluid zelf: telefoon) |
+| E2 Start/Pauzeer/Hervat alle | "Pauzeer alle" met 3 gefinishte teams + 1 lopend: alleen blauw gepauzeerd, melding "Gepauzeerd: Patrouille blauw · gefinisht: …"; "Hervat alle" hervat blauw | ✅ |
+| E3 Stop alle + ongedaan maken | Bevestigingspop-up ("Alle lopende en gepauzeerde teams finishen? …", Annuleren / Stop alle); daarna "Gestopt: Patrouille blauw"; "Stop alle ongedaan maken" → blauw weer "Loopt", de al gefinishte teams blijven gefinisht | ✅ |
+| E4 Geluidsknop aan/uit | Knop wisselt `aria-pressed` false → true → false ("Geluid uit/aan") | ✅ / ⚠️ hoorbaar geluid alleen op telefoon |
+| E5 Deel mijn locatie na herladen | Locatie geweigerd in de testbrowser → schakelaar springt terug op uit met "Locatietoegang geweigerd"; na herladen nog steeds uit (klopt met werkelijkheid) | ⚠️ echte toestemming + herladen met aan-staande deling alleen op telefoon |
+| E6 Legenda sluit bij klik buiten | Legenda open → tik op de kaart → dicht | ✅ |
+| E7 Datumveld binnen de kaart | Beheer: beide datumvelden (nieuwe hike, hike-instellingen) binnen hun kaart (veld 29–346 px, kaart 12–363 px), geen horizontale scroll | ✅ / ⚠️ iPhone-datumveld alleen op iPhone |
+| E8 Naam + telefoon bij inloggen | Inlogscherm Patrouille én Leiding vragen naam en telefoonnummer | ✅ |
+| E9 Naamlabel → naam, telefoon, belknop | Tik op label "Patrouille blauw" → pop-up met naam, nummer en "Bel"; tik ergens op de kaart → pop-up dicht | ✅ / ⚠️ echt bellen alleen op telefoon |
+| E10 Teamkleur → kaart springt naar team + routeknoppen | Chip Blauw/Rood: kaart vliegt naar de stip (zoom ≥ 17) en pop-up opent met "Route op deze kaart" en "Route hierheen" (Google Maps, 6 decimalen, `target=_blank rel=noopener`) | ⚠️ zie bevindingen: pop-up valt deels buiten beeld; "Route op deze kaart" vraagt eigen locatie (niet beschikbaar in testbrowser) |
+| E11 Patrouillekaart met alleen eigen locatie en spoor | Patrouille rood → tab Kaart: eigen spoor + eigen stip, geen andere teams of labels | ✅ (echte telefoon: zie lijst) |
+| E12 Permanent routetechniek-checkpoint | Beheer: schakelaar "Toon afgeronde routetechniek aan patrouilles" + uitleg zichtbaar; de demoroute heeft geen technieken, dus de markering zelf is niet in de browser gezien (gedrag gedekt door tests, o.a. Review Focus 5) | ⚠️ |
+| E13 Archief: checkpointkleuren volgen tijdlijn | Schuifbalk naar 40 % en naar het begin: steeds minder gekleurde kwadranten in de checkpointiconen | ✅ |
+| E14 Totaal gelopen afstand, notatie | Teamkaarten en archief tonen "725 m" en "1,15 km" (notatie klopt). De waarden zelf zijn bij `--speed 20` te laag (zie bevindingen); juiste waarden in de replay | ✅ notatie / ⚠️ waarden alleen via replay |
+| E15 Onderzoek wegvolgend spoor | Spike-rapport en beslissing (Taak 15) | ✅ |
+| E16 Wegvolgend spoor en afstand | Archief: "… gelopen over de weg"; replay: afstand over de weg, criterium c ≥ 91 % (100 % zonder bruggen) | ✅ |
+| E17 Eindvalidatie | Dit hoofdstuk (uitrol en overdracht: aparte DoD-punten van Taak 17) | ✅ validatie |
+
+**Bevindingen (geen code aangepast in deze validatie):**
+1. *Afstand bij versnelde simulatie*: `server/logic/distance.js` negeert stappen boven 6 m/s (`MAX_SPEED_MPS`); de simulator
+   loopt bij `--speed 20` ~28 m/s, dus een 7,2 km-route geeft ~1,2 km (blauw met stilstand 0 m). Geen fout bij echte
+   lopers, wel een valkuil bij simulatorcontroles; de replay van echte data geeft realistische afstanden.
+2. *Pop-up bij chip-focus (E10)*: op 375 px kwam de team-pop-up na het aantikken van een chip deels buiten beeld
+   (rechts of onder, "Route hierheen" half zichtbaar) en bedekte hij links de zoomknoppen. Eén keer (chip Rood direct
+   na het laden, tijdens live updates) opende de pop-up niet; bij herhalen wel.
+
+### Replay hike 2 (lokale kopie, tijden UTC)
+
+| Team | Fixes | Klokstart | Hits | Meldingen (waarvan buiten de route) | Over de weg | Gefilterd GPS | Ruwe som | Routedekking | Criterium c gematcht→ruw / ruw→gematcht |
+|---|---|---|---|---|---|---|---|---|---|
+| Blauwe Baddies | 1399 | 18:25:34 (auto) | 42 | 9 (2) | 2145 m | 2311 m | 3413 m | 49 % | 100,0 % / 96,0 % |
+| Rode Rakkers | 1432 | 18:18:35 (auto) | 42 | 12 (2) | 4688 m | 4171 m | 4703 m | 50 % | 95,9 % (100 % zonder bruggen) / 97,5 % |
+| Gele Gappies | 0 | – | 0 | 0 | 0 m | – | 0 m | – | – |
+| Groene Gozers | 1110 | 18:22:23 (auto) | 34 | 10 (0) | 2900 m | 2518 m | 3251 m | 51 % | 91,1 % (100 % zonder bruggen) / 95,1 % |
+
+Alle teams met data krijgen een automatische klokstart en meldingen (op 2026-12-03 waren dat er nul); geen enkel punt
+zonder kandidaat; rekentijd matching ≤ 57 ms per team. Gele Gappies had geen telefoon aan (0 fixes).
+
+### Alleen op een echte telefoon te testen
+- **Bellen** vanuit de pop-up (E9) en **navigeren**: "Route hierheen" opent Google Maps-app, "Route op deze kaart" met eigen GPS (E10).
+- **Patrouillekaart** met echte GPS onderweg (E11) en de routetechniek-markering op de echte route (E12).
+- **Geluid** van meldingen aan en weer uit (E4).
+- **Locatietoestemming** (patrouille en "Deel mijn locatie").
+- **"Deel mijn locatie" na een echte herlaadactie** met toegestane locatie (E5).
+- **iPhone-datumveld** in Beheer (E7).
