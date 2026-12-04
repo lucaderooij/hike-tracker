@@ -53,6 +53,13 @@ const readLatLon = (body = {}) => {
   return { lat, lon };
 };
 
+/** Uitbreiding Taak 12: null wist het label; anders 1–40 tekens (getrimd). */
+const readTechniqueLabel = (v) => {
+  if (v === null) return null;
+  if (typeof v !== 'string' || v.trim().length < 1 || v.trim().length > 40) fail(400, 'Naam van de routetechniek moet 1 tot 40 tekens zijn');
+  return v.trim();
+};
+
 export function createCheckpointService({ repo, now, fetchOverpass }) {
   const cache = new Map(); // hikeId -> graph
   const opts = (h) => ({ toleranceM: h.settings?.matchToleranceM ?? 12, radiusM: h.settings?.radiusM ?? 15 });
@@ -67,7 +74,8 @@ export function createCheckpointService({ repo, now, fetchOverpass }) {
       .sort((a, b) => (a.routeDistanceM ?? 0) - (b.routeDistanceM ?? 0) || a.id - b.id);
     // eerst tijdelijk negatief om eventuele unieke (hike_id, seq)-constraints te ontwijken
     cps.forEach((c, i) => repo.updateCheckpoint(c.id, { seq: -1 - i }));
-    cps.forEach((c, i) => repo.updateCheckpoint(c.id, { seq: i }));
+    // Uitbreiding Taak 12: een routetechniek kan niet op het eerste checkpoint eindigen.
+    cps.forEach((c, i) => repo.updateCheckpoint(c.id, i === 0 && c.techniqueLabel ? { seq: i, techniqueLabel: null } : { seq: i }));
   };
   const snapNode = (hikeId, p) => {
     const graph = cache.get(hikeId);
@@ -149,9 +157,21 @@ export function createCheckpointService({ repo, now, fetchOverpass }) {
 
     move(id, body = {}, actor) {
       const { cp, hike } = getCp(id);
+      // Uitbreiding Taak 12: alleen het label van de routetechniek wijzigen (positie blijft).
+      if (body.techniqueLabel !== undefined && body.lat === undefined && body.lon === undefined) {
+        const label = readTechniqueLabel(body.techniqueLabel);
+        if (label != null && cp.seq === 0) fail(400, 'Een routetechniek kan niet op het eerste checkpoint eindigen');
+        repo.transaction(() => {
+          repo.updateCheckpoint(cp.id, { techniqueLabel: label });
+          repo.log(hike.id, actor, 'checkpoint.technique', { id: cp.id, seq: cp.seq, label }, now());
+        });
+        return;
+      }
       const p = readLatLon(body);
+      // Label en positie samen: beide toepassen (renumber wist het label als het checkpoint eerste wordt).
+      const label = body.techniqueLabel !== undefined ? { techniqueLabel: readTechniqueLabel(body.techniqueLabel) } : {};
       repo.transaction(() => {
-        repo.updateCheckpoint(cp.id, { ...p, routeDistanceM: routeDistance(hike.route, p, { ...opts(hike), near: cp.routeDistanceM ?? 0 }), source: 'manual', osmNodeId: null });
+        repo.updateCheckpoint(cp.id, { ...p, ...label, routeDistanceM: routeDistance(hike.route, p, { ...opts(hike), near: cp.routeDistanceM ?? 0 }), source: 'manual', osmNodeId: null });
         renumber(hike.id);
         repo.log(hike.id, actor, 'checkpoint.move', { id: cp.id, from: { lat: cp.lat, lon: cp.lon }, to: p }, now());
       });

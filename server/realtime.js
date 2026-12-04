@@ -47,5 +47,7 @@ export function createRealtime(io, { verifyToken: verify = verifyToken, secret, 
     emitHike: (_hikeId, hike) => io.to('leiding').emit('hike', hike),
     // Alleen naar de leiding (hike-room): patrouilles zien geen correcties (spec §6b).
     emitTotals: (hikeId, totals) => hikeRoom(hikeId).emit('totals', totals),
+    // Uitbreiding Taak 12: afgeronde routetechniek alleen naar het eigen team ({ seq, label, lat, lon, at }).
+    emitTechnique: (teamId, payload) => io.to(`team:${teamId}`).emit('technique', payload),
   };
 }

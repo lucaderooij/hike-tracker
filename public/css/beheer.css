@@ -48,6 +48,10 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
 .cp-marker.editable span { cursor: move; background: var(--den); color: var(--op-den); border-color: var(--vlak); }
 .cp-popup { display: grid; gap: 4px; font-family: var(--font-tekst); }
 .cp-popup .ht-btn { margin-top: 6px; }
+.cp-popup__techniek { display: grid; gap: 6px; margin-top: 6px; }
+.cp-popup__techniekveld { display: grid; gap: 6px; }
+.cp-popup__techniekveld[hidden] { display: none; }
+.cp-techniek { font-family: var(--font-tekst); font-weight: 700; }
 
 /* Instellingen */
 .bh-instellingen { display: grid; gap: var(--ruimte-2); max-width: 560px; }

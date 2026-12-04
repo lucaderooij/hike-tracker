@@ -154,6 +154,7 @@ export function createTimingService({ repo, realtime, tracking, now = Date.now }
       const cps = repo.listCheckpoints(hike.id);
       if (!Number.isInteger(seq) || !cps.some((c) => c.seq === seq)) fail(404, 'Niet gevonden');
       const t = now();
+      tracking.seedTechniques(team, hike, cps);
       repo.transaction(() => {
         if (status === null) repo.deleteOverride(team.id, seq);
         else repo.setOverride({ teamId: team.id, checkpointSeq: seq, status, by, at: t });
@@ -161,6 +162,7 @@ export function createTimingService({ repo, realtime, tracking, now = Date.now }
       });
       const progress = tracking.progressOf(team, cps);
       realtime?.emitProgress(hike.id, { teamId: team.id, ...progress });
+      tracking.emitNewTechniques(team, hike, cps);
       return progress;
     },
   };

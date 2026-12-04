@@ -319,14 +319,14 @@ Onwetend rondlopen of van buiten de route bij E binnenkomen levert dus niets op.
 wel (bewuste keuze van leiding). Eenmaal behaald blijft de markering staan.
 
 **Definition of Done:**
-- [ ] Tests: E−3, E−2, E−1, E in volgorde → markering; E−2, E−1, E met 40 min tussen de hits → markering (geen tijdslimiet);
+- [x] Tests: E−3, E−2, E−1, E in volgorde → markering; E−2, E−1, E met 40 min tussen de hits → markering (geen tijdslimiet);
       E−3, E−1, E (E−2 overgeslagen) → markering; alleen E (van buiten de route binnen) → geen; alleen E−1 dan E → geen (1 van 3);
       E−3, E−2, dan hit op een ver checkpoint, dan E → geen; techniek van 2 kruispunten: beide gehaald dan E → wel, één → geen;
       override 'hit' op E → wel; instelling uit → `techniques: []`.
-- [ ] Test: `techniqueLabel` op het eerste checkpoint → 400.
-- [ ] Beheer-checkpointeditor: per checkpoint "Einde routetechniek" + naamveld; zichtbaar als label op de beheerkaart; hike-instelling aan/uit.
-- [ ] Patrouillekaart (Taak 11) toont behaalde markeringen permanent als checkpoint met de naam ("Kompasroute afgerond"), ook na herladen; bij het behalen één keer een banner.
-- [ ] Browsercontrole met simulator: route netjes gelopen → markering verschijnt; met `--skip` rond E−1 → verschijnt niet.
+- [x] Test: `techniqueLabel` op het eerste checkpoint → 400.
+- [x] Beheer-checkpointeditor: per checkpoint "Einde routetechniek" + naamveld; zichtbaar als label op de beheerkaart; hike-instelling aan/uit.
+- [x] Patrouillekaart (Taak 11) toont behaalde markeringen permanent als checkpoint met de naam ("Kompasroute afgerond"), ook na herladen; bij het behalen één keer een banner.
+- [x] Browsercontrole met simulator: route netjes gelopen → markering verschijnt; met `--skip` rond E−1 → verschijnt niet.
 
 ### Taak 13: Archief-tijdlijn kleurt checkpoints mee
 

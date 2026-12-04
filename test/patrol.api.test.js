@@ -5,6 +5,7 @@ import { createApp } from '../server/app.js';
 import { loadConfig } from '../server/config.js';
 import { openDb } from '../server/db/index.js';
 import { createRepo } from '../server/db/repo.js';
+import { TRACK_MAX_POINTS } from '../server/routes/locations.js';
 
 // Uitbreiding Taak 11: patrouillekaart — alleen eigen spoor, nooit dat van andere teams.
 async function withServer(fn) {
@@ -75,4 +76,84 @@ test('team-socket ontvangt geen location/progress terwijl andere teams lopen', (
     assert.ok(got.l.includes('progress'), 'leiding krijgt progress');
     assert.ok(!got.a.includes('location') && !got.a.includes('progress'), got.a.join(','));
   } finally { sa.close(); sl.close(); }
+}));
+
+test('patrol track: begrensd op de nieuwste TRACK_MAX_POINTS fixes, oudste eerst', () => withServer(async ({ repo, get, hikeId, a, tokA }) => {
+  const n = TRACK_MAX_POINTS + 1;
+  repo.insertFixes(Array.from({ length: n }, (_, i) => ({ hikeId, teamId: a, lat: 52.3, lon: 4.95, accuracy: 5, ts: 1000 + i })));
+  const r = await get('/api/patrol/track', tokA);
+  assert.equal(r.body.fixes.length, TRACK_MAX_POINTS);
+  assert.equal(r.body.fixes[0][2], 1001, 'oudste fix valt weg');
+  assert.equal(r.body.fixes.at(-1)[2], 1000 + n - 1);
+  assert.equal(r.body.maxAccuracyM, 50);
+}));
+
+// Uitbreiding Taak 12: routetechniek afgerond.
+const techSetup = (repo, hikeId) => repo.replaceCheckpoints(hikeId, [0, 1, 2, 3, 4].map((seq) => ({
+  seq, lat: 52.301 + seq * 0.001, lon: 4.95, routeDistanceM: 100 + seq * 100, techniqueLabel: seq === 3 ? 'Kompasroute' : null })));
+
+test('patrol status: techniques leeg als de instelling uit staat, anders eigen markeringen', () => withServer(async ({ repo, get, hikeId, a, b, tokA, tokB }) => {
+  techSetup(repo, hikeId);
+  for (const [seq, at] of [[0, 1], [1, 2], [2, 3], [3, 4]]) repo.insertHit({ teamId: a, checkpointSeq: seq, at });
+  repo.insertHit({ teamId: b, checkpointSeq: 3, at: 5 }); // van buiten de route binnen
+  assert.deepEqual((await get('/api/patrol/status', tokA)).body.techniques, []);
+  repo.updateHike(hikeId, { settings: { techniqueMarkers: true } });
+  assert.deepEqual((await get('/api/patrol/status', tokA)).body.techniques,
+    [{ seq: 3, label: 'Kompasroute', lat: 52.304, lon: 4.95, at: 4 }]);
+  assert.deepEqual((await get('/api/patrol/status', tokB)).body.techniques, []);
+}));
+
+test('technique-event alleen naar het eigen team bij behalen (override hit op E)', () => withServer(async ({ base, repo, hikeId, a, b, tokA, tokB, lei }) => {
+  techSetup(repo, hikeId);
+  repo.updateHike(hikeId, { settings: { techniqueMarkers: true } });
+  const conn = (tk) => new Promise((resolve, reject) => {
+    const s = ioc(base, { auth: { token: tk }, transports: ['websocket'], reconnection: false });
+    s.on('connect', () => resolve(s)); s.on('connect_error', reject);
+  });
+  const sa = await conn(tokA), sb = await conn(tokB);
+  const got = { a: [], b: [] };
+  sa.on('technique', (m) => got.a.push(m)); sb.on('technique', (m) => got.b.push(m));
+  try {
+    const put = (seq, status) => fetch(`${base}/api/teams/${a}/checkpoints/${seq}`, { method: 'PUT',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${lei}` }, body: JSON.stringify({ status }) });
+    assert.equal((await put(3, 'hit')).status, 200);
+    assert.equal((await put(4, 'hit')).status, 200); // geen nieuwe markering → geen tweede event
+    await new Promise((r) => setTimeout(r, 200));
+    assert.equal(got.a.length, 1);
+    assert.equal(got.a[0].seq, 3); assert.equal(got.a[0].label, 'Kompasroute'); assert.equal(got.a[0].lat, 52.304);
+    assert.equal(got.b.length, 0);
+  } finally { sa.close(); sb.close(); }
+}));
+
+// Fix round: echte event-route via /api/locations (automatische hits).
+async function walkAndCollect({ base, post, repo, hikeId, tokA, on }) {
+  repo.replaceCheckpoints(hikeId, [0, 1, 2, 3, 4].map((seq) => ({
+    seq, lat: 52.301 + seq * 0.001, lon: 4.95, routeDistanceM: 111.2 * (seq + 1), techniqueLabel: seq === 3 ? 'Kompasroute' : null })));
+  repo.updateHike(hikeId, { settings: { techniqueMarkers: on } });
+  const s = await new Promise((resolve, reject) => {
+    const c = ioc(base, { auth: { token: tokA }, transports: ['websocket'], reconnection: false });
+    c.on('connect', () => resolve(c)); c.on('connect_error', reject);
+  });
+  const got = [];
+  s.on('technique', (m) => got.push(m));
+  try {
+    const t0 = Date.now() - 600_000;
+    const fixes = Array.from({ length: 24 }, (_, i) => ({ lat: 52.3 + i * 0.0002, lon: 4.95, accuracy: 5, ts: t0 + i * 20_000 }));
+    for (let i = 0; i < fixes.length; i += 4) assert.equal((await post('/api/locations', { fixes: fixes.slice(i, i + 4) }, tokA)).status, 200);
+    await new Promise((r) => setTimeout(r, 200));
+  } finally { s.close(); }
+  return got;
+}
+
+test('automatische hits via /api/locations → technique-event naar het eigen team', () => withServer(async (ctx) => {
+  const got = await walkAndCollect({ ...ctx, on: true });
+  assert.deepEqual(ctx.repo.listHits(ctx.a).map((h) => h.checkpointSeq), [0, 1, 2, 3]);
+  assert.equal(got.length, 1);
+  assert.equal(got[0].seq, 3); assert.equal(got[0].label, 'Kompasroute');
+}));
+
+test('instelling uit → geen technique-event', () => withServer(async (ctx) => {
+  const got = await walkAndCollect({ ...ctx, on: false });
+  assert.ok(ctx.repo.listHits(ctx.a).some((h) => h.checkpointSeq === 3));
+  assert.equal(got.length, 0);
 }));

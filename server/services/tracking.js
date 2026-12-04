@@ -2,6 +2,7 @@
 import { haversineM } from '../geo/geo.js';
 import { computeProgress, applyOverrides, detectHits } from '../logic/progress.js';
 import { clockState } from '../logic/clock.js';
+import { techniqueCompletions } from '../logic/technique.js';
 import { DEFAULT_SETTINGS } from '../db/repo.js';
 import { routeIndex, distToRouteM, matchDetail } from '../geo/route.js';
 
@@ -71,6 +72,30 @@ export function createTracking({ repo, realtime, now = Date.now }) {
     return { statuses: applyOverrides(statuses, ov), lastHitAt: hitTimes.length ? Math.max(...hitTimes) : null };
   }
 
+  // Uitbreiding Taak 12: afgeronde routetechnieken (alleen als de hike-instelling aan staat).
+  function techniquesOf(team, hike, cps) {
+    if (!hike?.settings?.techniqueMarkers) return [];
+    const bySeq = new Map(cps.map((c) => [c.seq, c]));
+    return techniqueCompletions({ hits: repo.listHits(team.id), overrides: repo.listOverrides(team.id), checkpoints: cps })
+      .map(({ seq, label, at }) => ({ seq, label, lat: bySeq.get(seq).lat, lon: bySeq.get(seq).lon, at }));
+  }
+  // Per team de al bekende markeringen (geheugen), zodat het event alleen bij nieuw behalen gaat.
+  const knownTech = new Map();
+  /** Vóór een wijziging aanroepen: legt de bestaande markeringen vast (eenmalig per team per proces). */
+  function seedTechniques(team, hike, cps) {
+    if (!knownTech.has(team.id)) knownTech.set(team.id, new Set(techniquesOf(team, hike, cps).map((t) => t.seq)));
+  }
+  /** Ná een wijziging aan hits/overrides: nieuwe markeringen naar team:<id>. */
+  function emitNewTechniques(team, hike, cps) {
+    const known = knownTech.get(team.id) ?? new Set();
+    knownTech.set(team.id, known);
+    for (const t of techniquesOf(team, hike, cps)) {
+      if (known.has(t.seq)) continue;
+      known.add(t.seq);
+      realtime?.emitTechnique?.(team.id, t);
+    }
+  }
+
   function ingestLeiding(user, fixes, t) {
     const hike = repo.getActiveHike();
     if (!hike) return { error: 'Er is geen actieve hike', status: 403 };
@@ -93,6 +118,7 @@ export function createTracking({ repo, realtime, now = Date.now }) {
     const start = route[0], finish = route.at(-1);
     const half = 0.5 * (hike.routeLengthM ?? 0);
     const prep = prepared(hike, cps, s.radiusM);
+    seedTechniques(team, hike, cps);
 
     let hitsChanged = false, clockChanged = false, accepted = [];
     repo.transaction(() => {
@@ -202,13 +228,19 @@ export function createTracking({ repo, realtime, now = Date.now }) {
       realtime?.emitLocation(hike.id, { kind: 'team', id: team.id, name: team.name, color: team.color,
         lat: l.lat, lon: l.lon, accuracy: l.accuracy, ts: l.ts });
     }
-    if (hitsChanged) realtime?.emitProgress(hike.id, { teamId: team.id, ...progressOf(team, cps) });
+    if (hitsChanged) {
+      realtime?.emitProgress(hike.id, { teamId: team.id, ...progressOf(team, cps) });
+      emitNewTechniques(team, hike, cps);
+    }
     if (clockChanged) realtime?.emitClock(hike.id, team.id, clock);
     return { accepted: accepted.length, clock };
   }
 
   return {
     progressOf,
+    techniquesOf,
+    seedTechniques,
+    emitNewTechniques,
     ingest(user, rawFixes) {
       const t = now();
       const fixes = cleanFixes(rawFixes, t);

@@ -64,6 +64,8 @@ let teamColor = null;
 let patrolMap = null; // { setTrack, addFix, addTechniqueMarker, invalidate } zodra de kaart open is geweest
 let mapLoading = null;
 let lastFixTs = null;
+const techniques = new Map(); // Uitbreiding Taak 12: seq -> { seq, label, lat, lon, at }
+const techOnMap = new Set();
 
 const serverNowEst = () => Date.now() + offset;
 const flagKey = (k) => `ht_${k}_${teamId}`;
@@ -159,6 +161,8 @@ async function sync() {
     fatal('');
     applyTeam(data.team, data.hike);
     applyClock(data.clock, data.serverNow);
+    // Ook als de socket weg was bij het behalen: banner voor nog niet geziene markeringen (vlag voorkomt herhaling).
+    for (const t of data.techniques || []) { addTechnique(t); showTechniqueBanner(t); }
     connectSocketWhenReady();
     if (!contactChecked) { contactChecked = true; promptContactIfMissing($('contact-prompt')).then((ok) => { if (!ok) contactChecked = false; }); }
   } catch (e) {
@@ -269,6 +273,25 @@ function connectSocketWhenReady() {
   const socket = connectSocket();
   socket.on('clock', (msg) => { if (msg?.teamId === teamId) sync(); });
   socket.on('connect', () => { if (Date.now() - lastSync > 2000) sync(); });
+  socket.on('technique', (t) => { addTechnique(t); showTechniqueBanner(t); });
+}
+
+/** Uitbreiding Taak 12: afgeronde routetechniek bewaren en (als de kaart open is geweest) permanent tonen. */
+function addTechnique(t) {
+  if (!t || !Number.isInteger(t.seq)) return;
+  techniques.set(t.seq, t);
+  if (!patrolMap || techOnMap.has(t.seq)) return;
+  techOnMap.add(t.seq);
+  try { patrolMap.addTechniqueMarker({ lat: t.lat, lon: t.lon, label: `${t.label} afgerond` }); } catch { /* kaartfout */ }
+}
+
+/** Eén keer per behaalde techniek een banner op het statusscherm. */
+function showTechniqueBanner(t) {
+  if (!t?.label || getFlag(`tech_seen_${t.seq}`)) return;
+  setFlag(`tech_seen_${t.seq}`);
+  $('technique-text').textContent = `${t.label} afgerond!`;
+  $('technique-banner').hidden = false;
+  try { navigator.vibrate?.(300); } catch { /* negeren */ }
 }
 
 /** Nieuwe eigen positie uit de zender direct op de kaart (alleen als die al open is geweest). */
@@ -302,13 +325,17 @@ async function openMap() {
         ]);
       }
       const { createPatrolMap } = await import('./patrol/map.js');
-      const m = createPatrolMap($('patrol-map'), { color: teamColor || undefined });
-      try { m.setTrack((await apiFetch('/api/patrol/track')).fixes); } catch { /* offline: alleen live fixes */ }
+      let track = null;
+      try { track = await apiFetch('/api/patrol/track'); } catch { /* offline: alleen live fixes */ }
+      // Instelling van de hike (Taak 11-review): zelfde nauwkeurigheidsgrens voor live fixes als op de server.
+      const m = createPatrolMap($('patrol-map'), { color: teamColor || undefined, maxAccuracyM: track?.maxAccuracyM });
+      if (track) m.setTrack(track.fixes);
       return m;
     })();
     patrolMap = await mapLoading;
     errEl.hidden = true;
     patrolMap.invalidate();
+    for (const t of techniques.values()) addTechnique(t);
     if (lastStatus) { lastFixTs = null; feedMap(lastStatus); }
   } catch {
     mapLoading = null;
@@ -327,6 +354,7 @@ decorate();
 for (const b of document.querySelectorAll('#patrol-tabs [data-view]')) b.addEventListener('click', () => showView(b.dataset.view));
 $('start').addEventListener('click', () => startTracking(true));
 $('relogin').addEventListener('click', () => backToLogin('Log opnieuw in met jullie teamcode.'));
+$('dismiss-technique').addEventListener('click', () => { $('technique-banner').hidden = true; });
 $('dismiss-warning').addEventListener('click', () => { $('screen-warning').hidden = true; });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;

@@ -32,6 +32,8 @@ const MIGRATIONS = [
     bbox_json TEXT NOT NULL,
     fetched_at INTEGER NOT NULL
   );`),
+  // Uitbreiding Taak 12: naam van de routetechniek die op dit checkpoint eindigt (NULL = geen).
+  addColumn('checkpoints', 'technique_label', 'TEXT NULL'),
 ];
 
 /** Brengt een (bestaande) database idempotent op het actuele schema. */

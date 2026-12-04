@@ -23,6 +23,8 @@ const SETTING_RULES = {
   progressWindowM: { min: 0, max: 500, msg: 'Voortgangsvenster moet tussen 0 en 500 m liggen' },
   maxAccuracyM: { min: 1, max: 200, msg: 'Maximale onnauwkeurigheid moet tussen 1 en 200 m liggen' },
   matchToleranceM: { min: 1, max: 200, msg: 'Matchtolerantie moet tussen 1 en 200 m liggen' },
+  // Uitbreiding Taak 12: afgeronde routetechniek tonen aan patrouilles (aan/uit).
+  techniqueMarkers: { boolean: true, msg: 'Ongeldige waarde voor routetechniek tonen' },
 };
 
 export function validateSettings(settings) {
@@ -31,6 +33,7 @@ export function validateSettings(settings) {
   for (const [k, v] of Object.entries(settings)) {
     const rule = SETTING_RULES[k];
     if (!rule) continue; // onbekende sleutels negeren
+    if (rule.boolean) { if (typeof v !== 'boolean') fail(400, rule.msg); out[k] = v; continue; }
     if (typeof v !== 'number' || !Number.isFinite(v) || v < rule.min || v > rule.max
       || (rule.integer && !Number.isInteger(v))) fail(400, rule.msg);
     out[k] = v;

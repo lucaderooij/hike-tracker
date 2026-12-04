@@ -11,7 +11,8 @@ function setup() {
 
 test('DEFAULT_SETTINGS values', () => {
   assert.deepEqual(DEFAULT_SETTINGS, { radiusM: 15, alertMinutes: 5, lookahead: 8, mergeM: 5, maxAccuracyM: 50, matchToleranceM: 12,
-    maxSpeedMps: 3, progressSlackM: 75, progressWindowM: 40, startRadiusM: 30, offRouteM: 50, offRouteMinutes: 3 });
+    maxSpeedMps: 3, progressSlackM: 75, progressWindowM: 40, startRadiusM: 30, offRouteM: 50, offRouteMinutes: 3,
+    techniqueMarkers: false });
 });
 
 test('createHike uses default settings and concept status', () => {

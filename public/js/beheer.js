@@ -127,7 +127,10 @@ function render() {
 
   // settings
   const sf = $('settings-form');
-  if (!dirty.has(sf)) for (const k of SETTINGS) if (sf[k]) sf[k].value = hike.settings?.[k] ?? DEFAULTS[k] ?? '';
+  if (!dirty.has(sf)) {
+    for (const k of SETTINGS) if (sf[k]) sf[k].value = hike.settings?.[k] ?? DEFAULTS[k] ?? '';
+    sf.techniqueMarkers.checked = !!hike.settings?.techniqueMarkers;
+  }
   for (const i of sf.elements) i.disabled = finished;
 
   // teams
@@ -265,7 +268,9 @@ function renderMap() {
     const box = el('div', { className: 'cp-popup' },
       el('strong', { textContent: `Checkpoint ${cp.seq + 1}` }),
       el('div', { textContent: `Bron: ${SOURCE[cp.source] ?? cp.source ?? '-'}` }),
-      cp.routeDistanceM != null ? el('div', { textContent: `Op ${(cp.routeDistanceM / 1000).toFixed(2)} km` }) : null);
+      cp.routeDistanceM != null ? el('div', { textContent: `Op ${(cp.routeDistanceM / 1000).toFixed(2)} km` }) : null,
+      cp.techniqueLabel && !editable ? el('div', { textContent: `Einde routetechniek: ${cp.techniqueLabel}` }) : null);
+    if (editable && cp.seq > 0) box.append(techniqueEditor(cp));
     if (editable) {
       const del = el('button', { type: 'button', className: 'ht-btn ht-btn--gevaar ht-btn--klein', textContent: 'Verwijderen' });
       del.addEventListener('click', async () => {
@@ -274,6 +279,7 @@ function renderMap() {
       box.append(del);
     }
     m.bindPopup(box);
+    if (cp.techniqueLabel) m.bindTooltip(cp.techniqueLabel, { permanent: true, direction: 'top', offset: [0, -16], className: 'cp-techniek' });
     m.on('dragstart', () => { dragging = true; });
     m.on('dragend', async () => {
       const p = m.getLatLng();
@@ -285,6 +291,30 @@ function renderMap() {
     cpLayer.addLayer(m);
   }
   $('cp-count').textContent = `${checkpoints.length} checkpoints`;
+}
+
+/** Uitbreiding Taak 12: "Einde routetechniek" + naam per checkpoint (niet op het eerste checkpoint). */
+function techniqueEditor(cp) {
+  const check = el('input', { type: 'checkbox', checked: !!cp.techniqueLabel });
+  const name = el('input', { className: 'ht-invoer', value: cp.techniqueLabel ?? '', maxLength: 40, placeholder: 'bv. Kompasroute' });
+  name.setAttribute('aria-label', 'Naam routetechniek');
+  const save = el('button', { type: 'button', className: 'ht-btn ht-btn--secundair ht-btn--klein', textContent: 'Opslaan' });
+  const extra = el('div', { className: 'cp-popup__techniekveld' }, name, save);
+  extra.hidden = !check.checked;
+  const store = async (techniqueLabel) => {
+    if (await api(`/api/checkpoints/${cp.id}`, { method: 'PATCH', body: { techniqueLabel } })) {
+      say(techniqueLabel ? 'Routetechniek opgeslagen' : 'Routetechniek verwijderd');
+      await reload();
+    }
+  };
+  check.addEventListener('change', () => {
+    extra.hidden = !check.checked;
+    if (check.checked) name.focus(); else if (cp.techniqueLabel) store(null);
+  });
+  save.addEventListener('click', () => store(name.value));
+  name.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') store(name.value); });
+  return el('div', { className: 'cp-popup__techniek' },
+    el('label', { className: 'ht-schakel' }, check, el('span', { className: 'ht-schakel__baan' }), 'Einde routetechniek'), extra);
 }
 
 async function loadAccuracy() {
@@ -362,6 +392,7 @@ function wireDetail() {
     ev.preventDefault();
     const settings = {};
     for (const k of SETTINGS) { const v = ev.target[k]?.value; if (v !== '' && v != null) settings[k] = Number(v); }
+    settings.techniqueMarkers = ev.target.techniqueMarkers.checked;
     if (await api(`/api/hikes/${hikeId}`, { method: 'PATCH', body: { settings } })) {
       say('Instellingen opgeslagen'); dirty.delete(ev.target); await reload();
     }

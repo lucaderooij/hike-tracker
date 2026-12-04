@@ -1,6 +1,7 @@
 export const DEFAULT_SETTINGS = Object.freeze({
   radiusM: 15, alertMinutes: 5, lookahead: 8, mergeM: 5, maxAccuracyM: 50, matchToleranceM: 12,
   maxSpeedMps: 3, progressSlackM: 75, progressWindowM: 40, startRadiusM: 30, offRouteM: 50, offRouteMinutes: 3,
+  techniqueMarkers: false,
 });
 
 const parse = (s) => (s == null ? null : JSON.parse(s));
@@ -14,6 +15,7 @@ const hikeRow = (r) => r && {
 const cpRow = (r) => r && {
   id: r.id, hikeId: r.hike_id, seq: r.seq, lat: r.lat, lon: r.lon,
   routeDistanceM: r.route_distance_m, source: r.source, osmNodeId: r.osm_node_id,
+  techniqueLabel: r.technique_label ?? null,
 };
 const teamRow = (r) => r && { id: r.id, hikeId: r.hike_id, name: r.name, color: r.color, code: r.code };
 const fixRow = (r) => r && {
@@ -33,7 +35,8 @@ const logRow = (r) => ({
 });
 
 const HIKE_COLS = { name: 'name', date: 'date', routeLengthM: 'route_length_m' };
-const CP_COLS = { seq: 'seq', lat: 'lat', lon: 'lon', routeDistanceM: 'route_distance_m', source: 'source', osmNodeId: 'osm_node_id' };
+const CP_COLS = { seq: 'seq', lat: 'lat', lon: 'lon', routeDistanceM: 'route_distance_m', source: 'source', osmNodeId: 'osm_node_id',
+  techniqueLabel: 'technique_label' };
 const TEAM_COLS = { name: 'name', color: 'color', code: 'code' };
 
 export function createRepo(db) {
@@ -65,8 +68,8 @@ export function createRepo(db) {
       .run(...keys.map((k) => patch[k] ?? null), id);
   };
   const insertCp = (hikeId, c) => ins(
-    'INSERT INTO checkpoints (hike_id, seq, lat, lon, route_distance_m, source, osm_node_id) VALUES (?,?,?,?,?,?,?)',
-    hikeId, c.seq, c.lat, c.lon, c.routeDistanceM ?? null, c.source ?? null, c.osmNodeId ?? null);
+    'INSERT INTO checkpoints (hike_id, seq, lat, lon, route_distance_m, source, osm_node_id, technique_label) VALUES (?,?,?,?,?,?,?,?)',
+    hikeId, c.seq, c.lat, c.lon, c.routeDistanceM ?? null, c.source ?? null, c.osmNodeId ?? null, c.techniqueLabel ?? null);
 
   const repo = {
     transaction: (fn) => tx(fn),

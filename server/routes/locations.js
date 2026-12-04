@@ -18,7 +18,8 @@ export function locationsRouter(deps) {
     const t = deps.now();
     const { team, hike } = req;
     res.json({ team: { id: team.id, name: team.name, color: team.color }, hike: { name: hike.name },
-      clock: clockState(deps.repo.listClockEvents(team.id), t), serverNow: t });
+      clock: clockState(deps.repo.listClockEvents(team.id), t), serverNow: t,
+      techniques: deps.tracking.techniquesOf(team, hike, deps.repo.listCheckpoints(hike.id)) });
   });
   // Uitbreiding Taak 11: eigen gelopen spoor voor de patrouillekaart (uitsluitend fixes van het eigen team).
   r.get('/patrol/track', requireRole('team'), requireActiveTeam, (req, res) => {
@@ -27,7 +28,7 @@ export function locationsRouter(deps) {
       .filter((f) => f.accuracy == null || f.accuracy <= maxAcc)
       .slice(-TRACK_MAX_POINTS)
       .map((f) => [f.lat, f.lon, f.ts]);
-    res.json({ fixes });
+    res.json({ fixes, maxAccuracyM: maxAcc });
   });
   return r;
 }

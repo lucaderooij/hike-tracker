@@ -176,3 +176,54 @@ test('dense route: one candidate per passage', () => withServer(async ({ call, r
   const d1 = repo.getCheckpoint(cp).routeDistanceM;
   assert.ok(Math.abs(d1 - d0 - 3 * step) < 0.5, `d1 ${d1}`);
 }));
+
+test('Uitbreiding Taak 12: techniqueLabel zetten/wissen; eerste checkpoint of ongeldig -> 400; instelling techniqueMarkers', () => withServer(async ({ call, repo }) => {
+  const id = await newHike(call);
+  await call('POST', `/api/hikes/${id}/gpx`, gpx(fixture.route), 'application/gpx+xml');
+  for (const p of [fixture.route[1], fixture.route[2], fixture.route[3]]) {
+    assert.equal((await call('POST', `/api/hikes/${id}/checkpoints`, { lat: p.lat, lon: p.lon })).status, 200);
+  }
+  const [first, , last] = repo.listCheckpoints(id);
+  assert.equal(first.techniqueLabel, null);
+  const r0 = await call('PATCH', `/api/checkpoints/${first.id}`, { techniqueLabel: 'Kompasroute' });
+  assert.equal(r0.status, 400);
+  assert.match(r0.body.error, /eerste checkpoint/);
+  assert.equal((await call('PATCH', `/api/checkpoints/${last.id}`, { techniqueLabel: '   ' })).status, 400);
+  assert.equal((await call('PATCH', `/api/checkpoints/${last.id}`, { techniqueLabel: 'x'.repeat(41) })).status, 400);
+  assert.equal((await call('PATCH', `/api/checkpoints/${last.id}`, { techniqueLabel: 5 })).status, 400);
+  assert.equal((await call('PATCH', `/api/checkpoints/${last.id}`, { techniqueLabel: '  Kompasroute ' })).status, 200);
+  const cps = repo.listCheckpoints(id);
+  assert.equal(cps[2].techniqueLabel, 'Kompasroute');
+  assert.equal(cps[2].lat, last.lat, 'alleen label: positie ongewijzigd');
+  // Verplaatsen behoudt het label; detail-API geeft het mee.
+  assert.equal((await call('PATCH', `/api/checkpoints/${last.id}`, { lat: last.lat, lon: last.lon })).status, 200);
+  assert.equal((await call('GET', `/api/hikes/${id}`)).body.checkpoints[2].techniqueLabel, 'Kompasroute');
+  // Kopie van de hike neemt het label over.
+  const copy = (await call('POST', '/api/hikes', { name: 'Kopie', copyFrom: id })).body.id;
+  assert.equal(repo.listCheckpoints(copy)[2].techniqueLabel, 'Kompasroute');
+  assert.equal((await call('PATCH', `/api/checkpoints/${last.id}`, { techniqueLabel: null })).status, 200);
+  assert.equal(repo.listCheckpoints(id)[2].techniqueLabel, null);
+
+  // Hike-instelling (standaard uit), alleen boolean.
+  assert.equal(repo.getHike(id).settings.techniqueMarkers, false);
+  assert.equal((await call('PATCH', `/api/hikes/${id}`, { settings: { techniqueMarkers: 'ja' } })).status, 400);
+  assert.equal((await call('PATCH', `/api/hikes/${id}`, { settings: { techniqueMarkers: true } })).status, 200);
+  assert.equal(repo.getHike(id).settings.techniqueMarkers, true);
+}));
+
+test('Uitbreiding Taak 12 (fix): label wordt gewist als renumber het checkpoint eerste maakt; lat/lon + label samen', () => withServer(async ({ call, repo }) => {
+  const id = await newHike(call);
+  await call('POST', `/api/hikes/${id}/gpx`, gpx(fixture.route), 'application/gpx+xml');
+  for (const p of [fixture.route[1], fixture.route[3]]) await call('POST', `/api/hikes/${id}/checkpoints`, { lat: p.lat, lon: p.lon });
+  let [a, b] = repo.listCheckpoints(id);
+  // verplaatsen + label in één PATCH: beide toegepast
+  const r = await call('PATCH', `/api/checkpoints/${b.id}`, { lat: fixture.route[2].lat, lon: fixture.route[2].lon, techniqueLabel: 'Kompas' });
+  assert.equal(r.status, 200);
+  b = repo.getCheckpoint(b.id);
+  assert.equal(b.techniqueLabel, 'Kompas'); assert.equal(b.lon, fixture.route[2].lon);
+  assert.equal((await call('PATCH', `/api/checkpoints/${b.id}`, { lat: 1, lon: 1, techniqueLabel: '' })).status, 400);
+  // eerste verwijderen → gelabeld checkpoint wordt seq 0 → label gewist
+  assert.equal((await call('DELETE', `/api/checkpoints/${a.id}`)).status, 200);
+  const [only] = repo.listCheckpoints(id);
+  assert.equal(only.seq, 0); assert.equal(only.techniqueLabel, null);
+}));
