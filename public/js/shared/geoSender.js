@@ -78,7 +78,7 @@ export function startSending({
   onClock,
 } = {}) {
   const status = {
-    lastSentAt: null, lastAccuracy: null, queued: 0, online: navigator.onLine, error: null, authRequired: false,
+    lastSentAt: null, lastAccuracy: null, queued: 0, online: navigator.onLine, error: null, authRequired: false, permissionDenied: false,
   };
   const emit = () => { try { onStatus({ ...status }); } catch { /* negeren */ } };
   const storePromise = idbStore().catch(() => memoryStore());
@@ -119,7 +119,7 @@ export function startSending({
     }
   }
 
-  function onError(err) { status.error = err?.code === 1 ? 'Locatietoegang geweigerd' : 'Geen GPS-signaal'; emit(); }
+  function onError(err) { status.permissionDenied = err?.code === 1; status.error = err?.code === 1 ? 'Locatietoegang geweigerd' : 'Geen GPS-signaal'; emit(); }
 
   function scheduleRetry(delay = backoff) {
     if (retryTimer || stopped) return;

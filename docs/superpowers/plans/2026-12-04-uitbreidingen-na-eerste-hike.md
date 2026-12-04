@@ -162,10 +162,10 @@ Schemawijzigingen zijn **additief** via een kleine migratiestap, zodat de produc
 op de kaart als "verouderd" zodra er geen nieuwe positie komt.
 
 **Definition of Done:**
-- [ ] Eerst reproduceren en vastleggen in DECISIONS wat er na herladen echt gebeurde (zender actief of alleen de oude stip zichtbaar).
-- [ ] Aanzetten → herladen → schakelaar staat aan en nieuwe fixes komen binnen (controle via `/api/hikes/:id/live` → leiding lastFix ts loopt op).
-- [ ] Uitzetten → herladen → schakelaar uit en er komen geen nieuwe fixes meer binnen (30 s controleren).
-- [ ] Locatietoestemming ingetrokken → schakelaar gaat uit met melding "Locatietoegang geweigerd".
+- [x] Eerst reproduceren en vastleggen in DECISIONS wat er na herladen echt gebeurde (zender actief of alleen de oude stip zichtbaar).
+- [x] Aanzetten → herladen → schakelaar staat aan en nieuwe fixes komen binnen (controle via `/api/hikes/:id/live` → leiding lastFix ts loopt op).
+- [x] Uitzetten → herladen → schakelaar uit en er komen geen nieuwe fixes meer binnen (30 s controleren).
+- [x] Locatietoestemming ingetrokken → schakelaar gaat uit met melding "Locatietoegang geweigerd".
 
 ### Taak 6: Legenda (en leidingmenu) sluiten bij klik erbuiten of Escape
 

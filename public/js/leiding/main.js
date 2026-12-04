@@ -195,21 +195,33 @@ socket.on('hike', (h) => { hub.emit('hike', h); load(); });
 for (const evt of ['alert', 'alertDismissed']) socket.on(evt, (msg) => { if (loading) pending.push([evt, msg]); else applyAlertEvent(evt, msg); hub.emit(evt, msg); });
 
 // ---- Eigen locatie delen ----
+// De schakelaar is de enige bron: toestand in localStorage, na herladen bij "aan" opnieuw starten (zie DECISIONS.md).
+const SHARE_KEY = 'ht-deel-locatie';
 let sender = null;
-$('share-loc').addEventListener('change', (e) => {
-  const status = $('share-status');
-  if (e.target.checked) {
-    status.textContent = 'GPS zoeken…';
-    sender = startSending({
-      onStatus: (s) => {
-        if (s.authRequired) { status.textContent = 'Opnieuw inloggen'; return; }
-        if (s.error) status.textContent = s.error;
-        else if (s.lastSentAt) status.textContent = `Gedeeld${s.lastAccuracy != null ? ` (±${Math.round(s.lastAccuracy)} m)` : ''}`;
-      },
-    });
-  } else {
-    sender?.stop(); sender = null; status.textContent = '';
-  }
-});
+function saveShare(on) { try { localStorage.setItem(SHARE_KEY, on ? 'aan' : 'uit'); } catch { /* privemodus */ } }
+function setSharing(on) {
+  const box = $('share-loc'), status = $('share-status');
+  box.checked = on; saveShare(on);
+  sender?.stop(); sender = null;
+  if (!on) { status.textContent = ''; return; }
+  status.textContent = 'GPS zoeken…';
+  const me = startSending({
+    onStatus: (s) => {
+      if (sender !== me) return; // late melding van een gestopte zender
+      if (s.permissionDenied) { denied(); return; }
+      if (s.authRequired) { status.textContent = 'Opnieuw inloggen'; return; }
+      if (s.error) status.textContent = s.error;
+      else if (s.lastSentAt) status.textContent = `Gedeeld${s.lastAccuracy != null ? ` (±${Math.round(s.lastAccuracy)} m)` : ''}`;
+    },
+  });
+  sender = me;
+}
+function denied() { setSharing(false); $('share-status').textContent = 'Locatietoegang geweigerd'; }
+// Toestemming ingetrokken terwijl de pagina open is (alleen waar de Permissions API bestaat).
+navigator.permissions?.query?.({ name: 'geolocation' }).then((p) => {
+  p.addEventListener('change', () => { if (p.state === 'denied' && sender) denied(); });
+}).catch(() => {});
+$('share-loc').addEventListener('change', (e) => setSharing(e.target.checked));
+setSharing((() => { try { return localStorage.getItem(SHARE_KEY) === 'aan'; } catch { return false; } })());
 
 load();
