@@ -44,7 +44,7 @@ const cleanName = (v, msg, max = 80) => {
   return s;
 };
 
-export function createHikeService({ repo, now, realtime }) {
+export function createHikeService({ repo, now, realtime, walkGraph }) {
   const getHike = (id) => repo.getHike(Number(id)) ?? fail(404, 'Niet gevonden');
   const getTeam = (id) => repo.getTeam(Number(id)) ?? fail(404, 'Niet gevonden');
 
@@ -127,6 +127,7 @@ export function createHikeService({ repo, now, realtime }) {
       repo.transaction(() => { setStatus(hike.id, 'active'); repo.log(hike.id, actor, 'activate', null, now()); });
       realtime?.setActiveHike(hike.id);
       realtime?.emitHike?.(hike.id, { id: hike.id, status: 'active' });
+      walkGraph?.ensure(hike.id).catch(() => {}); // achtergrond; activeren wacht hier nooit op
     },
 
     finish(id, actor) {

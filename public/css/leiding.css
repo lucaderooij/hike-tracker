@@ -186,3 +186,14 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 .person-popup__acties:empty { display: none; }
 .person-popup__acties { display: grid; gap: 8px; margin: 10px 8px 0 0; }
 .leaflet-container a.person-popup__bel { color: var(--op-den); text-decoration: none; }
+.leaflet-container a.person-popup__route { color: var(--den); text-decoration: none; }
+
+/* Uitbreiding Taak 10b: route op deze kaart (leiding → team) */
+.leaflet-container .nav-lijn { stroke: var(--blad); }
+.nav-info { display: grid; gap: 8px; padding: 10px 12px; max-width: min(calc(100vw - 80px), 300px); background: var(--vlak); color: var(--inkt); border-radius: 12px; box-shadow: var(--schaduw-zwevend); font-size: 14px; }
+.nav-info__tekst { display: grid; gap: 2px; }
+.nav-info__tekst strong { font-size: 16px; }
+.nav-info__tekst span { color: var(--inkt-zacht); }
+.nav-info__stop { min-height: 48px; }
+.leaflet-container .nav-lijn--los { opacity: 0.8; }
+.nav-info__tekst .nav-info__oud { color: var(--let-op); font-weight: 600; }

@@ -237,11 +237,11 @@ Een al ingelogd toestel zonder contactgegevens krijgt op het patrouille- c.q. le
 "Route hierheen" → `https://www.google.com/maps/dir/?api=1&destination=<lat>,<lon>` (opent Google Maps-app of -site; vervoerswijze kiest de gebruiker daar). Coördinaten van het moment van klikken.
 
 **Definition of Done:**
-- [ ] Kleurchip aantikken (actieve hike) → kaart centreert op de live stip van dat team en de pop-up gaat open; "Alle" → terug naar overzicht van de route.
-- [ ] Team zonder locatie → melding "Nog geen locatie van <team>", kaart blijft staan.
-- [ ] "Route hierheen"-link bevat de actuele coördinaten (≤ 6 decimalen) en opent in een nieuw tabblad/app (`target="_blank" rel="noopener"`).
-- [ ] Op een smal scherm schakelt het chip-aantikken ook naar de kaartweergave als de Teams-tab open stond.
-- [ ] Beslissing over Google Maps-link in DECISIONS (alternatief: Apple Kaarten op iOS).
+- [x] Kleurchip aantikken (actieve hike) → kaart centreert op de live stip van dat team en de pop-up gaat open; "Alle" → terug naar overzicht van de route.
+- [x] Team zonder locatie → melding "Nog geen locatie van <team>", kaart blijft staan.
+- [x] "Route hierheen"-link bevat de actuele coördinaten (≤ 6 decimalen) en opent in een nieuw tabblad/app (`target="_blank" rel="noopener"`).
+- [x] Op een smal scherm schakelt het chip-aantikken ook naar de kaartweergave als de Teams-tab open stond.
+- [x] Beslissing over Google Maps-link in DECISIONS (alternatief: Apple Kaarten op iOS).
 
 #### Taak 10 — variant B: route in de live kaart zelf (✅ gekozen door gebruiker op 2026-12-04, naast de Google Maps-knop)
 
@@ -264,11 +264,11 @@ navigatie aan staat wordt de route elke 15 s herberekend (team en leiding bewege
 of afslag-voor-afslag-aanwijzingen. Buiten het kaartgebied (route + 1,5 km) of zonder wegennet → melding en de Google Maps-knop.
 
 **Extra Definition of Done (variant B):**
-- [ ] Test `shortestPath` op de demograaf Abcoude: pad tussen twee bekende knopen = verwachte lengte ±1 %; geen pad over een privéweg; punt > 150 m van een weg → `null`.
-- [ ] Test navigate-API: met teamlocatie → pad + afstand; patrouilletoken → 403; startpunt buiten het gebied → 422 met de melding; geen graaf → 503 "Kaartgegevens nog niet beschikbaar".
-- [ ] Graaf staat na activeren in `hike_graph` en overleeft een serverherstart (geen nieuwe Overpass-aanvraag nodig).
-- [ ] Rekentijd per navigatie-aanvraag < 200 ms op de graaf van de Speeltuin-hike (gemeten en vastgelegd).
-- [ ] Browsercontrole met simulator: route verschijnt, volgt paden (niet hemelsbreed), wordt bijgewerkt als het team verder loopt, en verdwijnt met "Stop navigatie".
+- [x] Test `shortestPath` op de demograaf Abcoude: pad tussen twee bekende knopen = verwachte lengte ±1 %; geen pad over een privéweg; punt > 150 m van een weg → `null`.
+- [x] Test navigate-API: met teamlocatie → pad + afstand; patrouilletoken → 403; startpunt buiten het gebied → 422 met de melding; geen graaf → 503 "Kaartgegevens nog niet beschikbaar".
+- [x] Graaf staat na activeren in `hike_graph` en overleeft een serverherstart (geen nieuwe Overpass-aanvraag nodig).
+- [x] Rekentijd per navigatie-aanvraag < 200 ms op de graaf van de Speeltuin-hike (gemeten en vastgelegd). — gemeten 2026-12-04: graaf 8261 knopen / 8996 segmenten (324 kB JSON), 100 willekeurige aanvragen mediaan 1 ms, p95 4,2 ms, max 7 ms (zie DECISIONS).
+- [x] Browsercontrole met simulator: route verschijnt, volgt paden (niet hemelsbreed), wordt bijgewerkt als het team verder loopt, en verdwijnt met "Stop navigatie".
 - [ ] Taak 16 gebruikt deze `walkGraph` in plaats van een eigen ophaalroutine.
 
 ### Taak 11: Live kaart voor patrouilles (alleen eigen locatie en eigen spoor)

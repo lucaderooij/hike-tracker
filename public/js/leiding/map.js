@@ -83,6 +83,11 @@ export function filterSvg(seq, status, color = 'blauw') {
   return wrap(svg, seq);
 }
 
+/** "850 m" / "1,2 km". */
+export function formatDistance(m) {
+  return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`;
+}
+
 function legendControl() {
   const ctl = L.control({ position: 'bottomleft' });
   ctl.onAdd = () => {
@@ -156,6 +161,9 @@ export function createMap(container) {
     return sel;
   }
   function setOverrideHandler(fn) { overrideHandler = fn; }
+  // Uitbreiding Taak 10b: "Route op deze kaart" in de team-pop-up roept deze handler aan (main.js).
+  let navigateHandler = null;
+  function setNavigateHandler(fn) { navigateHandler = fn; }
 
   function popupFor(cp) {
     const box = document.createElement('div'); box.className = 'cp-popup';
@@ -344,12 +352,28 @@ export function createMap(container) {
     } else ul.append(contactRow(id, p.phone));
     const ago = document.createElement('p'); ago.className = 'person-popup__ago';
     const actions = document.createElement('div'); actions.className = 'person-popup__acties';
+    // Uitbreiding Taak 10: navigeren naar het team — op deze kaart (deel B) of via Google Maps (deel A).
+    if (kind === 'team') {
+      if (navigateHandler) {
+        const own = document.createElement('button'); own.type = 'button'; own.className = 'ht-btn ht-btn--primair person-popup__navigeer';
+        own.textContent = 'Route op deze kaart';
+        own.addEventListener('click', () => navigateHandler(id));
+        actions.append(own);
+      }
+      const nav = document.createElement('a'); nav.className = 'ht-btn ht-btn--secundair person-popup__route';
+      nav.textContent = 'Route hierheen'; nav.target = '_blank'; nav.rel = 'noopener';
+      nav.href = routeHref(p.marker.getLatLng());
+      actions.append(nav);
+    }
     box.append(head, ul, ago, actions);
     box.addEventListener('focusout', (e) => {
       if (dirty && !box.contains(e.relatedTarget)) { dirty = false; queueMicrotask(() => refreshPerson(kind, id)); }
     });
     return box;
   }
+
+  /** Google Maps universele routelink (app indien aanwezig, anders de site); coördinaten op 6 decimalen. */
+  const routeHref = (ll) => `https://www.google.com/maps/dir/?api=1&destination=${ll.lat.toFixed(6)},${ll.lng.toFixed(6)}`;
 
   function refreshAgo() {
     if (!openPerson) return;
@@ -368,6 +392,31 @@ export function createMap(container) {
     refreshAgo();
     clearInterval(agoTimer); agoTimer = setInterval(refreshAgo, 1000);
     if (keyboard) personPopup.getElement()?.querySelector('.person-popup__sluit')?.focus();
+  }
+  /** Kaart naar de live stip van een team (zoom ≥ 17) en pop-up openen; false als er nog geen locatie is. */
+  let pendingFocus = null;
+  /** Wachtende focusTeam-pop-up vergeten (nieuwe chip-tik, "Alle" of navigatie). */
+  function cancelPendingFocus() { if (pendingFocus) { map.off('moveend', pendingFocus); pendingFocus = null; } }
+  function focusTeam(teamId, { keyboard = false } = {}) {
+    const t = teams.get(teamId);
+    cancelPendingFocus();
+    if (!t?.marker) return false;
+    const ll = t.marker.getLatLng(); const zoom = Math.max(map.getZoom(), 17);
+    const open = () => openPersonPopup('team', teamId, { keyboard });
+    // Pop-up pas openen als de vlucht klaar is (anders verstoort autoPan de flyTo); geen beweging nodig → direct.
+    if (map.getZoom() === zoom && map.latLngToContainerPoint(ll).distanceTo(map.latLngToContainerPoint(map.getCenter())) < 1) open();
+    else {
+      // Eén wachtende pop-up tegelijk: een nieuwe chip-tik vervangt de vorige (anders opent die na de volgende beweging).
+      pendingFocus = () => { pendingFocus = null; open(); };
+      map.once('moveend', pendingFocus); map.flyTo(ll, zoom);
+    }
+    return true;
+  }
+  /** Terug naar het overzicht van de hele route. */
+  function fitRoute() {
+    cancelPendingFocus();
+    const b = routeLayer.getLayers()[0]?.getBounds();
+    if (b?.isValid()) map.flyToBounds(b, { padding: [20, 20] });
   }
   function closePersonPopup() { map.closePopup(personPopup); }
   personPopup.on('remove', () => {
@@ -388,7 +437,11 @@ export function createMap(container) {
   function movePerson(kind, id) {
     if (!isOpen(kind, id)) return;
     const p = kind === 'team' ? teams.get(id) : leiding.get(id);
-    if (p?.marker) personPopup.setLatLng(p.marker.getLatLng());
+    if (p?.marker) {
+      personPopup.setLatLng(p.marker.getLatLng());
+      const nav = personPopup.getElement()?.querySelector('.person-popup__route');
+      if (nav) nav.href = routeHref(p.marker.getLatLng());
+    }
     refreshAgo();
   }
   /** Nieuwe contactgegevens: inhoud opnieuw opbouwen (niet terwijl er focus in staat). */
@@ -451,11 +504,58 @@ export function createMap(container) {
     if (refit) fitted = false;
   }
 
+  // ---- Uitbreiding Taak 10b: route van leiding naar team op deze kaart ----
+  // Eigen laag boven de checkpoint-iconen (600), onder de stippen (620): de route moet zichtbaar blijven.
+  map.createPane('navigatie').style.zIndex = 610;
+  map.getPane('navigatie').style.pointerEvents = 'none';
+  const navLayer = L.layerGroup().addTo(map);
+  let navBox = null, onNavStop = null;
+  const navControl = L.control({ position: 'bottomright' });
+  navControl.onAdd = () => {
+    navBox = L.DomUtil.create('div', 'nav-info ht-kaart');
+    L.DomEvent.disableClickPropagation(navBox);
+    navBox.setAttribute('role', 'status');
+    const txt = document.createElement('div'); txt.className = 'nav-info__tekst';
+    const stop = document.createElement('button'); stop.type = 'button'; stop.className = 'ht-btn ht-btn--secundair nav-info__stop';
+    stop.textContent = 'Stop navigatie';
+    stop.addEventListener('click', () => { clearNavigation(); onNavStop?.(); });
+    navBox.append(txt, stop);
+    return navBox;
+  };
+  /** Toont (of vervangt) de navigatieroute; fit = kaart op de route passen (eerste keer). */
+  function showNavigation({ path, distanceM, walkMin, bikeMin, teamFixTs, label, from, teamPos }, { fit = false, onStop } = {}) {
+    if (onStop) onNavStop = onStop;
+    cancelPendingFocus();
+    navLayer.clearLayers();
+    const line = L.polyline(path, { pane: 'navigatie', color: '#fff', weight: 9, opacity: 0.85, interactive: false }).addTo(navLayer);
+    L.polyline(path, { pane: 'navigatie', className: 'nav-lijn', weight: 5, dashArray: '2 10', lineCap: 'round', interactive: false }).addTo(navLayer);
+    // Korte rechte stukjes tussen eigen positie / team en het dichtstbijzijnde wegpunt (≤ 150 m).
+    const leg = (a, b) => L.polyline([a, b], { pane: 'navigatie', className: 'nav-lijn nav-lijn--los', weight: 3, dashArray: '1 7', lineCap: 'round', interactive: false }).addTo(navLayer);
+    if (from) leg([from.lat, from.lon], path[0]);
+    if (teamPos) leg(path.at(-1), [teamPos.lat, teamPos.lon]);
+    if (!navBox) navControl.addTo(map);
+    navBox.querySelector('.nav-info__tekst').innerHTML = '';
+    const t = navBox.querySelector('.nav-info__tekst');
+    const h = document.createElement('strong'); h.textContent = `${label ? `Naar ${label}: ` : ''}${formatDistance(distanceM)}`;
+    const s = document.createElement('span'); s.textContent = `Lopen ± ${walkMin} min · fietsen ± ${bikeMin} min`;
+    t.append(h, s);
+    const ageMs = teamFixTs ? Date.now() - teamFixTs : 0;
+    if (ageMs > 2 * 60000) {
+      const o = document.createElement('span'); o.className = 'nav-info__oud';
+      o.textContent = `Positie ${Math.round(ageMs / 60000)} min oud`; t.append(o);
+    }
+    if (fit) { closePersonPopup(); map.flyToBounds(line.getBounds(), { padding: [40, 40], maxZoom: 18 }); }
+  }
+  function clearNavigation() {
+    navLayer.clearLayers();
+    if (navBox) { navControl.remove(); navBox = null; }
+  }
+
   // Elke 15 s sporen inkorten en verouderde stippen doorschijnend maken.
   setInterval(() => {
     teams.forEach((t) => { prune(t); if (t.marker) applyStale(t.marker, t.ts); });
     leiding.forEach((l) => applyStale(l.marker, l.ts));
   }, 15000);
 
-  return { map, setOverrideHandler, setRoute, setCheckpoints, setTeamFilter, updateTeam, updateTeamPosition, updateLeidingPosition, setStatuses, setContacts, openPersonPopup, seedTrail, reset, batch };
+  return { map, setOverrideHandler, setNavigateHandler, showNavigation, clearNavigation, setRoute, setCheckpoints, setTeamFilter, updateTeam, updateTeamPosition, updateLeidingPosition, setStatuses, setContacts, openPersonPopup, focusTeam, fitRoute, seedTrail, reset, batch };
 }

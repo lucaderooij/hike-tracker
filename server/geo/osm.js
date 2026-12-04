@@ -76,7 +76,7 @@ export function privateAreas(json) {
   return out;
 }
 
-function pointInPolygon({ lat, lon }, ring) {
+export function pointInPolygon({ lat, lon }, ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const a = ring[i], b = ring[j];
@@ -85,7 +85,7 @@ function pointInPolygon({ lat, lon }, ring) {
   return inside;
 }
 
-function midpoint(geom) {
+export function midpoint(geom) {
   // middelpunt langs de lijn (planaire benadering is voldoende op deze schaal)
   const seg = [];
   let total = 0;
@@ -104,7 +104,7 @@ function midpoint(geom) {
   return geom[0];
 }
 
-const EXPLICIT_OK = (t) => t.access === 'yes' || t.access === 'permissive' || t.foot === 'yes' || t.foot === 'designated';
+export const EXPLICIT_OK = (t) => t.access === 'yes' || t.access === 'permissive' || t.foot === 'yes' || t.foot === 'designated';
 
 export function buildGraph(json) {
   const areas = privateAreas(json);

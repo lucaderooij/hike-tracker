@@ -206,6 +206,16 @@ export function createRepo(db) {
       return ins(`INSERT INTO contacts (hike_id, team_id, leiding_name, person_name, phone, updated_at)
         VALUES (?,?,?,?,?,?)`, hikeId, teamId, teamId != null ? null : leidingName, name, phone, at);
     },
+    // hike_graph (Uitbreiding Taak 10b)
+    getHikeGraph: (hikeId) => {
+      const r = one('SELECT json, bbox_json, fetched_at FROM hike_graph WHERE hike_id = ?', hikeId);
+      return r ? { json: r.json, bboxJson: r.bbox_json, fetchedAt: r.fetched_at } : null;
+    },
+    setHikeGraph: (hikeId, json, bboxJson, at) => {
+      db.prepare(`INSERT INTO hike_graph (hike_id, json, bbox_json, fetched_at) VALUES (?,?,?,?)
+        ON CONFLICT(hike_id) DO UPDATE SET json = excluded.json, bbox_json = excluded.bbox_json, fetched_at = excluded.fetched_at`)
+        .run(hikeId, json, bboxJson, at);
+    },
     getContact: (id) => { const r = one('SELECT person_name, phone FROM contacts WHERE id = ?', id); return r ? { name: r.person_name, phone: r.phone } : null; },
     contactsForTeam: (teamId) => all('SELECT * FROM contacts WHERE team_id = ? ORDER BY updated_at DESC, id DESC', teamId)
       .map((r) => ({ name: r.person_name, phone: r.phone, updatedAt: r.updated_at })),

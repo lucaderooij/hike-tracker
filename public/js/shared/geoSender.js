@@ -104,6 +104,7 @@ export function startSending({
     const c = pos.coords;
     const fix = { lat: c.latitude, lon: c.longitude, accuracy: c.accuracy, ts: pos.timestamp || Date.now() };
     status.lastAccuracy = c.accuracy;
+    status.lastPosition = { lat: c.latitude, lon: c.longitude, ts: Date.now() };
     if (status.error === 'Geen GPS-signaal') status.error = null;
     emit();
     // Throttle: max. een fix per intervalMs, maar de laatste altijd bewaren.

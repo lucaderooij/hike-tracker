@@ -25,6 +25,13 @@ const MIGRATIONS = [
   );
   CREATE INDEX IF NOT EXISTS contacts_team ON contacts(team_id);
   CREATE INDEX IF NOT EXISTS contacts_leiding ON contacts(leiding_name);`),
+  // Uitbreiding Taak 10b: loop-/fietsnetwerk per hike voor navigatie op de live kaart.
+  (db) => db.exec(`CREATE TABLE IF NOT EXISTS hike_graph (
+    hike_id INTEGER PRIMARY KEY REFERENCES hikes(id) ON DELETE CASCADE,
+    json TEXT NOT NULL,
+    bbox_json TEXT NOT NULL,
+    fetched_at INTEGER NOT NULL
+  );`),
 ];
 
 /** Brengt een (bestaande) database idempotent op het actuele schema. */

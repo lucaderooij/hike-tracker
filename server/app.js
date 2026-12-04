@@ -12,6 +12,8 @@ import { exportRouter } from './routes/export.js';
 import { alertsRouter } from './routes/alerts.js';
 import { createRealtime } from './realtime.js';
 import { createTracking } from './services/tracking.js';
+import { createWalkGraph } from './services/walkGraph.js';
+import { navigateRouter } from './routes/navigate.js';
 import { verifyToken } from './auth.js';
 import { fileURLToPath } from 'node:url';
 
@@ -34,13 +36,15 @@ export function createApp({ db, config, fetchOverpass, now = Date.now } = {}) {
   const io = new Server(httpServer);
   const realtime = createRealtime(io, { verifyToken, secret: config?.tokenSecret, repo });
   const tracking = repo ? createTracking({ repo, realtime, now }) : null;
-  app.locals.deps = { db, repo, config, fetchOverpass, now, realtime, tracking };
+  const walkGraph = repo ? createWalkGraph({ repo, fetchOverpass, now }) : null;
+  app.locals.deps = { db, repo, config, fetchOverpass, now, realtime, tracking, walkGraph };
 
   app.use(express.static(publicDir));
   app.use('/vendor/leaflet', express.static(leafletDir));
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRouter(app.locals.deps));
   if (repo) {
+    app.use('/api/hikes', navigateRouter(app.locals.deps));
     app.use('/api/hikes', hikesRouter(app.locals.deps));
     app.use('/api/teams', teamsRouter(app.locals.deps));
     app.use('/api/checkpoints', checkpointsRouter(app.locals.deps.checkpointService));

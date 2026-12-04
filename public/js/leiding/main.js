@@ -78,11 +78,77 @@ function renderFilters(teams) {
     if (color) { b.classList.add('filter-chip--team', `c-${color}`); b.style.setProperty('--team', TEAM_COLORS[color]); b.style.setProperty('--team-on', TEAM_ON[color]); }
     const on = (filter ?? null) === color;
     b.setAttribute('aria-pressed', String(on));
-    b.addEventListener('click', () => { filter = color; mapApi.setTeamFilter(color); renderFilters(teams); });
+    b.addEventListener('click', (e) => { filter = color; mapApi.setTeamFilter(color); renderFilters(teams); focusChip(color, e.detail === 0); });
     return b;
   };
   box.append(mk('Alle', null), ...colors.map((c) => mk(TEAM_NAME[c], c)));
   mapApi.setTeamFilter(filter);
+}
+
+/** Uitbreiding Taak 10: chip aantikken → kaart naar dat team (of "Alle" → hele route). */
+function focusChip(color, keyboard = false) {
+  if (!color) { mapApi.fitRoute(); return; }
+  const team = [...(hub.state?.teams.values() ?? [])].find((t) => t.color === color);
+  if (!team) return;
+  const go = () => { if (!mapApi.focusTeam(team.id, { keyboard })) notice(`Nog geen locatie van ${team.name}`); };
+  // Smal scherm met Teams/Meldingen open: eerst naar de kaartweergave, daarna (na invalidateSize) vliegen.
+  if (mainEl.dataset.view && mainEl.dataset.view !== 'map') { document.querySelector('#view-tabs [data-view="map"]')?.click(); setTimeout(go, 0); }
+  else go();
+}
+
+// ---- Uitbreiding Taak 10b: route op deze kaart (leiding → team), elke 15 s herberekend ----
+const NAV_REFRESH_MS = 15000;
+const OWN_FIX_MAX_AGE_MS = 60000;
+let nav = null; // { teamId, hikeId, timer, busy }
+
+/** Eigen positie: laatste gedeelde fix (≤ 60 s oud) als "Deel mijn locatie" aan staat, anders nu opvragen. */
+function ownPosition() {
+  const last = sender?.status().lastPosition;
+  if (last && Date.now() - last.ts <= OWN_FIX_MAX_AGE_MS) return Promise.resolve(last);
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) { reject(new Error('Locatie niet beschikbaar op dit apparaat')); return; }
+    navigator.geolocation.getCurrentPosition((p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude }),
+      (e) => reject(new Error(e.code === 1 ? 'Locatietoegang geweigerd' : 'Eigen locatie niet gevonden')),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  });
+}
+function stopNavigation() {
+  if (!nav) return;
+  clearInterval(nav.timer); nav = null;
+  mapApi.clearNavigation();
+}
+async function navigateTo(teamId, first) {
+  const me = nav;
+  if (me.busy) return; // vorige aanvraag loopt nog: deze tik overslaan (oud antwoord mag geen nieuwer overschrijven)
+  me.busy = true;
+  try {
+    const from = await ownPosition();
+    const r = await apiFetch(`/api/hikes/${me.hikeId}/navigate?from=${from.lat.toFixed(6)},${from.lon.toFixed(6)}&teamId=${teamId}`);
+    if (nav !== me) return; // intussen gestopt of ander team
+    const team = hub.state?.teams.get(teamId);
+    mapApi.showNavigation({ ...r, label: team?.name, from, teamPos: team?.lastFix }, { fit: first, onStop: stopNavigation });
+  } catch (e) {
+    if (nav !== me) return;
+    notice(e.message || 'Route berekenen mislukt');
+    if (first) stopNavigation(); // eerste poging mislukt: pop-up met Google Maps-knop blijft open
+  } finally { me.busy = false; }
+}
+function startNavigation(teamId) {
+  const hikeId = hub.state?.hike.id;
+  if (!hikeId) return;
+  stopNavigation();
+  nav = { teamId, hikeId, timer: setInterval(() => navigateTo(teamId, false), NAV_REFRESH_MS) };
+  navigateTo(teamId, true);
+}
+mapApi.setNavigateHandler(startNavigation);
+
+/** Korte melding bovenaan (zelfde toast-stijl als meldingen, verdwijnt vanzelf). */
+function notice(text) {
+  $('toasts').querySelector('.notice-toast')?.remove();
+  const box = document.createElement('div'); box.className = 'ht-toast ht-toast--nieuw toast notice-toast'; box.setAttribute('role', 'status');
+  const t = document.createElement('div'); t.className = 'ht-toast__tekst'; t.textContent = text;
+  box.append(t); $('toasts').append(box);
+  setTimeout(() => box.remove(), 4000);
 }
 
 function showNoHike(on) {
@@ -143,6 +209,7 @@ async function doLoad() {
   try {
     const hikes = await apiFetch('/api/hikes');
     const active = (hikes ?? []).find((h) => h.status === 'active');
+    if (nav && nav.hikeId !== active?.id) stopNavigation(); // andere of geen actieve hike
     if (!active) { hub.state = null; lastHikeId = null; mapApi.reset({ refit: true }); mapApi.setCheckpoints([]); mapApi.setRoute([]); showNoHike(true); hub.emit('live', null); return; }
     const [live, tracks] = await Promise.all([
       apiFetch(`/api/hikes/${active.id}/live`),
