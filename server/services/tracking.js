@@ -4,7 +4,7 @@ import { statusesFrom, detectHits } from '../logic/progress.js';
 import { clockState } from '../logic/clock.js';
 import { techniqueCompletions } from '../logic/technique.js';
 import { walkedDistanceM, teamWindow } from '../logic/distance.js';
-import { matchTrack } from '../geo/mapmatch.js';
+import { matchTrack, PARAMS } from '../geo/mapmatch.js';
 import { DEFAULT_SETTINGS } from '../db/repo.js';
 import { routeIndex, distToRouteM, matchDetail } from '../geo/route.js';
 
@@ -119,7 +119,9 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
     if (graph) {
       try {
         const m = matchTrack(graph, fixes, opts);
-        if (m?.stats.points) match = m;
+        // Plausibel? Te veel punten buiten het wegennet of een veel langere route dan GPS → terugval op GPS (Eindreview).
+        if (m?.stats.points && m.stats.noCandidate / m.stats.points <= PARAMS.MAX_NO_CAND_FRAC
+          && m.distanceM <= PARAMS.MAX_MATCH_RATIO * walkedDistanceM(fixes, opts)) match = m;
       } catch (e) { console.warn(`Map-matching team ${team.id} mislukt: ${e.message}`); }
     }
     const value = { match, distance: match ? { distanceM: match.distanceM, distanceSource: 'weg' }

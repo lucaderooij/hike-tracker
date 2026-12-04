@@ -385,7 +385,11 @@ export function createPanel(els, hub, api) {
     soundOn = wasLocked || !soundOn;
     try { localStorage.setItem(SOUND_KEY, soundOn ? 'aan' : 'uit'); } catch { /* privemodus */ }
     if (soundOn) {
-      try { unlockAudio(); } catch { say('Geluid wordt niet ondersteund', true); }
+      try { unlockAudio(); } catch {
+        soundOn = false; // knop niet laten hangen op 'aan' zonder AudioContext
+        try { localStorage.setItem(SOUND_KEY, 'uit'); } catch { /* privemodus */ }
+        say('Geluid wordt niet ondersteund', true);
+      }
     }
     renderSound();
     beep();

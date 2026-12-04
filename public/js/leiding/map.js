@@ -377,12 +377,30 @@ export function createMap(container) {
     if (ago && p) ago.textContent = p.ts ? `Laatste update ${formatAgo(Date.now() - p.ts)}` : 'Nog geen locatie';
   }
 
+  /**
+   * Eindreview (E10, 375 px): pop-up volledig in beeld en niet over de zoomknoppen. autoPan-marges volgen de
+   * Leaflet-controls (links boven: zoom; onder: legenda/attributie); breedte begrensd op de ruimte die overblijft.
+   */
+  function fitPopupToMap() {
+    const box = map.getContainer().getBoundingClientRect();
+    const zoom = map.getContainer().querySelector('.leaflet-control-zoom')?.getBoundingClientRect();
+    const bottom = [...map.getContainer().querySelectorAll('.leaflet-bottom .leaflet-control')]
+      .reduce((top, el) => Math.min(top, el.getBoundingClientRect().top), box.bottom);
+    const left = zoom ? Math.max(8, zoom.right - box.left + 8) : 8;
+    const o = personPopup.options;
+    o.autoPanPaddingTopLeft = L.point(left, 8);
+    o.autoPanPaddingBottomRight = L.point(8, Math.max(8, box.bottom - bottom + 8));
+    // 40 px: binnenmarge van de pop-uprand (content-wrapper) rond de inhoud.
+    o.maxWidth = Math.max(160, Math.min(300, box.width - left - 8 - 40));
+    o.minWidth = Math.min(220, o.maxWidth);
+  }
   /** Opent de gedeelde pop-up voor een team (id) of leiding (naam). */
   function openPersonPopup(kind, id, { keyboard = false } = {}) {
     const p = kind === 'team' ? teams.get(id) : leiding.get(id);
     if (!p?.marker) return;
     openPerson = { kind, id }; dirty = false;
     returnFocus = keyboard ? { kind, id } : null;
+    fitPopupToMap();
     personPopup.setLatLng(p.marker.getLatLng()).setContent(personContent(kind, id)).openOn(map);
     refreshAgo();
     clearInterval(agoTimer); agoTimer = setInterval(refreshAgo, 1000);
@@ -391,19 +409,35 @@ export function createMap(container) {
   /** Kaart naar de live stip van een team (zoom ≥ 17) en pop-up openen; false als er nog geen locatie is. */
   let pendingFocus = null;
   /** Wachtende focusTeam-pop-up vergeten (nieuwe chip-tik, "Alle" of navigatie). */
-  function cancelPendingFocus() { if (pendingFocus) { map.off('moveend', pendingFocus); pendingFocus = null; } }
+  let pendingTimer = null;
+  function cancelPendingFocus() {
+    clearTimeout(pendingTimer); pendingTimer = null;
+    if (pendingFocus) { map.off('moveend', pendingFocus); pendingFocus = null; }
+  }
   function focusTeam(teamId, { keyboard = false } = {}) {
     const t = teams.get(teamId);
     cancelPendingFocus();
     if (!t?.marker) return false;
+    // Eindreview (E10): de eerste route-inpassing (setRoute) mag een vroege chip-tik niet meer wegzoomen.
+    fitted = true;
     const ll = t.marker.getLatLng(); const zoom = Math.max(map.getZoom(), 17);
-    const open = () => openPersonPopup('team', teamId, { keyboard });
+    // Eindreview (E10): werd de stip intussen opnieuw opgebouwd (reset bij herladen van /live), dan na de batch openen.
+    const open = () => {
+      if (teams.get(teamId)?.marker) openPersonPopup('team', teamId, { keyboard });
+      else reopenAfterReset = { kind: 'team', id: teamId };
+    };
     // Pop-up pas openen als de vlucht klaar is (anders verstoort autoPan de flyTo); geen beweging nodig → direct.
     if (map.getZoom() === zoom && map.latLngToContainerPoint(ll).distanceTo(map.latLngToContainerPoint(map.getCenter())) < 1) open();
     else {
       // Eén wachtende pop-up tegelijk: een nieuwe chip-tik vervangt de vorige (anders opent die na de volgende beweging).
-      pendingFocus = () => { pendingFocus = null; open(); };
+      pendingFocus = () => { cancelPendingFocus(); open(); };
       map.once('moveend', pendingFocus); map.flyTo(ll, zoom);
+      // Vangnet: is de vlucht na 3 s niet klaar (animatie gepauzeerd/onderbroken), dan zonder animatie erheen en openen.
+      pendingTimer = setTimeout(() => {
+        if (!pendingFocus) return;
+        map.setView(ll, zoom, { animate: false });
+        pendingFocus?.();
+      }, 3000);
     }
     return true;
   }

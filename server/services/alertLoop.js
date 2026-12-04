@@ -25,7 +25,10 @@ export function createAlertLoop({ repo, realtime, tracking, now = Date.now, inte
     const status = clockState(clockEvents, t).status;
     const finished = status === 'finished' || lastCpHit;
     // Buiten de route: alleen bij lopende klok, of (klok nog niet gestart) met minstens één hit; niet na finish/in pauze.
-    if (!finished && (status === 'running' || (status === 'not_started' && lastHitAt != null))) checkOffRoute(hike, team, t);
+    if (!finished && (status === 'running' || (status === 'not_started' && lastHitAt != null))) {
+      // Eigen try: een fout hier mag de geen-checkpointmelding hieronder niet overslaan (Eindreview).
+      try { checkOffRoute(hike, team, t); } catch (e) { console.error('alertLoop offRoute', e); }
+    }
     const alertMinutes = hike.settings.alertMinutes;
     const pre = alertDue({ clockEvents, lastHitAt, alreadySentForSinceRef: 0, now: t, alertMinutes, finished });
     if (!pre.due) return;

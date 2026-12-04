@@ -767,3 +767,20 @@ test('Uitbreiding Taak 16: klokactie of binnenkomend wegennet binnen maxAgeMs �
   assert.notEqual(c, b);
   assert.equal(c.distanceM, tr.distanceInfo(team(), hike(), 9_003_000).distanceM);
 });
+
+test('Eindreview: plausibiliteit over de weg — stuk buiten het wegennet → gps', () => {
+  const s = straight();
+  const nodes = Array.from({ length: 12 }, (_, i) => [52.3 + i * 0.001, LON]);
+  const graph = { nodes, edges: nodes.slice(1).map((_, i) => [i, i + 1, 111.2]) };
+  const tr = createTracking({ repo: s.repo, realtime: s.realtime, now: () => s.clock.t, walkGraph: { get: () => graph, ensure: async () => graph } });
+  const team = () => s.repo.getTeam(s.teamId), hike = () => s.repo.getHike(s.hikeId);
+  s.clock.t = 9_000_000;
+  // 40 fixes langs de weg, daarna 40 fixes dwars door terrein (oostwaarts, ver van de weg).
+  const onRoad = Array.from({ length: 40 }, (_, i) => fix({ lat: 52.3 + (i * 3) / 111_195, lon: LON }, 8_700_000 + i * 3000));
+  const offRoad = Array.from({ length: 40 }, (_, i) => fix({ lat: 52.3 + 117 / 111_195, lon: LON + ((i + 1) * 3) / 68_000 }, 8_820_000 + i * 3000));
+  tr.ingest(s.team, [...onRoad, ...offRoad]);
+  const r = tr.matchedOf(team(), hike(), s.clock.t);
+  assert.equal(r.distance.distanceSource, 'gps');
+  assert.equal(r.match, null);
+  assert.equal(r.distance.distanceM, teamDistanceM(s.repo.listFixes({ hikeId: s.hikeId, teamId: s.teamId }), s.repo.listClockEvents(s.teamId), hike().settings, s.clock.t));
+});

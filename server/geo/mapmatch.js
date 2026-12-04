@@ -17,7 +17,9 @@ import { shortestPath, Heap } from './shortestPath.js';
 import { cleanFixes } from '../logic/distance.js';
 
 export const PARAMS = { SEARCH_M: 30, MAX_CAND: 8, SIGMA_M: 10, BETA_M: 15, MIN_GAP_M: 10, SPUR_M: 30, BREAK_M: 200, GAP_MS: 60_000,
-  STILL_WIN_MS: 60_000, STILL_R_M: 12, MEDIAN_MS: 3_000, TURN_M: 2, MIN_BRIDGE_M: 5 };
+  STILL_WIN_MS: 60_000, STILL_R_M: 12, MEDIAN_MS: 3_000, TURN_M: 2, MIN_BRIDGE_M: 5,
+  // Eindreview: plausibiliteit van 'over de weg' (tracking.matchedOf): meer punten zonder kandidaat of een langere match → GPS.
+  MAX_NO_CAND_FRAC: 0.15, MAX_MATCH_RATIO: 1.25 };
 
 /**
  * Ruis dempen vóór het matchen (fixes uit cleanFixes). Stilstaan: de fixes binnen ±60 s liggen gemiddeld (RMS) binnen

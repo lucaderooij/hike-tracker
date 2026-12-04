@@ -18,6 +18,8 @@
 //     echt kan ontstaan (servertijd). Bij --speed 20 is daarvoor alertMinutes 1 nodig (--settings '{"alertMinutes":1}').
 //   - De voortgangspoort van de server (hike-instelling maxSpeedMps, standaard 3) moet >= 3 x speed zijn:
 //     --setup zet die zelf (max. 100); anders waarschuwt de simulator, of zet hem met --set-speed-setting --leiding-code X.
+//   - Gelopen afstand: bij --speed > ~4 loopt een team sneller dan de sprongdrempel van 6 m/s uit de afstandsberekening
+//     (Taak 14); de afstand op de leidingkaart valt dan te laag uit. Dat is verwacht, geen fout.
 //   - Uploadfouten: opnieuw bij een volgende tick met backoff 1 s -> 10 s; bij 401/403 of 30 fouten op rij stopt de
 //     simulator met exitcode 1.
 //   - Start: elk team staat 3 fixes op het startpunt (binnen de cirkel) en loopt dan weg → klok start automatisch.

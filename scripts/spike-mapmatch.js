@@ -210,7 +210,7 @@ function criterionC(pieces, raw) {
 async function fetchOverpass(query) {
   let last;
   for (const url of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter',
-    'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter']) {
+    'https://overpass.private.coffee/api/interpreter']) {
     try { return await postOverpass(url, query); } catch (e) { last = e; console.warn(`Overpass ${url}: ${e.cause?.message ?? e.message}`); }
   }
   throw last;

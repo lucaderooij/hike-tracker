@@ -218,3 +218,11 @@ test('buiten de route: terug op route reset, nieuwe afwijking geeft weer melding
   s.at(16.9); s.loop.tick(); assert.equal(s.emits.length, 1);
   s.at(17); s.loop.tick(); assert.equal(s.emits.length, 2); assert.equal(s.emits[1].minutes, 3);
 });
+
+test('Eindreview: fout in de buiten-de-routecontrole blokkeert de geen-checkpointmelding niet', (t) => {
+  const s = offSetup();
+  s.repo.listFixes = () => { throw new Error('kapot'); };
+  t.mock.method(console, 'error', () => {});
+  s.at(60); s.loop.tick();
+  assert.deepEqual(s.emits.map((a) => a.kind), ['no_checkpoint']);
+});
