@@ -3,13 +3,14 @@
 Zelf-gehoste webapp voor scoutinghikes: leiding volgt patrouilles live op een kaart, kruispunt-checkpoints
 worden per patrouille afgestreept, patrouilletijden worden gemeten en hikes gearchiveerd.
 
-**Stand:** bouwplan (Task 1–25) en Bospad-design zijn af; de app draait in productie en is op 2026-12-03 voor het eerst
-echt gebruikt. Lopend werk: `docs/superpowers/plans/2026-12-04-uitbreidingen-na-eerste-hike.md` (gestart op 2026-12-04, subagent-driven).
+**Stand:** bouwplan (Task 1–25), Bospad-design en de uitbreidingen na de eerste hike (E1–E17, plan 2026-12-04) zijn af en
+op 2026-12-04 uitgerold; de app draait in productie en is op 2026-12-03 voor het eerst echt gebruikt. Geen lopend plan;
+volgende stap: test met echte telefoons (zie `docs/HANDOVER.md`).
 
 ## Bronnen van waarheid
 - Ontwerp: `docs/superpowers/specs/2026-12-02-hike-tracker-design.md`
-- **Actief plan**: `docs/superpowers/plans/2026-12-04-uitbreidingen-na-eerste-hike.md` (17 taken met Definition of Done, eisen E1–E17)
-- Afgeronde plannen: `docs/superpowers/plans/2026-12-02-hike-tracker.md` (Task 1–25), `docs/superpowers/plans/2026-12-02-bospad-toepassen.md`
+- Afgeronde plannen: `docs/superpowers/plans/2026-12-02-hike-tracker.md` (Task 1–25), `docs/superpowers/plans/2026-12-02-bospad-toepassen.md`,
+  `docs/superpowers/plans/2026-12-04-uitbreidingen-na-eerste-hike.md` (taken 1–17, eisen E1–E17)
 - Overdracht / startpunt: `docs/HANDOVER.md`
 - Beslissingen: `docs/DECISIONS.md` · Validatie: `docs/VALIDATION.md` · Uitrol en beheer: `docs/DEPLOY.md`
 - Design system "Bospad": `DESIGN.md` en `docs/design-system/`; productcontext: `PRODUCT.md`

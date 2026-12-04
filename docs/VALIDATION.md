@@ -256,3 +256,12 @@ zonder kandidaat; rekentijd matching ≤ 57 ms per team. Gele Gappies had geen t
 - **Locatietoestemming** (patrouille en "Deel mijn locatie").
 - **"Deel mijn locatie" na een echte herlaadactie** met toegestane locatie (E5).
 - **iPhone-datumveld** in Beheer (E7).
+
+### Na de eindreview en uitrol (2026-12-04)
+- Bevinding 1 (simulator `--speed 20`) is verwacht gedrag; de header van `scripts/simulate.js` noemt nu de grens van ~4×.
+- Bevinding 2 (pop-up E10) is opgelost in de fixgolf (autopan-marge rond zoomknoppen en legenda, maximale breedte, terugval als
+  de kaartanimatie geen `moveend` geeft); op 375 px gemeten: pop-up volledig binnen de kaart, rechts van de zoomknoppen, bij elke tik.
+- Eindreview: "ready to deploy" na één fixgolf; `npm test` 387/387.
+- Uitrol: image herbouwd, `docker compose up -d`, container healthy, `/api/health` via de Funnel → `{"ok":true}`.
+  Productiedatabase gemigreerd, aantallen vóór/na gelijk (hikes 3, teams 6, checkpoints 171, fixes 7804, hits 199,
+  klokevents 16, meldingen 4 — alle vier `no_checkpoint` —, action_log 88); back-up vooraf in `data/backups/`.

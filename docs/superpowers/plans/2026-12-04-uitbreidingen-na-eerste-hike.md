@@ -405,6 +405,6 @@ en een zelf-gehoste OSRM/Valhalla-container (extra opslag/RAM voor een NL-extrac
 - [x] `npm test` volledig groen (aantal tests in de commit).
 - [x] Simulator `--scenario grondig` op de demoroute zonder fouten; plus browsercontrole van alle E-eisen op 375 px (leiding, patrouille, beheer, archief).
 - [x] Lokale replay van hike 2 na alle taken: klokstarts, meldingen, afstanden — resultaat in `docs/VALIDATION.md`.
-- [ ] Eindreview (reviewer-subagent, opus/high) over alle taken; bevindingen opgelost of als bekend punt vastgelegd.
-- [ ] Docker-image herbouwd, `docker compose up -d`, `/api/health` via de Funnel → `{"ok":true}`; productiedatabase gemigreerd zonder dataverlies (aantallen vóór/na gelijk).
-- [ ] `docs/HANDOVER.md` bijgewerkt (status per taak, wat de gebruiker op echte telefoons moet testen: bellen, navigeren, patrouillekaart, geluid).
+- [x] Eindreview (reviewer-subagent, opus/high) over alle taken; bevindingen opgelost of als bekend punt vastgelegd.
+- [x] Docker-image herbouwd, `docker compose up -d`, `/api/health` via de Funnel → `{"ok":true}`; productiedatabase gemigreerd zonder dataverlies (aantallen vóór/na gelijk).
+- [x] `docs/HANDOVER.md` bijgewerkt (status per taak, wat de gebruiker op echte telefoons moet testen: bellen, navigeren, patrouillekaart, geluid).

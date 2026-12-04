@@ -1,6 +1,47 @@
 # Overdracht — Hike Tracker
 
-Datum: 2026-12-03 (Bospad toegepast; eerder 2026-12-02 ~21:00) · Fase: **development afgerond (Task 1–25), productiestack draait, klaar voor test met echte telefoons**
+Datum: 2026-12-04 (uitbreidingen na eerste hike; eerder 2026-12-03 Bospad, 2026-12-02 bouwplan) · Fase: **uitbreidingen E1–E17 af en uitgerold, klaar voor test met echte telefoons**
+
+## Uitbreidingen na eerste hike (2026-12-04, autonoom, subagent-driven)
+Plan: `docs/superpowers/plans/2026-12-04-uitbreidingen-na-eerste-hike.md` (17 taken, eisen E1–E17), alle DoD afgevinkt.
+Elke taak: implementer (opus/low) → review (opus/high) → fixrondes → één commit, gepusht. Daarna eindreview over alles + één fixgolf.
+
+| Fase | Status |
+|---|---|
+| Tests | ✅ `npm test`: 387 tests, 387 geslaagd |
+| Simulator | ✅ `--scenario grondig` op de demoroute zonder fouten |
+| Validatie | ✅ E1–E17 op 375 px in de browser: geen ❌; ⚠️ alleen wat een echte telefoon vraagt (zie hieronder) — `docs/VALIDATION.md` |
+| Eindreview | ✅ "ready to deploy" na één fixgolf (meldingen robuust, plausibiliteit "over de weg", pop-up op mobiel) |
+| Uitrol | ✅ image herbouwd, `docker compose up -d`, healthy; `/api/health` via de Funnel → `{"ok":true}` |
+| Productiedatabase | ✅ gemigreerd (additief): hikes 3, teams 6, checkpoints 171, fixes 7804, hits 199, klokevents 16, meldingen 4, action_log 88 — vóór en na gelijk. Back-up vooraf: `data/backups/hike-backup-20261204-2218-voor-uitbreidingen.tgz` (git-ignored; terugzetten: `docs/DEPLOY.md` §4) |
+
+**Status per taak:** 1 startstraal + terugval-start · 2 melding "buiten de route" + `migrate(db)` · 3 Stop alle met ongedaan maken ·
+4 geluidsknop · 5 Deel mijn locatie bewaard · 6 sluiten bij tik erbuiten · 7 datumveld · 8 naam + telefoon bij inloggen ·
+9 pop-up met belknop · 10 teamkleur → team, Google Maps, route op de kaart · 11 patrouillekaart · 12 routetechniek als checkpoint ·
+13 checkpointkleuren volgen de tijdlijn · 14 gelopen afstand · 15 spike map matching (go met voorwaarden) · 16 spoor en afstand
+over de weg · 17 eindvalidatie en uitrol — **allemaal ✅**. Replay van hike 2 (kopie): over de weg Blauw 2145, Rood 4688, Groen 2900 m
+(gefilterde GPS 2311 / 4171 / 2518 m); elk team liep ~50 % van de geplande route.
+
+**Testen op echte telefoons (kon niet in de ingebouwde browser):**
+- Bellen vanuit de pop-up (naam + nummer van team of leiding).
+- "Route hierheen" (Google Maps) en "Route op deze kaart" met je eigen GPS; pop-up na tik op een teamkleur volledig in beeld (375 px).
+- Patrouillekaart (tab Kaart) met echte GPS: alleen eigen stip en eigen spoor.
+- Geluidsknop aan/uit en daadwerkelijk geluid bij een melding.
+- Locatietoestemming en "Deel mijn locatie": na echt herladen blijft hij aan; bij geweigerde toegang gaat hij uit.
+- Datumveld in Beheer op een iPhone.
+- Routetechniek-marker op een echte route (de demoroute heeft geen routetechnieken).
+
+**Bekende punten (bewust open, details in `docs/DECISIONS.md` → "Eindreview"):**
+- **Beslissing voor jou: bewaartermijn contactgegevens.** Namen en telefoonnummers (ook van patrouilleleden, minderjarigen) blijven
+  onbeperkt in de tabel `contacts`; leidingcontacten blijven ook na verwijderen van een hike. Kies een termijn (bv. wissen x dagen na afronden).
+- Het wegennet (Overpass) wordt per hike één keer opgehaald en bewaard; bij de eerste `/results` of `/live` na de uitrol toont de afstand
+  nog "GPS" tot het binnen is. Overpass was op 2026-12-04 slecht bereikbaar (alle drie de endpoints soms fout) → dan blijft het GPS-afstand.
+- "Over de weg" valt per team terug op GPS-afstand als > 15 % van het spoor geen weg binnen 30 m heeft (kompasroute, veld) of de
+  weg-afstand > 1,25 × de GPS-afstand is. In de eerste paar honderd meter kan de live afstand daardoor wisselen tussen "weg" en "GPS".
+- Gelopen afstand: gaten in het spoor (telefoon in slaap) tellen als rechte lijn → onderschat; heel lang stilstaan met slechte GPS
+  telt een paar tientallen meters mee.
+- "Buiten de route" blijft melden voor een team dat buiten de route staat en geen fixes meer stuurt.
+- Simulator met `--speed` > ~4 loopt sneller dan de sprongdrempel (6 m/s): de afstand op de leidingkaart is dan te laag (verwacht).
 
 ## Eindstatus (development-sessie, autonoom uitgevoerd)
 | Fase | Status | Document |
