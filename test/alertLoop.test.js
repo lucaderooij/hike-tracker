@@ -113,7 +113,7 @@ test('POST /api/alerts/:id/dismiss', async () => {
     const post = async (p, tok) => (await fetch(base + p, { method: 'POST', headers: tok ? { authorization: `Bearer ${tok}` } : {} })).status;
     assert.equal(await post(`/api/alerts/${id}/dismiss`), 401);
     const { token } = await (await fetch(base + '/api/auth/leiding', { method: 'POST',
-      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'L', name: 'Anna' }) })).json();
+      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'L', name: 'Anna', phone: '0612345678' }) })).json();
     assert.equal(await post('/api/alerts/9999/dismiss', token), 404);
     assert.equal(await post(`/api/alerts/${id}/dismiss`, token), 200);
     const a = repo.listAlerts(hikeId)[0];

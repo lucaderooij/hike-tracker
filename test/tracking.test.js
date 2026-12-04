@@ -152,13 +152,13 @@ async function withServer(fn) {
     const r = await fetch(base + path, { headers: { authorization: `Bearer ${token}` } });
     return { status: r.status, body: await r.json() };
   };
-  const leiding = (await post('/api/auth/leiding', { code: 'L', name: 'Anna' })).body.token;
+  const leiding = (await post('/api/auth/leiding', { code: 'L', name: 'Anna', phone: '0612345678' })).body.token;
   const hikeId = repo.createHike({ name: 'Abcoude' });
   repo.setRoute(hikeId, [[52.3, LON], [52.31, LON]], 1112);
   repo.replaceCheckpoints(hikeId, [{ seq: 0, ...at(5), routeDistanceM: 556 }]);
   const teamId = repo.createTeam({ hikeId, name: 'Rood', color: 'rood', code: 'ABCDEF' });
   repo.setHikeStatus(hikeId, 'active');
-  const team = (await post('/api/auth/team', { code: 'ABCDEF' })).body.token;
+  const team = (await post('/api/auth/team', { code: 'ABCDEF', name: 'Piet', phone: '0611111111' })).body.token;
   const sockets = [];
   try { await fn({ base, post, get, repo, clock, leiding, team, hikeId, teamId, sockets }); } finally {
     sockets.forEach((s) => s.close());
@@ -606,3 +606,36 @@ test('klokstart na fixgat: geïnterpoleerd passeren van de startcirkel, niet de 
   assert.equal(st.startedAt, cross(offset(at(0), 20), 9_000_000, offset(at(0), 244), 9_300_000));
   assert.ok(st.startedAt > 9_010_000 && st.startedAt < 9_020_000);
 });
+
+test('Uitbreiding Taak 8 privacy: contactgegevens niet in export.csv, track.gpx of team-socketevents', () => withServer(
+  async ({ base, post, leiding, team, hikeId, teamId, sockets }) => {
+    const SECRETS = ['Piet', '611111111', 'Anna', '612345678'];
+    const ts = await new Promise((resolve, reject) => {
+      const s = ioc(base, { auth: { token: team }, transports: ['websocket'], reconnection: false });
+      sockets.push(s); s.on('connect', () => resolve(s)); s.on('connect_error', reject);
+    });
+    const events = []; ts.onAny((evt, ...args) => events.push([evt, args]));
+    await new Promise((r) => setTimeout(r, 50));
+    const calls = [
+      await post('/api/locations', { fixes: [fix(at(0), 9_000_000), fix(at(1), 9_010_000), fix(at(5), 9_020_000)] }, team),
+      await post('/api/locations', { fixes: [fix(at(5), 9_030_000)] }, leiding),
+      await post(`/api/teams/${teamId}/clock`, { action: 'pause' }, leiding),
+      await post(`/api/teams/${teamId}/corrections`, { deltaSeconds: 60, reason: 'x' }, leiding),
+    ];
+    assert.deepEqual(calls.map((c) => c.status), [200, 200, 200, 200]);
+    await new Promise((r) => setTimeout(r, 100));
+    const names = events.map(([e]) => e);
+    assert.ok(names.filter((e) => e === 'clock').length >= 3, `team-socket kreeg clock-events: ${names}`);
+    const dump = JSON.stringify(events);
+    const get = (p) => fetch(base + p, { headers: { authorization: `Bearer ${leiding}` } });
+    const csv = await get(`/api/hikes/${hikeId}/export.csv`);
+    const gpx = await get(`/api/teams/${teamId}/track.gpx`);
+    assert.equal(csv.status, 200); assert.equal(gpx.status, 200);
+    const csvText = await csv.text(); const gpxText = await gpx.text();
+    assert.match(gpxText, /<trkpt/);
+    for (const s of SECRETS) {
+      assert.ok(!dump.includes(s), `socket: ${s}`);
+      assert.ok(!csvText.includes(s), `csv: ${s}`);
+      assert.ok(!gpxText.includes(s), `gpx: ${s}`);
+    }
+  }));

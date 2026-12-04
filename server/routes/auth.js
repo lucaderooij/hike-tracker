@@ -1,8 +1,29 @@
 import { Router } from 'express';
 import { signToken, safeEqual, setTokenCookie, requireRole, requireActiveTeam, codeFingerprint } from '../auth.js';
+import { normalizePhone } from '../logic/phone.js';
+
+/** Naam + telefoon uit de body; levert { name, phone } of { error }. */
+function readContact(body) {
+  const name = typeof body?.name === 'string' ? body.name.trim() : '';
+  if (name.length < 1 || name.length > 60) return { error: 'Vul je naam in' };
+  const phone = normalizePhone(body?.phone);
+  if (!phone) return { error: 'Vul een geldig telefoonnummer in' };
+  return { name, phone };
+}
 
 export function authRouter({ repo, config }) {
   const r = Router();
+
+  /** Slaat het contact op voor dit team / deze leiding; geeft het contact-id (token-claim `cid`). */
+  const storeContact = (user, { name, phone }) => (user.role === 'team'
+    ? repo.upsertContact({ hikeId: user.hikeId, teamId: user.teamId, name, phone })
+    : repo.upsertContact({ hikeId: repo.getActiveHike()?.id ?? null, leidingName: user.name, name, phone }));
+
+  const issue = (req, res, payload) => {
+    const token = signToken(payload, config.tokenSecret);
+    setTokenCookie(req, res, token);
+    return token;
+  };
 
   r.post('/team', (req, res) => {
     const code = typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase() : '';
@@ -10,8 +31,10 @@ export function authRouter({ repo, config }) {
     if (!team) return res.status(401).json({ error: 'Onbekende teamcode' });
     const hike = repo.getHike(team.hikeId);
     if (!hike || hike.status !== 'active') return res.status(403).json({ error: 'Deze hike is niet actief' });
-    const token = signToken({ role: 'team', teamId: team.id, hikeId: hike.id, cf: codeFingerprint(team.code, config.tokenSecret) }, config.tokenSecret);
-    setTokenCookie(req, res, token);
+    const contact = readContact(req.body);
+    if (contact.error) return res.status(400).json({ error: contact.error });
+    const user = { role: 'team', teamId: team.id, hikeId: hike.id, cf: codeFingerprint(team.code, config.tokenSecret) };
+    const token = issue(req, res, { ...user, cid: storeContact(user, contact) });
     res.json({ token, team: { id: team.id, name: team.name, color: team.color }, hike: { id: hike.id, name: hike.name } });
   });
 
@@ -20,13 +43,25 @@ export function authRouter({ repo, config }) {
     if (!config.leidingCode || !safeEqual(code, config.leidingCode)) {
       return res.status(401).json({ error: 'Onjuiste leidingcode' });
     }
-    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
-    if (name.length < 1 || name.length > 40) return res.status(400).json({ error: 'Naam is verplicht' });
-    const token = signToken({ role: 'leiding', name }, config.tokenSecret);
-    setTokenCookie(req, res, token);
-    res.json({ token, name });
+    const contact = readContact(req.body);
+    if (contact.error) return res.status(400).json({ error: contact.error });
+    const user = { role: 'leiding', name: contact.name };
+    const token = issue(req, res, { ...user, cid: storeContact(user, contact) });
+    res.json({ token, name: contact.name });
   });
 
-  r.get('/me', requireRole(), requireActiveTeam, (req, res) => res.json(req.user));
+  // Aanvullen voor een al ingelogd toestel (oud token zonder naam/telefoon): nieuw token met `cid`.
+  r.post('/contact', requireRole('team', 'leiding'), requireActiveTeam, (req, res) => {
+    const contact = readContact(req.body);
+    if (contact.error) return res.status(400).json({ error: contact.error });
+    const { iat, ...user } = req.user;
+    const token = issue(req, res, { ...user, cid: storeContact(user, contact) });
+    res.json({ token, contact: { name: contact.name, phone: contact.phone } });
+  });
+
+  r.get('/me', requireRole(), requireActiveTeam, (req, res) => {
+    const { cid, ...user } = req.user;
+    res.json({ ...user, contact: cid != null ? repo.getContact(cid) : null });
+  });
   return r;
 }

@@ -1,5 +1,6 @@
 import { apiFetch, setToken, getToken } from './shared/api.js';
 import { decorate } from './shared/ui.js';
+import { loadContact, saveContact } from './shared/contact.js';
 
 decorate();
 
@@ -40,12 +41,22 @@ async function submit(form, errEl, run) {
 const teamForm = document.getElementById('form-patrouille');
 const teamErr = document.getElementById('error-patrouille');
 const teamCode = document.getElementById('teamcode');
+const teamName = document.getElementById('team-naam');
+const teamPhone = document.getElementById('team-tel');
+// Naam + telefoon worden op dit toestel onthouden (Uitbreiding Taak 8).
+const known = loadContact();
+teamName.value = known.name; teamPhone.value = known.phone;
+document.getElementById('naam').value = known.name;
+document.getElementById('leiding-tel').value = known.phone;
 teamForm.addEventListener('submit', (ev) => {
   ev.preventDefault();
   submit(teamForm, teamErr, async () => {
     const code = teamCode.value.trim().toUpperCase();
     if (!code) throw Object.assign(new Error('Vul de teamcode in'), { status: 400 });
-    const data = await apiFetch('/api/auth/team', { method: 'POST', body: { code } });
+    const name = teamName.value.trim();
+    const phone = teamPhone.value.trim();
+    const data = await apiFetch('/api/auth/team', { method: 'POST', body: { code, name, phone } });
+    saveContact({ name, phone });
     setToken(data.token);
     location.href = '/patrol.html';
   });
@@ -58,7 +69,9 @@ leidingForm.addEventListener('submit', (ev) => {
   submit(leidingForm, leidingErr, async () => {
     const code = document.getElementById('leidingcode').value;
     const name = document.getElementById('naam').value.trim();
-    const data = await apiFetch('/api/auth/leiding', { method: 'POST', body: { code, name } });
+    const phone = document.getElementById('leiding-tel').value.trim();
+    const data = await apiFetch('/api/auth/leiding', { method: 'POST', body: { code, name, phone } });
+    saveContact({ name, phone });
     setToken(data.token);
     location.href = '/leiding.html';
   });
@@ -67,10 +80,12 @@ leidingForm.addEventListener('submit', (ev) => {
 const TARGET = { team: '/patrol.html', leiding: '/leiding.html' };
 const preset = (new URLSearchParams(location.search).get('code') || '').trim().toUpperCase();
 
+// QR-link: direct inloggen alleen als naam + telefoon op dit toestel al bekend zijn; anders eerst invullen.
 function loginWithPreset() {
   selectTab('patrouille');
   teamCode.value = preset;
-  teamForm.requestSubmit();
+  if (teamName.value.trim() && teamPhone.value.trim()) teamForm.requestSubmit();
+  else (teamName.value.trim() ? teamPhone : teamName).focus();
 }
 
 // Sessie blijft bewaard: geldige token -> direct door. Met ?code= altijd opnieuw inloggen

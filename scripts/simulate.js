@@ -97,7 +97,7 @@ async function api(base, method, path, { token, body, raw, type } = {}) {
 const speedSetting = (speed) => Math.min(100, Math.ceil(3 * speed));
 
 async function setupHike(o, gpxXml, fallbackCps) {
-  const { token } = await api(o.url, 'POST', '/api/auth/leiding', { body: { code: o.leidingCode, name: 'Simulator' } });
+  const { token } = await api(o.url, 'POST', '/api/auth/leiding', { body: { code: o.leidingCode, name: 'Simulator', phone: '0600000000' } });
   // Eerst controleren op een andere actieve hike, zodat er bij een afbreuk geen wees-hike achterblijft.
   for (const h of await api(o.url, 'GET', "/api/hikes", { token })) {
     if (h.status !== 'active') continue;
@@ -410,7 +410,7 @@ async function main() {
 
   const logins = [];
   for (const code of codes) {
-    const l = await api(o.url, 'POST', '/api/auth/team', { body: { code } });
+    const l = await api(o.url, 'POST', '/api/auth/team', { body: { code, name: 'Simulator', phone: '0600000000' } });
     logins.push(l);
     console.log(`[login] ${code} → ${l.team.name} (${l.team.color}), hike ${l.hike.id}`);
   }
@@ -418,7 +418,7 @@ async function main() {
   if (!setup) {
     const want = speedSetting(o.speed);
     if (o.setSpeedSetting) {
-      const { token } = await api(o.url, 'POST', '/api/auth/leiding', { body: { code: o.leidingCode, name: 'Simulator' } });
+      const { token } = await api(o.url, 'POST', '/api/auth/leiding', { body: { code: o.leidingCode, name: 'Simulator', phone: '0600000000' } });
       const hikeId = logins[0].hike.id;
       const cur = (await api(o.url, 'GET', `/api/hikes/${hikeId}`, { token })).hike.settings ?? {};
       await api(o.url, 'PATCH', `/api/hikes/${hikeId}`, { token, body: { settings: { ...cur, maxSpeedMps: want } } });

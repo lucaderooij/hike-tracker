@@ -52,7 +52,7 @@ async function withServer(fn) {
   await new Promise((r) => httpServer.listen(0, r));
   const base = `http://localhost:${httpServer.address().port}`;
   const login = await (await fetch(base + '/api/auth/leiding', { method: 'POST',
-    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'L', name: 'Anna' }) })).json();
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'L', name: 'Anna', phone: '0612345678' }) })).json();
   const get = (path) => fetch(base + path, { headers: { authorization: `Bearer ${login.token}` } });
   const hikeId = repo.createHike({ name: 'Hike Abcoude!' });
   repo.replaceCheckpoints(hikeId, [0, 1].map((seq) => ({ seq, lat: 52 + seq / 1000, lon: 4.9, routeDistanceM: seq * 100 })));

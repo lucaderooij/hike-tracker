@@ -20,7 +20,7 @@ async function withServer(fn, { overpass } = {}) {
   await new Promise((r) => httpServer.listen(0, r));
   const base = `http://localhost:${httpServer.address().port}`;
   const login = await (await fetch(base + '/api/auth/leiding', { method: 'POST',
-    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'L', name: 'Anna' }) })).json();
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'L', name: 'Anna', phone: '0612345678' }) })).json();
   const call = async (method, path, body, type = 'application/json') => {
     const r = await fetch(base + path, { method, headers: { 'content-type': type, authorization: `Bearer ${login.token}` },
       body: body == null ? undefined : (typeof body === 'string' ? body : JSON.stringify(body)) });

@@ -94,3 +94,10 @@ body.ht { background: var(--grond); }
 .patrouille #start { margin-top: var(--ruimte-5); }
 .patrouille__instructie { display: flex; gap: 10px; align-items: flex-start; margin: var(--ruimte-5) 4px 0; font-size: 16px; line-height: 22px; }
 .patrouille__instructie svg { width: 22px; height: 22px; }
+
+/* Uitbreiding Taak 8: naam + telefoon aanvullen (patrouille- en leidingscherm). */
+.contact-kaart { display: grid; gap: 12px; }
+.contact-kaart__uitleg, .contact-kaart__fout { margin: 0; }
+.contact-kaart__knoppen { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
+.contact-prompt--leiding { flex: none; margin: var(--ruimte-2) var(--ruimte-3) 0; }
+.contact-prompt--leiding .contact-kaart { padding: var(--ruimte-4); gap: 8px; }

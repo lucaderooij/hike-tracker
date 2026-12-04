@@ -15,7 +15,7 @@ async function withServer(fn) {
   await new Promise((r) => httpServer.listen(0, r));
   const base = `http://localhost:${httpServer.address().port}`;
   const login = await (await fetch(base + '/api/auth/leiding', { method: 'POST',
-    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'L', name: 'Anna' }) })).json();
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'L', name: 'Anna', phone: '0612345678' }) })).json();
   const call = async (method, path, body, headers = {}) => {
     const r = await fetch(base + path, { method, headers: { 'content-type': 'application/json',
       authorization: `Bearer ${login.token}`, ...headers }, body: body ? JSON.stringify(body) : undefined });
@@ -58,7 +58,7 @@ test('lifecycle concept -> active -> finished -> active -> finished; second acti
     assert.equal(st.status, 'finished'); assert.equal(st.finishedAt, clock.t); assert.equal(st.elapsedMs, 60_000);
     assert.equal(repo.listClockEvents(teamId).at(-1).by, 'Anna');
     assert.equal(repo.getHike(hikeId).status, 'finished'); assert.equal(repo.getHike(hikeId).finishedAt, clock.t);
-    const tl = await call('POST', '/api/auth/team', { code });
+    const tl = await call('POST', '/api/auth/team', { code, name: 'Piet', phone: '0611111111' });
     assert.equal(tl.status, 403);
     assert.equal((await call('POST', `/api/hikes/${hikeId}/finish`)).status, 409);
     const pf = await call('PATCH', `/api/hikes/${hikeId}`, { name: 'Nee' });

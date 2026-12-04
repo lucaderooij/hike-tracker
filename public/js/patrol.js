@@ -4,6 +4,7 @@ import { TEAM_COLORS, TEAM_ON, TEAM_LETTER } from './shared/colors.js';
 import { decorate } from './shared/ui.js';
 import { keepAwake } from './shared/wakeLock.js';
 import { startSending } from './shared/geoSender.js';
+import { promptContactIfMissing } from './shared/contact.js';
 
 // Zender-scherm: GEEN kaart, checkpoints of voortgang (spec-antidoel).
 const $ = (id) => document.getElementById(id);
@@ -57,6 +58,7 @@ let syncSeq = 0;
 let syncOk = false;
 let socketStarted = false;
 let wake = null;
+let contactChecked = false;
 
 const serverNowEst = () => Date.now() + offset;
 const flagKey = (k) => `ht_${k}_${teamId}`;
@@ -152,6 +154,7 @@ async function sync() {
     applyTeam(data.team, data.hike);
     applyClock(data.clock, data.serverNow);
     connectSocketWhenReady();
+    if (!contactChecked) { contactChecked = true; promptContactIfMissing($('contact-prompt')).then((ok) => { if (!ok) contactChecked = false; }); }
   } catch (e) {
     if (seq !== syncSeq) return;
     syncOk = false;

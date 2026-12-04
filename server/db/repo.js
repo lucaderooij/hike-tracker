@@ -194,6 +194,27 @@ export function createRepo(db) {
       db.prepare('UPDATE alerts SET dismissed_at = ?, dismissed_by = ? WHERE id = ?').run(at, by ?? null, id);
     },
 
+    // contacts (Uitbreiding Taak 8): zelfde persoon (zelfde telefoon) per team/leidingnaam werkt bij i.p.v. dubbel.
+    upsertContact({ hikeId = null, teamId = null, leidingName = null, name, phone, at = Date.now() }) {
+      const existing = teamId != null
+        ? one('SELECT id FROM contacts WHERE team_id = ? AND phone = ?', teamId, phone)
+        : one('SELECT id FROM contacts WHERE team_id IS NULL AND leiding_name = ? AND phone = ?', leidingName, phone);
+      if (existing) {
+        db.prepare('UPDATE contacts SET person_name = ?, hike_id = ?, updated_at = ? WHERE id = ?').run(name, hikeId, at, existing.id);
+        return num(existing.id);
+      }
+      return ins(`INSERT INTO contacts (hike_id, team_id, leiding_name, person_name, phone, updated_at)
+        VALUES (?,?,?,?,?,?)`, hikeId, teamId, teamId != null ? null : leidingName, name, phone, at);
+    },
+    getContact: (id) => { const r = one('SELECT person_name, phone FROM contacts WHERE id = ?', id); return r ? { name: r.person_name, phone: r.phone } : null; },
+    contactsForTeam: (teamId) => all('SELECT * FROM contacts WHERE team_id = ? ORDER BY updated_at DESC, id DESC', teamId)
+      .map((r) => ({ name: r.person_name, phone: r.phone, updatedAt: r.updated_at })),
+    contactForLeiding(name) {
+      const r = one(`SELECT person_name, phone FROM contacts WHERE team_id IS NULL AND leiding_name = ?
+        ORDER BY updated_at DESC, id DESC LIMIT 1`, name);
+      return r ? { name: r.person_name, phone: r.phone } : null;
+    },
+
     // action log
     log: (hikeId, actor, action, detail = null, at = Date.now()) =>
       ins('INSERT INTO action_log (hike_id, actor, action, detail_json, at) VALUES (?,?,?,?,?)',

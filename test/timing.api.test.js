@@ -22,7 +22,7 @@ async function withServer(fn) {
   await new Promise((r) => httpServer.listen(0, r));
   const base = `http://localhost:${httpServer.address().port}`;
   const login = await (await fetch(base + '/api/auth/leiding', { method: 'POST',
-    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'L', name: 'Anna' }) })).json();
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'L', name: 'Anna', phone: '0612345678' }) })).json();
   const call = async (method, path, body) => {
     const r = await fetch(base + path, { method, headers: { 'content-type': 'application/json', authorization: `Bearer ${login.token}` },
       body: body === undefined ? undefined : JSON.stringify(body) });
@@ -150,7 +150,7 @@ test('Hervat na handmatige Stop via API', () => withServer(async ({ call, repo, 
 test('teamtoken krijgt 403 op leidingroutes', () => withServer(async ({ base, repo, hikeId, t1 }) => {
   repo.setHikeStatus(hikeId, 'active');
   const { token } = await (await fetch(base + '/api/auth/team', { method: 'POST',
-    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'AAAAAA' }) })).json();
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'AAAAAA', name: 'Piet', phone: '0611111111' }) })).json();
   const h = { 'content-type': 'application/json', authorization: `Bearer ${token}` };
   for (const [m, p, b] of [['POST', `/api/teams/${t1}/clock`, { action: 'start' }], ['POST', `/api/hikes/${hikeId}/clock`, { action: 'start' }],
     ['POST', `/api/teams/${t1}/corrections`, { deltaSeconds: 5, reason: 'x' }], ['DELETE', '/api/corrections/1'],
@@ -162,7 +162,7 @@ test('teamtoken krijgt 403 op leidingroutes', () => withServer(async ({ base, re
 test('totals (correcties) alleen naar leiding-socket, niet naar team-socket', () => withServer(async ({ base, call, repo, emits, hikeId, t1, leidingToken }) => {
   repo.setHikeStatus(hikeId, 'active');
   const { token } = await (await fetch(base + '/api/auth/team', { method: 'POST',
-    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'AAAAAA' }) })).json();
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'AAAAAA', name: 'Piet', phone: '0611111111' }) })).json();
   const conn = (tk) => new Promise((resolve, reject) => {
     const s = ioc(base, { auth: { token: tk }, transports: ['websocket'], reconnection: false });
     s.on('connect', () => resolve(s)); s.on('connect_error', reject);

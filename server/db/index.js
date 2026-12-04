@@ -13,6 +13,18 @@ const addColumn = (table, col, def) => (db) => {
 const MIGRATIONS = [
   // Uitbreiding Taak 2: soort melding.
   addColumn('alerts', 'kind', "TEXT NOT NULL DEFAULT 'no_checkpoint'"),
+  // Uitbreiding Taak 8: naam + telefoon van patrouilleleden en leiding (alleen zichtbaar voor leiding).
+  (db) => db.exec(`CREATE TABLE IF NOT EXISTS contacts (
+    id INTEGER PRIMARY KEY,
+    hike_id INTEGER REFERENCES hikes(id) ON DELETE SET NULL,
+    team_id INTEGER REFERENCES teams(id) ON DELETE CASCADE,
+    leiding_name TEXT,
+    person_name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS contacts_team ON contacts(team_id);
+  CREATE INDEX IF NOT EXISTS contacts_leiding ON contacts(leiding_name);`),
 ];
 
 /** Brengt een (bestaande) database idempotent op het actuele schema. */

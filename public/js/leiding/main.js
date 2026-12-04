@@ -3,6 +3,7 @@ import { TEAM_COLORS, TEAM_ON, TEAM_NAME } from '../shared/colors.js';
 import { startSending } from '../shared/geoSender.js';
 import { decorate } from '../shared/ui.js';
 import { closeOnOutside } from '../shared/closeOnOutside.js';
+import { promptContactIfMissing } from '../shared/contact.js';
 import { createMap } from './map.js';
 import { createPanel } from './panel.js';
 
@@ -39,6 +40,8 @@ if (!getToken()) backToLoginAndHalt('Log in als leiding.');
 
 decorate();
 closeOnOutside(document.querySelector('.leiding-menu'));
+// Oude sessie zonder naam/telefoon: kort aanvulformulier bovenop het scherm (Uitbreiding Taak 8).
+promptContactIfMissing($('contact-prompt'));
 const mapApi = createMap($('map'));
 hub.map = mapApi;
 let filter = null;

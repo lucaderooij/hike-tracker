@@ -166,3 +166,25 @@ test('openDb migreert: nieuwe database heeft alerts.kind', () => {
   repo.insertAlert({ teamId: t, refAt: 1, n: 1, createdAt: 2 });
   assert.equal(repo.listAlerts(h)[0].kind, 'no_checkpoint');
 });
+
+test('contacts: team-contacten nieuwste eerst, zelfde telefoon werkt bij; leidingcontact los van hike', () => {
+  const repo = createRepo(openDb(':memory:'));
+  const h = repo.createHike({ name: 'x' });
+  const t = repo.createTeam({ hikeId: h, name: 'R', color: 'rood', code: 'CCCCCC' });
+  const a = repo.upsertContact({ hikeId: h, teamId: t, name: 'Piet', phone: '+31611111111', at: 10 });
+  const b = repo.upsertContact({ hikeId: h, teamId: t, name: 'Klaas', phone: '+31622222222', at: 20 });
+  assert.notEqual(a, b);
+  assert.deepEqual(repo.contactsForTeam(t), [
+    { name: 'Klaas', phone: '+31622222222', updatedAt: 20 }, { name: 'Piet', phone: '+31611111111', updatedAt: 10 }]);
+  assert.equal(repo.upsertContact({ hikeId: h, teamId: t, name: 'Pieter', phone: '+31611111111', at: 30 }), a);
+  assert.deepEqual(repo.contactsForTeam(t).map((c) => c.name), ['Pieter', 'Klaas']);
+  assert.deepEqual(repo.getContact(a), { name: 'Pieter', phone: '+31611111111' });
+  assert.equal(repo.getContact(9999), null);
+  assert.equal(repo.contactForLeiding('Anna'), null);
+  repo.upsertContact({ hikeId: null, leidingName: 'Anna', name: 'Anna', phone: '+31633333333', at: 5 });
+  repo.upsertContact({ hikeId: h, leidingName: 'Anna', name: 'Anna', phone: '+31644444444', at: 6 });
+  assert.deepEqual(repo.contactForLeiding('Anna'), { name: 'Anna', phone: '+31644444444' });
+  assert.deepEqual(repo.contactsForTeam(t).length, 2);
+  repo.deleteTeam(t);
+  assert.deepEqual(repo.contactsForTeam(t), []);
+});

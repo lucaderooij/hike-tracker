@@ -206,11 +206,11 @@ op de kaart als "verouderd" zodra er geen nieuwe positie komt.
 Een al ingelogd toestel zonder contactgegevens krijgt op het patrouille- c.q. leidingscherm een kort formulier, géén uitlog.
 
 **Definition of Done:**
-- [ ] Tests `normalizePhone`: `06 12345678`, `+31 6 1234 5678`, `0031612345678` → `+31612345678`; `123` en `abc` → null.
-- [ ] Tests auth: inloggen zonder geldig telefoonnummer → 400 "Vul een geldig telefoonnummer in"; met → contact opgeslagen; tweede persoon op dezelfde teamcode → beide contacten, nieuwste eerst.
-- [ ] Test: oud teamtoken zonder contact blijft geldig voor `/api/locations`; `POST /api/auth/contact` vult aan.
-- [ ] Test: contactgegevens komen niet voor in `export.csv`, `track.gpx` of een socket-event naar `team:<id>`.
-- [ ] Browsercontrole: patrouille- en leidinglogin op 375 px; QR-link op een "vers" toestel vraagt naam + telefoon; op een toestel dat ze kent logt hij direct in.
+- [x] Tests `normalizePhone`: `06 12345678`, `+31 6 1234 5678`, `0031612345678` → `+31612345678`; `123` en `abc` → null.
+- [x] Tests auth: inloggen zonder geldig telefoonnummer → 400 "Vul een geldig telefoonnummer in"; met → contact opgeslagen; tweede persoon op dezelfde teamcode → beide contacten, nieuwste eerst.
+- [x] Test: oud teamtoken zonder contact blijft geldig voor `/api/locations`; `POST /api/auth/contact` vult aan.
+- [x] Test: contactgegevens komen niet voor in `export.csv`, `track.gpx` of een socket-event naar `team:<id>`.
+- [x] Browsercontrole: patrouille- en leidinglogin op 375 px; QR-link op een "vers" toestel vraagt naam + telefoon; op een toestel dat ze kent logt hij direct in.
 
 ### Taak 9: Naamlabel aanklikbaar → naam, telefoonnummer en belknop (teams en leiding)
 
