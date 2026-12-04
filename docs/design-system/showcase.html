@@ -49,7 +49,7 @@
 .ht-btn--klein { min-height: var(--raak); padding: 0 16px; font-size: 15px; }
 
 /* ---------- Veld ---------- */
-.ht-veld { display: grid; gap: 6px; }
+.ht-veld { display: grid; gap: 6px; min-width: 0; }
 .ht-veld__label { font: 700 14px/20px var(--font-tekst); color: var(--inkt); }
 .ht-veld__hulp { font-size: 14px; line-height: 20px; color: var(--inkt-zacht); }
 .ht-veld__fout { font-size: 14px; line-height: 20px; color: var(--fout); font-weight: 700; }
@@ -61,6 +61,9 @@
 .ht-invoer::placeholder { color: var(--inkt-zacht); opacity: .8; }
 .ht-invoer:focus { outline: none; border-color: var(--den); box-shadow: 0 0 0 4px var(--mos-zacht); }
 .ht-invoer[aria-invalid="true"] { border-color: var(--fout); box-shadow: 0 0 0 4px var(--fout-zacht); }
+/* Datumveld: iOS Safari geeft date-invoer een eigen minimale breedte; die laten vallen zodat hij in zijn kaart past. */
+.ht-invoer[type="date"] { min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; text-align: left; }
+.ht-invoer[type="date"]::-webkit-date-and-time-value { text-align: left; }
 .ht-invoer--code { font-family: var(--font-cijfer); font-size: 24px; letter-spacing: .28em; text-transform: uppercase; text-align: center; }
 
 /* ---------- Schakelaar ---------- */
@@ -205,8 +208,7 @@
 .ht-cel { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-s); font: 700 12px/1 var(--font-cijfer); background: var(--vlak); box-shadow: inset 0 0 0 1.5px var(--lijn-sterk); color: var(--inkt-zacht); }
 .ht-cel--gehaald { background: var(--team); color: var(--op-team); box-shadow: none; }
 /* Goedgekeurd overgeslagen: lichtere vulling (alleen de achtergrond; cijfer en vinkje houden volle inkt-contrast ≥ 5,7:1), teamrand en een vinkje rechtsboven. */
-.ht-cel--goedgekeurd { background: color-mix(in srgb, var(--team) 35%, var(--vlak)); color: var(--inkt); box-shadow: inset 0 0 0 1.5px var(--team); }
-.ht-cel--goedgekeurd { position: relative; }
+.ht-cel--goedgekeurd { background: color-mix(in srgb, var(--team) 35%, var(--vlak)); color: var(--inkt); box-shadow: inset 0 0 0 1.5px var(--team); position: relative; }
 .ht-cel--goedgekeurd::after { content: ""; position: absolute; top: 3px; right: 4px; width: 3px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .ht-cel--open { background: repeating-linear-gradient(45deg, var(--team) 0 3px, var(--vlak) 3px 7px); color: var(--inkt); box-shadow: inset 0 0 0 1.5px var(--team); }
 .ht-cel--afgekeurd { background: var(--afgekeurd); color: #fff; box-shadow: none; }

@@ -183,9 +183,9 @@ op de kaart als "verouderd" zodra er geen nieuwe positie komt.
 **Files:** Modify: `docs/design-system/components/bundle.css` of `public/css/beheer.css` (waar `.ht-invoer[type=date]` hoort), daarna export-app als het design-system geraakt wordt
 
 **Definition of Done:**
-- [ ] `input[type=date]` krijgt `min-width: 0`, volle breedte, en geen eigen minimale breedte (iOS Safari: `-webkit-appearance: none` + tekst links).
-- [ ] Browsercontrole op 375 px en 320 px: beide datumvelden in beheer ("Nieuwe hike" en "Hike-gegevens") vallen binnen hun kaart; `scrollWidth <= clientWidth` van de kaart (via JS gemeten).
-- [ ] `test/design.parity.test.js` groen.
+- [x] `input[type=date]` krijgt `min-width: 0`, volle breedte, en geen eigen minimale breedte (iOS Safari: `-webkit-appearance: none` + tekst links).
+- [x] Browsercontrole op 375 px en 320 px: beide datumvelden in beheer ("Nieuwe hike" en "Hike-gegevens") vallen binnen hun kaart; `scrollWidth <= clientWidth` van de kaart (via JS gemeten).
+- [x] `test/design.parity.test.js` groen.
 
 ### Taak 8: Naam + telefoonnummer bij inloggen (patrouille en leiding)
 

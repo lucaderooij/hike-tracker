@@ -37,7 +37,7 @@
 .ht-btn--klein { min-height: var(--raak); padding: 0 16px; font-size: 15px; }
 
 /* ---------- Veld ---------- */
-.ht-veld { display: grid; gap: 6px; }
+.ht-veld { display: grid; gap: 6px; min-width: 0; }
 .ht-veld__label { font: 700 14px/20px var(--font-tekst); color: var(--inkt); }
 .ht-veld__hulp { font-size: 14px; line-height: 20px; color: var(--inkt-zacht); }
 .ht-veld__fout { font-size: 14px; line-height: 20px; color: var(--fout); font-weight: 700; }
@@ -49,6 +49,9 @@
 .ht-invoer::placeholder { color: var(--inkt-zacht); opacity: .8; }
 .ht-invoer:focus { outline: none; border-color: var(--den); box-shadow: 0 0 0 4px var(--mos-zacht); }
 .ht-invoer[aria-invalid="true"] { border-color: var(--fout); box-shadow: 0 0 0 4px var(--fout-zacht); }
+/* Datumveld: iOS Safari geeft date-invoer een eigen minimale breedte; die laten vallen zodat hij in zijn kaart past. */
+.ht-invoer[type="date"] { min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; text-align: left; }
+.ht-invoer[type="date"]::-webkit-date-and-time-value { text-align: left; }
 .ht-invoer--code { font-family: var(--font-cijfer); font-size: 24px; letter-spacing: .28em; text-transform: uppercase; text-align: center; }
 
 /* ---------- Schakelaar ---------- */

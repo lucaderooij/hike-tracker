@@ -1,4 +1,4 @@
-const CACHE = 'ht-shell-v11';
+const CACHE = 'ht-shell-v12';
 const SHELL = [
   '/', '/index.html', '/css/app.css', '/manifest.webmanifest',
   '/js/login.js', '/js/sw-register.js', '/patrol.html', '/js/patrol.js',
