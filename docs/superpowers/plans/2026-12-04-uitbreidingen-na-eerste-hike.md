@@ -149,9 +149,9 @@ Schemawijzigingen zijn **additief** via een kleine migratiestap, zodat de produc
 **Files:** Modify: `public/js/leiding/panel.js`; Test: `test/ui.ids.test.js` (id's blijven)
 
 **Definition of Done:**
-- [ ] Klik wisselt tussen aan (icoon geluid, "aan", `aria-pressed="true"`, testpiep) en uit (icoon geluiduit, "uit", `aria-pressed="false"`, geen piep bij nieuwe meldingen).
-- [ ] Voorkeur blijft na herladen bewaard (localStorage); staat hij aan na herladen, dan activeert de eerste tik ergens op de pagina het geluid (browser-eis) en toont de knop dat zolang met een aandachtsmarkering.
-- [ ] Browsercontrole: aan → uit → aan werkt; melding via simulator piept alleen in stand "aan".
+- [x] Klik wisselt tussen aan (icoon geluid, "aan", `aria-pressed="true"`, testpiep) en uit (icoon geluiduit, "uit", `aria-pressed="false"`, geen piep bij nieuwe meldingen).
+- [x] Voorkeur blijft na herladen bewaard (localStorage); staat hij aan na herladen, dan activeert de eerste tik ergens op de pagina het geluid (browser-eis) en toont de knop dat zolang met een aandachtsmarkering.
+- [x] Browsercontrole: aan → uit → aan werkt; melding via simulator piept alleen in stand "aan".
 
 ### Taak 5: "Deel mijn locatie" blijft kloppen na herladen
 

@@ -77,6 +77,8 @@ export function parseMmSs(str) {
   return { secs: v, sign: m[1] === '' ? null : (m[1] === '+' ? 1 : -1) };
 }
 
+const SOUND_KEY = 'ht_geluid'; // voorkeur geluidsknop: 'aan' | 'uit'
+
 /**
  * @param {{teams: HTMLElement, alerts: HTMLElement, toasts: HTMLElement, soundBtn: HTMLElement}} els
  * @param hub  event-hub uit main.js
@@ -90,6 +92,7 @@ export function createPanel(els, hub, api) {
   let rankingRefs = [];
   let alerts = [];           // open meldingen {id, teamId, teamName, color, kind, minutes, createdAt}
   let audio = null;
+  let soundOn = (() => { try { return localStorage.getItem(SOUND_KEY) === 'aan'; } catch { return false; } })();
   const msg = el('p', { class: 'panel-msg', 'aria-live': 'polite' });
 
   const teamsOf = () => {
@@ -314,7 +317,8 @@ export function createPanel(els, hub, api) {
 
   // ---- Meldingen ----
   function beep() {
-    if (!audio) { els.soundBtn.classList.add('attention'); return; }
+    if (!soundOn) return;
+    if (!audio) { renderSound(); return; }
     try {
       audio.resume?.();
       const o = audio.createOscillator(), g = audio.createGain();
@@ -355,17 +359,36 @@ export function createPanel(els, hub, api) {
     els.onAlertCount?.(alerts.length);
   }
 
+  // Geluid aan/uit; voorkeur in localStorage. Browsers staan geluid pas toe na een tik op de pagina,
+  // dus na herladen in stand "aan" toont de knop een aandachtsmarkering tot de eerste tik.
+  function renderSound() {
+    const locked = soundOn && !audio;
+    els.soundBtn.classList.toggle('is-aan', soundOn && !locked);
+    els.soundBtn.classList.toggle('attention', locked);
+    els.soundBtn.setAttribute('aria-pressed', String(soundOn));
+    els.soundBtn.title = locked ? 'Tik om geluid te activeren' : '';
+    els.soundBtn.innerHTML = `${icon(soundOn ? 'geluid' : 'geluiduit')}<span class="leiding-geluid__tekst">Geluid<span class="leiding-geluid__staat" aria-hidden="true">${locked ? 'tik om te activeren' : soundOn ? 'aan' : 'uit'}</span></span>`;
+  }
+  function unlockAudio() {
+    audio ??= new (globalThis.AudioContext || globalThis.webkitAudioContext)();
+    audio.resume?.();
+  }
+  document.addEventListener('click', (e) => {
+    if (!soundOn || audio || els.soundBtn.contains(e.target)) return;
+    try { unlockAudio(); } catch { /* geen geluid */ }
+    renderSound();
+  }, true);
   els.soundBtn.addEventListener('click', () => {
-    try {
-      audio ??= new (globalThis.AudioContext || globalThis.webkitAudioContext)();
-      audio.resume?.();
-      els.soundBtn.classList.remove('attention');
-      els.soundBtn.classList.add('is-aan');
-      els.soundBtn.innerHTML = `${icon('geluid')}<span class="leiding-geluid__tekst">Geluid<span class="leiding-geluid__staat" aria-hidden="true">aan</span></span>`;
-      els.soundBtn.setAttribute('aria-pressed', 'true');
-      beep();
-    } catch { say('Geluid wordt niet ondersteund', true); }
+    const wasLocked = soundOn && !audio;
+    soundOn = wasLocked || !soundOn;
+    try { localStorage.setItem(SOUND_KEY, soundOn ? 'aan' : 'uit'); } catch { /* privemodus */ }
+    if (soundOn) {
+      try { unlockAudio(); } catch { say('Geluid wordt niet ondersteund', true); }
+    }
+    renderSound();
+    beep();
   });
+  renderSound();
 
   // ---- Opbouw ----
   const allRow = el('div', { class: 'btn-row all-row' },
