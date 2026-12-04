@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { requireRole } from '../auth.js';
 import { HttpError } from '../services/hikeService.js';
 import { handle } from './hikes.js';
-import { buildResults, buildCsv, buildTeamGpx, decimateFixes, slug } from '../services/export.js';
+import { buildResults, statusTimeline, buildCsv, buildTeamGpx, decimateFixes, slug } from '../services/export.js';
 
 /** Leiding-only: resultaten, tracks, CSV- en GPX-export (spec §4b). */
 export function exportRouter({ repo, tracking, now = Date.now }) {
@@ -15,6 +15,8 @@ export function exportRouter({ repo, tracking, now = Date.now }) {
     const checkpoints = repo.listCheckpoints(hike.id);
     const teams = repo.listTeams(hike.id).map((team) => ({
       team, statuses: tracking.progressOf(team, checkpoints).statuses,
+      statusTimeline: statusTimeline({ checkpointCount: checkpoints.length,
+        hits: repo.listHits(team.id), overrides: repo.listOverrides(team.id) }),
       events: repo.listClockEvents(team.id), corrections: repo.listCorrections(team.id),
     }));
     return buildResults({ hike, checkpoints, teams, alerts: repo.listAlerts(hike.id), log: repo.listLog(hike.id), now: now() });

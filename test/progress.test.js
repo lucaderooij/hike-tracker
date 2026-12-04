@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeProgress, applyOverrides, detectHits, MAX_SPEED_MPS, PROGRESS_SLACK_M, inProgressWindow } from '../server/logic/progress.js';
+import { computeProgress, applyOverrides, statusesFrom, detectHits, MAX_SPEED_MPS, PROGRESS_SLACK_M, inProgressWindow } from '../server/logic/progress.js';
 import { routeIndex, matchProgress, passageCandidates, distToRouteM } from '../server/geo/route.js';
 
 test('consecutive hits', () => {
@@ -110,4 +110,13 @@ test('R17: matchProgress takes the smallest passage >= P - 20 m', () => {
   assert.equal(matchProgress(idx, at(300, 200), 0), null);
   assert.equal(passageCandidates(idx, p, 25).length, 2);
   assert.ok(Math.abs(distToRouteM(idx, at(500, 30)) - 23) < 1);
+});
+
+// Uitbreiding Taak 13: gedeelde statusafleiding (progressOf en statusTimeline).
+test('statusesFrom: hits gesorteerd op at,id + overrides', () => {
+  const hits = [{ id: 2, checkpointSeq: 1, at: 100 }, { id: 1, checkpointSeq: 0, at: 100 }, { id: 3, checkpointSeq: 3, at: 50 }];
+  // volgorde op (at,id): seq 3, 0, 1 → 0 en 1 genegeerd (≤ lastHit)
+  assert.deepEqual(statusesFrom({ count: 4, hits, overrides: [] }), ['skipped_open', 'skipped_open', 'skipped_open', 'hit']);
+  assert.deepEqual(statusesFrom({ count: 2, hits: [{ id: 1, checkpointSeq: 0, at: 1 }], overrides: [{ checkpointSeq: 1, status: 'rejected', at: 5 }] }),
+    ['hit', 'rejected']);
 });

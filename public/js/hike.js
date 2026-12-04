@@ -110,20 +110,47 @@ function buildMap(data, tracks) {
 
   // statuses[i] hoort bij data.checkpoints[i]; nummering 1-based op volgorde van seq.
   const order = data.checkpoints.map((cp, i) => ({ cp, i })).sort((a, b) => a.cp.seq - b.cp.seq);
-  const statusOf = (teamId, i) => data.teams.find((t) => t.id === teamId)?.statuses?.[i] ?? 'pending';
+  // Uitbreiding Taak 13: statussen volgen de schuifbalk. viewT null = eindstand; anders de laatste
+  // statusTimeline-entry met at ≤ viewT (vóór de eerste entry: alles 'pending').
+  let viewT = null;
+  const teamById = new Map(data.teams.map((t) => [t.id, t]));
+  const statusesAt = (team) => {
+    if (viewT == null) return team?.statuses;
+    const tl = team?.statusTimeline ?? [];
+    let lo = 0; let hi = tl.length - 1; let found = -1;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (tl[mid].at <= viewT) { found = mid; lo = mid + 1; } else hi = mid - 1; }
+    return found >= 0 ? tl[found].statuses : null;
+  };
+  const statusOf = (teamId, i) => statusesAt(teamById.get(teamId))?.[i] ?? 'pending';
+  const cpIconOf = (n, i) => L.divIcon({ html: allTeamsSvg(n, data.teams, (teamId) => statusOf(teamId, i)).outerHTML,
+    className: 'cp-icon', iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -20] });
+  const popupOf = (n, i) => {
+    const box = node('div'); box.append(node('strong', `Checkpoint ${n + 1}`));
+    for (const t of data.teams) {
+      const row = node('div');
+      const st = statusOf(t.id, i);
+      // Vóór het einde van de tijdlijn is een open checkpoint nog niet gemist.
+      const label = st === 'pending' && viewT != null ? 'Nog niet' : CP_LABELS[st];
+      row.append(teamLabel(t), document.createTextNode(`: ${label}`));
+      box.append(row);
+    }
+    return box;
+  };
+  const cpMarkers = [];
+  let iconKey = '';
+  const recolor = () => {
+    const key = `${viewT == null}|` + data.teams.map((t) => JSON.stringify(statusesAt(t) ?? null)).join('|');
+    if (key === iconKey) return; // alleen opnieuw tekenen als er iets veranderde
+    iconKey = key;
+    for (const { m, n, i } of cpMarkers) {
+      m.setIcon(cpIconOf(n, i));
+      if (m.isPopupOpen()) m.getPopup().update(); // herdraait de gebonden inhoudsfunctie // open pop-up loopt mee met de tijdlijn
+    }
+  };
   order.forEach(({ cp, i }, n) => {
-    const svg = allTeamsSvg(n, data.teams, (teamId) => statusOf(teamId, i));
-    const cpIcon = L.divIcon({ html: svg.outerHTML, className: 'cp-icon', iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -20] });
-    const m = L.marker([cp.lat, cp.lon], { icon: cpIcon, keyboard: false }).addTo(map);
-    m.bindPopup(() => {
-      const box = node('div'); box.append(node('strong', `Checkpoint ${n + 1}`));
-      for (const t of data.teams) {
-        const row = node('div');
-        row.append(teamLabel(t), document.createTextNode(`: ${CP_LABELS[statusOf(t.id, i)]}`));
-        box.append(row);
-      }
-      return box;
-    });
+    const m = L.marker([cp.lat, cp.lon], { icon: cpIconOf(n, i), keyboard: false }).addTo(map);
+    cpMarkers.push({ m, n, i });
+    m.bindPopup(() => popupOf(n, i));
     bounds.extend([cp.lat, cp.lon]);
   });
 
@@ -151,6 +178,8 @@ function buildMap(data, tracks) {
     const t = cur;
     slider.value = String(t);
     $('slider-time').textContent = formatTime(t);
+    viewT = t >= tMax ? null : t; // einde van de schuifbalk = exacte eindstand, ook met late overrides
+    recolor();
     for (const { team, dot } of dots) {
       const p = positionAt(team.fixes, t);
       if (p) {

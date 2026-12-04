@@ -1,4 +1,5 @@
 import { clockState, totalWithCorrections } from '../logic/clock.js';
+import { statusesFrom } from '../logic/progress.js';
 
 export const CSV_HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist';
 const STATUSES = ['hit', 'skipped_approved', 'skipped_open', 'rejected', 'pending'];
@@ -21,13 +22,24 @@ export function decimateFixes(fixes, intervalMs = 5000) {
   return out;
 }
 
+/**
+ * Uitbreiding Taak 13: checkpointstatussen per moment voor de archiefschuifbalk. Eén entry per
+ * verschillend hit-/override-moment (oplopend), berekend uit hits en overrides met at ≤ moment.
+ * Vóór de eerste entry is alles 'pending'; de laatste entry is gelijk aan de eindstand.
+ */
+export function statusTimeline({ checkpointCount, hits, overrides }) {
+  const moments = [...new Set([...hits, ...overrides].map((x) => x.at))].sort((a, b) => a - b);
+  return moments.map((at) => ({ at, statuses: statusesFrom({ count: checkpointCount,
+    hits: hits.filter((h) => h.at <= at), overrides: overrides.filter((o) => o.at <= at) }) }));
+}
+
 /** data: {hike, checkpoints, teams:[{team, statuses, events, corrections}], alerts, log, now} */
 export function buildResults({ hike, checkpoints, teams, alerts, log, now }) {
-  const rows = teams.map(({ team, statuses, events, corrections }) => {
+  const rows = teams.map(({ team, statuses, statusTimeline = [], events, corrections }) => {
     const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
     for (const s of statuses) counts[s] = (counts[s] ?? 0) + 1;
     const clock = clockState(events, now);
-    return { id: team.id, name: team.name, color: team.color, statuses, counts, clock, corrections,
+    return { id: team.id, name: team.name, color: team.color, statuses, statusTimeline, counts, clock, corrections,
       totalMs: totalWithCorrections(clock.elapsedMs, corrections), rank: null };
   });
   const finished = rows.filter((r) => r.clock.status === 'finished').sort((a, b) => a.totalMs - b.totalMs);

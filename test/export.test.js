@@ -5,7 +5,7 @@ import { loadConfig } from '../server/config.js';
 import { openDb } from '../server/db/index.js';
 import { createRepo } from '../server/db/repo.js';
 import { parseGpx } from '../server/geo/gpx.js';
-import { formatDuration, buildCsv, buildTeamGpx, decimateFixes, CSV_HEADER } from '../server/services/export.js';
+import { formatDuration, buildCsv, buildTeamGpx, decimateFixes, statusTimeline, CSV_HEADER } from '../server/services/export.js';
 
 const HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist';
 
@@ -63,6 +63,8 @@ async function withServer(fn) {
   clock(t1, 0, 3_000_000); clock(t2, 0, 2_000_000);
   repo.insertCorrection({ teamId: t2, deltaMs: 1_500_000, at: 1 }); // t2 total 3.5M > t1 3M
   repo.insertHit({ teamId: t1, checkpointSeq: 0, at: 100 });
+  repo.insertHit({ teamId: t2, checkpointSeq: 0, at: 150 });
+  repo.setOverride({ teamId: t2, checkpointSeq: 1, status: 'rejected', at: 900 });
   repo.insertFixes([{ hikeId, teamId: t2, lat: 52, lon: 4.9, accuracy: 10, ts: 0, receivedAt: 1 }, { hikeId, teamId: t2, lat: 52, lon: 4.9, accuracy: 80, ts: 9000, receivedAt: 1 }, { hikeId, teamId: t3, lat: 52, lon: 4.9, accuracy: null, ts: 0, receivedAt: 1 }]);
   repo.insertFixes(Array.from({ length: 12 }, (_, i) => ({ hikeId, teamId: t1, lat: 52, lon: 4.9, accuracy: 5, ts: i * 1000, receivedAt: 1 })));
   try { await fn({ base, get, hikeId, t1, t2, t3 }); } finally {
@@ -84,6 +86,12 @@ test('results: rank by totalMs, counts, unknown 404', () => withServer(async ({ 
   assert.equal(by[t2].totalMs, 3_500_000);
   assert.equal(by[t1].counts.hit, 1); assert.equal(by[t1].counts.pending, 1);
   assert.equal(by[t3].counts.pending, 2);
+  for (const t of b.teams) {
+    if (t.statusTimeline.length) assert.deepEqual(t.statusTimeline.at(-1).statuses, t.statuses);
+  }
+  assert.deepEqual(by[t1].statusTimeline, [{ at: 100, statuses: ['hit', 'pending'] }]);
+  assert.deepEqual(by[t2].statusTimeline, [{ at: 150, statuses: ['hit', 'pending'] }, { at: 900, statuses: ['hit', 'rejected'] }]);
+  assert.deepEqual(by[t3].statusTimeline, []);
   assert.ok(Array.isArray(b.alerts) && Array.isArray(b.log) && b.hike.id === hikeId && b.checkpoints.length === 2);
   assert.equal((await get('/api/hikes/999/results')).status, 404);
   assert.equal((await get('/api/teams/999/track.gpx')).status, 404);
@@ -159,3 +167,23 @@ test('track.gpx skips fixes with accuracy > maxAccuracyM, keeps null accuracy', 
   const g3 = await (await get(`/api/teams/${t3}/track.gpx`)).text();
   assert.equal(g3.match(/<trkpt/g).length, 1);
 }));
+
+// Uitbreiding Taak 13: statustijdlijn voor de archiefschuifbalk.
+test('statusTimeline: één entry per hitmoment, oplopend; laatste = eindstand', () => {
+  const hits = [{ id: 2, checkpointSeq: 1, at: 200 }, { id: 1, checkpointSeq: 0, at: 100 }, { id: 3, checkpointSeq: 2, at: 300 }];
+  const tl = statusTimeline({ checkpointCount: 4, hits, overrides: [] });
+  assert.deepEqual(tl.map((e) => e.at), [100, 200, 300]);
+  assert.deepEqual(tl[0].statuses, ['hit', 'pending', 'pending', 'pending']);
+  assert.deepEqual(tl[1].statuses, ['hit', 'hit', 'pending', 'pending']);
+  assert.deepEqual(tl[2].statuses, ['hit', 'hit', 'hit', 'pending']);
+});
+
+test('statusTimeline: late override zit in de laatste entry; zelfde moment klapt samen', () => {
+  const hits = [{ id: 1, checkpointSeq: 0, at: 100 }, { id: 2, checkpointSeq: 2, at: 200 }];
+  const overrides = [{ checkpointSeq: 3, status: 'hit', at: 900 }, { checkpointSeq: 1, status: 'skipped_approved', at: 200 }];
+  const tl = statusTimeline({ checkpointCount: 4, hits, overrides });
+  assert.deepEqual(tl.map((e) => e.at), [100, 200, 900]);
+  assert.deepEqual(tl[1].statuses, ['hit', 'skipped_approved', 'hit', 'pending']);
+  assert.deepEqual(tl[2].statuses, ['hit', 'skipped_approved', 'hit', 'hit']);
+  assert.deepEqual(statusTimeline({ checkpointCount: 2, hits: [], overrides: [] }), []);
+});

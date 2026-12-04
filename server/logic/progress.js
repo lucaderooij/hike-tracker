@@ -27,6 +27,12 @@ export function applyOverrides(statuses, overrides) {
   return statuses.map((s, i) => (overrides && overrides.has(i) ? overrides.get(i) : s));
 }
 
+/** Statussen uit hits (op volgorde at, id) en overrides [{checkpointSeq, status}]. */
+export function statusesFrom({ count, hits, overrides }) {
+  const seqs = [...hits].sort((a, b) => a.at - b.at || a.id - b.id).map((h) => h.checkpointSeq);
+  return applyOverrides(computeProgress(count, seqs).statuses, new Map(overrides.map((o) => [o.checkpointSeq, o.status])));
+}
+
 // R15: routevoortgang-poort. Een checkpoint mag alleen gehaald worden als de afstand langs de route
 // sinds het laatst gehaalde checkpoint haalbaar is: Δroute ≤ MAX_SPEED_MPS × Δt + PROGRESS_SLACK_M.
 export const MAX_SPEED_MPS = 3;

@@ -336,10 +336,10 @@ wel (bewuste keuze van leiding). Eenmaal behaald blijft de markering staan.
 berekend met `computeProgress` + `applyOverrides` op hits/overrides met `at ≤ moment`.
 
 **Definition of Done:**
-- [ ] Test: team met hits om t1 < t2 < t3 → timeline met 3 entries; laatste entry gelijk aan `teams[i].statuses`.
-- [ ] Test: override gezet ná de laatste fix → zit in de laatste entry.
-- [ ] hike.html: schuifbalk naar het begin → alle checkpoints "Nog niet"; halverwege → alleen de tot dan gehaalde; einde → exact de eindstand (inclusief late overrides). Afspelen kleurt live mee.
-- [ ] Ook in filtermodus (één team) en met de legenda.
+- [x] Test: team met hits om t1 < t2 < t3 → timeline met 3 entries; laatste entry gelijk aan `teams[i].statuses`.
+- [x] Test: override gezet ná de laatste fix → zit in de laatste entry.
+- [x] hike.html: schuifbalk naar het begin → alle checkpoints "Nog niet"; halverwege → alleen de tot dan gehaalde; einde → exact de eindstand (inclusief late overrides). Afspelen kleurt live mee.
+- [x] Ook in filtermodus (één team) en met de legenda. (hike.html heeft geen teamfilter; de markers tonen alle teams per moment, de legenda is een vaste statussleutel — zie DECISIONS)
 
 ### Taak 14: Gelopen afstand (live en archief)
 
