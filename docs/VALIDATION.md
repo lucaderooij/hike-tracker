@@ -265,3 +265,81 @@ zonder kandidaat; rekentijd matching ≤ 57 ms per team. Gele Gappies had geen t
 - Uitrol: image herbouwd, `docker compose up -d`, container healthy, `/api/health` via de Funnel → `{"ok":true}`.
   Productiedatabase gemigreerd, aantallen vóór/na gelijk (hikes 3, teams 6, checkpoints 171, fixes 7804, hits 199,
   klokevents 16, meldingen 4 — alle vier `no_checkpoint` —, action_log 88); back-up vooraf in `data/backups/`.
+
+## Ronde 2 (2026-12-05)
+
+Datum: 2026-12-05, code op commit `42c7797` (ronde 2, Taak 1–16 + eindreview-fixgolf). Plan: `docs/superpowers/plans/2026-12-05-uitbreidingen-ronde-2.md`.
+Alles lokaal (eigen servers op vrije poorten met een eigen lege `DATA_DIR` in de scratchpad, testleidingcode), niet in Docker, geen productiedata.
+
+**Tests:** `npm test` → **537 tests, 537 geslaagd, 0 mislukt** (~23 s).
+
+**Simulator `--scenario grondig`** (demoroute Abcoude, `OVERPASS_FILE=test/fixtures/demo-overpass.json`,
+`--setup --scenario grondig --speed 20 --settings '{"alertMinutes":1}'`), beide **exitcode 0, geen fouten**, 105 checkpoints:
+
+| Run | Opties | Resultaat |
+|---|---|---|
+| 4 teams | standaard (`--teams` niet gezet) | rood 105 gehaald; geel 102 + 3 overgeslagen (13–15, goedgekeurd); blauw 102 + 3 overgeslagen (23–25; slechte GPS, offline-buffer 28 fixes in één batch, 360 s stilstand → melding); groen 103 + 1 overgeslagen (16) + 1 afgekeurd (14). Alle klokken automatisch gestart en gefinisht. |
+| 6 teams | `--teams 6` | idem rood/blauw/groen; geel 103 + 2 overgeslagen (13–14, 15 gehaald); oranje en paars 105/105. Zes kleuren ingelogd, alle klokken gefinisht. |
+
+Afstrepen en meldingen kloppen met het scenario (overslaan door omweg → "overgeslagen, goedgekeurd"; groen 14 afgekeurd zoals bedoeld; stilstand blauw → melding).
+
+**Wedstrijdrun / prestatie** (server met `HT_PERF=1`, `node scripts/simulate.js --setup --teams 100 --interval-ms 3000 --stagger-s 120 --max-s 840`,
+gelijktijdig `node scripts/live-meting.js` 660 s, elke 3 s een `/live`): wedstrijdhike met 100 patrouilles, 17 894 fixes, 0 uploadfouten, 96/100 binnen ~11 min gefinisht.
+- Event-loop (HT_PERF, per 30 s): p50 ≈ 15,8 ms, **p95 16,5–28,2 ms** (cumulatief eind 17,6 ms), p99 tot 170 ms, max 645 ms (losse uitschieter). Doel p95 < 100 ms: **gehaald**.
+- `/live`: **n=220, p50 299 ms, p95 468 ms**, max 764 ms, 0 fouten (per minuut p95 196–484 ms). Doel < 500 ms: **gehaald (p95)**, met weinig marge; max-waarden boven 500 ms.
+- Kanttekening: tijdens de meting draaiden op dezelfde pc ook `npm test` (eerste minuut), een tweede server met browsercontrole en een kleine simulator; de cijfers zijn dus eerder aan de hoge kant.
+
+### F-eisen (ingebouwde browser, 375 × 812)
+
+Leiding op `localhost:<poort>`, patrouille (rood) op `127.0.0.1:<poort>`. Hike "T17 Abcoude" (6 teams, paars niet aangemeld) op een server **zonder
+OVERPASS_FILE** met `OVERPASS_URL` naar een onbereikbaar adres en `OVERPASS_ONLY=1`, en met lokale kaartdata: `server/osm-import.js` op
+`utrecht-latest.osm.pbf` met `netherlands.poly` (de dekkingsgrens is dus heel Nederland terwijl alleen provincie Utrecht is ingelezen; goed genoeg
+voor de demoroute in Abcoude, voor andere provincies zou de app ten onrechte lokaal zoeken). Wedstrijdmodus gecontroleerd op de 100-patrouilleserver.
+
+| Eis | Wat gedaan / gezien | Resultaat |
+|---|---|---|
+| F1 Pop-up leiding | Label van een leiding getikt: kop "Script", daaronder alleen nummer + "Bel" en "Laatste update"; naam niet nog eens | ✅ |
+| F2 Volgmodus navigeren | Geolocatie in de pagina nagebootst; "Route op deze kaart": start zoom 17 op eigen positie; zelf naar zoom 15 → na verplaatsen volgt de kaart met zoom 15; kaart verslepen → knop "Volg mij", die hervat met zoom 15; "Stop navigatie" → knoppen weg | ✅ (echte GPS: telefoon) |
+| F3 Archief-spoor met tijdlijn | Schuifbalk begin / midden / eind: getekende spoorlengte groeit (927 → 1702 → 2398 padtekens) | ✅ |
+| F4 Kruispunten berekenen zonder Overpass | "Kruispunten berekenen" met Overpass onbereikbaar → "105 kruispunten berekend" (lokale kaartdata) | ✅ |
+| F5 Info-icoontjes | 23 knoppen "Uitleg over …" in de instellingen, geen vaste toelichtingen zichtbaar; tik → pop-up binnen 375 px met korte B1-tekst en sluitknop (48 px) | ✅ |
+| F6 Meldingen kruisje + 30 s | Toast "105 kruispunten berekend" (beheer) en "Jullie tijd is gestart!" (patrouille) hebben "Sluiten"/×; na > 30 s weg | ✅ |
+| F7 Eén menuknop | Balk: logo, titel, "Menu"; menu bevat Live kaart, Beheer, Archief, Geluid, Deel mijn locatie | ✅ |
+| F8 "Archief" | Menu en paginatitel "Archief"; nergens "Geschiedenis" gezien | ✅ |
+| F9 Archief/beheer gescheiden | Archief: alleen de afgeronde hike; beheer: alleen de concepthike; "Kopie van" biedt ook "T17 Abcoude … · archief" | ✅ |
+| F10 Afgerond = alleen lezen | `hike.html` van de afgeronde hike: alleen export, GPX, Verwijderen, tijdlijn; geen heropenen/instellingen/correcties. API: team toevoegen, correctie, chat, activeren → alle **409** | ✅ |
+| F11 Afspeelsnelheid | Knop wisselt 1× → 2× → 5× → 10× → 30× → 1×; stapgrootte schuifbalk schaalt mee (569 → 1139 → 2847 → 5695 → 17084 ms) | ✅ |
+| F12 Live kaart patrouilles aan/uit | Instelling uitgezet en opgeslagen → patrouille na herladen alleen tabbladen Status en Berichten (geen Kaart) | ✅ |
+| F13 Power-ups | Aan in beheer (standaard 5/5/10 min). Patrouille (op de simulator): bevestiging "Dit kost 5 minuten straftijd. Doorgaan?"; "Bij welk kruispunt ben ik?" → "Je bent bij kruispunt 18"; "Zit ik goed?" → "Ja, je loopt op de route"; "Breng mij terug" → kaart met "Loop terug naar kruispunt 18" en route; opnieuw binnen 2 min → "Even wachten …"; dubbele tik op "Ja, kopen" gaf één correctie; correcties "Power-up: …" zichtbaar bij leiding (Verwijder); leiding kreeg toast "Patrouille rood kocht 'Zit ik goed?' (+5 min)" | ✅ |
+| F14 Niet-geclaimde patrouilles uit | Activeren met paars niet aangemeld: bevestiging noemt paars; daarna niet op kaart/chips/live, in beheer "Aanzetten"; inloggen met de code → "Deze patrouille doet niet mee. Vraag de leiding om hem aan te zetten." | ✅ |
+| F15 Volgorde bij straf/bonus | Teams-tab: −10:00 bonus bij de laatste patrouille (oranje): tijdens invullen focus en waarde blijven, volgorde gelijk; na opslaan volgorde gelijk, rij blijft in beeld | ✅ |
+| F16 Chat | Ontvangers: alle leiding, alle patrouilles, iedereen, elke patrouille, elke leiding; max. 500 tekens. Bericht aan rood: rood ziet het in "Berichten", geel krijgt niets (API); bericht aan alle leiding zichtbaar voor andere leiding | ✅ |
+| F17 6 kleuren | 6 teams aangemaakt (7e → "Maximaal 6 patrouilles"); oranje en paars in beheer/chips; taartdiagrammen met 5 vakjes bij 5 aangezette teams | ✅ (buiten op zon: telefoon) |
+| F18 Wedstrijdmodus | 100 patrouilles: zoekveld "Zoek nummer", geen kleurchips, namen = nummer, Teams-lijst "103 van 105 CP", geen horizontale scroll; checkpointlabels "nr 53/100" onder zoom 17 en "nr 100 van 100" vanaf zoom 17 (zoals DECISIONS Taak 16 fix 1) | ✅ |
+| F19 Wissen bij afronden | Na "Afronden" in de db: `contacts` leeg, `messages` leeg, leidingnaam bij leidinglocatie NULL; chat-API geeft lege lijst | ✅ (zie opmerking) |
+| F20 Eindvalidatie | Dit hoofdstuk; uitrol en overdracht doet de controller (aparte DoD-punten) | ✅ validatie |
+| F21 Laadindicatie | Tijdens berekenen: "Kaartdata ophalen 0 % → 2 %" en daarna "105 kruispunten berekend" (met lokale data gaat het zo snel dat de balk maar kort zichtbaar is) | ✅ |
+| F22 Lokale kaartdata | Beheer toont "Lokale kaartdata: Nederland, bijgewerkt op 4 december 2026"; server logt hetzelfde; berekenen werkt zonder Overpass | ✅ (productie-import: controller) |
+| F23 Eigen meldingstijd | Meldingen-tab: keuze 10 s / 30 s / 1 min / 2 min / 5 min / Niet automatisch (standaard 30 s, per toestel in localStorage); op 10 s gezet → toast power-up na 13 s weg | ✅ |
+
+**Opmerking (geen fout volgens de vastgelegde beslissing):** na afronden staan leidingnamen nog in `action_log.actor` (bewust, DECISIONS Taak 8)
+en ook in `corrections.by` (bv. "Leiding Test" bij een handmatige bonus). Dat laatste staat niet expliciet in DECISIONS; telefoonnummers en contacten zijn wel weg.
+
+**Open fouten:** geen gevonden.
+
+### Eindreview ronde 2
+- Reviewer-subagent (opus/high) over alle taken: **"Ready to deploy: Yes"**, geen Critical of Important.
+- Fixgolf `42c7797` met 9 punten (o.a. power-up-sleutel tot antwoord, "Alle aanzetten" en zoeken in beheer, "Patrouille 12" in leidingteksten, tooltips als tekst, afronden alleen actieve teams, pop-up past op 375 px); re-review schoon.
+- Geparkeerde Minors (bekende punten): power-up-sleutel bij een 5xx-fout / herladen; "Alle aanzetten" alleen in de wedstrijdmodus; kleine tekstinconsistenties.
+
+### Alleen op een echte telefoon te testen (ronde 2)
+- Volgmodus met echte GPS (F2), power-ups onderweg (F13), chatmeldingen op de patrouilletelefoon (F16), QR-blad printen (8 per A4), 6 kleuren buiten in de zon (F17).
+
+### Uitrol ronde 2 (2026-12-05)
+- Back-up vooraf (`hike-backup-20261205-0857.tgz`, stack even gestopt). Migratie eerst op een verse kopie van productie getest (code `42c7797`).
+- `docker compose up -d --build`: container healthy, `/api/health` via de Funnel → `{"ok":true}`, service worker `ht-shell-v32`.
+- Productie na uitrol (kopie): aantallen per tabel en per hike gelijk aan vóór (en aan de geteste kopie); alleen lege nieuwe tabellen
+  `osm_cache`, `messages`, `powerup_purchases`. Herbouw `teams` (K1): 6 rijen identiek (id, hike, naam, kleur, code), CHECK kent oranje/paars,
+  `foreign_key_check` leeg. Afgeronde hike 2: 0 contacten, leidingnaam gewist op 2181 leidinglocaties (locaties blijven).
+- Lokale kaartdata: import Nederland in de container 327 s, `osm.db` 806 MB; startlog "Lokale kaartdata: Nederland, bijgewerkt op 2026-12-04";
+  kruispunten Speeltuin-route in de container met netwerk uit: 91 (zelfde als Overpass in Taak 1b), 116 ms.

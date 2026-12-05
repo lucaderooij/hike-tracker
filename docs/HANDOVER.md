@@ -1,6 +1,47 @@
 # Overdracht — Hike Tracker
 
-Datum: 2026-12-04 (uitbreidingen na eerste hike; eerder 2026-12-03 Bospad, 2026-12-02 bouwplan) · Fase: **uitbreidingen E1–E17 af en uitgerold, klaar voor test met echte telefoons**
+Datum: 2026-12-05 (ronde 2; eerder 2026-12-04 uitbreidingen na eerste hike, 2026-12-03 Bospad, 2026-12-02 bouwplan) · Fase: **ronde 2 (F1–F23) af en uitgerold, klaar voor test met echte telefoons**
+
+## Ronde 2 (2026-12-05, autonoom, subagent-driven)
+Plan: `docs/superpowers/plans/2026-12-05-uitbreidingen-ronde-2.md` (taken 1, 1b, 1c, 2–17; eisen F1–F23; keuzes K1–K10), alle DoD afgevinkt.
+Elke taak: implementer (opus/low) → review (opus/high) → fixrondes → één commit, gepusht. Daarna eindreview over alles + één fixgolf (`42c7797`).
+
+| Fase | Status |
+|---|---|
+| Tests | ✅ `npm test`: 537 tests, 537 geslaagd |
+| Simulator | ✅ `--scenario grondig` met 4 en 6 teams zonder fouten; wedstrijdrun 100 patrouilles: event-loop p95 ≤ 28 ms, `/live` p95 468 ms |
+| Validatie | ✅ F1–F23 op 375 px in de browser, geen ❌ — `docs/VALIDATION.md` → "Ronde 2 (2026-12-05)" |
+| Eindreview | ✅ "ready to deploy"; 7 kleine punten opgelost in één fixgolf, rest als bekend punt (zie onder) |
+| Uitrol | ✅ back-up `hike-backup-20261205-0857.tgz` (repo-map, git-ignored), image herbouwd, `docker compose up -d`, healthy; `/api/health` via de Funnel → `{"ok":true}` |
+| Productiedatabase | ✅ migratie eerst getest op een verse kopie, daarna in productie: aantallen per tabel en per hike vóór = na (hikes 3, teams 6, alleen nieuwe lege tabellen erbij); herbouw `teams` (K1): 6 teamrijen identiek (id, naam, kleur, code), `foreign_key_check` leeg. Afgeronde hike 2: geen contacten meer, leidingnamen op 2181 leidinglocaties gewist (locaties blijven) |
+| Lokale kaartdata | ✅ Nederland (Geofabrik, gegevens van 4 december 2026) geïmporteerd in `/app/data/osm.db` (806 MB, 5,5 min); server logt "Lokale kaartdata: Nederland, bijgewerkt op 2026-12-04". Kruispunten van de Speeltuin-route in de container zonder netwerk: 91 in 0,1 s. Bijwerken: Beheer → "Kaartdata bijwerken" (elke paar weken, niet vlak vóór een hike) |
+
+**Status per taak:** 1 kaartdata ophalen met voortgang + duidelijke fout · 1b onderzoek lokaal wegennet (go: eigen import) ·
+1c lokaal wegennet Nederland (`osm.db`, knop "Kaartdata bijwerken") · 2 meldingen met kruisje, 30 s · 3 één menuknop, "Archief" ·
+4 info-icoontjes in eenvoudige taal · 5 vaste volgorde, geen dubbele naam · 6 volgmodus navigeren · 7 archief-spoor met tijdlijn en
+afspeelsnelheid · 8 archief alleen-lezen + persoonsgegevens wissen bij afronden · 9 niet-aangemelde patrouilles uitzetten + wachtscherm ·
+10 live kaart voor patrouilles als instelling · 11–12 power-ups · 13 chat · 14 zes kleuren (oranje, paars) + herbouw `teams` ·
+15 wedstrijdmodus aanmaken (tot 150, QR-blad 8 per A4) · 16 wedstrijdmodus live/teams/archief · 17 eindvalidatie en uitrol — **allemaal ✅**.
+
+**Testen op echte telefoons (ronde 2, kon niet in de ingebouwde browser):**
+- Volgmodus (navigeren) met echte GPS, ook knijpzoomen tijdens volgen en "Volg mij" na verslepen.
+- Power-ups onderweg, ook met een trage verbinding (één keer straftijd, ook bij twee keer tikken of opnieuw proberen).
+- Chat: berichten en meldingen op de patrouilletelefoon, typen met het toetsenbord open op een iPhone.
+- Wachtscherm: patrouille meldt zich aan vóór de start → gaat vanzelf verder als je de hike activeert.
+- QR-blad printen op een echte printer (8 per A4, knippen, scannen).
+- 6 kleuren buiten in de zon (oranje/rood, paars/blauw uit elkaar te houden) en de kleine vakjes bij 5–6 patrouilles.
+- "Deel mijn locatie", meldingen die na 30 s verdwijnen, info-pop-ups, scrollen bij correcties op een iPhone.
+- Service worker: geen registratiefout, offline herladen werkt (cache `ht-shell-v32`).
+- Wedstrijdmodus met 100+ echte telefoons (of zoveel als je hebt): kaart, Teams-lijst, zoeken op nummer.
+- Teampop-up op de leidingkaart past volledig in beeld.
+
+**Bekende punten (bewust open; details in `docs/DECISIONS.md`):**
+- Power-up: bij een serverfout (5xx, bv. time-out van de proxy) wordt de bewaarde sleutel gewist; opnieuw kopen kan dan zelden een tweede
+  straf geven (leiding ziet elke aankoop en kan een correctie verwijderen). De sleutel overleeft herladen niet.
+- "Alle aanzetten" in beheer alleen in de wedstrijdmodus; pop-uplijst in de wedstrijdmodus toont "12: Gehaald"; het actielogboek toont
+  de ruwe tekst `team.enable-all`.
+- Leidingnamen blijven na afronden in de logboekvelden (wie deed welke correctie of klokactie); telefoonnummers, contacten en chat worden gewist.
+- `/live` met 100 patrouilles: p95 ± 0,5 s (doel gehaald, weinig marge op deze pc).
 
 ## Uitbreidingen na eerste hike (2026-12-04, autonoom, subagent-driven)
 Plan: `docs/superpowers/plans/2026-12-04-uitbreidingen-na-eerste-hike.md` (17 taken, eisen E1–E17), alle DoD afgevinkt.
@@ -130,8 +171,8 @@ Het design system "Bospad" (`DESIGN.md`, `docs/design-system/`) is in 8 taken op
 - Repository: https://github.com/lucaderooij/hike-tracker (privé), branch `main`.
 
 ## Zo start je de development-sessie
-**Actueel (ronde 2, plan `docs/superpowers/plans/2026-12-05-uitbreidingen-ronde-2.md`, goedgekeurd 2026-12-05):**
-open een nieuwe sessie in deze map en plak de prompt uit `docs/superpowers/plans/2026-12-05-startprompt-ronde-2.md`.
+**Ronde 2 is af en uitgerold (2026-12-05).** Een volgende ronde: eerst plannen in een aparte sessie (brainstorm → plan met DoD),
+daarna een development-sessie met een startprompt zoals `docs/superpowers/plans/2026-12-05-startprompt-ronde-2.md`.
 
 Eerdere rondes werden gestart met:
 
@@ -142,7 +183,7 @@ Eerdere rondes werden gestart met:
 
 ## Open punten / acties voor de gebruiker
 - Zie bovenaan "Wat jij nu moet doen".
-- ✅ Bevestigd: max. 4 patrouilles; "Hervat na Stop" telt de tussenliggende tijd mee.
+- ✅ Bevestigd: max. 6 patrouilles (ronde 2; wedstrijdmodus tot 150); "Hervat na Stop" telt de tussenliggende tijd mee.
 - ✅ Tailscale Funnel aangezet en goedgekeurd.
 
 ## Subagent-driven of alles in één sessie?

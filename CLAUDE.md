@@ -3,16 +3,14 @@
 Zelf-gehoste webapp voor scoutinghikes: leiding volgt patrouilles live op een kaart, kruispunt-checkpoints
 worden per patrouille afgestreept, patrouilletijden worden gemeten en hikes gearchiveerd.
 
-**Stand:** bouwplan (Task 1–25), Bospad-design en de uitbreidingen na de eerste hike (E1–E17, plan 2026-12-04) zijn af en
-op 2026-12-04 uitgerold; de app draait in productie en is op 2026-12-03 voor het eerst echt gebruikt. Volgende ronde gepland en
-goedgekeurd (2026-12-05): `docs/superpowers/plans/2026-12-05-uitbreidingen-ronde-2.md` (F1–F23); development nog niet gestart —
-startprompt in `docs/superpowers/plans/2026-12-05-startprompt-ronde-2.md`.
+**Stand:** bouwplan (Task 1–25), Bospad-design, uitbreidingen na de eerste hike (E1–E17) en ronde 2 (F1–F23, taken 1–17,
+plan 2026-12-05) zijn af; ronde 2 is op 2026-12-05 uitgerold (incl. herbouw `teams` K1 en lokale kaartdata Nederland in `osm.db`).
+De app draait in productie en is op 2026-12-03 voor het eerst echt gebruikt. Er is geen actief plan; een volgende ronde eerst plannen.
 
 ## Bronnen van waarheid
 - Ontwerp: `docs/superpowers/specs/2026-12-02-hike-tracker-design.md`
-- **Actief plan**: `docs/superpowers/plans/2026-12-05-uitbreidingen-ronde-2.md` (taken 1, 1b, 1c, 2–17; eisen F1–F23; keuzes K1–K10 goedgekeurd,
-  K1 = eenmalige herbouw van `teams`, de enige toegestane niet-additieve migratie)
-- Afgeronde plannen: `docs/superpowers/plans/2026-12-02-hike-tracker.md` (Task 1–25), `docs/superpowers/plans/2026-12-02-bospad-toepassen.md`,
+- Afgeronde plannen: `docs/superpowers/plans/2026-12-05-uitbreidingen-ronde-2.md` (taken 1, 1b, 1c, 2–17; eisen F1–F23; keuzes K1–K10),
+  `docs/superpowers/plans/2026-12-02-hike-tracker.md` (Task 1–25), `docs/superpowers/plans/2026-12-02-bospad-toepassen.md`,
   `docs/superpowers/plans/2026-12-04-uitbreidingen-na-eerste-hike.md` (taken 1–17, eisen E1–E17)
 - Overdracht / startpunt: `docs/HANDOVER.md`
 - Beslissingen: `docs/DECISIONS.md` · Validatie: `docs/VALIDATION.md` · Uitrol en beheer: `docs/DEPLOY.md`
@@ -31,7 +29,7 @@ startprompt in `docs/superpowers/plans/2026-12-05-startprompt-ronde-2.md`.
   `hike-tracker-hike-tracker-1`) en bevat echte hikes. Alleen analyseren op een kopie (`docker cp` naar de scratchpad);
   nooit naar de productiedatabase schrijven of hem vervangen zonder bevestiging. Echte GPS-data van patrouilles nooit in git.
 - **Schemawijzigingen** alleen additief (nieuwe kolommen/tabellen) via een migratiestap, zodat de bestaande productiedatabase blijft werken.
-  Enige goedgekeurde uitzondering: de eenmalige herbouw van `teams` uit plan ronde 2 (K1), met back-up en aantallen vóór/na gelijk.
+  De eenmalige herbouw van `teams` uit plan ronde 2 (K1) is op 2026-12-05 uitgevoerd; een nieuwe niet-additieve migratie vraagt weer toestemming.
 - **Design system**: `public/css/bospad.css`, `public/fonts/`, `icons.js` en `bos.js` zijn gegenereerd — nooit met de hand bewerken;
   na wijzigingen in `docs/design-system/` `node docs/design-system/tools/export-app.mjs` draaien (`test/design.parity.test.js` bewaakt dit).
   Nieuw bestand in de offline-shell van `public/sw.js` → cacheversie verhogen.

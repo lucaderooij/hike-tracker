@@ -429,9 +429,9 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
 ### Taak 17: Eindvalidatie, uitrol en overdracht
 
 **Definition of Done:**
-- [ ] `npm test` volledig groen (aantal tests in de commit).
-- [ ] Simulator `--scenario grondig` op de demoroute zonder fouten (4 en 6 teams) en een wedstrijdrun met 100 patrouilles; browsercontrole van alle F-eisen op 375 px (leiding, patrouille, beheer, archief) in `docs/VALIDATION.md`.
-- [ ] Eindreview (reviewer-subagent, opus/high) over alle taken; bevindingen opgelost of als bekend punt vastgelegd.
-- [ ] Vooraf back-up van het productievolume; migratie (incl. herbouw `teams`, K1) eerst getest op een kopie; daarna image herbouwd, `docker compose up -d`, `/api/health` via de Funnel → `{"ok":true}`; aantallen vóór/na gelijk; contacten van de afgeronde hike 2 gewist.
-- [ ] Bij go uit Taak 1b: lokale kaartdata in productie geïmporteerd en "Kruispunten berekenen" werkt in productie zonder Overpass.
-- [ ] `docs/HANDOVER.md` bijgewerkt (status per taak, wat je op echte telefoons moet testen: volgmodus, power-ups, chat, QR-blad printen, 6 kleuren buiten).
+- [x] `npm test` volledig groen (aantal tests in de commit). *(537/537, 0 mislukt)*
+- [x] Simulator `--scenario grondig` op de demoroute zonder fouten (4 en 6 teams) en een wedstrijdrun met 100 patrouilles; browsercontrole van alle F-eisen op 375 px (leiding, patrouille, beheer, archief) in `docs/VALIDATION.md`. *(Bewijs: VALIDATION "Ronde 2": grondig 4 en 6 teams exit 0; 100 patrouilles event-loop p95 ≤ 28 ms, `/live` p50 299 / p95 468 ms; F1–F23 alle ✅ op 375 px.)*
+- [x] Eindreview (reviewer-subagent, opus/high) over alle taken; bevindingen opgelost of als bekend punt vastgelegd. *(Ready to deploy: Yes; fixgolf 42c7797, re-review schoon; Minors als bekend punt in VALIDATION.)*
+- [x] Vooraf back-up van het productievolume; migratie (incl. herbouw `teams`, K1) eerst getest op een kopie; daarna image herbouwd, `docker compose up -d`, `/api/health` via de Funnel → `{"ok":true}`; aantallen vóór/na gelijk; contacten van de afgeronde hike 2 gewist. *(Back-up `hike-backup-20261205-0857.tgz`; migratie getest op verse kopie (chk17) met code 42c7797; uitrol 09:00, healthy, Funnel `{"ok":true}`; aantallen per tabel/hike vóór = na, alleen lege nieuwe tabellen; 6 teamrijen identiek, `foreign_key_check` leeg; hike 2: 0 contacten, leidingnamen op 2181 fixes gewist.)*
+- [x] Bij go uit Taak 1b: lokale kaartdata in productie geïmporteerd en "Kruispunten berekenen" werkt in productie zonder Overpass. *(NL-import in de container 327 s, `osm.db` 806 MB; startlog "Lokale kaartdata: Nederland, bijgewerkt op 2026-12-04"; kruispuntberekening van de Speeltuin-route in de container met netwerk uit: gedekt, 91 kruispunten, 116 ms.)*
+- [x] `docs/HANDOVER.md` bijgewerkt (status per taak, wat je op echte telefoons moet testen: volgmodus, power-ups, chat, QR-blad printen, 6 kleuren buiten).
