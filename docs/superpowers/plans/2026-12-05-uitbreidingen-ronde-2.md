@@ -277,12 +277,12 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
 - Produces: `spoorTot(punten, t) → punten` (alle punten met ts ≤ t, plus een tussengelegen punt op t); `stapVoor(snelheid) → ms`.
 
 **Definition of Done:**
-- [ ] Bij openen van een gearchiveerde hike staat de tijdlijn op het begin en is er nog geen spoor zichtbaar; bij afspelen of schuiven groeit elk spoor tot het gekozen tijdstip (ook het spoor "over de weg" en de GPS-punten).
-- [ ] Schuifbalk naar het einde → het volledige spoor, gelijk aan de huidige weergave.
-- [ ] Knop afspeelsnelheid met 1×, 2×, 5×, 10×, 30× (1× = huidige snelheid); de gekozen snelheid staat op de knop.
-- [ ] De stapgrootte van de schuifbalk (pijltjestoetsen en slepen) schaalt mee: bij 10× zijn de stappen 10 keer zo groot als bij 1×.
-- [ ] Test: `spoorTot` knipt correct (vóór eerste punt leeg, ertussen geïnterpoleerd eindpunt, na laatste alles); `stapVoor` schaalt lineair.
-- [ ] Checkpointkleuren (ronde 1, Taak 13) blijven meelopen.
+- [x] Bij openen van een gearchiveerde hike staat de tijdlijn op het begin en is er nog geen spoor zichtbaar; bij afspelen of schuiven groeit elk spoor tot het gekozen tijdstip (ook het spoor "over de weg" en de GPS-punten). — browser (375 px, gesimuleerde hike): bij openen slider = min, ruw spoor 0 → 13 → 26 segmenten bij begin/midden/eind; over de weg via `padMetTijden` (unit-getest; simulatiedata had een pad van 1 punt).
+- [x] Schuifbalk naar het einde → het volledige spoor, gelijk aan de huidige weergave. — einde → `spoorTot(…, Infinity)` = alle punten, zelfde lijnen als voorheen (26 segmenten = 27 fixes).
+- [x] Knop afspeelsnelheid met 1×, 2×, 5×, 10×, 30× (1× = huidige snelheid); de gekozen snelheid staat op de knop. — knop `#speed-btn` 48×48 px, tik wisselt 1×→2×→5×→10×→30×→1×.
+- [x] De stapgrootte van de schuifbalk (pijltjestoetsen en slepen) schaalt mee: bij 10× zijn de stappen 10 keer zo groot als bij 1×. — browser: `slider.step` bij 10× precies 10× die bij 1×.
+- [x] Test: `spoorTot` knipt correct (vóór eerste punt leeg, ertussen geïnterpoleerd eindpunt, na laatste alles); `stapVoor` schaalt lineair. — `test/hike.timeline.test.js` (5 tests groen).
+- [x] Checkpointkleuren (ronde 1, Taak 13) blijven meelopen. — `recolor()` ongewijzigd in `show()`; geen consolefouten.
 
 ### Taak 8: Hike-levenscyclus — archief alleen-lezen, beheer/archief gescheiden, contacten wissen
 

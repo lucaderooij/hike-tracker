@@ -5,6 +5,7 @@ import { icon } from './shared/icons.js';
 import { decorate } from './shared/ui.js';
 import { maakMenu } from './shared/menu.js';
 import { toonMelding } from './shared/melding.js';
+import { spoorTot, stapVoor, padMetTijden, brugMetTijden, SNELHEDEN } from './hike/tijdlijn.js';
 import { allTeamsSvg, tooltipEl, WIT } from './leiding/map.js';
 
 maakMenu(document.querySelector('.bh-balk'), { actief: 'archief' });
@@ -164,24 +165,34 @@ function buildMap(data, tracks) {
   let tMin = Infinity; let tMax = -Infinity;
   // Uitbreiding Taak 16: standaard het spoor over de weg (bruggen over GPS-gaten gestippeld); de schakelaar "GPS-punten"
   // toont het ruwe spoor met de punten. Zonder wegennet is er alleen het ruwe spoor (schakelaar verborgen).
+  // Ronde 2 Taak 7: elk spoor groeit mee met de tijdlijn. Lijnen krijgen per tijdstip setLatLngs(spoorTot(…));
+  // het spoor over de weg heeft geen eigen tijden en krijgt die via padMetTijden (vastgezet op de GPS-tijden).
   const raw = L.layerGroup(); const matched = L.layerGroup(); const puntenCanvas = L.canvas();
+  const sporen = []; // { lijn, punten: [lat, lon, ts][] }
+  const gpsPunten = []; // { m, ts } per team, op tijd gesorteerd
+  const lijn = (punten, opts, laag, tipTekst) => {
+    const l = L.polyline([], opts); if (tipTekst) l.bindTooltip(tipTekst, { sticky: true });
+    l.addTo(laag); sporen.push({ lijn: l, punten, stand: 'leeg' }); return l;
+  };
   for (const t of tracks.teams) {
     if (!t.fixes.length) continue;
     const hex = hexOf(t.color);
     const ll = t.fixes.map((f) => [f[0], f[1]]);
     const tip = () => tooltipEl(t.name, t.color);
-    L.polyline(ll, { color: hex, weight: 2, opacity: 0.6 }).bindTooltip(tip(), { sticky: true }).addTo(raw);
-    for (const q of ll) L.circleMarker(q, { radius: 2.5, color: hex, weight: 1, fillColor: hex, fillOpacity: 0.9, interactive: false, renderer: puntenCanvas }).addTo(raw);
+    lijn(t.fixes, { color: hex, weight: 2, opacity: 0.6 }, raw, tip());
+    const pts = t.fixes.map((f) => ({ m: L.circleMarker([f[0], f[1]], { radius: 2.5, color: hex, weight: 1, fillColor: hex, fillOpacity: 0.9, interactive: false, renderer: puntenCanvas }), ts: f[2] }));
+    gpsPunten.push({ pts, n: 0 });
     // Geen spoor over de weg voor dit team (wel GPS-punten): het ruwe spoor in de laag "over de weg", zodat het team zichtbaar blijft.
     if (tracks.teams.some((x) => x.matched?.path?.length) && !t.matched?.path?.length) {
-      L.polyline(ll, { color: hex, weight: 3, opacity: 0.75 }).bindTooltip(tip(), { sticky: true }).addTo(matched);
+      lijn(t.fixes, { color: hex, weight: 3, opacity: 0.75 }, matched, tip());
     }
     if (t.matched?.path?.length) {
-      L.polyline(t.matched.path, { color: hex, weight: 4, opacity: 0.85 }).bindTooltip(tip(), { sticky: true }).addTo(matched);
+      const pad = padMetTijden(t.matched.path, t.fixes, { maxSpeedMps: data.hike.settings?.maxSpeedMps ?? 3 });
+      lijn(pad, { color: hex, weight: 4, opacity: 0.85 }, matched, tip());
       for (const b of t.matched.bridges ?? []) {
-        L.polyline(b, { color: WIT, weight: 6, opacity: 0.9, interactive: false }).addTo(matched);
-        L.polyline(b, { color: hex, weight: 4, opacity: 0.9, dashArray: '2 9', lineCap: 'round' })
-          .bindTooltip(`${t.name}: geen GPS, kortste weg`, { sticky: true }).addTo(matched);
+        const bt = brugMetTijden(b, pad); // tijden naar de plek langs het pad (ook op een heen-en-terugroute)
+        lijn(bt, { color: WIT, weight: 6, opacity: 0.9, interactive: false }, matched);
+        lijn(bt, { color: hex, weight: 4, opacity: 0.9, dashArray: '2 9', lineCap: 'round' }, matched, `${t.name}: geen GPS, kortste weg`);
       }
     }
     bounds.extend(ll);
@@ -202,17 +213,42 @@ function buildMap(data, tracks) {
   rawBtn.addEventListener('click', () => setRaw(rawBtn.getAttribute('aria-pressed') !== 'true'));
   setRaw(false);
 
-  const slider = $('slider'); const play = $('play-btn');
-  if (!dots.length) { $('no-tracks').hidden = false; slider.disabled = true; play.disabled = true; return; }
+  const slider = $('slider'); const play = $('play-btn'); const speedBtn = $('speed-btn');
+  if (!dots.length) { $('no-tracks').hidden = false; slider.disabled = true; play.disabled = true; speedBtn.disabled = true; return; }
   // Tijd in een JS-variabele: de range-waarde kan naar een stap afronden.
-  let cur = tMax;
-  slider.step = 'any'; slider.min = String(tMin); slider.max = String(tMax); slider.value = String(tMax);
+  // Ronde 2 Taak 7: de hike opent op het begin van de tijdlijn (nog geen spoor).
+  let cur = tMin;
+  const basisStap = Math.max(1, (tMax - tMin) / 600); // 1×: 600 ticks × 100 ms = ca. 60 s afspeelduur
+  let snelheid = SNELHEDEN[0];
+  const zetSnelheid = (s) => {
+    snelheid = s; speedBtn.textContent = `${s}×`;
+    speedBtn.setAttribute('aria-label', `Afspeelsnelheid ${s}×, tik voor een andere snelheid`);
+    slider.step = String(stapVoor(s, basisStap)); // pijltjestoetsen en slepen schalen mee
+  };
+  speedBtn.addEventListener('click', () => zetSnelheid(SNELHEDEN[(SNELHEDEN.indexOf(snelheid) + 1) % SNELHEDEN.length]));
+  slider.min = String(tMin); slider.max = String(tMax); zetSnelheid(snelheid);
+  const tekenSporen = (t) => {
+    for (const s of sporen) {
+      // Lege en volledige lijnen alleen opnieuw tekenen als hun stand verandert.
+      const stand = !s.punten.length || t < s.punten[0][2] ? 'leeg' : t >= s.punten[s.punten.length - 1][2] ? 'vol' : 'deel';
+      if (stand === s.stand && stand !== 'deel') continue;
+      s.stand = stand;
+      s.lijn.setLatLngs(spoorTot(s.punten, t).map((q) => [q[0], q[1]]));
+    }
+    for (const g of gpsPunten) {
+      let n = g.n;
+      while (n < g.pts.length && g.pts[n].ts <= t) g.pts[n++].m.addTo(raw);
+      while (n > 0 && g.pts[n - 1].ts > t) raw.removeLayer(g.pts[--n].m); // uit de groep, niet alleen van de kaart
+      g.n = n;
+    }
+  };
   const show = () => {
     const t = cur;
     slider.value = String(t);
     $('slider-time').textContent = formatTime(t);
     viewT = t >= tMax ? null : t; // einde van de schuifbalk = exacte eindstand, ook met late overrides
     recolor();
+    tekenSporen(t >= tMax ? Infinity : t);
     for (const { team, dot } of dots) {
       const p = positionAt(team.fixes, t);
       if (p) {
@@ -221,16 +257,16 @@ function buildMap(data, tracks) {
       } else if (map.hasLayer(dot)) dot.remove();
     }
   };
-  slider.addEventListener('input', () => { cur = Number(slider.value); show(); });
+  // Aan het eind van de schuifbalk telt het als eindstand, ook als de stap niet precies op tMax uitkomt.
+  slider.addEventListener('input', () => { const v = Number(slider.value); cur = v + Number(slider.step) > tMax ? tMax : v; show(); });
   let timer = null;
   const stopPlay = () => { clearInterval(timer); timer = null; play.innerHTML = icon('play'); play.setAttribute('aria-label', 'Afspelen'); };
   play.addEventListener('click', () => {
     if (timer) return stopPlay();
-    const step = (tMax - tMin) / 600; // 600 ticks × 100 ms = ca. 60 s afspeelduur
-    if (cur >= tMax - step) cur = tMin; // aan het eind: opnieuw vanaf het begin
+    if (cur >= tMax - stapVoor(snelheid, basisStap)) cur = tMin; // aan het eind: opnieuw vanaf het begin
     show();
     timer = setInterval(() => {
-      cur = Math.min(tMax, cur + step); show();
+      cur = Math.min(tMax, cur + stapVoor(snelheid, basisStap)); show();
       if (cur >= tMax) stopPlay();
     }, 100);
     play.innerHTML = icon('pauze'); play.setAttribute('aria-label', 'Pauzeren');

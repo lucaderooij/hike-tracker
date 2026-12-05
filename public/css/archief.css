@@ -14,15 +14,17 @@
 
 .gs-kaart { height: 55vh; min-height: 300px; border-radius: var(--radius-m); border: 1px solid var(--lijn); }
 .gs-kaart .cp-icon { background: none; border: 0; }
-.gs-speler { display: flex; align-items: center; gap: var(--ruimte-3); margin-top: var(--ruimte-3); }
+.gs-speler { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ruimte-3); margin-top: var(--ruimte-3); }
 .gs-play { width: var(--raak); padding: 0; justify-content: center; flex: none; }
-.gs-speler input[type=range] { flex: 1; min-width: 0; height: var(--raak); margin: 0; accent-color: var(--den); cursor: pointer; }
+/* Ronde 2 Taak 7: afspeelsnelheid (tik = volgende snelheid). */
+.gs-snelheid { min-width: var(--raak); min-height: var(--raak); padding: 0 var(--ruimte-2); justify-content: center; flex: none; font-variant-numeric: tabular-nums; }
+.gs-speler input[type=range] { flex: 1 1 100%; min-width: 0; /* Ronde 2 Taak 7: eigen rij over de volle breedte */ height: var(--raak); margin: 0; accent-color: var(--den); cursor: pointer; }
 /* Uitbreiding Taak 16: schakelaar ruw spoor ("GPS-punten"). */
 .gs-spoorkeuze { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ruimte-2) var(--ruimte-3); margin-top: var(--ruimte-3); }
 .gs-spoorkeuze:has(.gs-schakel[hidden]) { display: none; }
 .gs-schakel[aria-pressed="true"] { background: var(--den); color: var(--op-den); }
 .gs-spoornoot { color: var(--inkt-zacht); font-size: 14px; }
-.gs-tijd { font: 700 16px/1 var(--font-cijfer); font-variant-numeric: tabular-nums; min-width: 5.5em; text-align: right; }
+.gs-tijd { flex: 1; font: 700 16px/1 var(--font-cijfer); font-variant-numeric: tabular-nums; min-width: 5.5em; text-align: right; }
 
 /* Tabellen scrollen binnen de kaart, de pagina niet. */
 .gs-tabelwrap { overflow-x: auto; max-width: 100%; }
