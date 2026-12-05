@@ -6,6 +6,7 @@ import { toonMelding, meldingDuur, zetMeldingDuur, DUUR_KEUZES } from '../shared
 import { formatAgo, formatDuration, formatTime, formatDistance } from '../shared/format.js';
 import { sorteerTeams, plaatsen } from './volgorde.js';
 import { isWedstrijd, pastBijNummer } from '../shared/stand.js';
+import { groepeerMeldingen, meldingVolgorde, zetMeldingVolgorde, VOLGORDES, maakPiepRem } from '../shared/meldingVolgorde.js';
 
 // Ronde 2 Taak 12: namen van de power-ups (zelfde als server/logic/powerups.js).
 export const POWERUP_NAMEN = { opRoute: 'Zit ik goed?', welkKruispunt: 'Bij welk kruispunt ben ik?', terugNaarLaatste: 'Breng mij terug' };
@@ -445,6 +446,7 @@ export function createPanel(els, hub, api) {
   // Toast per melding: kruisje sluit alleen de toast; de melding blijft in het tabblad Meldingen (K3).
   // "Gezien" handelt de melding af (zoals voorheen).
   const toasts = new Map();
+  const piepRem = maakPiepRem(30000);
   function toast(a) {
     toasts.set(a.id, toonMelding({
       tekst: alertText(a), soort: 'team', team: { color: a.color, letter: wd() ? String(a.teamName ?? '') : TEAM_LETTER[a.color] ?? 'L' },
@@ -461,25 +463,62 @@ export function createPanel(els, hub, api) {
     renderAlerts();
   }
   // F23: per leiding (per apparaat) kiezen hoe lang meldingen blijven staan; geldt direct voor nieuwe meldingen.
-  const duurSelect = el('select', { class: 'ht-invoer melding-duur__keuze', id: 'melding-duur' },
+  const duurSelect = el('select', { class: 'ht-invoer melding-keuze__veld', id: 'melding-duur' },
     ...DUUR_KEUZES.map((k) => el('option', { value: k.ms == null ? 'uit' : String(k.ms), text: k.label })));
   duurSelect.value = meldingDuur() == null ? 'uit' : String(meldingDuur());
   duurSelect.addEventListener('change', () => zetMeldingDuur(duurSelect.value === 'uit' ? null : Number(duurSelect.value)));
-  const duurKeuze = el('label', { class: 'ht-veld melding-duur', for: 'melding-duur' },
+  const duurKeuze = el('label', { class: 'ht-veld melding-keuze', for: 'melding-duur' },
     el('span', { class: 'ht-veld__label', text: 'Meldingen verdwijnen na:' }), duurSelect);
+  // Ronde 3 Taak 8 (L8): sorteren "Meest recent" of "Per patrouille", per apparaat onthouden, in beide modi.
+  const volgordeSelect = el('select', { class: 'ht-invoer melding-keuze__veld', id: 'melding-volgorde' },
+    ...VOLGORDES.map((k) => el('option', { value: k.waarde, text: k.label })));
+  volgordeSelect.value = meldingVolgorde();
+  volgordeSelect.addEventListener('change', () => { zetMeldingVolgorde(volgordeSelect.value); renderAlerts(); });
+  const volgordeKeuze = el('label', { class: 'ht-veld melding-keuze', for: 'melding-volgorde' },
+    el('span', { class: 'ht-veld__label', text: 'Sorteren:' }), volgordeSelect);
+  const groepKop = (g) => `${wd() ? `Patrouille ${g.team.name ?? '?'}` : (g.team.name ?? '')} · ${g.meldingen.length} ${g.meldingen.length === 1 ? 'melding' : 'meldingen'}`;
 
-  function renderAlerts() { metAnker(renderAlertsNu); }
+  // Een stroom meldingen (wedstrijdmodus, 100+ tegelijk) bouwt de lijst één keer op i.p.v. per melding.
+  let alertTimer = null;
+  function scheduleAlerts() { alertTimer ??= setTimeout(() => { alertTimer = null; renderAlerts(); }, 150); }
+  function renderAlerts() { metAnker(() => { const herstel = alertAnker(); renderAlertsNu(); herstel(); }); }
+  /**
+   * Ronde 3 Taak 8: scrollpositie in de meldingenlijst vasthouden. Anker = eerste zichtbare melding (of, als die net is
+   * afgehandeld, de eerstvolgende die er nog is); na het opnieuw opbouwen staat die weer op dezelfde hoogte.
+   */
+  function alertAnker() {
+    const box = els.alerts.closest('.panel');
+    if (!box || !box.scrollTop) return () => {};
+    const top = box.getBoundingClientRect().top;
+    const lis = [...els.alerts.querySelectorAll('li[data-alert-id]')];
+    const i = lis.findIndex((li) => li.getBoundingClientRect().bottom > top);
+    if (i < 0) return () => {};
+    const kandidaten = lis.slice(i, i + 10).map((li) => ({ id: li.dataset.alertId, y: li.getBoundingClientRect().top }));
+    return () => {
+      for (const k of kandidaten) {
+        const n = els.alerts.querySelector(`li[data-alert-id="${k.id}"]`);
+        if (!n) continue;
+        const d = Math.round(n.getBoundingClientRect().top - k.y);
+        if (d) box.scrollTop += d;
+        return;
+      }
+    };
+  }
   function renderAlertsNu() {
-    els.alerts.replaceChildren(el('h2', { class: 'panel-kop', text: 'Meldingen' }), duurKeuze);
+    els.alerts.replaceChildren(el('h2', { class: 'panel-kop', text: 'Meldingen' }), el('div', { class: 'melding-keuzes' }, volgordeKeuze, duurKeuze));
     if (!alerts.length) { els.alerts.append(el('p', { class: 'ht-muted', text: 'Geen open meldingen' })); }
-    const ul = el('ul', { class: 'alert-list' });
-    for (const a of [...alerts].reverse()) {
-      const li = el('li', { class: teamClass(a.color) }, disc(a.color, false, wd() ? String(a.teamName ?? '') : null),
-        el('div', { class: 'alert-text' }, el('span', { text: alertText(a) }), el('small', { class: 'ht-muted', text: `Om ${formatTime(a.createdAt)}` })),
-        iconBtn('ht-btn ht-btn--secundair ht-btn--klein', 'Gezien', 'vink', { onclick: (e) => dismiss(a.id, e.currentTarget) }));
-      ul.append(li);
+    const groepen = groepeerMeldingen(alerts, { volgorde: volgordeSelect.value, hike: hub.state?.hike, teams: hub.state?.teams });
+    for (const g of groepen) {
+      const ul = el('ul', { class: 'alert-list' });
+      for (const a of g.meldingen) {
+        const li = el('li', { class: teamClass(a.color), 'data-alert-id': String(a.id) }, disc(a.color, false, wd() ? String(a.teamName ?? '') : null),
+          el('div', { class: 'alert-text' }, el('span', { text: alertText(a) }), el('small', { class: 'ht-muted', text: `Om ${formatTime(a.createdAt)}` })),
+          iconBtn('ht-btn ht-btn--secundair ht-btn--klein', 'Gezien', 'vink', { onclick: (e) => dismiss(a.id, e.currentTarget) }));
+        ul.append(li);
+      }
+      if (g.team) els.alerts.append(el('section', { class: 'alert-groep' }, el('h3', { class: 'alert-groep__kop', text: groepKop(g) }), ul));
+      else els.alerts.append(ul);
     }
-    if (alerts.length) els.alerts.append(ul);
     els.onAlertCount?.(alerts.length);
   }
 
@@ -493,7 +532,7 @@ export function createPanel(els, hub, api) {
     els.soundBtn.title = '';
     const staat = locked
       ? '<span class="leiding-geluid__uitleg">Tik ergens op de pagina om geluid aan te zetten</span>'
-      : `<span class="leiding-geluid__staat">${soundOn ? 'aan' : 'uit'}</span>`;
+      : `<span class="leiding-geluid__staat" aria-hidden="true">${soundOn ? 'aan' : 'uit'}</span>`;
     els.soundBtn.innerHTML = `${icon(soundOn ? 'geluid' : 'geluiduit')}<span class="leiding-geluid__tekst">Geluid${staat}</span>`;
   }
   function unlockAudio() {
@@ -659,7 +698,10 @@ export function createPanel(els, hub, api) {
   });
   hub.on('alert', (a) => {
     if (alerts.some((x) => x.id === a.id)) return;
-    alerts.push(a); renderAlerts(); toast(a); beep();
+    alerts.push(a); scheduleAlerts();
+    // Ronde 3 Taak 8 (L7): in de wedstrijdmodus geen pop-up, alleen de lijst + teller; hoogstens één piep per 30 s.
+    if (!hub.state) return; // eerste laadronde: modus nog onbekend; onLive zet de lijst toch opnieuw
+    if (!wd()) { toast(a); beep(); } else if (soundOn && audioReady() && piepRem()) beep();
   });
   hub.on('alertDismissed', (m) => removeAlert(m.id));
   hub.on('powerup', (m) => { dirty.add(m.teamId); });

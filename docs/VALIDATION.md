@@ -389,3 +389,12 @@ en ook in `corrections.by` (bv. "Leiding Test" bij een handmatige bonus). Dat la
 - `npm test`: 541/541 groen; export/build/showcase gedraaid (pariteit groen).
 - Browser 375 px, eigen testserver (3001), tokens zonder contact. Leiding (Dag): volledige vraag → Later → pil onder de kopbalk, 48 px, focus op de pil; tik → naam "Test" staat er nog, focus op leeg Telefoonnummer; herladen → eerst volledige vraag; Opslaan → weg, ook na herladen.
 - Patrouille (Nacht): zelfde gedrag; pil #eeeada op #16241b met groene rand, 48 px; tik → focus op leeg Naam; Opslaan → weg.
+
+### Taak 8 — Meldingen in de wedstrijdmodus alleen in het meldingenscherm, met sorteren
+- `npm test`: groen (incl. `test/meldingVolgorde.test.js` 6/6).
+- Eigen testserver (3001, scratch-DATA_DIR), `scripts/simulate.js --setup --teams 100 --settings '{"alertMinutes":1}' --stall 1..25:5 --interval-ms 3000`. Leiding 375 px, geluid aan, tabblad Meldingen, gemeten met MutationObserver (`.ht-toast`), PerformanceObserver (`longtask`) en een teller op `createOscillator`.
+- Golven van ~100 meldingen per minuut tot 799 open meldingen: **0 pop-ups**, teller op het tabblad gelijk aan de lijst, **1 piep per golf** (laatste meting: 3 golven → 3 piepen, ≥ 55 s uit elkaar).
+- Lange taken: vóór bundelen 52–125 ms per golf (lijst per melding opnieuw); na bundelen (één opbouw per 150 ms) 0 of 1 taak van 111 ms bij 800 meldingen. Geen langere blokkades.
+- Scrollen: bovenste zichtbare melding blijft staan bij 100 nieuwe meldingen (115 → 114 px); zonder anker sprong hij 236 → 684 px (eerste meting, daarna gerepareerd).
+- "Per patrouille": koppen "Patrouille 1 · 2 meldingen", volgorde 1, 2, 3 …; keuze blijft na herladen. "Meest recent": nieuwste boven. Selects 50,7 px, Gezien 48 px, geen horizontale scroll op 375 px.
+- Fix na review: geen pop-up/piep voor meldingen die binnenkomen vóór de eerste `live`-stand (modus nog onbekend); de 30-s-piepgrens wordt pas verbruikt als de audio vrij is (eerste echte piep gaat niet verloren). Browsercontrole: zie het rapport van Taak 8.

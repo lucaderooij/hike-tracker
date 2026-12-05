@@ -356,7 +356,8 @@ socket.on('powerup', (m) => {
   if (!t) { if (!loading) load(); return; }
   const naam = POWERUP_NAMEN[m.soort] ?? m.soort;
   t.powerups = [...(t.powerups ?? []), { soort: m.soort, naam, strafMin: m.strafMin, at: m.at }];
-  toonMelding({ tekst: `${weergaveNaam(t, hub.state?.hike)} kocht '${naam}' (${m.strafMin ? `+${m.strafMin} min` : 'gratis'})`, soort: 'info' });
+  // Ronde 3 Taak 8 (L7): in de wedstrijdmodus geen pop-up; de aankoop staat bij de patrouille.
+  if (!isWedstrijd(hub.state?.hike)) toonMelding({ tekst: `${weergaveNaam(t, hub.state?.hike)} kocht '${naam}' (${m.strafMin ? `+${m.strafMin} min` : 'gratis'})`, soort: 'info' });
   hub.emit('powerup', m);
 });
 socket.on('hike', (h) => { hub.emit('hike', h); load(); });

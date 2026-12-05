@@ -202,17 +202,17 @@ Volgorde: Taak 1 t/m 13.
 **Files:** `public/js/leiding/panel.js` (meldingen, sorteren), `public/js/leiding/main.js` (power-up-pop-up), CSS via het design system of `leiding.css`, eventueel een pure sorteerhelper in `public/js/shared/` met unittest.
 
 **Definition of Done:**
-- [ ] In de wedstrijdmodus geeft een nieuwe melding (buiten de route, geen checkpoint) **geen pop-up**. De melding komt in het meldingenscherm en de teller op het tabblad Meldingen gaat omhoog.
-- [ ] In de wedstrijdmodus geeft een power-up-aankoop geen pop-up. De aankoop blijft zichtbaar bij de patrouille (zoals nu).
-- [ ] Chatberichten aan jou blijven een pop-up (L7).
-- [ ] Geluid in de wedstrijdmodus: alleen als de geluidsknop op dat apparaat aan staat, en hoogstens één piep per 30 s, ook bij 20 meldingen tegelijk (getest met de simulator).
-- [ ] In de gewone modus blijft alles zoals nu (pop-up met "Gezien", geluid).
-- [ ] In het meldingenscherm staat de keuze **"Meest recent"** (standaard) of **"Per patrouille"**. De keuze wordt per apparaat onthouden en geldt in beide modi (L8).
-- [ ] "Per patrouille": per patrouille één groep met kop "Patrouille 12 · 3 meldingen", gesorteerd op patrouillenummer (gewone modus: vaste teamvolgorde). Binnen de groep staat de nieuwste melding bovenaan. "Gezien" werkt per melding.
-- [ ] Unittest voor het sorteren: beide volgordes, nummers 2 < 10 < 100, gelijke tijden, lege lijst.
-- [ ] Een nieuwe of afgehandelde melding laat de lijst niet verspringen terwijl je erin scrolt: de scrollpositie blijft behouden.
-- [ ] Simulator met 100 patrouilles en meldingsdrempel 1 min (veel meldingen): geen enkele pop-up op het leidingscherm, de lijst blijft bruikbaar op 375 px en er zijn geen lange blokkades (bewijs in `docs/VALIDATION.md`).
-- [ ] Tikdoelen ≥ 48 px; browsercontrole 375 px.
+- [x] In de wedstrijdmodus geeft een nieuwe melding (buiten de route, geen checkpoint) **geen pop-up**. De melding komt in het meldingenscherm en de teller op het tabblad Meldingen gaat omhoog. — ✔ simulator 100 patrouilles: 799 meldingen, 0 `.ht-toast` (MutationObserver), teller 799
+- [x] In de wedstrijdmodus geeft een power-up-aankoop geen pop-up. De aankoop blijft zichtbaar bij de patrouille (zoals nu). — ✔ `main.js` `socket.on('powerup')`: `toonMelding` alleen als `!isWedstrijd`; lijst bij het team ongewijzigd (codecontrole, niet live getest)
+- [x] Chatberichten aan jou blijven een pop-up (L7). — ✔ `chat.js` ongewijzigd (codecontrole)
+- [x] Geluid in de wedstrijdmodus: alleen als de geluidsknop op dat apparaat aan staat, en hoogstens één piep per 30 s, ook bij 20 meldingen tegelijk (getest met de simulator). — ✔ `maakPiepRem(30000)` + test "piep-rem … 20 meldingen tegelijk"; simulator: 1 piep per golf van ~100 meldingen (laatste meting 3 golven → 3 piepen, ≥ 55 s uit elkaar); window wordt alleen verbruikt als de audio vrij is
+- [x] In de gewone modus blijft alles zoals nu (pop-up met "Gezien", geluid). — ✔ pad `!wd()` → `toast` + `beep` ongewijzigd (codecontrole)
+- [x] In het meldingenscherm staat de keuze **"Meest recent"** (standaard) of **"Per patrouille"**. De keuze wordt per apparaat onthouden en geldt in beide modi (L8). — ✔ `#melding-volgorde`, `ht_melding_volgorde` overleeft herladen (browser)
+- [x] "Per patrouille": per patrouille één groep met kop "Patrouille 12 · 3 meldingen", gesorteerd op patrouillenummer (gewone modus: vaste teamvolgorde). Binnen de groep staat de nieuwste melding bovenaan. "Gezien" werkt per melding. — ✔ browser: koppen "Patrouille 1 · 2 meldingen" …, nieuwste boven; Gezien per melding (500 → teller 500 na klik)
+- [x] Unittest voor het sorteren: beide volgordes, nummers 2 < 10 < 100, gelijke tijden, lege lijst. — ✔ `test/meldingVolgorde.test.js` 6/6
+- [x] Een nieuwe of afgehandelde melding laat de lijst niet verspringen terwijl je erin scrolt: de scrollpositie blijft behouden. — ✔ anker bovenste zichtbare melding: 100 nieuwe meldingen → 115 → 114 px; Gezien → volgende schuift op de plek
+- [x] Simulator met 100 patrouilles en meldingsdrempel 1 min (veel meldingen): geen enkele pop-up op het leidingscherm, de lijst blijft bruikbaar op 375 px en er zijn geen lange blokkades (bewijs in `docs/VALIDATION.md`). — ✔ 0 pop-ups, 375 px zonder horizontale scroll, langste taak na bundelen 111 ms bij 800 meldingen (vóór bundelen 52–125 ms) (zie VALIDATION)
+- [x] Tikdoelen ≥ 48 px; browsercontrole 375 px. — ✔ selects 50,7 px, Gezien 48 px, 375 px
 
 ### Taak 9: Live route naar de finish na een handmatige stop (G11, L9)
 **Files:**

@@ -14,12 +14,12 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
   background: var(--blad-zacht); color: var(--op-blad-zacht); box-shadow: inset 0 0 0 2px var(--blad);
 }
 .leiding-geluid__staat { margin-left: 6px; padding: 0 6px; border-radius: var(--radius-rond); background: var(--vlak-diep); color: var(--inkt); font-size: 12px; line-height: 18px; }
-.leiding-geluid__uitleg { display: block; padding: 2px 0; font-weight: 400; font-size: 13px; line-height: 17px; white-space: normal; text-align: left; }
+.leiding-geluid__uitleg { display: block; padding: 2px 0; font-weight: 400; font-size: 13px; line-height: 17px; white-space: normal; text-align: left; max-width: 26ch; }
 .leiding-geluid svg { width: 22px; height: 22px; flex: none; }
 .leiding-geluid.is-aan { background: transparent; color: var(--den); box-shadow: inset 0 0 0 1.5px var(--lijn); }
 .leiding-geluid.is-aan:hover { background: var(--mos-zacht); }
 /* Geluid en Deel mijn locatie staan in het menu (ronde 2, Taak 3 / K2), altijd met tekst. */
-.ht-menu .leiding-geluid { width: 100%; justify-content: flex-start; }
+.ht-menu .leiding-geluid { width: 100%; justify-content: flex-start; text-align: left; }
 .leiding-deel { display: grid; gap: 0; min-width: 0; }
 .share-toggle { white-space: nowrap; }
 .share-status { font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -58,8 +58,8 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 .stop-dialoog { max-width: min(92vw, 420px); border: 1px solid var(--lijn); border-radius: var(--radius-m); padding: var(--ruimte-4); background: var(--vlak); color: var(--inkt); box-shadow: var(--schaduw-zwevend); }
 .stop-dialoog::backdrop { background: rgb(0 0 0 / .4); }
 .stop-dialoog__knoppen { justify-content: flex-end; }
-.melding-duur { margin-bottom: var(--ruimte-3); }
-.melding-duur .ht-invoer { min-height: var(--raak); }
+.melding-keuze { margin-bottom: var(--ruimte-3); }
+.melding-keuze .ht-invoer { min-height: var(--raak); }
 
 /* ---- Teamkaarten ---- */
 .cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ruimte-3); }
@@ -97,6 +97,11 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 .alert-list li { display: flex; align-items: center; gap: var(--ruimte-3); padding: 10px 10px 10px 14px; border-radius: var(--radius-m); background: var(--vlak); border: 1px solid var(--lijn); box-shadow: var(--schaduw-kaart); }
 .alert-text { flex: 1; min-width: 0; font-weight: 700; line-height: 20px; overflow-wrap: anywhere; }
 .alert-text small { display: block; font-weight: 400; font-size: 14px; }
+/* Ronde 3 Taak 8: sorteerkeuze en groepen per patrouille in het meldingenscherm. */
+.melding-keuzes { display: flex; flex-wrap: wrap; gap: var(--ruimte-2) var(--ruimte-3); margin-bottom: var(--ruimte-3); }
+.melding-keuzes .ht-veld { flex: 1 1 140px; margin: 0; }
+.alert-groep { margin-bottom: var(--ruimte-3); }
+.alert-groep__kop { margin: 0 0 var(--ruimte-2); font-size: 16px; line-height: 22px; }
 .cp-override { display: block; margin: .15rem 0 .35rem 1rem; min-height: 32px; }
 
 /* Telefoon: tabwissel Kaart | Teams | Meldingen */
@@ -207,7 +212,6 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 .nav-info__stop { min-height: 48px; }
 .leaflet-container .nav-lijn--los { opacity: 0.8; }
 .nav-info__tekst .nav-info__oud { color: var(--let-op); font-weight: 600; }
-
 
 /* Ronde 2 Taak 6: "Volg mij" verschijnt als je de kaart versleept tijdens navigatie (K4). */
 .volg-mij { min-height: 48px; box-shadow: var(--schaduw-zwevend); }
