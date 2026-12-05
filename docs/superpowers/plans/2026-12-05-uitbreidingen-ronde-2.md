@@ -151,13 +151,13 @@ vergelijken, plus hooguit een proef met het provinciebestand **nadat de gebruike
 partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar de scratchpad, nooit in git.
 
 **Definition of Done:**
-- [ ] Optie B gemeten voor Utrecht en heel NL: verwerkingstijd, piekgeheugen, schijfruimte van de tabel, tijd van een lokale opzoeking
+- [x] Optie B gemeten voor Utrecht en heel NL: verwerkingstijd, piekgeheugen, schijfruimte van de tabel, tijd van een lokale opzoeking
       voor de Speeltuin-route (route + 1500 m).
-- [ ] Gelijkwaardigheid: voor de Speeltuin-route en de demoroute Abcoude geven lokaal en Overpass dezelfde kruispunten
+- [x] Gelijkwaardigheid: voor de Speeltuin-route en de demoroute Abcoude geven lokaal en Overpass dezelfde kruispunten
       (aantal en posities binnen 2 m) en een wegennet met ± 1 % hetzelfde aantal knopen/segmenten; verschillen verklaard.
-- [ ] Go-criteria: (a) opzoeking ≤ 2 s; (b) verwerken van NL ≤ 15 min en ≤ 2 GB geheugen; (c) gelijkwaardig zoals hierboven;
+- [x] Go-criteria: (a) opzoeking ≤ 2 s; (b) verwerken van NL ≤ 15 min en ≤ 2 GB geheugen; (c) gelijkwaardig zoals hierboven;
       (d) geen nieuwe dependency en geen extra container.
-- [ ] Verslag in `docs/DECISIONS.md` (go/no-go, gekozen optie, hoe en hoe vaak bijwerken, welke regio's standaard, reserve via
+- [x] Verslag in `docs/DECISIONS.md` (go/no-go, gekozen optie, hoe en hoe vaak bijwerken, welke regio's standaard, reserve via
       Overpass) en kort in de chat. Bij **no-go**: Taak 1c overslaan, Taak 1 blijft de oplossing.
 
 ### Taak 1c: Lokaal wegennet invoeren (alleen bij go uit Taak 1b)
