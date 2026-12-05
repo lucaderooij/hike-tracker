@@ -12,22 +12,26 @@
     .qb-kop h1 { font-size: 22px; margin: 0; flex: 1 1 12rem; }
     .qb-status { padding: 0 var(--ruimte-4); }
     .qb-keuze { display: flex; align-items: center; gap: var(--ruimte-2); }
-    .qb-keuze select { min-height: 48px; font-size: 16px; }
-    /* Ronde 3 Taak 1 (G1/L1) en na ronde 3 (QR-maat bij "Aanpassen aan pagina"): de SVG heeft 2 modules witrand (server ongemoeid).
-       Het QR-vak is 42 mm (8, 12) of 38 mm (15, 20); bij 15/20 valt de witrand met negatieve marge (--qb-qrm, −1 mm) over de gap van 1 mm
-       (wit op wit); de hele witrand van 2 modules (± 2,3 mm) blijft wit, tekst staat ≥ ± 2 mm van het symbool. Symbool ≥ 33 mm bij schaal 1, dus ≥ 30 mm als de printer schaalt (0,93).
-       Elke A4 is een eigen blok met vaste maat; de paginascheiding zit tússen de blokken.
-       A4 = 210 × 297 mm, marge 10 mm → 190 × 277 mm; het blok is 270 mm hoog: 7 mm speling voor browsers met grotere standaardmarges (Safari, Letter). */
+    .qb-keuze select { min-height: 48px; min-width: 48px; font-size: 16px; }
+    /* Na ronde 3 (QR-blad, opdracht B + reviewronde 1): elke A4 is een eigen blok van max. 184 × 250 mm; na elk blok (behalve het laatste) een paginascheiding.
+       Vermoedelijke oorzaak van de afgesneden onderste rij: het oude blok (190 × 270 mm, vaste hoogte) past niet als er minder printhoogte is dan
+       270 mm. Nagebootst met Letter + 12,7 mm marge (254 mm): rij 5 op een eigen pagina, dubbel zoveel pagina's, lege laatste pagina.
+       Op A4 met 12,7 mm marge past het oude blok wél; de echte omgeving van de gebruiker is niet gereproduceerd.
+       Robuust: vaste rijhoogte (--qb-rijh, rij-aantal × rijhoogte = 250 mm) en hoogte auto, dus een half gevuld laatste blok heeft geen lege rijen;
+       in print breekt nooit een vak (break-inside: avoid). Is de printhoogte toch < 250 mm, dan gaat hooguit een hele rij naar een extra pagina.
+       De SVG heeft 2 modules witrand (server ongemoeid); --qb-qrm laat 1 module daarvan over padding/gap vallen (wit op wit), zodat er
+       rond het symbool altijd ≥ 1 module wit blijft. Symbool = vak × 41/45: 37 mm → 33,7 mm (15, 20), 40 mm → 36,4 mm (8, 12);
+       bij "Aanpassen aan pagina" (0,93) dus ≥ 30 mm (eis L1). Tekst ≥ 12 px. */
     .qb-blad { display: flex; flex-direction: column; align-items: safe center; gap: var(--ruimte-4); padding: var(--ruimte-4); overflow-x: auto; }
-    .qb-pagina { display: grid; width: 190mm; height: 270mm; flex: none; box-sizing: border-box; background: #fff;
-      grid-template-columns: repeat(var(--qb-kol), minmax(0, 1fr)); grid-template-rows: repeat(var(--qb-rij), minmax(0, 1fr)); }
-    .qb-pagina[data-per="8"]  { --qb-kol: 2; --qb-rij: 4; --qb-qr: 42mm; --qb-naam: 20px; --qb-codepx: 18px; }
-    .qb-pagina[data-per="12"] { --qb-kol: 3; --qb-rij: 4; --qb-qr: 42mm; --qb-naam: 20px; --qb-codepx: 16px; }
-    .qb-pagina[data-per="15"] { --qb-kol: 3; --qb-rij: 5; --qb-qr: 38mm; --qb-qrm: -1mm; --qb-naam: 13px; --qb-codepx: 12px; }
-    .qb-pagina[data-per="20"] { --qb-kol: 4; --qb-rij: 5; --qb-qr: 38mm; --qb-qrm: -1mm; --qb-naam: 12px; --qb-codepx: 12px; }
+    .qb-pagina { display: grid; width: 184mm; height: auto; flex: none; box-sizing: border-box; background: #fff;
+      grid-template-columns: repeat(var(--qb-kol), minmax(0, 1fr)); grid-auto-rows: var(--qb-rijh); }
+    .qb-pagina[data-per="8"]  { --qb-kol: 2; --qb-rij: 4; --qb-rijh: 62.5mm; --qb-qr: 40mm; --qb-qrm: -0.9mm; --qb-naam: 20px; --qb-codepx: 18px; }
+    .qb-pagina[data-per="12"] { --qb-kol: 3; --qb-rij: 4; --qb-rijh: 62.5mm; --qb-qr: 40mm; --qb-qrm: -0.9mm; --qb-naam: 18px; --qb-codepx: 16px; }
+    .qb-pagina[data-per="15"] { --qb-kol: 3; --qb-rij: 5; --qb-rijh: 50mm; --qb-qr: 37mm; --qb-qrm: -0.8mm; --qb-naam: 12px; --qb-codepx: 12px; }
+    .qb-pagina[data-per="20"] { --qb-kol: 4; --qb-rij: 5; --qb-rijh: 50mm; --qb-qr: 37mm; --qb-qrm: -0.8mm; --qb-naam: 12px; --qb-codepx: 12px; }
     .qb-vak { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1mm; overflow: hidden;
-      border: 1px dashed #7a8870; padding: 1.5mm; min-width: 0; min-height: 0; box-sizing: border-box; color: #1b2a20; }
-    .qb-naam { font: 700 var(--qb-naam)/1.25 var(--font-tekst, sans-serif); text-align: center; overflow-wrap: anywhere; max-width: 100%; flex: none;
+      border: 1px dashed #7a8870; padding: 0.5mm 1mm; min-width: 0; min-height: 0; box-sizing: border-box; color: #1b2a20; }
+    .qb-naam { font: 700 var(--qb-naam)/1.2 var(--font-tekst, sans-serif); text-align: center; overflow-wrap: anywhere; max-width: 100%; flex: none;
       display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
     .qb-naam--nummer { font-family: var(--font-cijfer, monospace); }
     .qb-qr { width: var(--qb-qr); height: var(--qb-qr); flex: none; margin: var(--qb-qrm, 0) 0; }
@@ -38,9 +42,9 @@
     @media print {
       html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
       .qb-scherm { display: none !important; }
-      .qb-blad { display: block; padding: 0; overflow: visible; }
-      .qb-vak { overflow: visible; }
-      .qb-pagina { break-inside: avoid; page-break-inside: avoid; break-after: page; page-break-after: always; }
+      .qb-blad { display: block; padding: 0; margin: 0; overflow: visible; }
+      .qb-pagina { margin: 0 auto; break-after: page; page-break-after: always; }
+      .qb-vak { overflow: visible; break-inside: avoid; page-break-inside: avoid; }
       .qb-pagina:last-child { break-after: auto; page-break-after: auto; }
     }
   </style>

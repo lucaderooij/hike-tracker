@@ -28,7 +28,12 @@ patrouilles. Rond "Test 2" af als je hem niet meer nodig hebt; zolang hij actief
 - QR-blad printen op een echte printer met **elke keuze (8, 12, 15, 20 per A4)**, zowel "Werkelijke grootte" als "Aanpassen aan pagina";
   knippen en scannen met een telefooncamera, ook een code in een hoek. Sinds de fix na ronde 3 is het QR-symbool bij elke keuze
   ≥ 33 mm op werkelijke grootte en nog ≥ 31 mm bij "Aanpassen aan pagina" (getest met 93 %; A4 op Letter is ± 94 %, met een brede printerrand ± 90 %); pas onder
-  ± 90 % schaal zakt hij onder 30 mm. Controleer dit toch één keer op een echte printer. Probeer ook één keer Safari of Firefox.
+  ± 90 % schaal zakt hij onder 30 mm. Controleer dit toch één keer op een echte printer.
+  **Na de fix "geen afgesneden rij"** is elk blok 184 × 250 mm, zodat het ook past met Letter-papier en marges van 12,7 mm: controleer dat het aantal
+  bladen klopt (150 codes bij 15 per A4 = 10 bladen), dat de onderste rij niet naar een volgend blad gaat en dat het laatste blad niet leeg is. Probeer
+  dit ook met Firefox, Safari en vanaf een telefoon, en één keer met Letter als papierformaat. Scan bij 15 en 20 per A4 ook een vak met een naam van twee regels
+  met een echte telefoon (de naam staat ± 1,8 mm van het symbool). Gaat het printen tóch mis, noteer dan browser, apparaat, papierformaat en
+  marge-instelling: de oorzaak is alleen nagebootst (Letter + 12,7 mm), niet in de echte omgeving gevonden. De echte printer blijft de eindtoets.
   **Nieuw: de QR heeft nu het app-logo in het midden** (foutcorrectie H). Scan daarom extra goed met een paar telefoons, ook een ouder toestel.
 - Route naar de finish **buiten met echte GPS**: patrouille stoppen (los en "Stop alle"), kaart opent vanzelf, afstand/minuten lopen mee,
   route ververst als je afwijkt, "Hervat" haalt de route weg, na "Hike afronden" blijft de laatste route staan. Ook met de live kaart uit.

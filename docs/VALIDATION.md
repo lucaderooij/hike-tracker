@@ -531,3 +531,26 @@ Na een frame (schermafbeelding) werkte alles. Op een zichtbaar scherm speelt dit
 - Fixronde 1: legend "Power-ups" heeft dezelfde stijl als de groepskoppen (17px / 700 / dezelfde kleur, gemeten met getComputedStyle). Design-system-preview Inloggen zonder de uitlegzin (build.mjs, showcase.mjs, export-app.mjs opnieuw gedraaid).
 - Kaartdata (beheer-overzicht, 375 px): zonder lokale data één regel "Geen lokale kaartdata …"; met een status met `regels` drie `<span class="bh-osm-regel">` onder elkaar (top 727 / 751 / 799 px, de tweede loopt op 375 px over twee regels).
 - Instellingen (concept-hike, 375 × 812 en desktop): koppen Soort hike / Checkpoints / Wat patrouilles zien / Meldingen voor de leiding / Tijd en afstand / (Power-ups) / Geavanceerd: GPS en voortgang. Alle 22 invoervelden zichtbaar (Geavanceerd open), tabel staat in Geavanceerd. Opslaan van radiusM 17, patrolMap uit, alertMinutes 7, startRadiusM 40, afstandOverWeg uit, power-up "Zit ik goed?" aan met 3 min, maxAccuracyM 60 → precies zo terug van `GET /api/hikes/1`. Wedstrijdmodus aan → opgeslagen `true` + melding "Afstand over de weg staat nu uit"; uit → `false` + melding zoals voorheen.
+
+### Na ronde 3: QR-blad zonder afgesneden rij (2026-12-05, met reviewronde 1)
+
+- `npm test`: 567/567 (op een schone kopie van HEAD + deze wijziging).
+- Eigen testserver op 3001 (eigen DATA_DIR), testdata via de API: wedstrijdhike 150 nummers + gewone hike met 6 lange namen. Headless Edge (CDP `Page.printToPDF`), PDF's gescand op 300 dpi (OpenCV; decodeert elk symbool en vergelijkt met de verwachte URL per team; een pagina zonder symbool telt als lege pagina).
+- Situaties. **Let op:** in a, b en c wint de CSS-marge van 10 mm (`@page` van de pagina) van de meegegeven marges, dus het zijn dezelfde lay-out: a = A4-lay-out met 10 mm, door Chromium in zijn geheel × ± 0,94 op Letter gezet; b = A4 met 10 mm + kop-/voettekst (niet 12,7 mm); c = A4 met 10 mm; c 0,93 = c met schaal 0,93; css = `preferCSSPageSize: true`. Kleinere printhoogte alleen via een ingevoegde `@page` die die van de pagina overschrijft: a2 = Letter + 12,7 mm (254 mm), b2 = A4 15 × 12,7 mm + kop-/voettekst (267 mm), s249 = Letter 15 × 12,7 mm (249,4 mm), s247 = A4 25 × 12,7 mm (247 mm), s240 = A4 28,5 × 12,7 mm (240 mm).
+- **Wat is gereproduceerd**: alleen met minder printhoogte (a2, s240/s247/s249). Op A4 met 12,7 mm marge past het oude blok (271,6 mm), en in b2 verkleint Chromium het oude blok vanzelf. De echte omgeving van de gebruiker is niet gevonden; de oorzaak is "vermoedelijk".
+- **Vóór** (190 × 270 mm, vaste hoogte): a, b, c, c 0,93, css en b2 goed. a2: 8 → 38 pagina's (laatste leeg), 12 → 26 (laatste leeg), 15 → 20 (rij 5 op eigen pagina), 20 → 16 (laatste leeg); gewone hike 2 pagina's, tweede leeg. s240/s247/s249: 8 → 38, 12 → 26, 15 → 20, 20 → 16 pagina's, met lege pagina's (o.a. 4, 6, 10, 12); gewone hike elke keuze 2 pagina's, tweede leeg.
+- Eerste versie van de fix (blok 184 × 250 mm vast, `overflow: hidden`), door de review gemeten: bij 240 mm QR's doormidden gesneden (15 per A4: 120/150 leesbaar), bij 247/249,4 mm pagina's met alleen een strookje. Daarom nu: vaste rijhoogte, `height: auto`, `break-inside: avoid` per vak.
+- **Na** (184 mm breed, rijen 62,5 / 50 mm, max. 250 mm), wedstrijd 150; verwacht 19 / 13 / 10 / 8 pagina's. Overal: 0 lege pagina's, 150/150 symbolen juist gedecodeerd, 0 fout, alle codes gevonden, geen rij gesplitst. Pagina's · minimale symboolmaat (scanner, ± 0,7 mm onder de echte maat):
+
+| Keuze | a | b | c | c 0,93 | css | a2 | b2 | s249 | s247 | s240 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 8 | 19 · 33,5 | 19 · 35,6 | 19 · 35,6 | 19 · 33,1 | 19 · 35,6 | 19 · 35,6 | 19 · 35,6 | 37 · 35,6 | 37 · 35,6 | 37 · 35,6 |
+| 12 | 13 · 33,5 | 13 · 35,6 | 13 · 35,6 | 13 · 33,1 | 13 · 35,6 | 13 · 35,6 | 13 · 35,6 | 25 · 35,6 | 25 · 35,6 | 25 · 35,6 |
+| 15 | 10 · 31,0 | 10 · 32,9 | 10 · 32,9 | 10 · 30,6 | 10 · 32,9 | 10 · 32,9 | 10 · 32,9 | 20 · 32,9 | 20 · 32,9 | 20 · 32,9 |
+| 20 | 8 · 31,0 | 8 · 32,9 | 8 · 32,9 | 8 · 30,6 | 8 · 32,9 | 8 · 32,9 | 8 · 32,9 | 15 · 32,9 | 15 · 32,9 | 15 · 32,9 |
+
+  Bij < 250 mm (s240/s247/s249) gaat per blok de onderste rij heel naar een eigen pagina (extra pagina's, zoals verwacht), maar geen doorgesneden code en geen lege pagina; het half gevulde laatste blok (20 per A4: 10 codes) past op één pagina.
+- Gewone hike (6 lange namen) in a, b, a2, b2, s240, s247, s249 bij elke keuze: 1 pagina, 6/6 juist, namen op 2 regels (vóór: 2 pagina's met lege tweede bij s240/s247/s249 en a2).
+- Visueel (PNG): eerste en laatste pagina van 15 per A4 in a en b, s240 pagina 1/2/20, laatste pagina van 20 in a, gewone hike in s240: hele rijen, geen afgesneden codes, laatste blok zo hoog als zijn rijen.
+- Keuzelijst "Codes per A4": `min-width` en `min-height` 48 px.
+- Scanner: de sluitkern ging van 25 naar 15 px (300 dpi), omdat de naam nu ± 1,8 mm van het symbool staat en anders aan het symbool vastgroeide (alleen de meting, niet de print).
