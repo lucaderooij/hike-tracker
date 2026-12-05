@@ -1,6 +1,6 @@
 # Design — Hike Tracker "Bospad"
 
-Status: **toegepast (2026-12-03)** op alle pagina's in `public/` (inloggen, patrouille, leiding + kaart, beheer, geschiedenis, hike-detail). `public/css/bospad.css`, `public/fonts/`, `icons.js` en `bos.js` worden gegenereerd met `node docs/design-system/tools/export-app.mjs`.
+Status: **toegepast (2026-12-03)** op alle pagina's in `public/` (inloggen, patrouille, leiding + kaart, beheer, archief, hike-detail). `public/css/bospad.css`, `public/fonts/`, `icons.js` en `bos.js` worden gegenereerd met `node docs/design-system/tools/export-app.mjs`.
 
 - Merkboek, regels en schermkeuzes: [`docs/design-system/README.md`](docs/design-system/README.md)
 - Tokens (bron van waarheid): [`docs/design-system/tokens.json`](docs/design-system/tokens.json)
@@ -13,7 +13,7 @@ Status: **toegepast (2026-12-03)** op alle pagina's in `public/` (inloggen, patr
 
 ## In één alinea
 
-Dennenbos in lagen als papierknipsel. **Dag** (leiding, beheer, geschiedenis, inloggen): korstmosgroene
+Dennenbos in lagen als papierknipsel. **Dag** (leiding, beheer, archief, inloggen): korstmosgroene
 grond `#e8ebdc`, papieren kaarten `#f7f7ef`, dennengroene acties `#2c5a42`, warm herfstblad-accent
 `#b8661a` alleen voor "let hierop". **Nacht** (patrouillescherm, altijd): diep nachtbos `#0d1812`, kaarten
 `#16241b`, perkament-inkt `#eeeada`, mos-groene actie `#8fbf6a` — spaart accu op OLED tijdens 1,5 uur

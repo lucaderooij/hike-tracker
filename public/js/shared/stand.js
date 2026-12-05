@@ -3,6 +3,8 @@
 
 /** Wedstrijdmodus staat alleen aan bij settings.wedstrijd === true (er is geen hike.mode). */
 export const isWedstrijd = (hike) => hike?.settings?.wedstrijd === true;
+/** Eindreview: naam van een patrouille in leidingteksten. Wedstrijdmodus: "Patrouille 12"; anders de naam zelf. */
+export const weergaveNaam = (team, hike) => (isWedstrijd(hike) ? `Patrouille ${team?.name ?? '?'}` : (team?.name ?? ''));
 
 /**
  * Stand van één checkpoint: y = aantal meedoende (aangezette) teams, x = aantal daarvan met status 'hit'

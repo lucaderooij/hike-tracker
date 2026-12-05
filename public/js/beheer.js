@@ -1,6 +1,7 @@
 import { getToken } from './shared/api.js';
 import { TEAM_COLORS, TEAM_LETTER, TEAM_NAME, MAX_PATROUILLES, MAX_WEDSTRIJD } from './shared/colors.js';
 import { sorteerTeams } from './leiding/volgorde.js';
+import { pastBijNummer } from './shared/stand.js';
 import { decorate } from './shared/ui.js';
 import { maakMenu } from './shared/menu.js';
 import { toonMelding } from './shared/melding.js';
@@ -61,6 +62,8 @@ const el = (tag, props = {}, ...kids) => {
   n.append(...kids.filter((k) => k != null));
   return n;
 };
+// Eindreview: tekst van leiding nooit als HTML in een Leaflet-tooltip; een DOM-node met textContent.
+const alsTekst = (t) => { const s = document.createElement('span'); s.textContent = String(t ?? ''); return s; };
 const today = () => new Date().toLocaleDateString('sv-SE');
 
 const hikeId = Number(new URLSearchParams(location.search).get('hike')) || null;
@@ -175,8 +178,14 @@ function render() {
   ul.classList.toggle('bh-teams--compact', wedstrijd);
   if (!teams.length) ul.append(el('li', { className: 'bh-leeg ht-muted', textContent: wedstrijd
     ? 'Nog geen patrouilles. Voeg ze hieronder in één keer toe.' : 'Nog geen teams. Voeg hieronder een team toe.' }));
+  // Ronde 2 eindreview (alleen wedstrijdmodus): "Alle aanzetten" en zoeken op nummer.
+  const aantalUit = teams.filter((t) => t.disabledAt != null).length;
+  $('alle-aan-rij').hidden = !(wedstrijd && st === 'active' && aantalUit > 0);
+  $('btn-alle-aan').dataset.aantal = String(aantalUit);
+  $('team-zoek-veld').hidden = !(wedstrijd && teams.length > 0);
   if (wedstrijd) {
     for (const t of sorteerTeams(teams, hike)) ul.append(wedstrijdItem(t, st));
+    filterTeams();
     $('team-form').hidden = true;
     const bf = $('bulk-form');
     bf.hidden = st !== 'concept' || teams.length >= MAX_WEDSTRIJD;
@@ -216,6 +225,12 @@ async function loadQr(t, img) {
   }
 }
 
+/** Ronde 2 eindreview: wedstrijdlijst filteren op nummer (alleen de rijen verbergen). */
+function filterTeams() {
+  const q = $('team-zoek').value;
+  for (const li of $('team-list').children) if (li.dataset.nr != null) li.hidden = !pastBijNummer(li.dataset.nr, q);
+}
+
 /** Ronde 2 Taak 15: compacte rij voor de wedstrijdmodus (geen QR hier; die staan op het QR-blad). */
 function wedstrijdItem(t, st) {
   const uit = st === 'active' && t.disabledAt != null;
@@ -241,11 +256,13 @@ function wedstrijdItem(t, st) {
     });
     acties.append(del);
   }
-  return el('li', { className: `bh-rij${uit ? ' bh-team--uit' : ''}` },
+  const li = el('li', { className: `bh-rij${uit ? ' bh-team--uit' : ''}` },
     el('span', { className: 'bh-rij__nr', textContent: t.name }),
     el('code', { className: 'bh-rij__code', textContent: t.code }),
     uit ? el('span', { className: 'bh-team__uit', textContent: 'Doet niet mee' }) : '',
     acties);
+  li.dataset.nr = String(t.name);
+  return li;
 }
 
 function teamItem(t, st) {
@@ -377,7 +394,7 @@ function renderMap() {
       box.append(del);
     }
     m.bindPopup(box);
-    if (cp.techniqueLabel) m.bindTooltip(cp.techniqueLabel, { permanent: true, direction: 'top', offset: [0, -16], className: 'cp-techniek' });
+    if (cp.techniqueLabel) m.bindTooltip(alsTekst(cp.techniqueLabel), { permanent: true, direction: 'top', offset: [0, -16], className: 'cp-techniek' });
     m.on('dragstart', () => { dragging = true; });
     m.on('dragend', async () => {
       const p = m.getLatLng();
@@ -473,6 +490,15 @@ function wireDetail() {
     () => { location.href = `/hike.html?id=${hikeId}`; });
   lifecycle('btn-delete', '', () => `Hike "${state.hike.name}" definitief verwijderen? Dit kan niet ongedaan worden.`,
     () => { location.href = '/beheer.html'; });
+
+  // Ronde 2 eindreview: alle uitgezette patrouilles in één keer aanzetten (één aanroep, één herlaadronde).
+  $('btn-alle-aan').addEventListener('click', async () => {
+    const n = Number($('btn-alle-aan').dataset.aantal) || 0;
+    if (!confirm(`${n === 1 ? '1 patrouille' : `${n} patrouilles`} weer aanzetten? Ze kunnen dan weer inloggen en staan weer op de kaart.`)) return;
+    const r = await api(`/api/hikes/${hikeId}/teams/enable-all`, { method: 'POST' });
+    if (r) { say(r.aangezet === 1 ? '1 patrouille doet weer mee' : `${r.aangezet} patrouilles doen weer mee`); await reload(); }
+  });
+  $('team-zoek').addEventListener('input', filterTeams);
 
   $('gpx-file').addEventListener('change', async (ev) => {
     const file = ev.target.files[0];

@@ -293,12 +293,15 @@ export function createMap(container) {
         // fix 1: open pop-up alleen bijwerken als de statussen van dít checkpoint veranderen; scrollpositie blijft.
         const st = teamList().map((t) => `${t.id}:${teams.get(t.id)?.statuses?.[checkpoints[i].seq] ?? ''}`).join(',');
         if (m.popupSleutel === st) return;
-        m.popupSleutel = st;
-        if (m.isPopupOpen() && !m.getPopup().getElement()?.contains(document.activeElement)) {
+        // Eindreview: de sleutel pas zetten na een gelukte update. Heeft de select de focus (net een override gekozen),
+        // dan nu niet bijwerken en de sleutel laten staan, zodat de volgende ronde de pop-up alsnog ververst.
+        if (m.isPopupOpen()) {
+          if (m.getPopup().getElement()?.contains(document.activeElement)) return;
           const lijst = m.getPopup().getElement()?.querySelector('.cp-popup ul'); const top = lijst?.scrollTop ?? 0;
           m.getPopup().update();
           const nieuw = m.getPopup().getElement()?.querySelector('.cp-popup ul'); if (nieuw) nieuw.scrollTop = top;
         }
+        m.popupSleutel = st;
         return;
       } else m.setIcon(iconFor(checkpoints[i]));
       // Niet herbouwen terwijl de leiding een status kiest (select heeft focus).
@@ -537,11 +540,16 @@ export function createMap(container) {
       .reduce((top, el) => Math.min(top, el.getBoundingClientRect().top), box.bottom);
     const left = zoom ? Math.max(8, zoom.right - box.left + 8) : 8;
     const o = personPopup.options;
-    o.autoPanPaddingTopLeft = L.point(left, 8);
+    o.autoPanPaddingTopLeft = L.point(left, 24); // eindreview: 24 px marge onder de filterbalk (de stip loopt live door)
     o.autoPanPaddingBottomRight = L.point(8, Math.max(8, box.bottom - bottom + 8));
     // 40 px: binnenmarge van de pop-uprand (content-wrapper) rond de inhoud.
     o.maxWidth = Math.max(160, Math.min(300, box.width - left - 8 - 40));
     o.minWidth = Math.min(220, o.maxWidth);
+    // Eindreview (punt 9): nooit hoger dan de kaart (375×667: filterbalk + kop laten ~480 px over); Leaflet scrolt de inhoud
+    // binnen de pop-up. 60 px: binnenmarge (40) + het puntje (20) onder de pop-up.
+    const padOnder = o.autoPanPaddingBottomRight.y;
+    const zichtbaar = Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0); // alleen het deel van de kaart dat in beeld is
+    o.maxHeight = Math.max(140, Math.floor(zichtbaar - 24 - padOnder - 60));
   }
   /** Opent de gedeelde pop-up voor een team (id) of leiding (naam). */
   function openPersonPopup(kind, id, { keyboard = false } = {}) {

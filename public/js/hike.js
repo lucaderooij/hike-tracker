@@ -211,8 +211,10 @@ function buildMap(data, tracks) {
   const raw = L.layerGroup(); const matched = L.layerGroup(); const puntenCanvas = L.canvas();
   const sporen = []; // { lijn, punten: [lat, lon, ts][] }
   const gpsPunten = []; // { m, ts } per team, op tijd gesorteerd
+  // Eindreview: tekst van leiding (teamnaam) nooit als HTML in een Leaflet-tooltip; een DOM-node met textContent.
+  const alsTekst = (t) => { const s = document.createElement('span'); s.textContent = t; return s; };
   const lijn = (punten, opts, laag, tipTekst) => {
-    const l = L.polyline([], opts); if (tipTekst) l.bindTooltip(tipTekst, { sticky: true });
+    const l = L.polyline([], opts); if (tipTekst) l.bindTooltip(typeof tipTekst === 'string' ? alsTekst(tipTekst) : tipTekst, { sticky: true });
     l.addTo(laag); sporen.push({ lijn: l, punten, stand: 'leeg' }); return l;
   };
   // Taak 16: in de wedstrijdmodus neutrale sporen op één canvas, geen losse GPS-punten (100+ teams × duizenden punten).
@@ -428,7 +430,7 @@ async function load() {
 
   $('csv-btn').addEventListener('click', () => download(`/api/hikes/${hike.id}/export.csv`, 'hike.csv'));
   const gpx = $('gpx-btns');
-  if (wedstrijd) {
+  if (wedstrijd && data.teams.length) { // eindreview: zonder patrouilles geen lege keuzelijst (anders /api/teams//track.gpx)
     // fix 1: in de wedstrijdmodus één keuzelijst + één knop i.p.v. een knop per patrouille.
     const sel = node('select', null, 'ht-invoer gs-gpxkeuze'); sel.setAttribute('aria-label', 'Patrouille');
     for (const t of sorteerTeams(data.teams, hike)) { const o = node('option', `Patrouille ${t.name}`); o.value = String(t.id); sel.append(o); }

@@ -80,7 +80,7 @@ for /f %d in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmm"')
 docker compose start
 ```
 
-Maak een back-up vóór en na elke hike. Hikes zijn daarnaast los te exporteren via Geschiedenis.
+Maak een back-up vóór en na elke hike. Hikes zijn daarnaast los te exporteren via Archief.
 
 Terugzetten (vervang datum en tijd door die van de back-up):
 

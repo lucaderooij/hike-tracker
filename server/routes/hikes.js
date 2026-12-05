@@ -87,6 +87,7 @@ export function hikesRouter(deps) {
     return { teams: deps.repo.actieveTeams(hike.id).map((t) => accuracyStats(t.id,
       deps.repo.listFixes({ hikeId: hike.id, teamId: t.id }).map((f) => f.accuracy))) };
   }));
+  r.post('/:id/teams/enable-all', handle((req) => svc.enableAllTeams(req.params.id, who(req))));
   r.post('/:id/teams/bulk', handle((req) => svc.createTeamsBulk(req.params.id, req.body ?? {}, who(req))));
   r.post('/:id/teams', handle((req) => svc.createTeam(req.params.id, req.body ?? {}, who(req))));
   r.post('/:id/gpx', gpxBody, gpxBodyErrors,

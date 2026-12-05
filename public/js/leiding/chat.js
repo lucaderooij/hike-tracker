@@ -3,6 +3,7 @@
 // nieuwste vlak boven het invoerveld). Alle tekst via textContent (nooit HTML).
 import { getToken } from '../shared/api.js';
 import { toonMelding } from '../shared/melding.js';
+import { weergaveNaam } from '../shared/stand.js';
 
 export const MAX_TEKST = 500;
 const SOORT_LABEL = { 'alle-leiding': 'Alle leiding', 'alle-patrouilles': 'Alle patrouilles', iedereen: 'Iedereen' };
@@ -74,7 +75,7 @@ export function createChat({ section, isZichtbaar, onOngelezen }, hub, apiFetch)
       li.className = `chat-bericht${isVanMij(m) ? ' chat-bericht--eigen' : ''}`;
       const meta = document.createElement('p'); meta.className = 'chat-meta';
       const van = document.createElement('strong'); van.textContent = isVanMij(m) ? 'Jij' : m.van.naam;
-      const rest = document.createElement('span'); rest.textContent = ` → ${aanTekst(m)}`;
+      const rest = document.createElement('span'); rest.textContent = ` → ${m.aan.soort === 'patrouille' && m.aan.naam != null ? weergaveNaam({ name: m.aan.naam }, hub.state?.hike) : aanTekst(m)}`;
       const t = document.createElement('time'); t.className = 'chat-tijd ht-num'; t.dateTime = new Date(m.at).toISOString(); t.textContent = tijd(m.at);
       meta.append(van, rest, t);
       const p = document.createElement('p'); p.className = 'chat-tekst-inhoud'; p.textContent = m.tekst;
@@ -97,7 +98,7 @@ export function createChat({ section, isZichtbaar, onOngelezen }, hub, apiFetch)
       aan.append(opt('alle-leiding', 'Alle leiding'), opt('alle-patrouilles', 'Alle patrouilles'), opt('iedereen', 'Iedereen'));
       if (r.patrouilles.length) {
         const g = document.createElement('optgroup'); g.label = 'Eén patrouille';
-        g.append(...r.patrouilles.map((t) => opt(`patrouille:${t.id}`, t.name))); aan.append(g);
+        g.append(...r.patrouilles.map((t) => opt(`patrouille:${t.id}`, weergaveNaam(t, hub.state?.hike)))); aan.append(g);
       }
       if (r.leiding.length) {
         const g = document.createElement('optgroup'); g.label = 'Eén leiding';

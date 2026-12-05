@@ -30,6 +30,7 @@ export const WIJZIGENDE_ENDPOINTS = [
   ['team verwijderen', 'DELETE', (i) => `/api/teams/${i.teamId}`],
   ['nieuwe teamcode', 'POST', (i) => `/api/teams/${i.teamId}/new-code`],
   ['team aanzetten', 'POST', (i) => `/api/teams/${i.teamId}/enable`],
+  ['alle teams aanzetten', 'POST', (i) => `/api/hikes/${i.hikeId}/teams/enable-all`],
   ['team uitzetten', 'POST', (i) => `/api/teams/${i.teamId}/disable`],
   ['klok team', 'POST', (i) => `/api/teams/${i.teamId}/clock`, { action: 'start' }],
   ['klok alle', 'POST', (i) => `/api/hikes/${i.hikeId}/clock`, { action: 'stop' }],

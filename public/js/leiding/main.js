@@ -8,7 +8,7 @@ import { promptContactIfMissing } from '../shared/contact.js';
 import { createMap } from './map.js';
 import { createPanel, POWERUP_NAMEN } from './panel.js';
 import { createChat } from './chat.js';
-import { isWedstrijd, pastBijNummer } from '../shared/stand.js';
+import { isWedstrijd, pastBijNummer, weergaveNaam } from '../shared/stand.js';
 
 const RECHECK_MS = 30000;
 
@@ -145,7 +145,7 @@ function focusChip(color, keyboard = false) {
   if (!color) { mapApi.fitRoute(); return; }
   const team = [...(hub.state?.teams.values() ?? [])].find((t) => t.color === color);
   if (!team) return;
-  const go = () => { if (!mapApi.focusTeam(team.id, { keyboard })) notice(`Nog geen locatie van ${team.name}`); };
+  const go = () => { if (!mapApi.focusTeam(team.id, { keyboard })) notice(`Nog geen locatie van ${weergaveNaam(team, hub.state?.hike)}`); };
   // Smal scherm met Teams/Meldingen open: eerst naar de kaartweergave, daarna (na invalidateSize) vliegen.
   if (mainEl.dataset.view && mainEl.dataset.view !== 'map') { document.querySelector('#view-tabs [data-view="map"]')?.click(); setTimeout(go, 0); }
   else go();
@@ -205,7 +205,7 @@ async function navigateTo(teamId, first) {
     if (nav !== me) return; // intussen gestopt of ander team
     const team = hub.state?.teams.get(teamId);
     if (first) { mapApi.startVolgen({ zoom: 17, pos: from }); startVolgWatch(); }
-    mapApi.showNavigation({ ...r, label: team?.name, from, teamPos: team?.lastFix }, { fit: first, onStop: stopNavigation });
+    mapApi.showNavigation({ ...r, label: team ? weergaveNaam(team, hub.state?.hike) : undefined, from, teamPos: team?.lastFix }, { fit: first, onStop: stopNavigation });
   } catch (e) {
     if (nav !== me) return;
     if (e.message === 'Locatietoegang geweigerd') { locatieGeweigerd = true; volgMelding(); } else notice(e.message || 'Route berekenen mislukt');
@@ -356,7 +356,7 @@ socket.on('powerup', (m) => {
   if (!t) { if (!loading) load(); return; }
   const naam = POWERUP_NAMEN[m.soort] ?? m.soort;
   t.powerups = [...(t.powerups ?? []), { soort: m.soort, naam, strafMin: m.strafMin, at: m.at }];
-  toonMelding({ tekst: `${t.name} kocht '${naam}' (${m.strafMin ? `+${m.strafMin} min` : 'gratis'})`, soort: 'info' });
+  toonMelding({ tekst: `${weergaveNaam(t, hub.state?.hike)} kocht '${naam}' (${m.strafMin ? `+${m.strafMin} min` : 'gratis'})`, soort: 'info' });
   hub.emit('powerup', m);
 });
 socket.on('hike', (h) => { hub.emit('hike', h); load(); });

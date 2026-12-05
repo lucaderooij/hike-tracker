@@ -475,17 +475,17 @@ let powerups = [];
 let puKeuze = null; // power-up waarvoor de bevestiging open staat
 let puBezig = false;
 const puSleutels = new Map(); // soort -> { key, at } van een aankoop zonder antwoord (netwerkfout of time-out)
-// Fixronde 1: een bewaarde sleutel vervalt na 2 min (zelfde als de wachttijd), anders geeft een veel latere aankoop het oude antwoord gratis.
-const SLEUTEL_MS = 2 * 60_000;
+// Eindreview: de sleutel blijft bewaard tot de server antwoordt (succes of weigering); hij vervalt niet meer op tijd.
+// Zo kost een nieuwe poging na een verloren antwoord nooit dubbel. Een antwoord dat dan terugkomt is het antwoord op DIE
+// eerdere aankoop (de server bewaart sleutels per team). `at` = moment van de laatste mislukte poging (alleen ter info).
 const PU_TIMEOUT_MS = 20_000;
 function sleutelVoor(soort) {
   const s = puSleutels.get(soort);
-  if (s && Date.now() - s.at < SLEUTEL_MS) return s.key;
+  if (s) return s.key;
   const n = { key: nieuweSleutel(), at: Date.now() };
   puSleutels.set(soort, n);
   return n.key;
 }
-function wisVerlopenSleutels() { for (const [k, s] of puSleutels) if (Date.now() - s.at >= SLEUTEL_MS) puSleutels.delete(k); }
 let laatsteTerug = null; // { a, tekst } van de laatste "Breng mij terug" (opnieuw tonen zonder nieuwe aankoop)
 let velOpener = null;
 let velMap = null;
@@ -561,6 +561,7 @@ async function koop() {
     toonAntwoord(soort, r.antwoord);
   } catch (e) {
     if (e.status) { puSleutels.delete(soort); sluitBevestiging(); } // de server heeft geantwoord: geen straf gerekend
+    else { const s = puSleutels.get(soort); if (s) s.at = Date.now(); } // geen antwoord: sleutel blijft voor de volgende poging
     if (e.status === 401) { backToLogin('Je sessie is verlopen of de teamcode is gewijzigd. Log opnieuw in.'); return; }
     meld('powerup', e.status ? e.message : 'Geen verbinding. Probeer het zo nog eens, je betaalt dan niet dubbel.', 'fout');
   } finally { zetBezig(false); }
@@ -621,7 +622,7 @@ $('pu-knop').addEventListener('click', () => {
   if (!open) sluitBevestiging();
 });
 $('pu-ja').addEventListener('click', koop);
-$('pu-nee').addEventListener('click', () => { sluitBevestiging(); wisVerlopenSleutels(); });
+$('pu-nee').addEventListener('click', () => { sluitBevestiging(); });
 $('pu-antwoord-dicht').addEventListener('click', () => { $('pu-antwoord').hidden = true; });
 $('pu-toon-route').addEventListener('click', () => { if (laatsteTerug) toonTerug(laatsteTerug.a, laatsteTerug.tekst); });
 $('pu-kaartbalk-dicht').addEventListener('click', () => { $('pu-kaartbalk').hidden = true; });

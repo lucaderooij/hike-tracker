@@ -195,7 +195,8 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
       const at = now();
       repo.transaction(() => {
         const stopped = [];
-        for (const t of repo.listTeams(hike.id)) {
+        // Eindreview: alleen meedoende (aangezette) patrouilles; een uitgezette patrouille krijgt geen stop.
+        for (const t of repo.actieveTeams(hike.id)) {
           const st = clockState(repo.listClockEvents(t.id), at);
           if (st.status === 'running' || st.status === 'paused') {
             repo.insertClockEvent({ teamId: t.id, type: 'stop', at, by: actor ?? null });
@@ -300,6 +301,23 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
         repo.log(team.hikeId, actor, enabled ? 'team.enable' : 'team.disable', { teamId: team.id }, at);
       });
       realtime?.emitHike?.(team.hikeId, { id: team.hikeId, status, teamsChanged: true });
+    },
+
+    /** Ronde 2 eindreview: alle uitgezette patrouilles van een actieve hike in één keer aanzetten (claimt niet). */
+    enableAllTeams(hikeId, actor) {
+      const hike = getHike(hikeId);
+      if (hike.status === 'finished') fail(409, ARCHIVED_MSG);
+      if (hike.status !== 'active') fail(409, 'Aan- en uitzetten kan alleen bij een actieve hike');
+      const at = now();
+      const uit = repo.listTeams(hike.id).filter((t) => t.disabledAt != null);
+      if (uit.length) {
+        repo.transaction(() => {
+          for (const t of uit) repo.setTeamDisabled(t.id, null);
+          repo.log(hike.id, actor, 'team.enable-all', { teamIds: uit.map((t) => t.id) }, at);
+        });
+        realtime?.emitHike?.(hike.id, { id: hike.id, status: hike.status, teamsChanged: true });
+      }
+      return { aangezet: uit.length };
     },
 
     newCode(id, actor) {

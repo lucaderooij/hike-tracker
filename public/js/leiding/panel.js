@@ -151,7 +151,7 @@ export function createPanel(els, hub, api) {
 
   // ---- Klok ----
   async function teamClock(t, action) {
-    if (action === 'stop' && !confirm(`Klok van ${t.name} stoppen?`)) return;
+    if (action === 'stop' && !confirm(`Klok van ${naamVan(t)} stoppen?`)) return;
     const r = await call(`/api/teams/${t.id}/clock`, { action });
     if (r?.clock) setUndo(false);
     if (r?.clock) { t.clock = r.clock; clockAt.set(t.id, Date.now()); renderAll(); }
@@ -162,7 +162,7 @@ export function createPanel(els, hub, api) {
     const r = await call(`/api/hikes/${st.hike.id}/clock`, { action });
     if (!r) { if (action === 'undo_stop') setUndo(false); return; }
     setUndo(action === 'stop' && r.applied?.length > 0);
-    say(allClockText(action, r, (id) => hub.state?.teams.get(id)?.name ?? `team ${id}`));
+    say(allClockText(action, r, (id) => { const t = hub.state?.teams.get(id); return t ? naamVan(t) : `team ${id}`; }));
   }
   let canUndo = false;
   function setUndo(v) { canUndo = !!v; undoBtn.hidden = !canUndo; }

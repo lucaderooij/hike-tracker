@@ -6,7 +6,7 @@ Zelf-gehoste webapp voor scoutinghikes:
   en toont alleen de lopende tijd, laatste verzending en GPS-nauwkeurigheid.
 - **Leiding** ziet een kaart met de GPX-route, live posities van alle patrouilles (rood/geel/blauw/groen) en
   leiding, automatisch afgestreepte kruispunt-checkpoints, meldingen bij 5 minuten zonder checkpoint,
-  tijdmeting met pauze/correcties en een geschiedenis van alle hikes.
+  tijdmeting met pauze/correcties en een archief van alle hikes.
 
 Stack: Node.js ≥ 24 (ESM, `node:sqlite`), Express, Socket.IO, Leaflet. Geen bundler, geen frontend-framework.
 

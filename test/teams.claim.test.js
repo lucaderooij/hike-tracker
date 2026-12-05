@@ -137,3 +137,33 @@ test('migratie: bestaande teams met contacten of fixes gelden als geclaimd; nooi
   assert.equal(repo.getTeam(3).claimedAt, null);
   assert.ok([1, 2, 3].every((id) => repo.getTeam(id).disabledAt == null));
 });
+
+// Ronde 2 eindreview: "Alle aanzetten" in beheer (één endpoint i.p.v. 150 losse aanroepen).
+test('enable-all zet alle uitgezette patrouilles van een actieve hike aan, claimt niet', () =>
+  withHike(async ({ call, repo, hikeId }) => {
+    assert.equal((await call('POST', `/api/hikes/${hikeId}/teams/enable-all`)).status, 409, 'concept: nog niet');
+    assert.equal((await call('POST', `/api/hikes/${hikeId}/activate`)).status, 200);
+    assert.ok(repo.listTeams(hikeId).every((t) => t.disabledAt != null));
+    const r = await call('POST', `/api/hikes/${hikeId}/teams/enable-all`);
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body, { aangezet: 4 });
+    assert.ok(repo.listTeams(hikeId).every((t) => t.disabledAt == null && t.claimedAt == null));
+    assert.deepEqual((await call('POST', `/api/hikes/${hikeId}/teams/enable-all`)).body, { aangezet: 0 });
+  }));
+
+// Ronde 2 eindreview: afronden stopt alleen de klokken van meedoende (aangezette) patrouilles.
+test('afronden geeft een uitgezette patrouille geen stop-event', () =>
+  withHike(async ({ call, repo, clock, hikeId, teamIds }) => {
+    assert.equal((await call('POST', `/api/hikes/${hikeId}/activate`)).status, 200);
+    for (const id of teamIds.slice(0, 2)) assert.equal((await call('POST', `/api/teams/${id}/enable`)).status, 200);
+    clock.t += 1000;
+    for (const id of teamIds.slice(0, 2)) assert.equal((await call('POST', `/api/teams/${id}/clock`, { action: 'start' })).status, 200);
+    // Team 2 krijgt een lopende klok en wordt daarna weer uitgezet.
+    assert.equal((await call('POST', `/api/teams/${teamIds[1]}/disable`)).status, 200);
+    clock.t += 1000;
+    assert.equal((await call('POST', `/api/hikes/${hikeId}/finish`)).status, 200);
+    const stops = (id) => repo.listClockEvents(id).filter((e) => e.type === 'stop').length;
+    assert.equal(stops(teamIds[0]), 1);
+    assert.equal(stops(teamIds[1]), 0, 'uitgezet: geen stop');
+    assert.equal(stops(teamIds[2]), 0);
+  }));
