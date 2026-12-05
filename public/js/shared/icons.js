@@ -23,6 +23,7 @@ export const ICONS = {
   scherm: "<rect x=\"6.5\" y=\"2.5\" width=\"11\" height=\"19\" rx=\"2.5\"/><path d=\"M10.5 18.5h3\"/>",
   terug: "<path d=\"M14.5 5.5 8 12l6.5 6.5\"/>",
   menu: "<path d=\"M4.5 7h15M4.5 12h15M4.5 17h15\"/>",
+  info: "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 11v5.5\"/><circle cx=\"12\" cy=\"7.8\" r=\".9\" fill=\"currentColor\"/>",
 };
 
 export function icon(name, cls = '') {

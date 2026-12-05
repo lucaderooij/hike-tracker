@@ -234,10 +234,10 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
 - Produces: `infoKnop(titel, tekst) → HTMLButtonElement` (rond ⓘ-icoon naast de veldtitel, `aria-label="Uitleg over {titel}"`); tik opent een kleine pop-up met de tekst, sluit met kruisje, tik erbuiten of Escape.
 
 **Definition of Done:**
-- [ ] Geen enkele toelichting staat nog vast onder een instelling; elke instelling met een toelichting heeft een ⓘ naast de titel.
-- [ ] Alle toelichtingen herschreven: hoogstens 3 korte zinnen, geen vaktermen (geen "GPS-fix", "matchtolerantie", "voortgangsvenster" zonder uitleg), met een voorbeeld waar het helpt. De oude en nieuwe tekst per instelling staan in de commitbeschrijving.
-- [ ] Ook de labels van de geavanceerde instellingen zijn begrijpelijk (bv. "Matchtolerantie route (m)" → "Hoe ver van de route nog 'op de route' is (m)").
-- [ ] 375 px: pop-up valt volledig binnen het scherm; tikdoel ⓘ ≥ 48 px; werkt met toetsenbord.
+- [x] Geen enkele toelichting staat nog vast onder een instelling; elke instelling met een toelichting heeft een ⓘ naast de titel. (13 ⓘ via `data-info` → `infoKnop`; `test/beheer.ids.test.js`)
+- [x] Alle toelichtingen herschreven: hoogstens 3 korte zinnen, geen vaktermen (geen "GPS-fix", "matchtolerantie", "voortgangsvenster" zonder uitleg), met een voorbeeld waar het helpt. De oude en nieuwe tekst per instelling staan in de commitbeschrijving. (bewaakt in `test/beheer.ids.test.js`; oud → nieuw in commitbericht)
+- [x] Ook de labels van de geavanceerde instellingen zijn begrijpelijk (bv. "Matchtolerantie route (m)" → "Hoe ver van de route nog 'op de route' is (m)").
+- [x] 375 px: pop-up valt volledig binnen het scherm; tikdoel ⓘ ≥ 48 px; werkt met toetsenbord. (browser 375×812: alle 13 pop-ups x 12–363 px, ⓘ 48×48, Escape/kruisje sluiten en focus terug op ⓘ, tik erbuiten sluit)
 
 ### Taak 5: Leidingscherm — geen dubbele naam, vaste volgorde bij correcties
 

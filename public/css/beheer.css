@@ -50,7 +50,7 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
 .bh-instellingen { display: grid; gap: var(--ruimte-2); max-width: 560px; }
 .bh-instellingen .ht-veld { margin-top: var(--ruimte-3); }
 .bh-instellingen .ht-veld .ht-invoer { max-width: 200px; }
-.bh-veldhulp { margin: 0; }
+.bh-schakelrij { display: flex; align-items: center; gap: 2px; margin-top: var(--ruimte-3); }
 .bh-tabelwrap { overflow-x: auto; margin: var(--ruimte-3) 0; }
 .bh-acc caption { text-align: left; font-weight: 700; padding-bottom: var(--ruimte-2); }
 .bh-acc td:not(:first-child), .bh-acc th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }

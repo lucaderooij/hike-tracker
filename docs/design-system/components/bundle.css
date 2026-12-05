@@ -231,6 +231,28 @@
 .ht-hikekaart__naam { margin: 0; font: 400 19px/24px var(--font-display); }
 .ht-hikekaart__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; color: var(--inkt-zacht); }
 
+/* ---------- Info (toelichting achter een ⓘ) ---------- */
+.ht-veld__kop { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.ht-info {
+  flex: none; display: inline-grid; place-items: center; width: var(--raak); height: var(--raak); margin: -12px 0 0;
+  padding: 0; border: 0; border-radius: var(--radius-rond); background: transparent; color: var(--den); cursor: pointer;
+}
+.ht-info svg { width: 24px; height: 24px; }
+.ht-info:hover, .ht-info[aria-expanded="true"] { background: var(--mos-zacht); }
+.ht-info__pop {
+  position: fixed; z-index: 1000; box-sizing: border-box; width: min(320px, calc(100vw - 24px)); padding: 6px 6px 14px 16px;
+  background: var(--vlak); color: var(--inkt); border: 1px solid var(--lijn); border-radius: var(--radius-m); box-shadow: var(--schaduw-zwevend);
+}
+.ht-info__kop { display: flex; align-items: center; gap: var(--ruimte-2); }
+.ht-info__titel { flex: 1; min-width: 0; font-weight: 700; }
+.ht-info__sluit {
+  flex: none; display: inline-grid; place-items: center; width: var(--raak); height: var(--raak); padding: 0; border: 0;
+  border-radius: var(--radius-rond); background: transparent; color: var(--inkt); cursor: pointer;
+}
+.ht-info__sluit svg { width: 22px; height: 22px; }
+.ht-info__sluit:hover { background: var(--mos-zacht); }
+.ht-info__tekst { margin: 0; padding-right: 10px; font-size: 15px; line-height: 22px; }
+
 /* ---------- Menu (één menuknop in de kopbalk) ---------- */
 .ht-menu { position: relative; flex: none; margin-left: auto; }
 .ht-menu__knop {

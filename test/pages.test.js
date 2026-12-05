@@ -58,6 +58,6 @@ test('menu.js: Live kaart, Beheer, Archief en de knop "Menu" met drie streepjes'
   const js = read('js/shared/menu.js');
   for (const s of ["'Live kaart'", "'Beheer'", "'Archief'", "'/leiding.html'", "'/beheer.html'", "'/archief.html'", "icon('menu')", '<span>Menu</span>', 'closeOnOutside(menu)', "aria-current"]) assert.ok(js.includes(s), s);
   const sw = read('sw.js');
-  for (const s of ["'/js/shared/menu.js'", "'/archief.html'", "'/js/archief.js'", "'/css/archief.css'"]) assert.ok(sw.includes(s), s);
-  assert.doesNotMatch(sw, /ht-shell-v17'/);
+  for (const s of ["'/js/shared/menu.js'", "'/js/shared/info.js'", "'/archief.html'", "'/js/archief.js'", "'/css/archief.css'"]) assert.ok(sw.includes(s), s);
+  assert.doesNotMatch(sw, /ht-shell-v18'/);
 });

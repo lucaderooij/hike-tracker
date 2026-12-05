@@ -3,8 +3,14 @@ import { TEAM_COLORS, TEAM_LETTER, TEAM_NAME } from './shared/colors.js';
 import { decorate } from './shared/ui.js';
 import { maakMenu } from './shared/menu.js';
 import { toonMelding } from './shared/melding.js';
+import { infoKnop } from './shared/info.js';
 
 maakMenu(document.querySelector('.bh-balk'), { actief: 'beheer' });
+// Toelichtingen achter een ⓘ naast de veldtitel (Taak 4 / F5): elk [data-info] wordt een infoKnop.
+for (const plek of document.querySelectorAll('[data-info]')) {
+  const titel = plek.dataset.titel || plek.parentElement.querySelector('.ht-veld__label')?.textContent || '';
+  plek.replaceWith(infoKnop(titel, plek.dataset.info));
+}
 
 const $ = (id) => document.getElementById(id);
 const STATUS = { concept: 'Concept', active: 'Actief', finished: 'Afgerond' };
@@ -132,7 +138,7 @@ function render() {
     for (const k of SETTINGS) if (sf[k]) sf[k].value = hike.settings?.[k] ?? DEFAULTS[k] ?? '';
     sf.techniqueMarkers.checked = !!hike.settings?.techniqueMarkers;
   }
-  for (const i of sf.elements) i.disabled = finished;
+  for (const i of sf.elements) if (!i.classList.contains('ht-info')) i.disabled = finished;
 
   // teams
   $('team-count').textContent = `${teams.length}/4`;

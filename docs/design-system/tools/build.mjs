@@ -32,6 +32,7 @@ export const ic = {
   scherm: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
   terug: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
   menu: '<path d="M4.5 7h15M4.5 12h15M4.5 17h15"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".9" fill="currentColor"/>',
 };
 /** Gedeelde attributen van elk icoon-<svg> (ook gebruikt door export-app.mjs voor public/js/shared/icons.js). */
 export const ICON_SVG_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
@@ -98,6 +99,12 @@ C.Menu = page('<!-- @dsCard group="Basis" height=420 subtitle="Eén menuknop in 
       <div class="ht-menu__schakelaars"><label class="ht-schakel"><input type="checkbox" checked><span class="ht-schakel__baan"></span>Deel mijn locatie</label></div>
     </div></details>
 </header>`, `.ht-balk span[data-logo] svg{width:34px;height:34px;display:block}`);
+
+C.Info = page('<!-- @dsCard group="Basis" height=300 subtitle="Toelichting achter een ⓘ naast de veldtitel" -->', `
+<div class="wrap">
+  <div class="ht-veld"><div class="ht-veld__kop"><label class="ht-veld__label" for="i1">Afstreepstraal (m)</label><button type="button" class="ht-info" aria-label="Uitleg over Afstreepstraal (m)" aria-expanded="true">${icon('info')}</button></div><input id="i1" class="ht-invoer ht-num" type="number" value="15"></div>
+  <div class="ht-info__pop" role="dialog" aria-label="Afstreepstraal (m)" style="position:static"><div class="ht-info__kop"><strong class="ht-info__titel">Afstreepstraal (m)</strong><button type="button" class="ht-info__sluit" aria-label="Sluiten">${icon('sluit')}</button></div><p class="ht-info__tekst">Zo dichtbij moet een patrouille bij een kruispunt komen om het af te strepen. Bijvoorbeeld 15 m.</p></div>
+</div>`, `.wrap{padding:24px;display:grid;gap:12px;max-width:360px}`);
 
 C.Segment = page('<!-- @dsCard group="Basis" height=170 subtitle="Tabs als pil-rail" -->', `
 <div class="wrap">
