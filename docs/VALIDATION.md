@@ -373,3 +373,9 @@ en ook in `corrections.by` (bv. "Leiding Test" bij een handmatige bonus). Dat la
   - Ja → 0/150, bulkformulier zichtbaar, melding "Wedstrijdmodus staat aan. De patrouilles zijn verwijderd. …".
   - 12 nummerpatrouilles → uit → dialoog met 12 → Ja → 0/6, teamformulier, melding "Wedstrijdmodus staat uit. De patrouilles zijn verwijderd. …".
   - Zonder patrouilles: geen dialoog, direct omgezet. Link "Naar wedstrijdmodus" → focus `#set-wedstrijd`.
+
+### Taak 5 — Kaartdata: duidelijke datum (G6, L4)
+- `node --test test/osmLocal.test.js`: 15/15 groen (nieuw: `kaartdataTekst` met Amsterdam-tijd en datumgrens, osm.db zonder gegevensdatum, meldingen "bijgewerkt" / "al de nieuwste"). `npm test`: alles groen.
+- Eigen testserver (poort 3001, mini-`osm.db` in de scratchpad, daarna opgeruimd). Startlog: "Lokale kaartdata: Nederland. Kaartgegevens van 4 december 2026 (Geofabrik). Opgehaald op 5 december 2026 om 12:46."
+- Browser 375 px, Beheer → Kaartdata: dezelfde zin, netjes over 3 regels; ⓘ opent "Geofabrik zet de kaartgegevens één keer per dag klaar, met de gegevens van de dag ervoor."
+- Bijwerken zelf niet in de browser gedraaid (zou 1,4 GB van Geofabrik downloaden); de meldingen zijn gedekt door de test met de nep-Geofabrik-server.

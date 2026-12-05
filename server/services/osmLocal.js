@@ -290,6 +290,16 @@ export function runImportWorker(args, onProgress = () => {}) {
 }
 
 // ---------- service ----------
+// ---------- tekst voor beheer en startlog (Ronde 3 Taak 5, G6/L4): datum en tijd in Nederlandse tijd ----------
+const TZ = 'Europe/Amsterdam';
+export const datumNl = (ms) => new Date(ms).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ });
+export const tijdNl = (ms) => new Date(ms).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TZ });
+/** { bijgewerktOp: datum Geofabrik-gegevens | null, verwerktOp: moment van ophalen } → één zin voor beheer en log */
+export function kaartdataTekst({ bijgewerktOp, verwerktOp }) {
+  const opgehaald = `Opgehaald op ${datumNl(verwerktOp)} om ${tijdNl(verwerktOp)}.`;
+  return bijgewerktOp ? `Kaartgegevens van ${datumNl(bijgewerktOp)} (Geofabrik). ${opgehaald}` : opgehaald;
+}
+
 export const OSM_STEPS = ['downloaden', 'verwerken', 'omschakelen'];
 const MB = (b) => Math.round(b / 1048576);
 
@@ -324,11 +334,16 @@ export function createOsmLocal({ dataDir, region, fetchImpl = globalThis.fetch, 
     return c.query(bbox);
   }
 
+  function lokaalVan(meta) {
+    const l = { regio: meta.region, regioNaam: meta.regionName,
+      bijgewerktOp: meta.replicationTimestamp ? meta.replicationTimestamp * 1000 : null, verwerktOp: meta.importedAt };
+    return { ...l, tekst: kaartdataTekst(l) };
+  }
+
   function status() {
     const c = current();
     return {
-      lokaal: c ? { regio: c.meta.region, regioNaam: c.meta.regionName,
-        bijgewerktOp: c.meta.replicationTimestamp ? c.meta.replicationTimestamp * 1000 : null, verwerktOp: c.meta.importedAt } : null,
+      lokaal: c ? lokaalVan(c.meta) : null,
       job: job ? { ...job } : { state: null, stappen: OSM_STEPS },
     };
   }
@@ -397,10 +412,14 @@ export function createOsmLocal({ dataDir, region, fetchImpl = globalThis.fetch, 
           procent: total ? Math.round((n / total) * 40) : 0,
           message: total ? `Kaartdata downloaden — ${MB(n)} van ${MB(total)} MB` : `Kaartdata downloaden — ${MB(n)} MB` }));
         if (got !== md5) throw new Error('download is beschadigd (controlegetal klopt niet)');
+        const vorige = status().lokaal?.bijgewerktOp ?? null;
         update({ stap: 'verwerken', procent: 40, message: 'Kaartdata verwerken' });
         await importFile(pbf, polyText, (p) => update({ procent: 40 + Math.round((p.procent ?? 0) * 0.58), message: 'Kaartdata verwerken' }));
         const s = status().lokaal;
-        update({ state: 'klaar', stap: 'omschakelen', procent: 100, message: `Kaartdata bijgewerkt (${s.regioNaam})` });
+        const gegevens = s.bijgewerktOp ? ` (gegevens van ${datumNl(s.bijgewerktOp)})` : '';
+        const al = s.bijgewerktOp && vorige === s.bijgewerktOp;
+        update({ state: 'klaar', stap: 'omschakelen', procent: 100,
+          message: al ? `Dit was al de nieuwste kaartdata${gegevens}.` : `Kaartdata bijgewerkt${gegevens}.` });
       } catch (e) {
         log.error?.('Kaartdata bijwerken mislukt:', e);
         update({ state: 'mislukt', message: e.melding ?? 'Kaartdata bijwerken is mislukt. De oude kaartdata blijft gewoon werken. Probeer het later opnieuw.',

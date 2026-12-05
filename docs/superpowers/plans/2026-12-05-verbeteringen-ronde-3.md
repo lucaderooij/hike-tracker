@@ -169,14 +169,14 @@ Volgorde: Taak 1 t/m 13.
 **Files:** `server/services/osmLocal.js` (status), `public/js/beheer.js`, test bij de bestaande `osmLocal`-tests.
 
 **Definition of Done:**
-- [ ] Beheer toont: "Kaartgegevens van <datum gegevens> (Geofabrik). Opgehaald op <datum> om <tijd>." Datum en tijd staan in Nederlandse tijd.
-- [ ] Test: de status geeft zowel de gegevensdatum als de ophaaldatum. Een `osm.db` zonder gegevensdatum toont alleen "Opgehaald op …".
-- [ ] Na "Kaartdata bijwerken":
+- [x] Beheer toont: "Kaartgegevens van <datum gegevens> (Geofabrik). Opgehaald op <datum> om <tijd>." Datum en tijd staan in Nederlandse tijd. — browser 375 px: "Lokale kaartdata: Nederland. Kaartgegevens van 4 december 2026 (Geofabrik). Opgehaald op 5 december 2026 om 12:46." (`kaartdataTekst`, `timeZone: Europe/Amsterdam`)
+- [x] Test: de status geeft zowel de gegevensdatum als de ophaaldatum. Een `osm.db` zonder gegevensdatum toont alleen "Opgehaald op …". — `kaartdataTekst: …` (incl. UTC/Amsterdam-datumgrens en zomertijd) en `service: osm.db zonder gegevensdatum …`; statustest controleert `tekst`
+- [x] Na "Kaartdata bijwerken": — test `bijwerken: download …`: 1e keer "Kaartdata bijgewerkt (gegevens van 24 november 2025).", zelfde bestand → "Dit was al de nieuwste kaartdata (gegevens van 24 november 2025).", nieuwer → "Kaartdata bijgewerkt (gegevens van 5 december 2025)."
   - met dezelfde gegevensdatum als nu: de melding "Dit was al de nieuwste kaartdata (gegevens van …).";
   - met nieuwere gegevens: "Kaartdata bijgewerkt (gegevens van …)."
-- [ ] De info-pop-up bij Kaartdata legt in één zin uit dat Geofabrik de gegevens één keer per dag klaarzet, van de dag ervoor.
-- [ ] Het startlog van de server noemt beide datums; `docs/DEPLOY.md` §4b is aangepast.
-- [ ] Browsercontrole 375 px met een lokaal geïmporteerd bestand.
+- [x] De info-pop-up bij Kaartdata legt in één zin uit dat Geofabrik de gegevens één keer per dag klaarzet, van de dag ervoor. — ⓘ naast de titel Kaartdata: "Geofabrik zet de kaartgegevens één keer per dag klaar, met de gegevens van de dag ervoor." (gezien in de browser)
+- [x] Het startlog van de server noemt beide datums; `docs/DEPLOY.md` §4b is aangepast. — startlog: "Lokale kaartdata: Nederland. Kaartgegevens van 4 december 2026 (Geofabrik). Opgehaald op 5 december 2026 om 12:46."; §4b bijgewerkt
+- [x] Browsercontrole 375 px met een lokaal geïmporteerd bestand. — eigen testserver met mini-`osm.db` (gemaakt met `importPbf`, gegevens 4-12-2026 22:21, opgehaald 5-12-2026 12:46) in de scratchpad, daarna opgeruimd
 
 ### Taak 6: Menuknop niet oranje als het geluid nog niet actief is (G7, L5)
 **Files:** `public/css/leiding.css`, `public/js/leiding/panel.js`.

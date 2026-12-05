@@ -661,10 +661,9 @@ function followCompute(job) {
 
 /* ---- Ronde 2 Taak 1c: lokale kaartdata (status en bijwerken) ---- */
 let osmTimer = null, osmMax = 0;
-const datum = (ms) => new Date(ms).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
 function showOsm(st) {
   const l = st?.lokaal;
-  $('osm-status').textContent = l ? `Lokale kaartdata: ${l.regioNaam}, bijgewerkt op ${datum(l.bijgewerktOp ?? l.verwerktOp)}.`
+  $('osm-status').textContent = l ? `Lokale kaartdata: ${l.regioNaam}. ${l.tekst}`
     : 'Geen lokale kaartdata — kaartdata komt van internet (Overpass).';
   const job = st?.job, busy = job?.state === 'bezig';
   $('btn-osm').disabled = busy;

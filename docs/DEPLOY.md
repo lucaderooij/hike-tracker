@@ -107,8 +107,12 @@ Nederland: `osm.db` in hetzelfde volume als de database (`/app/data/osm.db`, apa
 route (route + 1500 m) niet helemaal binnen Nederland (de grens uit `netherlands.poly` van Geofabrik), dan gebruikt de app
 zoals vroeger Overpass via internet. Het bestand overleeft `docker compose up -d --build` (het staat in het volume, niet in het image).
 
-**Status**: Beheer → kaart "Kaartdata": *Lokale kaartdata: Nederland, bijgewerkt op …* (datum van de Geofabrik-gegevens) of
-*Geen lokale kaartdata — kaartdata komt van internet (Overpass)*. De server logt hetzelfde bij het starten.
+**Status**: Beheer → kaart "Kaartdata": *Lokale kaartdata: Nederland. Kaartgegevens van 4 december 2026 (Geofabrik). Opgehaald op
+5 december 2026 om 12:46.* (de eerste datum is die van de OSM-gegevens in het bestand; Geofabrik zet die één keer per dag klaar, met de
+gegevens van de dag ervoor; de tweede is wanneer de app het bestand heeft opgehaald, in Nederlandse tijd) of
+*Geen lokale kaartdata — kaartdata komt van internet (Overpass)*. De server logt hetzelfde bij het starten. Na "Kaartdata bijwerken"
+meldt Beheer *Kaartdata bijgewerkt (gegevens van …).* of, als Geofabrik nog geen nieuwer bestand had, *Dit was al de nieuwste
+kaartdata (gegevens van …).*
 
 **Eerste import** (eenmalig, vanuit een al gedownload bestand; het gaat ook met de knop "Kaartdata bijwerken", zie hieronder).
 Download `netherlands-latest.osm.pbf` (± 1,4 GB) en `netherlands.poly` van https://download.geofabrik.de/europe/ (controleer het
@@ -125,7 +129,7 @@ docker compose logs --tail 20
 ```
 
 De import duurt ± 4 minuten (gemeten op deze pc) en toont de voortgang in procenten. Daarna moet Beheer "Lokale kaartdata:
-Nederland, bijgewerkt op …" tonen. Zonder Docker (ontwikkelen): `DATA_DIR=./data node server/osm-import.js <pbf> <poly>`.
+Nederland. Kaartgegevens van … (Geofabrik). Opgehaald op … om …." tonen. Zonder Docker (ontwikkelen): `DATA_DIR=./data node server/osm-import.js <pbf> <poly>`.
 
 **Bijwerken**: Beheer → "Kaartdata bijwerken". De server downloadt `netherlands-latest.osm.pbf`, `.md5` en `netherlands.poly` van
 Geofabrik, controleert het md5-getal, verwerkt het bestand op de achtergrond (worker thread; een lopende hike merkt er niets van) naar

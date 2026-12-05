@@ -39,7 +39,7 @@ const db = openDb(join(config.dataDir, 'hike-tracker.db'));
 // Ronde 2 Taak 1c: lokaal wegennet (apart bestand in dezelfde datamap/volume); Overpass blijft de reserve.
 const osmLocal = createOsmLocal({ dataDir: config.dataDir, region: config.osmRegion });
 const osmStatus = osmLocal.status().lokaal;
-console.info(osmStatus ? `Lokale kaartdata: ${osmStatus.regioNaam}, bijgewerkt op ${new Date(osmStatus.bijgewerktOp ?? osmStatus.verwerktOp).toISOString().slice(0, 10)}`
+console.info(osmStatus ? `Lokale kaartdata: ${osmStatus.regioNaam}. ${osmStatus.tekst}`
   : 'Geen lokale kaartdata — kaartdata komt van Overpass');
 
 const { app, httpServer } = createApp({ db, config, fetchOverpass, osmLocal });

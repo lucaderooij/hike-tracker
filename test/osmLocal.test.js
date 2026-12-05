@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { importPbf, openOsmDb, parsePoly, bboxInPoly, wayKind, relSelected, createOsmLocal } from '../server/services/osmLocal.js';
+import { importPbf, openOsmDb, parsePoly, bboxInPoly, wayKind, relSelected, createOsmLocal, kaartdataTekst } from '../server/services/osmLocal.js';
 import { createOsmData } from '../server/services/osmData.js';
 import { buildOverpassQuery, buildGraph, privateAreas } from '../server/geo/osm.js';
 import { openDb } from '../server/db/index.js';
@@ -165,7 +165,10 @@ test('service: zonder osm.db geen lokale data; importFile (worker) → status en
   assert.equal(meta.highway, 4);
   assert.ok(steps.at(-1) === 100);
   const s = local.status();
-  assert.deepEqual(s.lokaal, { regio: 'testland', regioNaam: 'Testland', bijgewerktOp: 1764892800000, verwerktOp: s.lokaal.verwerktOp });
+  assert.deepEqual(s.lokaal, { regio: 'testland', regioNaam: 'Testland', bijgewerktOp: 1764892800000, verwerktOp: s.lokaal.verwerktOp,
+    tekst: kaartdataTekst({ bijgewerktOp: 1764892800000, verwerktOp: s.lokaal.verwerktOp }) });
+  assert.ok(Math.abs(s.lokaal.verwerktOp - Date.now()) < 60000, 'ophaaldatum = moment van importeren');
+  assert.match(s.lokaal.tekst, /^Kaartgegevens van 5 december 2025 \(Geofabrik\)\. Opgehaald op \d+ \w+ \d{4} om \d{2}:\d{2}\.$/);
   assert.equal(local.query(AREA).elements.length, 5);
   assert.equal(local.query({ ...AREA, north: 52.45 }), null, 'bbox steekt buiten de poly');
   assert.deepEqual(readdirSync(dataDir).sort(), ['osm.db']);
@@ -179,6 +182,27 @@ test('service: fout in de worker (ontbrekende knoop) → luide fout, oude data b
   await assert.rejects(local.importFile(pbfMini({ nodes: NODES.slice(1) }), SQUARE), /ontbreken/);
   assert.equal(local.query(AREA).elements.length, 5);
   assert.deepEqual(readdirSync(dataDir).sort(), ['osm.db']);
+  local.close();
+});
+
+test('kaartdataTekst: gegevensdatum + ophaaldatum in Nederlandse tijd; zonder gegevensdatum alleen "Opgehaald op"', () => {
+  // 4 dec 2026 22:21 Amsterdam (= 21:21 UTC), opgehaald 5 dec 2026 12:46 Amsterdam (= 11:46 UTC)
+  const data = Date.UTC(2026, 11, 4, 21, 21), opgehaald = Date.UTC(2026, 11, 5, 11, 46);
+  assert.equal(kaartdataTekst({ bijgewerktOp: data, verwerktOp: opgehaald }),
+    'Kaartgegevens van 4 december 2026 (Geofabrik). Opgehaald op 5 december 2026 om 12:46.');
+  // grens: 23:30 UTC op 4 dec is in Amsterdam al 5 dec 00:30
+  assert.equal(kaartdataTekst({ bijgewerktOp: Date.UTC(2026, 11, 4, 23, 30), verwerktOp: Date.UTC(2026, 6, 1, 22, 5) }),
+    'Kaartgegevens van 5 december 2026 (Geofabrik). Opgehaald op 2 juli 2026 om 00:05.');
+  assert.equal(kaartdataTekst({ bijgewerktOp: null, verwerktOp: opgehaald }), 'Opgehaald op 5 december 2026 om 12:46.');
+});
+
+test('service: osm.db zonder gegevensdatum → status toont alleen "Opgehaald op …"', async () => {
+  const dataDir = mkdtempSync(join(dir, 'svc-'));
+  const local = createOsmLocal({ dataDir, region: REGION('http://x'), log: quiet });
+  await local.importFile(pbfMini({ timestamp: null }), SQUARE);
+  const l = local.status().lokaal;
+  assert.equal(l.bijgewerktOp, null);
+  assert.match(l.tekst, /^Opgehaald op \d+ \w+ \d{4} om \d{2}:\d{2}\.$/);
   local.close();
 });
 
@@ -209,6 +233,11 @@ test('bijwerken: download (nep-server) → md5 → verwerken → omschakelen; PB
     assert.equal(s.job.state, 'klaar', s.job.detail);
     assert.equal(s.job.procent, 100);
     assert.equal(s.lokaal.bijgewerktOp, 1764000000000);
+    assert.equal(s.job.message, 'Kaartdata bijgewerkt (gegevens van 24 november 2025).');
+    // zelfde bestand nog eens → al de nieuwste
+    local.startUpdate(); s = await waitJob(local);
+    assert.equal(s.job.state, 'klaar');
+    assert.equal(s.job.message, 'Dit was al de nieuwste kaartdata (gegevens van 24 november 2025).');
     assert.deepEqual(readdirSync(dataDir).sort(), ['osm.db'], 'PBF en downloadmap verwijderd');
     assert.equal(local.query(AREA).elements[0].tags.highway, 'residential');
     // nieuwe versie op de server → bijwerken → nieuwe data direct zichtbaar
@@ -217,6 +246,7 @@ test('bijwerken: download (nep-server) → md5 → verwerken → omschakelen; PB
     local.startUpdate(); s = await waitJob(local);
     assert.equal(s.job.state, 'klaar');
     assert.equal(s.lokaal.bijgewerktOp, 1764892800000);
+    assert.equal(s.job.message, 'Kaartdata bijgewerkt (gegevens van 5 december 2025).');
     assert.equal(local.query(AREA).elements[0].tags.highway, 'tertiary');
     // beschadigde download → mislukt, oude data blijft werken
     files['testland-latest.osm.pbf.md5'] = '0'.repeat(32);
