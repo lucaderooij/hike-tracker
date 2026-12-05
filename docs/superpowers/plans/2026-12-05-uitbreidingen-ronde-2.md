@@ -12,8 +12,11 @@ Gedeelde frontend-bouwstenen (melding, info-pop-up, menu) komen in `public/js/sh
 
 **Tech stack:** express, socket.io, leaflet, fast-xml-parser, qrcode (geen nieuwe dependencies).
 
-**Spec:** `docs/superpowers/specs/2026-12-02-hike-tracker-design.md` (blijft geldig) + de eisen F1–F20 hieronder (wensenlijst van de
-gebruiker, 2026-12-05) + de keuzes K1–K10 (na goedkeuring bindend).
+**Spec:** `docs/superpowers/specs/2026-12-02-hike-tracker-design.md` (blijft geldig) + de eisen F1–F23 hieronder (wensenlijst van de
+gebruiker, 2026-12-05) + de keuzes K1–K10.
+
+**Status:** ✅ **goedgekeurd door de gebruiker op 2026-12-05**, inclusief alle keuzes K1–K10 (K1 = herbouw van de tabel `teams`:
+expliciet toestemming gegeven) en de aanvullingen F21–F23. Uitvoering: subagent-driven, in een nieuwe sessie.
 
 ## Eisen (wensenlijst 2026-12-05)
 | # | Eis | Taak |
@@ -38,6 +41,9 @@ gebruiker, 2026-12-05) + de keuzes K1–K10 (na goedkeuring bindend).
 | F18 | Wedstrijdmodus (regionale/landelijke wedstrijden, 30–100+ patrouilles): geen kleuren, patrouillenaam = wedstrijdnummer, checkpoints tonen "12 van 32" | 15, 16 |
 | F19 | Namen en telefoonnummers worden direct gewist zodra een hike gearchiveerd (afgerond) wordt | 8 |
 | F20 | Eindvalidatie, uitrol, overdracht | 17 |
+| F21 | Kruispunten berekenen toont een laadindicatie met de voortgang van het proces, zodat je ziet dát er iets gebeurt en hoe ver het is | 1 |
+| F22 | Onderzoek: onafhankelijk worden van Overpass en reserveservers door het wegennet lokaal te hebben, zodat er geen foutmeldingen meer komen als die servers onbereikbaar zijn; bij go invoeren | 1b, 1c |
+| F23 | De tijd waarna meldingen verdwijnen blijft standaard 30 s, maar elke leiding kan die voor zichzelf aanpassen in het meldingenmenu | 2 |
 
 ## Analyse Overpass-fout (F4) — al uitgevoerd op 2026-12-05
 - **Wat de app doet:** "Kruispunten berekenen" vraagt het wegennet rond de route op bij publieke Overpass-servers, in deze volgorde:
@@ -55,12 +61,30 @@ gebruiker, 2026-12-05) + de keuzes K1–K10 (na goedkeuring bindend).
   voortgang in beheer, één keer ophalen per hike (groot gebied, voor beide doelen), hergebruik bij een kopie, en een begrijpelijke
   foutmelding met de echte oorzaak.
 
-## Keuzes (mijn voorstel — na jouw goedkeuring bindend)
+## Vooronderzoek lokaal wegennet (F22) — bureauonderzoek 2026-12-05
+- **Wat we nodig hebben** is klein: alleen wegen en paden (`highway=*`) plus privéterreinen, rond één route. De app gebruikt dat voor
+  kruispunten (route + 100 m) en voor afstand/navigatie (route + 1500 m).
+- **Bron zonder Overpass:** Geofabrik biedt dagelijks bijgewerkte OSM-bestanden (`.osm.pbf`) als gewone download:
+  heel Nederland ± 1,3 GB, per provincie 35–203 MB (Utrecht 95,5 MB, Noord-Holland 182 MB, Zuid-Holland 203 MB; gemeten 2026-12-05).
+  Downloaden verraadt geen hikegebied (je haalt een hele provincie of heel NL op). Schijfruimte op deze pc: 136 GB vrij.
+- **Optie A — eigen Overpass-server in Docker** (bv. image `wiktorn/overpass-api`, gevuld met een Geofabrik-bestand, dagelijks bijgewerkt):
+  de app hoeft niets te veranderen (alleen `OVERPASS_URL`). Nadelen: extra container van een derde partij, import duurt lang,
+  meerdere GB schijf en extra geheugen, nog een dienst om te onderhouden. Exacte schijf/RAM/importtijd voor NL is niet gepubliceerd → meten.
+- **Optie B — de app leest zelf een Geofabrik-bestand** (eigen PBF-lezer met `node:zlib`, geen nieuwe dependency): alleen wegen en
+  privéterreinen gaan in een eigen tabel in de bestaande SQLite-database; een kaartaanvraag wordt een lokale opzoeking. Geen extra
+  container, geen externe dienst tijdens of vóór een hike; bijwerken = periodiek opnieuw downloaden (bv. wekelijks of met een knop).
+  Nadeel: eigen code voor het bestandsformaat (± enkele honderden regels) en eenmalig verwerken van het bestand (minuten).
+- **Optie C — alleen bewaren wat ooit is opgehaald** (zit al in Taak 1): helpt bij herhalen en kopiëren, maar een nieuwe route heeft
+  nog steeds Overpass nodig.
+- **Voorlopige richting:** B, met Overpass alleen nog als reserve voor gebieden buiten het lokale bestand. Taak 1b meet A en B
+  echt en besluit; Taak 1c voert het besluit in.
+
+## Keuzes (goedgekeurd 2026-12-05)
 | # | Vraag | Voorstel |
 |---|---|---|
-| K1 | Oranje/paars en de wedstrijdmodus passen niet in de huidige database: de kolom `teams.color` staat alleen rood/geel/blauw/groen toe (CHECK-regel), en SQLite kan zo'n regel niet aanpassen. | Eenmalige migratie die de tabel `teams` opnieuw opbouwt met alle rijen en id's ongewijzigd (in één transactie, aantallen vóór/na gecontroleerd, vooraf back-up). Dit wijkt af van de regel "alleen additief" in CLAUDE.md — daarom expliciet hier ter goedkeuring. |
+| K1 | Oranje/paars en de wedstrijdmodus passen niet in de huidige database: de kolom `teams.color` staat alleen rood/geel/blauw/groen toe (CHECK-regel), en SQLite kan zo'n regel niet aanpassen. | Eenmalige migratie die de tabel `teams` opnieuw opbouwt met alle rijen en id's ongewijzigd (in één transactie, aantallen vóór/na gecontroleerd, vooraf back-up). Wijkt af van "alleen additief" in CLAUDE.md — **toestemming gegeven door de gebruiker op 2026-12-05** (alleen voor deze ene herbouw). |
 | K2 | Wat komt er onder de menuknop? | Alle navigatie (Live kaart, Beheer, Archief) en "Geluid" en "Deel mijn locatie" als schakelaars mét tekst in het menu. In de balk blijft alleen: logo, titel, menuknop (icoon met drie streepjes + het woord "Menu"). Patrouillescherm: geen menu (ongewijzigd). |
-| K3 | Welke meldingen sluiten na 30 s? | Alle meldingen (toasts, foutmeldingen, banners, ook die op het patrouillescherm) krijgen een kruisje en verdwijnen na 30 s. Uitzonderingen: vragen waarop je moet kiezen (bv. "Stop alle?") en de foutmelding bij een invulveld (die blijft tot het veld klopt). Meldingen van patrouilles zonder checkpoint blijven altijd terug te vinden in het tabblad Meldingen. |
+| K3 | Welke meldingen sluiten na 30 s? | Alle meldingen (toasts, foutmeldingen, banners, ook die op het patrouillescherm) krijgen een kruisje en verdwijnen na 30 s (leiding kan die tijd voor zichzelf aanpassen, F23). Uitzonderingen: vragen waarop je moet kiezen (bv. "Stop alle?") en de foutmelding bij een invulveld (die blijft tot het veld klopt). Meldingen van patrouilles zonder checkpoint blijven altijd terug te vinden in het tabblad Meldingen. |
 | K4 | Volgmodus bij navigeren: wat als ik de kaart zelf versleep? | Verslepen pauzeert het volgen en toont een knop "Volg mij" die het volgen hervat (met jouw zoomniveau). Zoomen pauzeert niet. Volgen stopt als de navigatie stopt. Startzoom: niveau 17 (straatniveau). |
 | K5 | Mag een gearchiveerde hike nog verwijderd worden? | Ja, alleen vanuit het archief en met een bevestiging. Verder niets meer aan te passen. "Afronden" vraagt eerst een bevestiging: "Na afronden kun je niets meer wijzigen." |
 | K6 | Wat als een uitgezette (niet-geclaimde) patrouille toch nog komt opdagen? | Leiding kan hem in beheer weer aanzetten zolang de hike actief is. Een uitgezette code geeft bij inloggen: "Deze patrouille doet niet mee. Vraag de leiding om hem aan te zetten." "Geclaimd" = er is minstens één keer met de code van die patrouille ingelogd. |
@@ -101,16 +125,63 @@ gebruiker, 2026-12-05) + de keuzes K1–K10 (na goedkeuring bindend).
 
 **Interfaces:**
 - Produces: `fetchOverpassAny(query, urls, { retries, waitMs }) → json` gooit bij falen een fout met `kind: 'overbelast' | 'storing' | 'geen-verbinding' | 'time-out'` en `detail`.
-- Produces: `POST /api/hikes/:id/checkpoints/compute` → `202 { job: { state: 'bezig', attempt, maxAttempts } }`; `GET …/compute` → `{ state: 'bezig'|'klaar'|'mislukt', attempt, message }`.
+- Produces: `POST /api/hikes/:id/checkpoints/compute` → `202 { job }`; `GET …/compute` → `{ state: 'bezig'|'klaar'|'mislukt', stap, stappen, attempt, maxAttempts, procent, message }`
+  met de stappen `'kaartdata' → 'wegen' → 'kruispunten' → 'opslaan'` (de voortgang komt ook als socket-event `compute` naar de leiding van die hike).
 - Produces: één ophaalactie per hike voor bbox route + 1500 m, opgeslagen in `osm_cache`; kruispunten (route + 100 m) en wegennet (Taak 16 van ronde 1) lezen daaruit. Een kopie van een hike met dezelfde route hergebruikt de cache.
 
 **Definition of Done:**
 - [ ] Test: eerste endpoint geeft 502, tweede poging op hetzelfde endpoint lukt → resultaat, geen fout; wachttijd tussen pogingen loopt op (bv. 10 s, 30 s, 60 s; in tests via `waitMs` op 0).
 - [ ] Test: HTML met "runtime error … osm3s_osm_base" → `kind: 'storing'`; HTTP 502/503/504/429 → `'overbelast'`; time-out → `'time-out'`.
 - [ ] Test: kruispunten berekenen en het wegennet doen samen hoogstens **één** Overpass-aanvraag per hike; een kopie van een hike met dezelfde route doet er **nul**.
-- [ ] Beheer: tijdens het ophalen staat er "Kaartdata ophalen… poging 2 van 4"; de knop is dan uitgeschakeld; bij klaar verschijnen de kruispunten zonder herladen.
+- [ ] Laadindicatie (F21): na "Kruispunten berekenen" verschijnt direct een voortgangsbalk met de huidige stap in gewone woorden
+      ("Kaartdata ophalen — poging 2 van 4", "Wegen verwerken", "Kruispunten zoeken", "Opslaan") en een percentage dat alleen oploopt;
+      tijdens het wachten tussen pogingen een aftelling ("Nieuwe poging over 25 s"). De knop is dan uitgeschakeld; bij klaar verschijnen
+      de kruispunten zonder herladen en verdwijnt de balk. Na herladen of op een tweede apparaat is een lopende berekening ook te zien.
+- [ ] Test: de voortgang doorloopt de stappen in volgorde, `procent` daalt nooit, en bij mislukken staat `state: 'mislukt'` met de oorzaak.
 - [ ] Bij mislukken een begrijpelijke melding met de oorzaak, bv. "De kaartserver is overbelast. Probeer het over een paar minuten opnieuw." of "De kaartservers hebben een storing. Probeer het later opnieuw of zet de kruispunten met de hand."
 - [ ] Lokale controle met `OVERPASS_URL` naar een nep-server die eerst 502 en dan geldige data geeft: kruispunten verschijnen (DoD-bewijs in commitbeschrijving).
+
+### Taak 1b: Onderzoek — wegennet lokaal, onafhankelijk van Overpass (spike)
+
+**Files:** Create: `scripts/spike-lokaal-wegennet.js` (wegwerp-prototype, geen productiecode); verslag in `docs/DECISIONS.md`
+
+**Aanpak:** meet optie B (eigen PBF-lezer met `node:zlib`, alleen `highway`-wegen + privéterreinen naar een tabel in een **kopie** van de
+database) op `utrecht-latest.osm.pbf` en `netherlands-latest.osm.pbf` van Geofabrik. Optie A (eigen Overpass-container) alleen op papier
+vergelijken, plus hooguit een proef met het provinciebestand **nadat de gebruiker toestemming geeft om het Docker-image van een derde
+partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar de scratchpad, nooit in git.
+
+**Definition of Done:**
+- [ ] Optie B gemeten voor Utrecht en heel NL: verwerkingstijd, piekgeheugen, schijfruimte van de tabel, tijd van een lokale opzoeking
+      voor de Speeltuin-route (route + 1500 m).
+- [ ] Gelijkwaardigheid: voor de Speeltuin-route en de demoroute Abcoude geven lokaal en Overpass dezelfde kruispunten
+      (aantal en posities binnen 2 m) en een wegennet met ± 1 % hetzelfde aantal knopen/segmenten; verschillen verklaard.
+- [ ] Go-criteria: (a) opzoeking ≤ 2 s; (b) verwerken van NL ≤ 15 min en ≤ 2 GB geheugen; (c) gelijkwaardig zoals hierboven;
+      (d) geen nieuwe dependency en geen extra container.
+- [ ] Verslag in `docs/DECISIONS.md` (go/no-go, gekozen optie, hoe en hoe vaak bijwerken, welke regio's standaard, reserve via
+      Overpass) en kort in de chat. Bij **no-go**: Taak 1c overslaan, Taak 1 blijft de oplossing.
+
+### Taak 1c: Lokaal wegennet invoeren (alleen bij go uit Taak 1b)
+
+**Files:**
+- Create: `server/geo/pbf.js` (PBF lezen, alleen wat we nodig hebben), `server/services/osmLocal.js` (import, opzoeken per bbox,
+  bijwerken), tabel(len) voor wegen/privéterreinen via `migrate(db)`
+- Modify: `server/index.js` (`fetchOverpass` probeert eerst lokaal), `server/config.js` (regio's, datamap), `public/beheer.html` +
+  `public/js/beheer.js` (status "Lokale kaartdata: Utrecht, bijgewerkt op …" en knop "Kaartdata bijwerken" met voortgang),
+  `docs/DEPLOY.md` (eerste import, bijwerken, schijfruimte)
+- Test: `test/pbf.test.js` (klein fixture-bestand dat in de test wordt gemaakt, geen echte data in git), `test/osmLocal.test.js`
+
+**Interfaces:**
+- Produces: `osmLocal.query(bbox) → overpass-achtige json` (zelfde vorm als nu, zodat `buildGraph`/`walkGraph` ongewijzigd blijven) of
+  `null` als de bbox buiten de lokale data valt → dan Overpass als reserve (Taak 1).
+
+**Definition of Done:**
+- [ ] Test: een in de test gemaakt mini-PBF met wegen, een privéterrein en een niet-relevante node → alleen de wegen en het terrein
+      komen in de tabel; `query(bbox)` geeft precies wat in dat gebied ligt.
+- [ ] Kruispunten berekenen en het wegennet voor afstand/navigatie werken **met internet uit** (lokale controle: Overpass-URL naar een
+      niet-bestaand adres) voor de Speeltuin-route; buiten het lokale gebied valt het terug op Overpass met de duidelijke melding uit Taak 1.
+- [ ] Beheer toont welke regio('s) lokaal zijn en van wanneer; "Kaartdata bijwerken" downloadt en verwerkt opnieuw met de laadindicatie
+      uit Taak 1, zonder dat een lopende hike hapert (verwerken op de achtergrond, in stukjes).
+- [ ] Docker: de lokale kaartdata staat in het bestaande volume (overleeft een herbouw van het image); eerste import beschreven in `docs/DEPLOY.md`.
 
 ### Taak 2: Meldingen met sluitkruisje en automatisch weg na 30 s
 
@@ -120,13 +191,17 @@ gebruiker, 2026-12-05) + de keuzes K1–K10 (na goedkeuring bindend).
 - Test: `test/ui.melding.test.js` (DOM-loze test van timer-/sluitlogica), bestaande `test/*.ids.test.js`
 
 **Interfaces:**
-- Produces: `toonMelding({ tekst, soort: 'info'|'fout'|'succes'|'team', team?, duurMs = 30000, actie? }) → { sluit() }` — kruisje (≥ 48 px, `aria-label="Sluiten"`), sluit na `duurMs`, pauzeert de timer zolang de muis erop staat of de melding focus heeft.
+- Produces: `toonMelding({ tekst, soort: 'info'|'fout'|'succes'|'team', team?, duurMs = meldingDuur(), actie? }) → { sluit() }` — kruisje (≥ 48 px, `aria-label="Sluiten"`), sluit na `duurMs`, pauzeert de timer zolang de muis erop staat of de melding focus heeft.
+- Produces: `meldingDuur() → ms | null` (`null` = niet automatisch sluiten) uit `localStorage['ht_melding_duur']`, standaard 30000; keuzes 10 s, 30 s, 1 min, 2 min, 5 min, "Niet automatisch".
 
 **Definition of Done:**
 - [ ] Inventaris in `docs/DECISIONS.md`: lijst van álle meldingen/banners per pagina met "kruisje ✔ / 30 s ✔" of de uitzondering uit K3.
 - [ ] Elke melding uit die lijst heeft een kruisje en verdwijnt na 30 s (browsercontrole op 375 px: leiding, beheer, archief, patrouille, inloggen), ook de Overpass-foutmelding in beheer.
 - [ ] Uitzonderingen volgens K3 blijven staan (keuzevraag, veldfout); meldingen "geen checkpoint" blijven in het tabblad Meldingen staan nadat de toast weg is.
 - [ ] Test: na 30 s weg; kruisje sluit direct; timer pauzeert bij hover/focus.
+- [ ] F23: in het tabblad Meldingen van het leidingscherm (bovenaan) een keuze "Meldingen verdwijnen na: 30 s" met de keuzes uit
+      `meldingDuur`; geldt per leiding (per apparaat bewaard), standaard 30 s, direct van kracht voor nieuwe meldingen en blijft na herladen.
+      Patrouilles houden altijd 30 s. Test: opgeslagen keuze wordt gebruikt; "Niet automatisch" sluit alleen met het kruisje.
 - [ ] Schermlezer: meldingen in een `aria-live`-gebied, het kruisje is met het toetsenbord bereikbaar.
 
 ### Taak 3: Eén menuknop op alle leidingpagina's + "Geschiedenis" wordt "Archief"
@@ -357,4 +432,5 @@ gebruiker, 2026-12-05) + de keuzes K1–K10 (na goedkeuring bindend).
 - [ ] Simulator `--scenario grondig` op de demoroute zonder fouten (4 en 6 teams) en een wedstrijdrun met 100 patrouilles; browsercontrole van alle F-eisen op 375 px (leiding, patrouille, beheer, archief) in `docs/VALIDATION.md`.
 - [ ] Eindreview (reviewer-subagent, opus/high) over alle taken; bevindingen opgelost of als bekend punt vastgelegd.
 - [ ] Vooraf back-up van het productievolume; migratie (incl. herbouw `teams`, K1) eerst getest op een kopie; daarna image herbouwd, `docker compose up -d`, `/api/health` via de Funnel → `{"ok":true}`; aantallen vóór/na gelijk; contacten van de afgeronde hike 2 gewist.
+- [ ] Bij go uit Taak 1b: lokale kaartdata in productie geïmporteerd en "Kruispunten berekenen" werkt in productie zonder Overpass.
 - [ ] `docs/HANDOVER.md` bijgewerkt (status per taak, wat je op echte telefoons moet testen: volgmodus, power-ups, chat, QR-blad printen, 6 kleuren buiten).

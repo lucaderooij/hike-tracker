@@ -130,7 +130,10 @@ Het design system "Bospad" (`DESIGN.md`, `docs/design-system/`) is in 8 taken op
 - Repository: https://github.com/lucaderooij/hike-tracker (privé), branch `main`.
 
 ## Zo start je de development-sessie
-Open een nieuwe sessie in deze map en geef als opdracht bijvoorbeeld:
+**Actueel (ronde 2, plan `docs/superpowers/plans/2026-12-05-uitbreidingen-ronde-2.md`, goedgekeurd 2026-12-05):**
+open een nieuwe sessie in deze map en plak de prompt uit `docs/superpowers/plans/2026-12-05-startprompt-ronde-2.md`.
+
+Eerdere rondes werden gestart met:
 
 > Lees `docs/HANDOVER.md`, de spec en het plan. Voer het plan uit vanaf Task 1 met
 > superpowers:subagent-driven-development. Gebruik voor implementer-subagents model opus met effort low,
