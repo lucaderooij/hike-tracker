@@ -270,9 +270,9 @@ het vinden van kruispunten en voor het bijhouden van de voortgang (2 × de waard
 "Afstand buiten de route").
 
 **Definition of Done:**
-- [ ] Nieuwe labels en info-teksten (B1), elk met een voorbeeld, voor: matchtolerantie, hoogste loopsnelheid, extra afstand, voortgangsvenster en afstreepstraal. Het gedrag verandert niet.
-- [ ] De info-teksten leggen het verschil uit tussen "Afstand buiten de route" en de matchtolerantie.
-- [ ] Browsercontrole 375 px; de info-pop-ups passen in beeld.
+- [x] Nieuwe labels en info-teksten (B1), elk met een voorbeeld, voor: matchtolerantie, hoogste loopsnelheid, extra afstand, voortgangsvenster en afstreepstraal. Het gedrag verandert niet. ✔ `public/beheer.html`: 6 nieuwe teksten met voorbeeld (marge 12 m → 2× = 24 m, 3 m/s → 180 m/min, 75 m → 255 m, venster 960–1040 m, straal 15 m); geen servercode gewijzigd; `test/beheer.ids.test.js` groen.
+- [x] De info-teksten leggen het verschil uit tussen "Afstand buiten de route" en de matchtolerantie. ✔ beide ⓘ verwijzen naar elkaar ("Dit is niet Afstand buiten de route…" / "staat los van de marge…").
+- [x] Browsercontrole 375 px; de info-pop-ups passen in beeld. ✔ 375×812: alle 6 pop-ups binnen beeld (links ≥ 12, rechts ≤ 363, onder ≤ 645 px), niet afgekapt.
 
 ### Taak 13: Eindvalidatie en uitrol
 **Definition of Done:**

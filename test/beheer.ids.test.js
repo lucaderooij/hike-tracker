@@ -37,7 +37,11 @@ test('toelichtingen: hoogstens 3 korte zinnen, geen vaktermen', () => {
 test('labels van (geavanceerde) instellingen zonder vaktermen', () => {
   const labels = [...form.matchAll(/class="ht-veld__label"[^>]*>([^<]*)</g)].map((m) => m[1]);
   for (const l of labels) assert.doesNotMatch(l, /matchtolerantie|voortgangsvenster|voortgangsmarge|vooruitkijkvenster|GPS-onnauwkeurigheid|meldingsdrempel/i, l);
-  assert.ok(labels.some((l) => l.includes('Hoe ver van de route nog &quot;op de route&quot; is (m)')));
+  assert.ok(labels.some((l) => l.includes('Marge voor kruispunten en voortgang (m)')));
+  // Taak 12: de marge en "Afstand buiten de route" verwijzen naar elkaar.
+  const info = (id) => decode(form.split('\n').find((r) => r.includes(`for="${id}"`)).match(/data-info="([^"]*)"/)[1]);
+  assert.match(info('set-matchToleranceM'), /Afstand buiten de route/);
+  assert.match(info('set-offRouteM'), /marge voor kruispunten en voortgang/);
 });
 
 test('infoKnop: ⓘ-knop met aria-label, pop-up sluit met kruisje, erbuiten en Escape', () => {

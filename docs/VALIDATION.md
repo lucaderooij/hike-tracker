@@ -423,3 +423,7 @@ en ook in `corrections.by` (bv. "Leiding Test" bij een handmatige bonus). Dat la
   - Checkpoint-pop-up wedstrijd: "1 van 9 gehaald", "Patrouille 1: gehaald"; gewone modus ongewijzigd.
   - Archief-logboek: "Alle patrouilles aangezet (10)", "10 patrouilles toegevoegd vanaf nummer 1", "Hike geactiveerd (10 patrouilles niet aangemeld, uitgezet)", "Klok Patrouille 4 gestart".
   - Pil "Wie ben jij?": aria-label "Wie ben jij? Vul je naam en telefoonnummer in".
+
+### Taak 12 — teksten geavanceerde instellingen
+- Labels/ⓘ-teksten van afstreepstraal, afstand buiten de route, marge voor kruispunten en voortgang (was "Hoe ver van de route nog op de route is"), hoogste loopsnelheid, extra afstand en ruimte vóór/achter de patrouille herschreven, elk met een voorbeeld; gecontroleerd tegen `junctions.js`, `tracking.js` (2 × matchToleranceM), `progress.js`, `offRoute.js`. Geen gedragswijziging.
+- `npm test`: 560/560 groen. Browser 375×812 (eigen testserver): alle 6 pop-ups volledig in beeld. sw-cache v42 → v43.
