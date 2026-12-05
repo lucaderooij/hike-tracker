@@ -132,18 +132,18 @@ Volgorde: Taak 1 t/m 13.
 **Definition of Done:**
 - [x] Na een geslaagde "Team toevoegen" staat de cursor in het lege veld Naam en staat de kleurkeuze op de eerstvolgende vrije kleur. Je kunt meteen de volgende naam typen en op Enter drukken. (Browser 375 px: focus in Naam, veld leeg, kleur volgende vrije.)
 - [x] Bij een fout (bijvoorbeeld een dubbele naam) blijft de ingevulde naam staan en staat de cursor in het veld Naam. (Server staat dubbele namen toe; getest met naam van alleen spaties → 400: waarde blijft, focus in Naam.)
-- [ ] Na het 6e team (het formulier verdwijnt) gaat de focus naar de aanwijzing uit Taak 3, niet naar het begin van de pagina. (Nu: focus naar kop Teams `#teams-titel`, getest; focus naar aanwijzing wordt in Taak 3 gecontroleerd.)
+- [x] Na het 6e team (het formulier verdwijnt) gaat de focus naar de aanwijzing uit Taak 3, niet naar het begin van de pagina. (Taak 3, 375 px: 6e team met Enter toegevoegd → `document.activeElement` = `#teams-wedstrijd-hint`, teller 6/6; staat de aanwijzing er niet, dan terugval op `#teams-titel`.)
 - [x] Browsercontrole 375 px: 3 teams achter elkaar toevoegen alleen met het toetsenbord (naam, Enter), zonder te klikken.
 
 ### Taak 3: Aanwijzing "meer dan 6 patrouilles → wedstrijdmodus" (G4)
 **Files:** `public/beheer.html`, `public/js/beheer.js`, eventueel `public/css/beheer.css`.
 
 **Definition of Done:**
-- [ ] In een concept in de gewone modus staat bij Teams: "Meer dan 6 patrouilles? Zet dan de wedstrijdmodus aan." met de link "Naar wedstrijdmodus".
-- [ ] De link scrolt naar de schakelaar Wedstrijdmodus in Instellingen, zet de focus erop en laat hem kort oplichten. Het is een gewone link (`href="#set-wedstrijd"`), dus hij werkt ook met toetsenbord en schermlezer.
-- [ ] De aanwijzing staat er niet in de wedstrijdmodus, niet bij een actieve hike en niet in het archief.
-- [ ] Bij 6/6 teams staat de aanwijzing direct onder de lijst (het formulier is dan weg).
-- [ ] Het tikdoel van de link is ≥ 48 px hoog; browsercontrole 375 px.
+- [x] In een concept in de gewone modus staat bij Teams: "Meer dan 6 patrouilles? Zet dan de wedstrijdmodus aan." met de link "Naar wedstrijdmodus". (375 px: concept met 0 en 5 teams → zichtbaar, tekst klopt.)
+- [x] De link scrolt naar de schakelaar Wedstrijdmodus in Instellingen, zet de focus erop en laat hem kort oplichten. Het is een gewone link (`href="#set-wedstrijd"`), dus hij werkt ook met toetsenbord en schermlezer. (375 px: echte Enter op de link → focus `#set-wedstrijd`, rij krijgt `bh-oplicht` (achtergrond `--blad-zacht`), rij in beeld; schermafdruk bekeken. Is de schakelaar vergrendeld (concept met teams, tot Taak 4), dan focus op de uitleg `#wedstrijd-slot`.)
+- [x] De aanwijzing staat er niet in de wedstrijdmodus, niet bij een actieve hike en niet in het archief. (wedstrijd-concept 0/150 → verborgen; actieve hike → verborgen; afgeronde hike → doorgestuurd naar `/hike.html`, geen aanwijzing.)
+- [x] Bij 6/6 teams staat de aanwijzing direct onder de lijst (het formulier is dan weg). (zichtbare volgorde: … `team-list`, `teams-wedstrijd-hint`.)
+- [x] Het tikdoel van de link is ≥ 48 px hoog; browsercontrole 375 px. (link 48 px hoog gemeten; pagina 375 px breed, geen horizontale scroll.)
 
 ### Taak 4: Wedstrijdmodus — tekst en omzetten met patrouilles (G5, L3)
 **Files:** `server/services/hikeService.js` (wijzigen wedstrijdmodus), `public/beheer.html`, `public/js/beheer.js`, test `test/wedstrijd.api.test.js`.

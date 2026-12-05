@@ -184,6 +184,7 @@ function render() {
   $('btn-alle-aan').dataset.aantal = String(aantalUit);
   $('team-zoek-veld').hidden = !(wedstrijd && teams.length > 0);
   if (wedstrijd) {
+    $('teams-wedstrijd-hint').hidden = true;
     for (const t of sorteerTeams(teams, hike)) ul.append(wedstrijdItem(t, st));
     filterTeams();
     $('team-form').hidden = true;
@@ -202,6 +203,8 @@ function render() {
   const sel = $('team-form').color; sel.replaceChildren();
   for (const c of Object.keys(TEAM_COLORS)) if (!used.has(c)) sel.append(el('option', { value: c, textContent: TEAM_NAME[c] ?? c }));
   $('team-form').hidden = st !== 'concept' || teams.length >= MAX_PATROUILLES;
+  // Ronde 3 Taak 3 (G4): aanwijzing naar de wedstrijdmodus, alleen in een concept in de gewone modus.
+  $('teams-wedstrijd-hint').hidden = st !== 'concept';
 }
 
 const qrUrls = new Map(); // teamId -> {code, url}
@@ -569,14 +572,32 @@ function wireDetail() {
     if (r) { say(`${r.teams.length} patrouilles toegevoegd`); f.aantal.value = ''; dirty.delete(f); await reload(); }
   });
 
+  // Ronde 3 Taak 3 (G4): gewone link naar #set-wedstrijd; scrol erheen, focus op de schakelaar en laat hem kort oplichten.
+  let oplichtTimer = null;
+  $('naar-wedstrijd').addEventListener('click', (ev) => {
+    ev.preventDefault();
+    const sw = $('set-wedstrijd');
+    const rij = sw.closest('.bh-schakelrij') ?? sw;
+    const rustig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    rij.scrollIntoView({ behavior: rustig ? 'auto' : 'smooth', block: 'center' });
+    // Is de schakelaar (nog) vergrendeld, dan de focus op de uitleg eronder (een uitgeschakeld veld krijgt geen focus).
+    (sw.disabled && !$('wedstrijd-slot').hidden ? $('wedstrijd-slot') : sw).focus({ preventScroll: true });
+    // Met een timer weghalen: bij reduced motion is er geen animatie en dus geen animationend.
+    clearTimeout(oplichtTimer);
+    rij.classList.remove('bh-oplicht'); void rij.offsetWidth; rij.classList.add('bh-oplicht');
+    oplichtTimer = setTimeout(() => rij.classList.remove('bh-oplicht'), 1600);
+  });
+
   $('team-form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const f = ev.target;
     if (await api(`/api/hikes/${hikeId}/teams`, { method: 'POST', body: { name: f.name.value, color: f.color.value } })) {
       f.reset(); await reload();
-      // G3: meteen de volgende naam kunnen typen; na het 6e team (formulier weg) naar de kop van Teams
-      // (Taak 3 zet de focus hier op de aanwijzing #teams-wedstrijd-hint).
-      if (!f.hidden) f.name.focus(); else $('teams-titel').focus();
+      // G3: meteen de volgende naam kunnen typen; na het 6e team (formulier weg) naar de aanwijzing
+      // over de wedstrijdmodus, of (als die er niet staat) naar de kop van Teams.
+      if (!f.hidden) f.name.focus();
+      else if (!$('teams-wedstrijd-hint').hidden) $('teams-wedstrijd-hint').focus();
+      else $('teams-titel').focus();
     } else f.name.focus();
   });
 }

@@ -357,3 +357,11 @@ en ook in `corrections.by` (bv. "Leiding Test" bij een handmatige bonus). Dat la
 - Gewone modus, 6 lange namen + kleur: bij 8/12/15/20 passen 2 regels naam + QR + code in het vak.
 - 375 px (headless Edge, mobiele emulatie): standaard 15, opties 8/12/15/20, wissel → direct opnieuw opgebouwd, onthouden na herladen; select en knop 48 px; pagina zelf niet breder dan 375 px (blad scrollt horizontaal).
 - Fixronde 1 (review): print-CSS zet `.qb-blad`/`.qb-vak` op `overflow: visible`; pagina-blok 270 mm (7 mm speling). Opnieuw: pagina's bij scale 1, scale 0,93 én 12,7 mm marges (Safari/Letter-achtig) voor alle opties 8 → 19, 12 → 13, 15 → 10, 20 → 8; hoekdecodering 8/8 OK, 0 foute URL's; symbool 36,8 mm (8, 12) en 30,6 mm (15, 20); 2-regelige namen passen bij alle opties.
+
+### Taak 3 — aanwijzing wedstrijdmodus (G4)
+- `npm test`: 537/537 groen.
+- Lokale server (eigen testdata in scratch-map, eigen testcode), ingebouwde browser 375 px:
+  - Concept gewone modus 5/6: aanwijzing zichtbaar; 6e team met Enter → teller 6/6, formulier weg, aanwijzing direct onder de lijst, focus op `#teams-wedstrijd-hint` (Taak 2 DoD 3).
+  - Link 48 px hoog; pagina 375 px breed.
+  - Concept zonder teams: echte Enter op de link → focus `#set-wedstrijd`, rij licht op, in beeld. Concept met teams (schakelaar nog vergrendeld): focus op `#wedstrijd-slot`.
+  - Wedstrijd-concept, actieve hike: aanwijzing verborgen; afgeronde hike: doorgestuurd naar het archief, geen aanwijzing.
