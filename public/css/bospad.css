@@ -292,3 +292,6 @@
 .ht-menu__link:hover { background: var(--mos-zacht); }
 .ht-menu__link[aria-current="page"] { background: var(--mos-zacht); box-shadow: inset 3px 0 0 var(--den); }
 .ht-menu__schakelaars { display: grid; gap: var(--ruimte-2); padding: var(--ruimte-2) 6px 2px; border-top: 1px solid var(--lijn); }
+
+/* Tekst alleen voor schermlezers (ronde 2 Taak 5: "1e plaats", "geen plaats"). */
+.ht-visueel-verborgen { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

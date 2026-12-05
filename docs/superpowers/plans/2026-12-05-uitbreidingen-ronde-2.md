@@ -246,10 +246,10 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
 - Test: `test/leiding.ids.test.js`; browsercontrole
 
 **Definition of Done:**
-- [ ] Pop-up van een leiding: naam alleen in de kop, daaronder direct telefoonnummer en belknop (F1). Patrouille-pop-up ongewijzigd.
-- [ ] Teams-tab: de patrouilles staan in een vaste volgorde (kleurvolgorde, in de wedstrijdmodus op nummer); de plaats in het klassement staat als getal bij elk team ("1e", "2e" …) in plaats van de volgorde te veranderen.
-- [ ] Straf- of bonustijd toevoegen of verwijderen: het team blijft op dezelfde plek, het formulier blijft open en het scherm springt niet (browsercontrole: 3 correcties achter elkaar bij het onderste team, positie en focus blijven).
-- [ ] Live updates van andere teams tijdens het typen verplaatsen niets.
+- [x] Pop-up van een leiding: naam alleen in de kop, daaronder direct telefoonnummer en belknop (F1). Patrouille-pop-up ongewijzigd. (browsercontrole controller 2026-12-05, 375 px: naam alleen in de kop, daaronder nummer en Bel)
+- [x] Teams-tab: de patrouilles staan in een vaste volgorde (kleurvolgorde, in de wedstrijdmodus op nummer); de plaats in het klassement staat als getal bij elk team ("1e", "2e" …) in plaats van de volgorde te veranderen. (`volgorde.js`, unit tests in `test/leiding.ids.test.js`)
+- [x] Straf- of bonustijd toevoegen of verwijderen: het team blijft op dezelfde plek, het formulier blijft open en het scherm springt niet (browsercontrole: 3 correcties achter elkaar bij het onderste team, positie en focus blijven). (browsercontrole controller 2026-12-05, 375 px: 3 correcties met echte toetsen bij het onderste team, invoerveld blijft op 382 px, focus blijft, volgorde gelijk; na Verwijder focus naar volgende Verwijder-knop)
+- [x] Live updates van andere teams tijdens het typen verplaatsen niets. (browsercontrole controller 2026-12-05: correctie bij team erboven tijdens typen → veld 382→381 px, focus en invoer blijven; kaarthoogte-wijzigingen via scroll-anker, codecheck re-review)
 
 ### Taak 6: Navigatie met volgmodus
 

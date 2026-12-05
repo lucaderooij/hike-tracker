@@ -312,16 +312,16 @@ export function createMap(container) {
   let dirty = false; // contactupdate gemist omdat er focus in de pop-up stond
   const isPerson = (target) => target instanceof Element && target.closest('[data-person]');
 
-  function contactRow(name, phone) {
+  /** Contactregel; name = null laat de naam weg (leiding-pop-up: naam staat al in de kop, F1). */
+  function contactRow(name, phone, belNaam = name) {
     const li = document.createElement('li'); li.className = 'person-popup__contact';
     const txt = document.createElement('div'); txt.className = 'person-popup__tekst';
-    const n = document.createElement('span'); n.className = 'person-popup__naam'; n.textContent = name ?? '';
-    txt.append(n);
+    if (name != null) { const n = document.createElement('span'); n.className = 'person-popup__naam'; n.textContent = name; txt.append(n); }
     if (phone) {
       const nr = document.createElement('span'); nr.className = 'person-popup__nr'; nr.textContent = formatPhone(phone);
       txt.append(nr); li.append(txt);
       const a = document.createElement('a'); a.className = 'ht-btn ht-btn--primair person-popup__bel';
-      a.href = `tel:${phone}`; a.textContent = 'Bel'; a.setAttribute('aria-label', `Bel ${name ?? ''}`.trim());
+      a.href = `tel:${phone}`; a.textContent = 'Bel'; a.setAttribute('aria-label', `Bel ${belNaam ?? ''}`.trim());
       li.append(a);
     } else {
       const g = document.createElement('span'); g.className = 'person-popup__geen'; g.textContent = 'Geen telefoonnummer bekend';
@@ -344,7 +344,7 @@ export function createMap(container) {
     if (kind === 'team') {
       if (p.contacts?.length) for (const c of p.contacts) ul.append(contactRow(c.name, c.phone));
       else { const li = document.createElement('li'); li.className = 'person-popup__geen'; li.textContent = 'Geen telefoonnummer bekend'; ul.append(li); }
-    } else ul.append(contactRow(id, p.phone));
+    } else ul.append(contactRow(null, p.phone, id));
     const ago = document.createElement('p'); ago.className = 'person-popup__ago';
     const actions = document.createElement('div'); actions.className = 'person-popup__acties';
     // Uitbreiding Taak 10: navigeren naar het team — op deze kaart (deel B) of via Google Maps (deel A).

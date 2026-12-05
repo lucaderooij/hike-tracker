@@ -4,6 +4,7 @@ import { TEAM_LETTER } from '../shared/colors.js';
 import { icon } from '../shared/icons.js';
 import { toonMelding, meldingDuur, zetMeldingDuur, DUUR_KEUZES } from '../shared/melding.js';
 import { formatAgo, formatDuration, formatTime, formatDistance } from '../shared/format.js';
+import { sorteerTeams, plaatsen } from './volgorde.js';
 
 const CLOCK_LABELS = { not_started: 'Nog niet gestart', running: 'Loopt', paused: 'Gepauzeerd', finished: 'Gefinisht' };
 const distM = (a, b) => {
@@ -11,7 +12,6 @@ const distM = (a, b) => {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
   return 2 * 6371000 * Math.asin(Math.sqrt(h));
 };
-const COLOR_ORDER = ['rood', 'geel', 'blauw', 'groen'];
 const CLOCK_CHIP = { not_started: 'ht-chip--rust', running: 'ht-chip--goed ht-chip--dot', paused: 'ht-chip--let-op ht-chip--dot', finished: 'ht-chip--info' };
 const ALL_DONE = { start: 'Gestart', pause: 'Gepauzeerd', resume: 'Hervat', stop: 'Gestopt', undo_stop: 'Hersteld' };
 const ALL_NONE = { start: 'Niets gestart', pause: 'Niets gepauzeerd', resume: 'Niets hervat', stop: 'Niets gestopt', undo_stop: 'Niets hersteld' };
@@ -98,7 +98,7 @@ export function createPanel(els, hub, api) {
   const teamsOf = () => {
     const st = hub.state;
     if (!st) return [];
-    return [...st.teams.values()].sort((a, b) => COLOR_ORDER.indexOf(a.color) - COLOR_ORDER.indexOf(b.color));
+    return sorteerTeams(st.teams.values(), st.hike);
   };
   const elapsed = (t, now = Date.now()) => {
     const c = t.clock; if (!c) return 0;
@@ -281,41 +281,110 @@ export function createPanel(els, hub, api) {
     return f;
   }
 
-  function renderRanking() {
-    // Niet herbouwen terwijl er in een correctieformulier getypt wordt: later opnieuw proberen.
-    if (rankingBox.contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName)) { scheduleRanking(1000); return; }
+  // Taak 5 (F15): vaste volgorde (volgorde.js); de plaats staat als "1e", "2e" … bij het team.
+  // Rijen worden per team-id ter plekke bijgewerkt (nooit herbouwd), zodat een open correctieformulier,
+  // de focus, ingevulde waarden en de scrollpositie blijven staan, ook bij live updates van andere teams.
+  const rankRows = new Map(); // teamId -> {root, pos, disc, name, chip, start, corr, ref}
+  const leegRank = el('p', { class: 'ht-muted', text: 'Geen teams' });
+  function rankRow(t) {
+    const r = {
+      pos: el('span', { class: 'ht-plaats rank-pos' }), disc: disc(t.color, true), name: el('span', { class: 'rank-name' }),
+      chip: el('span', { class: 'ht-chip' }), start: el('span'), corr: el('ul', { class: 'corr-list' }),
+      ref: { t, measured: el('span', { class: 'ht-num' }), final: el('strong', { class: 'ht-num' }), paused: el('span', { class: 'ht-num' }) },
+    };
+    r.root = el('div', { class: 'rank-row' },
+      el('div', { class: 'rank-head' }, r.pos, r.disc, r.name, r.chip),
+      el('div', { class: 'rank-times ht-muted' }, r.start, r.ref.paused),
+      el('div', { class: 'rank-times' }, el('span', { text: 'Gemeten: ' }), r.ref.measured, el('span', { text: ' · Eindtijd: ' }), r.ref.final),
+      r.corr, formFor(t));
+    return r;
+  }
+  // Fix ronde 1: handmatige scroll-anker. Het veld waarin je bezig bent (focus, anders het laatst gebruikte
+  // correctieformulier) houdt dezelfde plek op het scherm als lijsten erboven groeien of krimpen (ook iOS Safari).
+  // Eén anker rond de hele update (kaarten, meldingen én klassement): alles boven het anker in .panel telt mee.
+  let lastForm = null;
+  const wisIndex = new Map(); // teamId -> index van de aangetikte Verwijder-knop (vóór guarded hem uitschakelt)
+  let ankerDiepte = 0, focusNa = null;
+  function scrollAnker() {
+    const box = rankingBox.closest('.panel');
+    if (!box) return () => {};
+    const act = document.activeElement;
+    let anker = act && act !== document.body && rankingBox.contains(act) ? act : null;
+    if (!anker && lastForm?.isConnected) {
+      // Laatst gebruikte formulier alleen als het (deels) zichtbaar is; anders niet ankeren.
+      const f = lastForm.getBoundingClientRect(), b = box.getBoundingClientRect();
+      if (f.bottom > b.top && f.top < b.bottom) anker = lastForm;
+    }
+    if (!anker) return () => {};
+    const voor = anker.getBoundingClientRect().top;
+    return (nieuw = anker) => {
+      if (!nieuw.isConnected) return;
+      const d = Math.round(nieuw.getBoundingClientRect().top - voor);
+      if (d) box.scrollTop += d; // alleen schrijven bij verschil (iOS-momentumscroll niet stoppen)
+    };
+  }
+  /** Voert fn uit binnen één scroll-anker; geneste aanroepen delen het buitenste anker. */
+  function metAnker(fn) {
+    if (ankerDiepte) return fn();
+    ankerDiepte++;
+    const herstel = scrollAnker();
+    try { return fn(); } finally {
+      ankerDiepte--;
+      const n = focusNa; focusNa = null;
+      if (n) { n.focus({ preventScroll: true }); herstel(n); } else herstel();
+    }
+  }
+  function renderRanking() { metAnker(renderRankingNu); }
+  function renderRankingNu() {
     const now = Date.now();
-    const rank = (t) => ({ finished: 0, running: 1, paused: 1, not_started: 2 }[t.clock?.status ?? 'not_started'] ?? 1);
-    const list = teamsOf().sort((a, b) => {
-      if (rank(a) !== rank(b)) return rank(a) - rank(b);
-      return finalMs(a, now) - finalMs(b, now);
-    });
+    // focusNa: na "Verwijder" focus naar de volgende Verwijder-knop of het tijdveld van het formulier // na "Verwijder": focus naar de volgende Verwijder-knop of het tijdveld van het formulier
+    const list = teamsOf();
+    const plaats = plaatsen(list.map((t) => ({ id: t.id, status: t.clock?.status ?? 'not_started', t })), (x) => finalMs(x.t, now));
+    for (const id of [...rankRows.keys()]) if (!list.some((t) => t.id === id)) { rankRows.get(id).root.remove(); rankRows.delete(id); forms.delete(id); }
     rankingRefs = [];
-    rankingBox.replaceChildren();
-    list.forEach((t, i) => {
-      const measured = el('span', { class: 'ht-num' }); const final = el('strong', { class: 'ht-num' }); const paused = el('span', { class: 'ht-num' });
-      rankingRefs.push({ t, measured, final, paused });
-      const corr = el('ul', { class: 'corr-list' });
-      for (const c of t.corrections ?? []) {
-        corr.append(el('li', {}, el('span', { class: 'ht-num corr-delta', text: signed(c.deltaMs) }), el('span', { class: 'corr-reden-tekst', text: c.reason }),
+    for (const t of list) {
+      let r = rankRows.get(t.id);
+      if (!r) { r = rankRow(t); rankRows.set(t.id, r); }
+      r.ref.t = t;
+      rankingRefs.push(r.ref);
+      const status = t.clock?.status ?? 'not_started';
+      const p = plaats.get(t.id);
+      r.root.className = `rank-row ${teamClass(t.color)}`;
+      r.pos.className = `ht-plaats rank-pos${p === 1 ? ' ht-plaats--1' : ''}`;
+      r.pos.replaceChildren(p ? `${p}e` : el('span', { 'aria-hidden': 'true', text: '–' }), el('span', { class: 'ht-visueel-verborgen', text: p ? ' plaats' : 'geen plaats' }));
+      r.disc.className = `ht-schijf ht-schijf--s ${teamClass(t.color)}`; r.disc.textContent = TEAM_LETTER[t.color] ?? 'L';
+      r.name.textContent = t.name;
+      r.chip.className = `ht-chip ${CLOCK_CHIP[status] ?? 'ht-chip--rust'}`; r.chip.textContent = CLOCK_LABELS[status] ?? status;
+      r.start.textContent = `Start: ${t.clock?.startedAt ? formatTime(t.clock.startedAt) : '—'} · Pauzeduur: `;
+      // Correctielijst alleen vervangen als die echt veranderd is (geen focusverlies op een Verwijder-knop bij andere updates).
+      const sleutel = (t.corrections ?? []).map((c) => `${c.id}:${c.deltaMs}:${c.reason}`).join('|');
+      if (r.corr.dataset.sleutel !== sleutel) {
+        r.corr.dataset.sleutel = sleutel;
+        const knoppen = [...r.corr.querySelectorAll('button')];
+        const fi = wisIndex.has(t.id) ? wisIndex.get(t.id) : knoppen.indexOf(document.activeElement);
+        wisIndex.delete(t.id);
+        r.corr.replaceChildren(...(t.corrections ?? []).map((c, ci) => el('li', {}, el('span', { class: 'ht-num corr-delta', text: signed(c.deltaMs) }), el('span', { class: 'corr-reden-tekst', text: c.reason }),
           el('button', { type: 'button', class: 'ht-btn ht-btn--stil ht-btn--klein link-btn', text: 'Verwijder', 'aria-label': 'Correctie verwijderen', onclick: (e) => {
             if (!confirm(`Correctie ${signed(c.deltaMs)} (${c.reason}) verwijderen?`)) return;
+            wisIndex.set(t.id, ci);
             guarded(`del${c.id}`, e.currentTarget, () => call(`/api/corrections/${c.id}`, undefined, 'DELETE')); // 'totals'-event werkt alle tabs bij
-          } })));
+          } }))));
+        r.corr.hidden = !r.corr.children.length;
+        if (fi >= 0) {
+          const nieuw = [...r.corr.querySelectorAll('button')];
+          focusNa = nieuw[Math.min(fi, nieuw.length - 1)] ?? forms.get(t.id)?.querySelector('input');
+        }
       }
-      const status = t.clock?.status ?? 'not_started';
-      rankingBox.append(el('div', { class: `rank-row ${teamClass(t.color)}` },
-        el('div', { class: 'rank-head' },
-          el('span', { class: `ht-plaats rank-pos${status === 'finished' && i === 0 ? ' ht-plaats--1' : ''}`, text: status === 'finished' ? `${i + 1}` : '–' }),
-          disc(t.color, true),
-          el('span', { class: 'rank-name', text: t.name }),
-          el('span', { class: `ht-chip ${CLOCK_CHIP[status] ?? 'ht-chip--rust'}`, text: CLOCK_LABELS[status] ?? status })),
-        el('div', { class: 'rank-times ht-muted' }, el('span', { text: `Start: ${t.clock?.startedAt ? formatTime(t.clock.startedAt) : '—'} · Pauzeduur: ` }), paused),
-        el('div', { class: 'rank-times' }, el('span', { text: 'Gemeten: ' }), measured, el('span', { text: ' · Eindtijd: ' }), final),
-        corr.children.length ? corr : null,
-        formFor(t)));
-    });
-    if (!list.length) rankingBox.append(el('p', { class: 'ht-muted', text: 'Geen teams' }));
+    }
+    // Alleen DOM-volgorde aanpassen waar die afwijkt (normaal nooit: de volgorde ligt vast).
+    let prev = null;
+    for (const t of list) {
+      const node = rankRows.get(t.id).root;
+      const want = prev ? prev.nextSibling : rankingBox.firstChild;
+      if (want !== node) rankingBox.insertBefore(node, want);
+      prev = node;
+    }
+    if (!list.length) rankingBox.append(leegRank); else leegRank.remove();
     tickRanking(now);
   }
   function tickRanking(now) {
@@ -367,7 +436,8 @@ export function createPanel(els, hub, api) {
   const duurKeuze = el('label', { class: 'ht-veld melding-duur', for: 'melding-duur' },
     el('span', { class: 'ht-veld__label', text: 'Meldingen verdwijnen na:' }), duurSelect);
 
-  function renderAlerts() {
+  function renderAlerts() { metAnker(renderAlertsNu); }
+  function renderAlertsNu() {
     els.alerts.replaceChildren(el('h2', { class: 'panel-kop', text: 'Meldingen' }), duurKeuze);
     if (!alerts.length) { els.alerts.append(el('p', { class: 'ht-muted', text: 'Geen open meldingen' })); }
     const ul = el('ul', { class: 'alert-list' });
@@ -426,9 +496,11 @@ export function createPanel(els, hub, api) {
     { hidden: '', onclick: (e) => guarded('undoStop', e.currentTarget, () => hikeClock('undo_stop')) });
   const cardBox = el('div', { class: 'cards' });
   const rankingBox = el('div', { class: 'ranking' });
+  rankingBox.addEventListener('focusin', (e) => { const f = e.target.closest?.('form'); if (f) lastForm = f; });
   els.teams.replaceChildren(el('h2', { class: 'panel-kop', text: 'Teams' }), allRow, undoBtn, stopDialog, cardBox, el('h2', { class: 'panel-kop', text: 'Klassement' }), rankingBox);
 
-  function renderAll() {
+  function renderAll() { metAnker(renderAllNu); }
+  function renderAllNu() {
     const now = Date.now();
     const list = teamsOf();
     for (const id of [...cards.keys()]) if (!hub.state?.teams.has(id)) cards.delete(id);
@@ -476,14 +548,13 @@ export function createPanel(els, hub, api) {
   setInterval(() => {
     if (!dirty.size) return;
     const now = Date.now();
-    for (const id of dirty) { const t = hub.state?.teams.get(id); if (t) updateCard(t, now); }
+    metAnker(() => { for (const id of dirty) { const t = hub.state?.teams.get(id); if (t) updateCard(t, now); } });
     dirty.clear();
   }, 500);
   // Elke seconde: 'x s geleden' en lopende klokken bijwerken (alleen tekst).
   setInterval(() => {
     const now = Date.now();
-    for (const t of teamsOf()) updateCard(t, now);
-    tickRanking(now);
+    metAnker(() => { for (const t of teamsOf()) updateCard(t, now); tickRanking(now); });
   }, 1000);
 
   onLive(hub.state);
