@@ -23,14 +23,14 @@ afspeelsnelheid · 8 archief alleen-lezen + persoonsgegevens wissen bij afronden
 10 live kaart voor patrouilles als instelling · 11–12 power-ups · 13 chat · 14 zes kleuren (oranje, paars) + herbouw `teams` ·
 15 wedstrijdmodus aanmaken (tot 150, QR-blad 8 per A4) · 16 wedstrijdmodus live/teams/archief · 17 eindvalidatie en uitrol — **allemaal ✅**.
 
-**Testen op echte telefoons (ronde 2, kon niet in de ingebouwde browser):**
-- Volgmodus (navigeren) met echte GPS, ook knijpzoomen tijdens volgen en "Volg mij" na verslepen.
+**Testen op echte telefoons (ronde 2, kon niet in de ingebouwde browser; ✅ = door jou getest op 2026-12-05):**
+- ✅ getest op een echte telefoon (2026-12-05) — Volgmodus (navigeren) met echte GPS, ook knijpzoomen tijdens volgen en "Volg mij" na verslepen.
 - Power-ups onderweg, ook met een trage verbinding (één keer straftijd, ook bij twee keer tikken of opnieuw proberen).
-- Chat: berichten en meldingen op de patrouilletelefoon, typen met het toetsenbord open op een iPhone.
+- ✅ getest op een echte telefoon (2026-12-05) — Chat: berichten en meldingen op de patrouilletelefoon, typen met het toetsenbord open op een iPhone.
 - Wachtscherm: patrouille meldt zich aan vóór de start → gaat vanzelf verder als je de hike activeert.
 - QR-blad printen op een echte printer (8 per A4, knippen, scannen).
 - 6 kleuren buiten in de zon (oranje/rood, paars/blauw uit elkaar te houden) en de kleine vakjes bij 5–6 patrouilles.
-- "Deel mijn locatie", meldingen die na 30 s verdwijnen, info-pop-ups, scrollen bij correcties op een iPhone.
+- ✅ getest op een echte telefoon (2026-12-05) — "Deel mijn locatie", meldingen die na 30 s verdwijnen, info-pop-ups, scrollen bij correcties op een iPhone.
 - Service worker: geen registratiefout, offline herladen werkt (cache `ht-shell-v32`).
 - Wedstrijdmodus met 100+ echte telefoons (of zoveel als je hebt): kaart, Teams-lijst, zoeken op nummer.
 - Teampop-up op de leidingkaart past volledig in beeld.
@@ -64,13 +64,13 @@ over de weg · 17 eindvalidatie en uitrol — **allemaal ✅**. Replay van hike 
 (gefilterde GPS 2311 / 4171 / 2518 m); elk team liep ~50 % van de geplande route.
 
 **Testen op echte telefoons (kon niet in de ingebouwde browser):**
-- Bellen vanuit de pop-up (naam + nummer van team of leiding).
-- "Route hierheen" (Google Maps) en "Route op deze kaart" met je eigen GPS; pop-up na tik op een teamkleur volledig in beeld (375 px).
+- ✅ getest op een echte telefoon (2026-12-05) — Bellen vanuit de pop-up (naam + nummer van team of leiding).
+- ✅ getest op een echte telefoon (2026-12-05) — "Route hierheen" (Google Maps) en "Route op deze kaart" met je eigen GPS; pop-up na tik op een teamkleur volledig in beeld (375 px).
 - Patrouillekaart (tab Kaart) met echte GPS: alleen eigen stip en eigen spoor.
-- Geluidsknop aan/uit en daadwerkelijk geluid bij een melding.
-- Locatietoestemming en "Deel mijn locatie": na echt herladen blijft hij aan; bij geweigerde toegang gaat hij uit.
-- Datumveld in Beheer op een iPhone.
-- Routetechniek-marker op een echte route (de demoroute heeft geen routetechnieken).
+- ✅ getest op een echte telefoon (2026-12-05) — Geluidsknop aan/uit en daadwerkelijk geluid bij een melding.
+- ✅ getest op een echte telefoon (2026-12-05) — Locatietoestemming en "Deel mijn locatie": na echt herladen blijft hij aan; bij geweigerde toegang gaat hij uit.
+- ✅ getest op een echte telefoon (2026-12-05) — Datumveld in Beheer op een iPhone.
+- ✅ getest op een echte telefoon (2026-12-05) — Routetechniek-marker op een echte route (de demoroute heeft geen routetechnieken).
 
 **Bekende punten (bewust open, details in `docs/DECISIONS.md` → "Eindreview"):**
 - **Beslissing voor jou: bewaartermijn contactgegevens.** Namen en telefoonnummers (ook van patrouilleleden, minderjarigen) blijven

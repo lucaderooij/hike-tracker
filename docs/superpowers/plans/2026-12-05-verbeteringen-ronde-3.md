@@ -2,53 +2,97 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Doel:** de wensen van 2026-12-05 (na de uitrol van ronde 2) uitvoeren: QR-blad goed uitgelijnd en met meer codes per A4, sneller
-teams invoeren, duidelijkere route naar de wedstrijdmodus, wedstrijdmodus ook omzetten als er al patrouilles zijn, een duidelijke
-datum bij de kaartdata, geen oranje menuknop en een "Wie ben jij?"-vraag die na "Later" klein bovenaan blijft staan.
+**Doel:** de wensen van 2026-12-05 (na de uitrol van ronde 2) uitvoeren:
+- QR-blad goed uitgelijnd, met een keuze hoeveel codes per A4;
+- sneller teams invoeren en een duidelijke route naar de wedstrijdmodus;
+- wedstrijdmodus ook omzetten als er al patrouilles zijn;
+- duidelijke datum bij de kaartdata, geen oranje menuknop, een "Wie ben jij?"-pil;
+- rustige meldingen in de wedstrijdmodus (alleen in het meldingenscherm, sorteerbaar);
+- een live route naar de finish voor patrouilles die door leiding gestopt zijn;
+- de geparkeerde punten uit de eindreview van ronde 2.
 
 **Architectuur:** zelfde stack (Node ≥ 24, Express, Socket.IO, `node:sqlite`, vanilla JS + Leaflet, geen build-stap). Geen schemawijziging nodig.
 
-**Spec:** `docs/superpowers/specs/2026-12-02-hike-tracker-design.md` + eisen G1–G8 hieronder + keuzes L1–L6.
+**Spec:** `docs/superpowers/specs/2026-12-02-hike-tracker-design.md` + eisen G1–G13 hieronder + keuzes L1–L9.
 
-**Status:** ⏳ **concept, wacht op goedkeuring van de gebruiker** (vooral de keuzes L1–L6). Nog geen development gestart.
+**Status:** ⏳ **concept, wacht op goedkeuring van de gebruiker.**
+- Goedgekeurd op 2026-12-05: L1 (15 per A4 als standaard, plus een keuze per blad) en de tekst "7 tot en met 150" (G5).
+- Nog niet beantwoord: L2–L9 en het voorstel Taak 12.
+- Nog geen development gestart.
 
 ## Eisen (wensen van de gebruiker, 2026-12-05)
 | # | Eis | Taak |
 |---|---|---|
-| G1 | QR-blad in de wedstrijdmodus: codes worden niet meer afgekapt (goede uitlijning op het papier) | 1 |
-| G2 | QR-blad: meer QR-codes per A4 | 1 |
+| G1 | QR-blad: codes worden niet meer afgekapt (goede uitlijning op het papier) | 1 |
+| G2 | QR-blad: standaard 15 per A4, en een keuze hoeveel codes per A4, alleen met opties waarbij de QR-codes goed leesbaar blijven | 1 |
 | G3 | Na "Team toevoegen" staat de cursor meteen weer in het veld Naam voor de volgende patrouille | 2 |
 | G4 | Bij teams toevoegen in een concept: aanwijzing "meer dan 6 patrouilles → zet de wedstrijdmodus aan", met een link naar die instelling | 3 |
-| G5 | Wedstrijdmodus: "(veel patrouilles)" wordt "(6 tot en met 150 patrouilles)"; de tekst "Dit kan alleen zolang er nog geen patrouilles zijn" verdwijnt; omzetten kan ook als er al patrouilles zijn, na de vraag "Weet je het zeker? Alle patrouilles die je nu hebt ingevuld worden verwijderd." | 4 |
-| G6 | Kaartdata: na "Kaartdata bijwerken" is duidelijk dat het vandaag is opgehaald (nu staat er alleen "bijgewerkt op 4 december" = de datum van de gegevens bij Geofabrik) | 5 |
+| G5 | Wedstrijdmodus: "(veel patrouilles)" wordt "(7 tot en met 150 patrouilles)"; de tekst "Dit kan alleen zolang er nog geen patrouilles zijn" verdwijnt; omzetten kan ook als er al patrouilles zijn, na de vraag "Weet je het zeker? Alle patrouilles die je nu hebt ingevuld worden verwijderd." | 4 |
+| G6 | Kaartdata: na "Kaartdata bijwerken" is duidelijk dat het vandaag is opgehaald (nu staat er alleen de datum van de gegevens bij Geofabrik) | 5 |
 | G7 | Van Beheer naar Live kaart: de menuknop wordt niet meer oranje | 6 |
-| G8 | "Wie ben jij?" bij leiding: "Later" sluit de vraag niet helemaal, maar maakt er een kleine pil bovenaan de pagina van met alleen de hoofdvraag; tik op de pil → de vraag opent weer | 7 |
+| G8 | "Wie ben jij?": "Later" sluit de vraag niet helemaal, maar maakt er een kleine pil bovenaan de pagina van met alleen de hoofdvraag; tik op de pil → de vraag opent weer | 7 |
+| G9 | Wedstrijdmodus: meldingen (buiten de route, geen checkpoint) komen niet als pop-up, alleen in het meldingenscherm; zo kan één leiding de meldingen als taak bijhouden en worden de anderen niet gestoord | 8 |
+| G10 | Meldingenscherm: sorteren per patrouille of op meest recent (keuze) | 8 |
+| G11 | Stopt leiding een patrouille met de hand (één patrouille of "Stop alle"), dan krijgt die patrouille de live kaart te zien (ook als die uit stond) met automatisch een live route naar de finish, vanaf waar ze op dat moment is | 9 |
+| G12 | Geparkeerd na eindreview ronde 2, power-ups: (1) bij een serverfout (5xx) blijft de aankoopsleutel bewaard; (2) de sleutel overleeft herladen en een herhaald antwoord wordt niet als nieuw getoond | 10 |
+| G13 | Geparkeerd na eindreview ronde 2, teksten en opruimwerk: (3) "Alle aanzetten" ook in de gewone modus; (4) pop-uplijst in de wedstrijdmodus "Patrouille 12: gehaald"; (5) leesbare tekst voor `team.enable-all` en alle andere logregels; (6) één naamhulp (`weergaveNaam`) in plaats van de dubbele hulpjes | 11 |
 
 ## Gevonden oorzaken (onderzoek 2026-12-05)
-- **G1 QR-blad**: het blad is één doorlopend raster van 2 kolommen met een vaste vakhoogte van 68 mm en een paginascheiding via
-  `break-after` op elk 8e vak. Browsers houden zich in een raster niet betrouwbaar aan `break-after`; een rij kan over de paginarand
-  vallen en wordt dan afgekapt. Ook schaalt de printdialoog ("Aanpassen aan pagina") soms mee. Oplossing: elke pagina een eigen
-  blok met vaste A4-maat (`.qb-pagina`), met daarin het raster; scheiding tussen de blokken in plaats van tussen de vakken.
-- **G6 Kaartdata**: de app toont `replicationTimestamp` van Geofabrik (de datum en tijd van de OSM-gegevens in het bestand).
-  Geofabrik maakt het bestand 's nachts van de gegevens van de vorige avond. In productie: gegevens van 4 december 22:21,
-  opgehaald door jou op 5 december 12:46 (`importedAt`). De update werkte dus, alleen de tekst noemt de verkeerde datum.
-- **G7 Menuknop**: geen fout maar bedoeld gedrag uit E4. Een browser speelt pas geluid af na een tik op de pagina. Staat het geluid
-  "aan" en heb je op de nieuwe pagina nog niet getikt, dan krijgt de menuknop een oranje aandachtsrand (`--blad`, `leiding.css` r. 212)
-  tot de eerste klik. Na het openen van de Live kaart via het menu is dat altijd zo. Slepen van de kaart telt niet als klik.
-- **G8 "Wie ben jij?"**: `public/js/shared/contact.js` → "Later" maakt de kaart leeg en verbergt hem (`host.hidden = true`).
-  Hetzelfde onderdeel wordt op het patrouillescherm gebruikt.
+- **G1 QR-blad:**
+  - Het blad is één doorlopend raster van 2 kolommen met een vaste vakhoogte van 68 mm en een paginascheiding via `break-after` op elk 8e vak.
+  - Browsers houden zich in een raster niet betrouwbaar aan `break-after`. Een rij kan over de paginarand vallen en wordt dan afgekapt.
+  - De printdialoog ("Aanpassen aan pagina") schaalt soms mee.
+  - Oplossing: elke pagina een eigen blok met vaste A4-maat, met daarin het raster. De scheiding komt tussen de blokken.
+- **G6 Kaartdata:**
+  - De app toont `replicationTimestamp` van Geofabrik, de datum en tijd van de OSM-gegevens in het bestand. Geofabrik maakt het bestand 's nachts van de gegevens van de vorige avond.
+  - In productie: gegevens van 4 december 22:21, door de gebruiker opgehaald op 5 december 12:46 (`importedAt`).
+  - De update werkte dus; alleen de tekst noemt de verkeerde datum.
+- **G7 Menuknop:**
+  - Geen fout, maar bedoeld gedrag uit E4. Een browser speelt pas geluid af na een tik op de pagina.
+  - Staat het geluid "aan" en heb je op de nieuwe pagina nog niet getikt, dan krijgt de menuknop een oranje aandachtsrand tot de eerste klik (`--blad`, `leiding.css` r. 212).
+  - Slepen van de kaart telt niet als klik.
+- **G8 "Wie ben jij?":** in `public/js/shared/contact.js` maakt "Later" de kaart leeg en verbergt hem. Het patrouillescherm gebruikt hetzelfde onderdeel.
+- **G9 Meldingen:** elke nieuwe melding geeft een pop-up met "Gezien" en een piep (`panel.js` → `hub.on('alert')` → `toast` + `beep`). Een power-up-aankoop geeft ook een pop-up (`main.js`). In de wedstrijdmodus kan dat met 100+ patrouilles een stroom pop-ups worden.
+- **G11 Stoppen:**
+  - Na een stop blijft de patrouilletelefoon locaties sturen. De leiding ziet de patrouille dus nog bewegen.
+  - **Maar de server streept daarbij nog checkpoints af** (`tracking.js` kijkt bij het afstrepen niet naar de klokstatus). Loopt een gestopte patrouille via de route terug naar de finish, dan kan ze nog checkpoints "halen".
+  - Meldingen voor gestopte patrouilles stopt de meldingenlus al (`alertLoop.js`).
+  - Na "Hike afronden" weigert de server alles voor patrouilles (403 "Deze hike is niet actief").
+  - Routeren over het wegennet bestaat al voor leiding (`server/routes/navigate.js`, `shortestPath`) en voor "Breng mij terug".
 
-## Keuzes (voorstel, ter goedkeuring)
-| # | Keuze | Voorstel | Alternatief |
-|---|---|---|---|
-| L1 | Aantal QR-codes per A4 | **15 per A4** (3 kolommen × 5 rijen, vak 63 × 55 mm, QR 36 mm): nummer en code leesbaar, QR goed te scannen | 12 (3 × 4, QR 42 mm) of 20 (4 × 5, QR 30 mm, kleiner maar nog te scannen van dichtbij) |
-| L2 | Geldt het nieuwe blad ook voor de gewone modus (max. 6 teams met naam)? | **Ja, zelfde blad**; teamnamen tot 2 regels passen in het vak | Gewone modus houdt 8 per A4 |
-| L3 | Wedstrijdmodus omzetten met patrouilles | **Alleen in een concept, beide kanten op** (aan én uit), na bevestiging; alle patrouilles van de hike worden verwijderd (ook hun aanmelding en contactgegevens); daarna voeg je ze opnieuw toe | Alleen aanzetten met patrouilles, uitzetten pas als de lijst leeg is |
-| L4 | Tekst kaartdata | **"Kaartgegevens van 4 december 2026 (Geofabrik). Opgehaald op 5 december 2026 om 12:46."** + na bijwerken met hetzelfde bestand: "Dit was al de nieuwste kaartdata." | Alleen de ophaaldatum tonen |
-| L5 | Geluid nog niet actief | **Menuknop blijft neutraal**; in het menu staat bij Geluid "Tik ergens op de pagina om geluid aan te zetten"; geluid wordt al vrijgegeven bij de eerste aanraking (ook slepen of zoomen op de kaart), niet alleen bij een klik | Klein stipje op de menuknop als enige aanwijzing |
-| L6 | Pil "Wie ben jij?" | **Leiding én patrouille** (het is één gedeeld onderdeel); de pil blijft staan tot de gegevens zijn ingevuld, ook na herladen | Alleen op het leidingscherm |
+## Keuzes
+| # | Keuze | Voorstel | Alternatief | Status |
+|---|---|---|---|---|
+| L1 | QR-codes per A4 | **Standaard 15** (3 × 5). Keuze op het QR-blad: **8, 12, 15 of 20 per A4**. Bij elke keuze is de QR ≥ 30 mm (8 en 12: ± 45 mm; 15 en 20: ± 33 mm). Meer dan 20 maakt de QR kleiner dan 30 mm en valt af. De keuze wordt per apparaat onthouden. | — | ✅ goedgekeurd (15); opties ter goedkeuring |
+| L2 | Geldt het nieuwe blad ook voor de gewone modus (max. 6 teams met naam)? | **Ja, zelfde blad en zelfde keuze**; teamnamen tot 2 regels passen in het vak | Gewone modus houdt 8 per A4 | open |
+| L3 | Wedstrijdmodus omzetten met patrouilles | **Alleen in een concept, beide kanten op** (aan én uit), na bevestiging. Alle patrouilles van de hike worden verwijderd (ook hun aanmelding en contactgegevens); daarna voeg je ze opnieuw toe. | Alleen aanzetten met patrouilles; uitzetten pas als de lijst leeg is | open |
+| L4 | Tekst kaartdata | **"Kaartgegevens van 4 december 2026 (Geofabrik). Opgehaald op 5 december 2026 om 12:46."** Na bijwerken met hetzelfde bestand: "Dit was al de nieuwste kaartdata." | Alleen de ophaaldatum tonen | open |
+| L5 | Geluid nog niet actief | **Menuknop blijft neutraal**. In het menu staat bij Geluid "Tik ergens op de pagina om geluid aan te zetten". Geluid wordt al vrijgegeven bij de eerste aanraking (ook slepen of zoomen op de kaart). | Klein stipje op de menuknop | open |
+| L6 | Pil "Wie ben jij?" | **Leiding én patrouille** (één gedeeld onderdeel). De pil blijft staan tot de gegevens zijn ingevuld, ook na herladen. | Alleen op het leidingscherm | open |
+| L7 | Meldingen in de wedstrijdmodus | Zie de deelpunten onder de tabel. | Een schakelaar per apparaat "Meldingen als pop-up" (standaard uit in de wedstrijdmodus, aan in de gewone modus) | open |
+| L8 | Sorteren van meldingen | Zie de deelpunten onder de tabel. | Sorteren alleen in de wedstrijdmodus | open |
+| L9 | Route naar de finish na een handmatige stop | Zie de deelpunten onder de tabel. | Zie de deelpunten onder de tabel | open |
 
-Opmerking bij G5: de gewone modus doet al 1–6 patrouilles; "6 tot en met 150" volgt jouw tekst. Wil je liever "7 tot en met 150", zeg het dan.
+**L7 – Meldingen in de wedstrijdmodus (voorstel):**
+- Geen pop-ups voor meldingen en power-up-aankopen.
+- Het tabblad Meldingen toont een teller.
+- Het geluid volgt de bestaande geluidsknop per apparaat, hoogstens één piep per 30 s. Zo hoort de leiding met de meldingentaak het (geluid aan), en de anderen zetten het geluid uit.
+- Chatberichten aan jou blijven wel een pop-up.
+
+**L8 – Sorteren van meldingen (voorstel):**
+- Keuze **"Meest recent"** (standaard) of **"Per patrouille"**.
+- "Per patrouille": groepen op patrouillenummer (of teamvolgorde in de gewone modus), met het aantal open meldingen en de nieuwste bovenaan in de groep.
+- De keuze wordt per apparaat onthouden.
+- Geldt in **beide modi**.
+
+**L9 – Route naar de finish na een handmatige stop (voorstel):**
+- **Wanneer:** alleen na een stop door leiding (één patrouille of "Stop alle"). Bij een automatische finish op de finish is geen route nodig.
+- **Finish:** het laatste punt van de route.
+- **Zichtbaarheid:** de kaart is zichtbaar zolang de klok gestopt is. "Hervat" door leiding → terug naar normaal.
+- **Verversen:** de route wordt elke 30 s ververst, en meteen als de patrouille > 25 m van de getekende lijn loopt. De patrouille ziet de loopafstand en een schatting in minuten.
+- **Na een stop telt er niets meer:** geen checkpoints, geen nieuwe start of finish; hervatten zet dit terug. De telefoon blijft locaties sturen, zodat leiding ziet waar ze lopen.
+- **Na "Hike afronden":** de patrouille houdt de laatste route en haar eigen stip op de kaart (alleen op de telefoon, er wordt niets meer verstuurd), met "De hike is afgerond. Volg de route naar de finish." De route ververst dan niet meer.
+  - Alternatief: de server geeft tot 3 uur na afronden nog een route naar de finish (geen andere gegevens).
 
 ## Global Constraints
 - UI-teksten in eenvoudig Nederlands (B1), mobiel-eerst: controle op 375 px, tikdoelen ≥ 48 px.
@@ -56,130 +100,221 @@ Opmerking bij G5: de gewone modus doet al 1–6 patrouilles; "6 tot en met 150" 
 - Nieuw bestand in de offline-shell van `public/sw.js` → cacheversie verhogen; gewijzigde shellbestanden → cacheversie verhogen.
 - TDD voor alle logica onder `server/` (`node --test`); `npm test` blijft volledig groen.
 - Geen schemawijziging; verwijderen van teams gebruikt de bestaande `ON DELETE CASCADE`.
-- Validatie zelf: `npm test`, `PORT=3001 node server/index.js`, ingebouwde browser op 375 px; niet in Docker. Productiedata alleen op een kopie.
+- Validatie zelf: `npm test`, `PORT=3001 node server/index.js`, `scripts/simulate.js`, ingebouwde browser op 375 px; niet in Docker. Productiedata alleen op een kopie.
 - Eén commit per taak, push naar `origin main`; DoD-punten afvinken met bewijs.
 
 ---
 
-### Taak 1: QR-blad goed uitgelijnd en meer codes per A4 (G1, G2, L1, L2)
-**Files:** `public/qr-blad.html` (stijl), `public/js/qr-blad.js` (pagina-blokken), eventueel `docs/DEPLOY.md` / beheer-hulptekst ("8 per A4").
+### Taak 1: QR-blad goed uitgelijnd, standaard 15 per A4 en een keuze (G1, G2, L1, L2)
+**Files:** `public/qr-blad.html` (stijl + keuzelijst), `public/js/qr-blad.js` (pagina-blokken), teksten "8 per A4" in beheer en `docs/DEPLOY.md`.
 
 **Definition of Done:**
-- [ ] Het blad is opgebouwd uit vaste A4-pagina's (`.qb-pagina`), elk met precies L1 codes (laatste pagina minder); de paginascheiding zit tussen pagina's, niet tussen vakken.
-- [ ] PDF-controle (headless Edge/Chrome "print to PDF", A4, standaardmarges) met 150 patrouilles: 10 pagina's (bij 15 per A4), geen vak afgekapt of over twee pagina's, geen lege tussenpagina; bewijs: aantal pagina's + visuele controle van eerste, middelste en laatste pagina in `docs/VALIDATION.md`.
-- [ ] Zelfde controle met de printinstelling "Aanpassen aan pagina" en met "Werkelijke grootte": in beide gevallen geen afgekapte codes.
-- [ ] Elke QR is ≥ 30 mm (bij L1 = 15: 36 mm) en wordt op het scherm van de PDF gescand naar de juiste `/?code=…`-URL (steekproef 3 codes, ook in de hoek van een pagina).
-- [ ] Nummer (wedstrijd) of teamnaam (gewone modus, tot 2 regels) en de code passen in het vak zonder over de kniplijn te lopen.
-- [ ] Teksten "8 per A4" in app en docs aangepast naar het nieuwe aantal.
+- [ ] Het blad is opgebouwd uit vaste A4-pagina's (`.qb-pagina`), elk met precies het gekozen aantal codes (laatste pagina minder). De paginascheiding zit tussen pagina's, niet tussen vakken.
+- [ ] Op het scherm staat boven het blad de keuze "Codes per A4" met precies de opties 8, 12, 15 (standaard) en 20. Wisselen bouwt het blad direct opnieuw op. De keuze wordt per apparaat onthouden.
+- [ ] Voor elke optie: PDF-controle (headless Edge/Chrome, A4, standaardmarges) met 150 patrouilles.
+  - Het aantal pagina's klopt (8 → 19, 12 → 13, 15 → 10, 20 → 8).
+  - Geen vak is afgekapt of loopt over twee pagina's, en er is geen lege tussenpagina.
+  - Bewijs in `docs/VALIDATION.md`: aantallen plus de eerste en laatste pagina bekeken.
+- [ ] Met 15 per A4 ook gecontroleerd met de printinstelling "Aanpassen aan pagina" en met "Werkelijke grootte": in beide gevallen geen afgekapte codes.
+- [ ] Bij elke optie is de QR ≥ 30 mm. Scantest vanaf de PDF met een telefooncamera, steekproef 3 codes per optie, ook in een hoek van een pagina: de juiste `/?code=…`-URL.
+- [ ] Nummer (wedstrijd) of teamnaam (gewone modus, tot 2 regels) en de code passen in het vak zonder over de kniplijn te lopen, bij elke optie.
+- [ ] Teksten "8 per A4" in app en docs aangepast.
 
 ### Taak 2: Focus terug op "Naam" na Team toevoegen (G3)
 **Files:** `public/js/beheer.js` (submit van `team-form`).
 
 **Definition of Done:**
-- [ ] Na een geslaagde "Team toevoegen" staat de cursor in het veld Naam (leeg), de kleurkeuze staat op de eerstvolgende vrije kleur; je kunt meteen de volgende naam typen en op Enter drukken.
-- [ ] Bij een fout (bv. dubbele naam) blijft de ingevulde naam staan en staat de cursor in het veld Naam.
-- [ ] Na het 6e team (formulier verdwijnt) gaat de focus naar een logisch punt (de aanwijzing uit Taak 3), niet naar het begin van de pagina.
-- [ ] Browsercontrole 375 px: 3 teams achter elkaar toevoegen alleen met toetsenbord (naam, Enter), zonder te klikken; op een telefoon blijft het toetsenbord open (controle in de app-browser: focus blijft in het veld).
+- [ ] Na een geslaagde "Team toevoegen" staat de cursor in het lege veld Naam en staat de kleurkeuze op de eerstvolgende vrije kleur. Je kunt meteen de volgende naam typen en op Enter drukken.
+- [ ] Bij een fout (bijvoorbeeld een dubbele naam) blijft de ingevulde naam staan en staat de cursor in het veld Naam.
+- [ ] Na het 6e team (het formulier verdwijnt) gaat de focus naar de aanwijzing uit Taak 3, niet naar het begin van de pagina.
+- [ ] Browsercontrole 375 px: 3 teams achter elkaar toevoegen alleen met het toetsenbord (naam, Enter), zonder te klikken.
 
 ### Taak 3: Aanwijzing "meer dan 6 patrouilles → wedstrijdmodus" (G4)
 **Files:** `public/beheer.html`, `public/js/beheer.js`, eventueel `public/css/beheer.css`.
 
 **Definition of Done:**
-- [ ] In een concept in de gewone modus staat bij Teams de tekst: "Meer dan 6 patrouilles? Zet dan de wedstrijdmodus aan." met de link "Naar wedstrijdmodus".
-- [ ] De link scrolt naar de schakelaar Wedstrijdmodus in Instellingen, zet de focus daarop en laat hem kort oplichten; werkt ook met toetsenbord en schermlezer (gewone link met `href="#set-wedstrijd"`).
+- [ ] In een concept in de gewone modus staat bij Teams: "Meer dan 6 patrouilles? Zet dan de wedstrijdmodus aan." met de link "Naar wedstrijdmodus".
+- [ ] De link scrolt naar de schakelaar Wedstrijdmodus in Instellingen, zet de focus erop en laat hem kort oplichten. Het is een gewone link (`href="#set-wedstrijd"`), dus hij werkt ook met toetsenbord en schermlezer.
 - [ ] De aanwijzing staat er niet in de wedstrijdmodus, niet bij een actieve hike en niet in het archief.
 - [ ] Bij 6/6 teams staat de aanwijzing direct onder de lijst (het formulier is dan weg).
-- [ ] Tikdoel van de link ≥ 48 px hoog; browsercontrole 375 px.
+- [ ] Het tikdoel van de link is ≥ 48 px hoog; browsercontrole 375 px.
 
 ### Taak 4: Wedstrijdmodus — tekst en omzetten met patrouilles (G5, L3)
 **Files:** `server/services/hikeService.js` (wijzigen wedstrijdmodus), `public/beheer.html`, `public/js/beheer.js`, test `test/wedstrijd.api.test.js`.
 
 **Definition of Done:**
-- [ ] Label: "Wedstrijdmodus (6 tot en met 150 patrouilles)"; de zin "Dit kan alleen zolang er nog geen patrouilles zijn." en de bijbehorende zin in de info-pop-up zijn weg.
-- [ ] Test (server): concept met patrouilles + `settings.wedstrijd` omzetten met `verwijderPatrouilles: true` → alle teams van die hike weg (ook hun contacten, aanmelding en tokens werken niet meer: 401), instelling omgezet, één logregel met het aantal; zonder die bevestiging → 409 met een duidelijke melding.
-- [ ] Test (server): omzetten bij een actieve of afgeronde hike blijft 409; teams van andere hikes blijven onaangeroerd; alles in één transactie (bij fout niets verwijderd).
-- [ ] Test (server): aanzetten zet "afstand over de weg" uit zoals nu; uitzetten van wedstrijdmodus met nummerpatrouilles werkt ook (L3).
-- [ ] Beheer: schakelaar omzetten met patrouilles → bevestiging "Weet je het zeker? Alle 12 patrouilles die je nu hebt ingevuld worden verwijderd." (aantal ingevuld) met "Ja, verwijder en zet om" / "Annuleren"; Annuleren zet de schakelaar terug en verandert niets.
-- [ ] Na omzetten: lijst leeg, juiste formulier zichtbaar (bulk of gewoon), teller klopt (0/150 of 0/6), melding "Wedstrijdmodus staat aan. De patrouilles zijn verwijderd."
+- [ ] Het label is "Wedstrijdmodus (7 tot en met 150 patrouilles)". De zin "Dit kan alleen zolang er nog geen patrouilles zijn." en de bijbehorende zin in de info-pop-up zijn weg.
+- [ ] Servertest: concept met patrouilles, wedstrijdmodus omzetten met `verwijderPatrouilles: true`.
+  - Alle teams van die hike zijn weg, ook hun contacten en aanmelding.
+  - Hun tokens werken niet meer (401).
+  - De instelling is omgezet en er is één logregel met het aantal.
+  - Zonder die bevestiging volgt 409 met een duidelijke melding.
+- [ ] Servertest: omzetten bij een actieve of afgeronde hike blijft 409. Teams van andere hikes blijven onaangeroerd. Alles gebeurt in één transactie: bij een fout wordt niets verwijderd.
+- [ ] Servertest: aanzetten zet "afstand over de weg" uit zoals nu. Uitzetten met nummerpatrouilles werkt ook (L3).
+- [ ] Beheer: de schakelaar omzetten terwijl er patrouilles zijn geeft de vraag "Weet je het zeker? Alle 12 patrouilles die je nu hebt ingevuld worden verwijderd." (met het echte aantal), met de knoppen "Ja, verwijder en zet om" en "Annuleren". Annuleren zet de schakelaar terug en verandert niets.
+- [ ] Na omzetten:
+  - de lijst is leeg en het juiste formulier is zichtbaar (in één keer toevoegen of één voor één);
+  - de teller klopt (0/150 of 0/6);
+  - er verschijnt een melding, bijvoorbeeld "Wedstrijdmodus staat aan. De patrouilles zijn verwijderd."
 - [ ] Zonder patrouilles werkt omzetten zoals nu, zonder vraag.
 - [ ] Browsercontrole 375 px, beide richtingen; `docs/DECISIONS.md` bijgewerkt (K9 uit ronde 2 aangepast).
 
 ### Taak 5: Kaartdata — duidelijke datum (G6, L4)
-**Files:** `server/services/osmLocal.js` (status), `public/js/beheer.js`, test `test/osmLocal.test.js` (of bestaande).
+**Files:** `server/services/osmLocal.js` (status), `public/js/beheer.js`, test bij de bestaande `osmLocal`-tests.
 
 **Definition of Done:**
-- [ ] Beheer toont: "Kaartgegevens van <datum gegevens> (Geofabrik). Opgehaald op <datum> om <tijd>." (datum en tijd in Nederlandse tijd).
-- [ ] Test: status geeft zowel de gegevensdatum als de ophaaldatum; bestaande `osm.db` zonder gegevensdatum toont alleen "Opgehaald op …".
-- [ ] Na "Kaartdata bijwerken" met een bestand dat dezelfde gegevensdatum heeft als nu: melding "Dit was al de nieuwste kaartdata (gegevens van …)."; met nieuwere gegevens: "Kaartdata bijgewerkt (gegevens van …)."
-- [ ] Info-pop-up bij Kaartdata legt in één zin uit dat Geofabrik de gegevens één keer per dag klaarzet, van de dag ervoor.
-- [ ] Startlog van de server noemt beide datums; `docs/DEPLOY.md` §4b aangepast.
+- [ ] Beheer toont: "Kaartgegevens van <datum gegevens> (Geofabrik). Opgehaald op <datum> om <tijd>." Datum en tijd staan in Nederlandse tijd.
+- [ ] Test: de status geeft zowel de gegevensdatum als de ophaaldatum. Een `osm.db` zonder gegevensdatum toont alleen "Opgehaald op …".
+- [ ] Na "Kaartdata bijwerken":
+  - met dezelfde gegevensdatum als nu: de melding "Dit was al de nieuwste kaartdata (gegevens van …).";
+  - met nieuwere gegevens: "Kaartdata bijgewerkt (gegevens van …)."
+- [ ] De info-pop-up bij Kaartdata legt in één zin uit dat Geofabrik de gegevens één keer per dag klaarzet, van de dag ervoor.
+- [ ] Het startlog van de server noemt beide datums; `docs/DEPLOY.md` §4b is aangepast.
 - [ ] Browsercontrole 375 px met een lokaal geïmporteerd bestand.
 
-### Taak 6: Menuknop niet oranje bij geluid dat nog niet actief is (G7, L5)
+### Taak 6: Menuknop niet oranje als het geluid nog niet actief is (G7, L5)
 **Files:** `public/css/leiding.css`, `public/js/leiding/panel.js`.
 
 **Definition of Done:**
 - [ ] De menuknop krijgt nooit meer de oranje aandachtsstijl; de regel in `leiding.css` (r. 212) is weg.
 - [ ] Geluid wordt vrijgegeven bij de eerste aanraking of toets op de pagina (`pointerdown`/`keydown`, ook slepen en knijpen op de kaart), niet alleen bij een klik.
-- [ ] Zolang geluid nog niet vrij is, staat in het menu bij Geluid: "Tik ergens op de pagina om geluid aan te zetten"; daarna "Geluid aan".
-- [ ] Een melding met geluid die binnenkomt vóór de eerste aanraking wordt nog steeds als melding getoond (zonder geluid), zoals nu.
-- [ ] Browsercontrole: Beheer → menu → Live kaart: menuknop neutraal; kaart verslepen → geluid vrij (controle via de knoptekst).
+- [ ] Zolang het geluid nog niet vrij is, staat in het menu bij Geluid: "Tik ergens op de pagina om geluid aan te zetten". Daarna staat er "Geluid aan".
+- [ ] Een melding die binnenkomt vóór de eerste aanraking wordt nog steeds getoond (zonder geluid).
+- [ ] Browsercontrole: Beheer → menu → Live kaart: de menuknop is neutraal; na het verslepen van de kaart is het geluid vrij (te zien aan de knoptekst).
 
 ### Taak 7: "Wie ben jij?" wordt een pil na "Later" (G8, L6)
-**Files:** `public/js/shared/contact.js`, CSS via het design system (nieuw onderdeel "pil" als dat er nog niet is) of `app.css`, `public/leiding.html`, `public/patrol.html`.
+**Files:** `public/js/shared/contact.js`, CSS via het design system (nieuw onderdeel "pil" als dat er nog niet is), `public/leiding.html`, `public/patrol.html`.
 
 **Definition of Done:**
-- [ ] "Later" vervangt de kaart door een pil op dezelfde plek bovenaan de pagina met de tekst "Wie ben jij?" (en een klein persoon-icoon); de pil bedekt geen knoppen van de kopbalk of de kaart.
-- [ ] Tik op de pil → de volledige vraag opent weer, met de al ingevulde waarden; focus in het eerste lege veld.
-- [ ] Na Opslaan verdwijnt de pil; na herladen zonder ingevulde gegevens verschijnt de vraag weer (eerst volledig; na "Later" weer de pil).
-- [ ] Pil ≥ 48 px hoog, leesbaar in Dag-thema (leiding) en Nacht-thema (patrouille), heeft een toegankelijke naam ("Vul je naam en telefoonnummer in").
-- [ ] Browsercontrole 375 px op leidingscherm en patrouillescherm (L6), met en zonder ingevulde gegevens.
+- [ ] "Later" vervangt de kaart door een pil op dezelfde plek bovenaan de pagina, met de tekst "Wie ben jij?" en een klein persoon-icoon. De pil bedekt geen knoppen van de kopbalk of de kaart.
+- [ ] Tik op de pil → de volledige vraag opent weer, met de al ingevulde waarden en de focus in het eerste lege veld.
+- [ ] Na Opslaan verdwijnt de pil. Na herladen zonder ingevulde gegevens verschijnt eerst weer de volledige vraag, en na "Later" weer de pil.
+- [ ] De pil is ≥ 48 px hoog, leesbaar in het Dag-thema (leiding) en het Nacht-thema (patrouille), en heeft een toegankelijke naam ("Vul je naam en telefoonnummer in").
+- [ ] Browsercontrole 375 px op het leidingscherm en het patrouillescherm (L6), met en zonder ingevulde gegevens.
 
-### Taak 8 (voorstel, alleen na jouw akkoord): teksten van de geavanceerde instellingen verduidelijken
-**Waarom:** het label "Hoe ver van de route nog 'op de route' is" zegt iets anders dan wat de instelling doet (zie uitleg in de chat:
-het is de marge voor het vinden van kruispunten en voor het bijhouden van de voortgang, niet de grens voor "buiten de route").
+### Taak 8: Meldingen in de wedstrijdmodus alleen in het meldingenscherm, met sorteren (G9, G10, L7, L8)
+**Files:** `public/js/leiding/panel.js` (meldingen, sorteren), `public/js/leiding/main.js` (power-up-pop-up), CSS via het design system of `leiding.css`, eventueel een pure sorteerhelper in `public/js/shared/` met unittest.
 
 **Definition of Done:**
-- [ ] Nieuwe labels en info-teksten (B1) voor: matchtolerantie, hoogste loopsnelheid, extra afstand, voortgangsvenster en afstreepstraal, elk met een voorbeeld; geen gedragswijziging.
-- [ ] De twee "route"-instellingen (buiten de route, matchtolerantie) staan in de info-teksten met hun onderlinge verschil.
-- [ ] Browsercontrole 375 px; info-pop-ups passen in beeld.
+- [ ] In de wedstrijdmodus geeft een nieuwe melding (buiten de route, geen checkpoint) **geen pop-up**. De melding komt in het meldingenscherm en de teller op het tabblad Meldingen gaat omhoog.
+- [ ] In de wedstrijdmodus geeft een power-up-aankoop geen pop-up. De aankoop blijft zichtbaar bij de patrouille (zoals nu).
+- [ ] Chatberichten aan jou blijven een pop-up (L7).
+- [ ] Geluid in de wedstrijdmodus: alleen als de geluidsknop op dat apparaat aan staat, en hoogstens één piep per 30 s, ook bij 20 meldingen tegelijk (getest met de simulator).
+- [ ] In de gewone modus blijft alles zoals nu (pop-up met "Gezien", geluid).
+- [ ] In het meldingenscherm staat de keuze **"Meest recent"** (standaard) of **"Per patrouille"**. De keuze wordt per apparaat onthouden en geldt in beide modi (L8).
+- [ ] "Per patrouille": per patrouille één groep met kop "Patrouille 12 · 3 meldingen", gesorteerd op patrouillenummer (gewone modus: vaste teamvolgorde). Binnen de groep staat de nieuwste melding bovenaan. "Gezien" werkt per melding.
+- [ ] Unittest voor het sorteren: beide volgordes, nummers 2 < 10 < 100, gelijke tijden, lege lijst.
+- [ ] Een nieuwe of afgehandelde melding laat de lijst niet verspringen terwijl je erin scrolt: de scrollpositie blijft behouden.
+- [ ] Simulator met 100 patrouilles en meldingsdrempel 1 min (veel meldingen): geen enkele pop-up op het leidingscherm, de lijst blijft bruikbaar op 375 px en er zijn geen lange blokkades (bewijs in `docs/VALIDATION.md`).
+- [ ] Tikdoelen ≥ 48 px; browsercontrole 375 px.
 
-### Taak 9: Eindvalidatie en uitrol
+### Taak 9: Live route naar de finish na een handmatige stop (G11, L9)
+**Files:**
+- server: `server/services/tracking.js` (niet afstrepen na stop), nieuwe route voor de patrouille (bijvoorbeeld `GET /api/patrol/naar-finish?from=lat,lon`, hergebruik van `walkGraph` en `shortestPath` zoals in `navigate.js`), `/api/patrol/status` (vlag "naar de finish");
+- patrouillescherm: `public/js/patrol.js` en `public/js/patrol/map.js`;
+- tests: `test/tracking*.test.js` en een nieuwe `test/naar-finish.api.test.js`.
+
+**Definition of Done:**
+- [ ] Servertest: na een stop door leiding (één patrouille of "Stop alle") worden er bij nieuwe locaties **geen checkpoints meer afgestreept** en geen automatische start of finish meer gezet. Na "Hervat" werkt afstrepen weer zoals nu. Bestaande tests blijven groen.
+- [ ] Servertest: de patrouille-route naar de finish:
+  - geeft bij een gestopte patrouille een pad over het wegennet van de opgegeven positie naar het laatste punt van de route, met afstand en loopminuten;
+  - zonder wegennet of buiten het kaartgebied: een rechte lijn met "bij benadering";
+  - een lopende patrouille krijgt 409;
+  - het werkt alleen voor het eigen team; een ander token krijgt 401 of 403.
+- [ ] Servertest: `/api/patrol/status` meldt "naar de finish" alleen na een stop door leiding (`by` ≠ `auto`), niet na een automatische finish.
+- [ ] Patrouillescherm, na een stop door leiding:
+  - het tabblad Kaart verschijnt en opent vanzelf, ook als leiding de live kaart voor patrouilles uit had staan;
+  - de kaart toont de eigen positie, de route naar de finish en de tekst "De leiding heeft jullie tijd gestopt. Loop naar de finish: 1,2 km, ± 15 min.";
+  - dit gebeurt binnen ± 15 s na de stop (via de live verbinding of de statuscheck), zonder herladen.
+- [ ] De route ververst elke 30 s, en direct als de patrouille > 25 m van de getekende lijn loopt. De afstand en minuten lopen mee.
+- [ ] "Hervat" door leiding → de route verdwijnt, de kaart volgt weer de instelling van leiding en de klok loopt weer.
+- [ ] Na "Hike afronden" houdt het patrouillescherm de laatste route en de eigen stip (alleen lokaal, er wordt niets verstuurd), met de tekst "De hike is afgerond. Volg de route naar de finish." (L9).
+- [ ] De leiding blijft gestopte patrouilles op de live kaart zien bewegen tot de hike is afgerond, en ze geven geen meldingen.
+- [ ] Simulator plus browser op 375 px:
+  - 2 patrouilles, één gestopt halverwege;
+  - de gestopte patrouille ziet de route naar de finish en streept onderweg niets af;
+  - de andere patrouille merkt niets;
+  - daarna "Stop alle": beide zien hun route.
+- [ ] `docs/DECISIONS.md`: niet afstrepen na een stop is vastgelegd.
+
+### Taak 10: Power-up-aankoopsleutel robuust (G12)
+**Files:** `public/js/patrol.js` (sleutels), `server/routes/powerups.js` en `server/logic/powerups.js` (herhaald antwoord), `test/powerups*.test.js`.
+
+**Definition of Done:**
+- [ ] De bewaarde sleutel wordt alleen gewist bij een antwoord met status 2xx of 4xx. Bij 5xx, een time-out of geen verbinding blijft hij bewaard en gebruikt de volgende poging dezelfde sleutel (punt 1). Test of browsercontrole met een nagebootste 502.
+- [ ] Sleutels staan in `sessionStorage` per team en soort. Herladen tijdens of na een mislukte aankoop en daarna opnieuw kopen geeft geen tweede straf (punt 2).
+- [ ] Servertest: een herhaalde aankoop met dezelfde sleutel geeft het opgeslagen antwoord met `herhaald: true` en het oorspronkelijke tijdstip, zonder nieuwe correctie.
+- [ ] Het patrouillescherm toont een herhaald antwoord als "Dit had je om 12:03 al gekocht: …", niet als een nieuw antwoord (punt 2).
+- [ ] Bestaande power-up-tests blijven groen. Browsercontrole 375 px met een trage of uitgevallen verbinding (devtools offline of een nep-502).
+
+### Taak 11: Kleine teksten en opruimwerk uit de eindreview (G13)
+**Files:** `public/js/beheer.js` (Alle aanzetten), `public/js/leiding/map.js` en `panel.js` (namen), `public/js/hike.js` (logteksten), `public/js/shared/stand.js` (`weergaveNaam`), test voor de logteksten.
+
+**Definition of Done:**
+- [ ] "Alle aanzetten" verschijnt ook in de gewone modus bij een actieve hike met ≥ 1 uitgezet team. Het gebruikt hetzelfde endpoint en dezelfde bevestiging als in de wedstrijdmodus (punt 3).
+- [ ] De pop-uplijst van een checkpoint in de wedstrijdmodus toont "Patrouille 12: gehaald" (status in kleine letters, via `weergaveNaam`) (punt 4).
+- [ ] Het actielogboek in het archief toont voor elke logactie een Nederlandse tekst, bijvoorbeeld `team.enable-all` → "Alle patrouilles aangezet (12)" (punt 5).
+- [ ] Test: alle actienamen die de server logt (`repo.log(…, '<actie>'`) hebben een tekst in `hike.js`, zodat een nieuwe actie zonder tekst de test laat falen.
+- [ ] `naamVan` (panel.js) en `titel` (map.js) zijn vervangen door `weergaveNaam` uit `shared/stand.js`; geen dubbele naamhulp meer (grep-bewijs) (punt 6).
+- [ ] Browsercontrole 375 px in beide modi: teams-lijst, pop-up checkpoint, archief-logboek.
+
+### Taak 12 (voorstel, alleen na akkoord): teksten van de geavanceerde instellingen verduidelijken
+**Waarom:** het label "Hoe ver van de route nog 'op de route' is" zegt iets anders dan wat de instelling doet. Het is de marge voor
+het vinden van kruispunten en voor het bijhouden van de voortgang (2 × de waarde), niet de grens voor "buiten de route" (die is
+"Afstand buiten de route").
+
+**Definition of Done:**
+- [ ] Nieuwe labels en info-teksten (B1), elk met een voorbeeld, voor: matchtolerantie, hoogste loopsnelheid, extra afstand, voortgangsvenster en afstreepstraal. Het gedrag verandert niet.
+- [ ] De info-teksten leggen het verschil uit tussen "Afstand buiten de route" en de matchtolerantie.
+- [ ] Browsercontrole 375 px; de info-pop-ups passen in beeld.
+
+### Taak 13: Eindvalidatie en uitrol
 **Definition of Done:**
 - [ ] `npm test` volledig groen (aantal in de commit).
-- [ ] Browsercontrole van G1–G8 op 375 px in `docs/VALIDATION.md` (sectie "Ronde 3").
+- [ ] Simulator `--scenario grondig` met 4 teams zonder fouten, en een wedstrijdrun met 100 patrouilles (meldingen, stoppen, route naar de finish).
+- [ ] Browsercontrole van G1–G13 op 375 px in `docs/VALIDATION.md` (sectie "Ronde 3").
 - [ ] Eindreview (reviewer-subagent, opus/high) over alle taken; bevindingen opgelost of als bekend punt vastgelegd.
 - [ ] Back-up van het productievolume, image herbouwd, `docker compose up -d`, `/api/health` via de Funnel → `{"ok":true}`; aantallen vóór/na gelijk.
-- [ ] `docs/HANDOVER.md` en de "Stand" in `CLAUDE.md` bijgewerkt.
+- [ ] `docs/HANDOVER.md` en de "Stand" in `CLAUDE.md` bijgewerkt, met wat er op echte telefoons getest moet worden (minstens: QR-blad printen met elke keuze, route naar de finish buiten met echte GPS, "Wie ben jij?"-pil op iPhone en Android).
 
 ---
 
 ## Openstaande punten die nog niet in een plan staan
-**Testen op echte telefoons (ronde 2):** volgmodus met GPS en knijpzoomen; power-ups met trage verbinding; chat met toetsenbord op
-iPhone; wachtscherm → vanzelf verder; QR-blad op een echte printer; 6 kleuren buiten in de zon en kleine vakjes bij 5–6 patrouilles;
-"Deel mijn locatie"; meldingen 30 s; info-pop-ups; scrollen bij correcties op iPhone; service worker en offline herladen;
-wedstrijdmodus met veel telefoons; teampop-up past in beeld. Uit ronde 1 nog: bellen vanuit de pop-up, "Route hierheen" (Google Maps),
-geluid van meldingen, locatietoestemming, iPhone-datumveld, routetechniek-markering op de echte route.
+**Testen op echte telefoons — nog open:**
+- power-ups met een trage verbinding;
+- wachtscherm → vanzelf verder als de hike start;
+- QR-blad printen op een echte printer;
+- 6 kleuren buiten in de zon, en de kleine vakjes bij 5–6 patrouilles;
+- service worker en offline herladen;
+- wedstrijdmodus met veel telefoons;
+- teampop-up past in beeld.
 
-**Geparkeerd na de eindreview van ronde 2 (klein, bekend):**
-1. Power-up: bij een serverfout (5xx) wordt de bewaarde sleutel gewist → zelden een dubbele straf (leiding kan de correctie verwijderen).
-2. Power-up: de sleutel overleeft herladen niet; na "Nee" en opnieuw kopen kan een oud antwoord als nieuw verschijnen.
-3. "Alle aanzetten" alleen in de wedstrijdmodus (niet voor een uitgezet team in de gewone modus).
-4. Pop-uplijst in de wedstrijdmodus toont "12: Gehaald" in plaats van "Patrouille 12: gehaald".
-5. Het actielogboek toont de ruwe tekst `team.enable-all`.
-6. Dubbele naamhulpjes naast `weergaveNaam` (technisch opruimwerk).
+**Testen op echte telefoons — gedaan door de gebruiker (2026-12-05):**
+- volgmodus met GPS;
+- chat met toetsenbord op een iPhone;
+- "Deel mijn locatie";
+- meldingen die na 30 s verdwijnen;
+- info-pop-ups;
+- scrollen bij correcties op een iPhone;
+- bellen vanuit de pop-up en "Route hierheen";
+- geluid van meldingen;
+- locatietoestemming;
+- datumveld op een iPhone;
+- routetechniek-markering op de echte route.
 
-**Kleine punten uit de taakreviews (zichtbaar voor gebruikers):**
-- Leidingkaart: patrouillestippen kunnen bij uitzoomen over een checkpointlabel liggen; de "Jij"-stip is grijs (kan opvallender).
+**Kleine punten uit de taakreviews van ronde 2 (zichtbaar voor gebruikers, nog niet ingepland):**
+- Leidingkaart: patrouillestippen kunnen bij uitzoomen over een checkpointlabel liggen. De "Jij"-stip is grijs (kan opvallender).
 - Hoge teampop-up (2 contacten) kan na een tik op een kleurchip net onder de filterbalk vallen.
-- Volgmodus: pijltjestoetsen en muiswiel tijdens slepen pauzeren het volgen niet/te snel.
+- Volgmodus: pijltjestoetsen en muiswiel tijdens slepen pauzeren het volgen niet of te snel.
 - Instructiebalk op de patrouillekaart (na "Breng mij terug") verdwijnt niet vanzelf.
-- Chat: twee leiding met dezelfde naam zijn niet te onderscheiden; op een breed scherm (≥ 900 px) staat de chat onderaan zonder teller.
-- Patrouillescherm op een concept: Start-knop en tabbladen zijn heel even zichtbaar vóór het wachtscherm.
-- Archiefmeldingen gebruiken niet overal dezelfde tekst ("Hike is niet actief" vs. "afgerond").
-- Kaartdata: de Overpass-buffer (`osm_cache`) verloopt nooit (alleen relevant buiten Nederland).
-- Leidingnamen blijven na afronden in de logboekvelden (bewuste keuze, zie `docs/DECISIONS.md`); wil je dat ook die gewist worden, dan is dat één extra stap.
+- Chat: twee leiding met dezelfde naam zijn niet te onderscheiden. Op een breed scherm (≥ 900 px) staat de chat onderaan zonder teller.
+- Patrouillescherm bij een concept: Start-knop en tabbladen zijn heel even zichtbaar vóór het wachtscherm.
+- Archiefmeldingen gebruiken niet overal dezelfde tekst ("Hike is niet actief" en "afgerond").
+- Kaartdata: de Overpass-buffer (`osm_cache`) verloopt nooit (alleen van belang buiten Nederland).
+- Leidingnamen blijven na afronden in de logboekvelden staan (bewuste keuze, zie `docs/DECISIONS.md`).
 
-**Uit eerdere rondes nog open (zie `docs/HANDOVER.md`):** parkeerplaatsingangen tellen soms als kruispunt; vrijliggende fietspaden
-geven soms twee checkpoints naast de weg (in de editor te verwijderen); "buiten de route" blijft melden voor een team dat geen
-locaties meer stuurt; gaten in het spoor (telefoon in slaap) tellen als rechte lijn.
+**Uit eerdere rondes nog open (zie `docs/HANDOVER.md`):**
+- Parkeerplaatsingangen tellen soms als kruispunt.
+- Vrijliggende fietspaden geven soms twee checkpoints naast de weg (in de editor te verwijderen).
+- "Buiten de route" blijft melden voor een team dat geen locaties meer stuurt.
+- Gaten in het spoor (telefoon in slaap) tellen als rechte lijn.
