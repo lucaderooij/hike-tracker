@@ -6,7 +6,9 @@ import { decorate } from './shared/ui.js';
 import { maakMenu } from './shared/menu.js';
 import { toonMelding } from './shared/melding.js';
 import { spoorTot, stapVoor, padMetTijden, brugMetTijden, SNELHEDEN } from './hike/tijdlijn.js';
-import { allTeamsSvg, tooltipEl, WIT, legendControl } from './leiding/map.js';
+import { allTeamsSvg, tooltipEl, WIT, legendControl, standIcon } from './leiding/map.js';
+import { isWedstrijd, checkpointStand, standTekst, pastBijNummer, kiesVormen } from './shared/stand.js';
+import { sorteerTeams } from './leiding/volgorde.js';
 
 maakMenu(document.querySelector('.bh-balk'), { actief: 'archief' });
 
@@ -37,7 +39,10 @@ const node = (tag, txt, cls) => {
   if (cls) n.className = cls;
   return n;
 };
+// Ronde 2 Taak 16: wedstrijdmodus (settings.wedstrijd) — "Patrouille 12" zonder kleurschijf.
+let wedstrijd = false;
 function teamLabel(t) {
+  if (wedstrijd) return node('span', `Patrouille ${t.name}`, 'gs-team');
   const s = node('span', null, 'gs-team');
   const disc = node('span', TEAM_LETTER[t.color] ?? '?', `ht-schijf ht-team ht-team--${t.color}`); disc.setAttribute('aria-hidden', 'true');
   s.append(disc, document.createTextNode(t.name)); return s;
@@ -111,7 +116,7 @@ function buildMap(data, tracks) {
   const pdok = L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg', {
     maxZoom: 19, attribution: 'Luchtfoto &copy; <a href="https://www.pdok.nl">PDOK</a>' });
   L.control.layers({ 'Kaart (OSM)': osm, 'Luchtfoto (PDOK)': pdok }).addTo(map);
-  legendControl(() => data.teams, { filter: false }).addTo(map);
+  legendControl(() => data.teams, { filter: false, wedstrijd }).addTo(map);
   const bounds = L.latLngBounds([]);
   const route = (data.hike.route ?? []).map((p) => (Array.isArray(p) ? [p[0], p[1]] : [p.lat, p.lon]));
   if (route.length) { L.polyline(route, { color: getComputedStyle(document.documentElement).getPropertyValue('--den').trim(), weight: 4, opacity: 0.9 }).addTo(map); bounds.extend(route); }
@@ -130,10 +135,24 @@ function buildMap(data, tracks) {
     return found >= 0 ? tl[found].statuses : null;
   };
   const statusOf = (teamId, i) => statusesAt(teamById.get(teamId))?.[i] ?? 'pending';
-  const cpIconOf = (n, i) => L.divIcon({ html: allTeamsSvg(n, data.teams, (teamId) => statusOf(teamId, i)).outerHTML,
+  const standOf = (i) => checkpointStand(data.teams, (teamId) => statusOf(teamId, i));
+  const cpVorm = new Map(); // fix 1: labelvorm per checkpoint (vol / compact / stip), zie kiesVormen
+  const cpIconOf = (n, i) => wedstrijd ? standIcon(n, standOf(i), cpVorm.get(n) ?? 'compact') : L.divIcon({ html: allTeamsSvg(n, data.teams, (teamId) => statusOf(teamId, i)).outerHTML,
     className: 'cp-icon', iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -20] });
   const popupOf = (n, i) => {
     const box = node('div'); box.append(node('strong', `Checkpoint ${n + 1}`));
+    if (wedstrijd) {
+      // Taak 16: stand en per status de nummers (compact bij 100+ patrouilles).
+      box.append(node('div', `${standTekst(standOf(i))} gehaald`));
+      const groep = new Map();
+      for (const t of sorteerTeams(data.teams, data.hike)) {
+        const st = statusOf(t.id, i);
+        const label = st === 'pending' && viewT != null ? 'Nog niet' : CP_LABELS[st];
+        groep.set(label, [...(groep.get(label) ?? []), t.name]);
+      }
+      for (const [label, namen] of groep) box.append(node('div', `${label}: ${namen.join(', ')}`));
+      return box;
+    }
     for (const t of data.teams) {
       const row = node('div');
       const st = statusOf(t.id, i);
@@ -147,6 +166,17 @@ function buildMap(data, tracks) {
   const cpMarkers = [];
   let iconKey = '';
   const recolor = () => {
+    if (wedstrijd) {
+      // Taak 16: per checkpoint alleen opnieuw tekenen als "x van y" verandert.
+      for (const c of cpMarkers) {
+        const s = standOf(c.i); const k = `${s.x}/${s.y}|${cpVorm.get(c.n) ?? 'compact'}`;
+        if (c.k !== k) { c.k = k; c.m.setIcon(cpIconOf(c.n, c.i)); }
+        // fix 1: pop-up alleen bij gewijzigde statussen van dit checkpoint (niet 10× per seconde tijdens afspelen).
+        const pk = `${viewT == null}|${data.teams.map((t) => statusOf(t.id, c.i)).join(',')}`;
+        if (c.pk !== pk) { c.pk = pk; if (c.m.isPopupOpen()) c.m.getPopup().update(); }
+      }
+      return;
+    }
     const key = `${viewT == null}|` + data.teams.map((t) => JSON.stringify(statusesAt(t) ?? null)).join('|');
     if (key === iconKey) return; // alleen opnieuw tekenen als er iets veranderde
     iconKey = key;
@@ -161,6 +191,16 @@ function buildMap(data, tracks) {
     m.bindPopup(() => popupOf(n, i));
     bounds.extend([cp.lat, cp.lon]);
   });
+  if (wedstrijd) {
+    // fix 1: labels die botsen worden een stip (lagere nummers gaan voor); opnieuw bij zoomen/schuiven.
+    const plaats = () => {
+      const items = cpMarkers.map((c) => { const p = map.latLngToContainerPoint(c.m.getLatLng()); return { seq: c.n, stand: standOf(c.i), px: p.x, py: p.y }; });
+      kiesVormen(items, map.getZoom()).forEach((v, j) => cpVorm.set(items[j].seq, v));
+      recolor();
+    };
+    map.on('zoomend moveend', plaats);
+    map.whenReady(() => setTimeout(plaats, 0));
+  }
 
   const dots = [];
   let tMin = Infinity; let tMax = -Infinity;
@@ -175,21 +215,24 @@ function buildMap(data, tracks) {
     const l = L.polyline([], opts); if (tipTekst) l.bindTooltip(tipTekst, { sticky: true });
     l.addTo(laag); sporen.push({ lijn: l, punten, stand: 'leeg' }); return l;
   };
+  // Taak 16: in de wedstrijdmodus neutrale sporen op één canvas, geen losse GPS-punten (100+ teams × duizenden punten).
+  const sporenCanvas = wedstrijd ? L.canvas({ padding: 0.2 }) : null;
   for (const t of tracks.teams) {
     if (!t.fixes.length) continue;
-    const hex = hexOf(t.color);
+    const hex = wedstrijd ? (getComputedStyle(document.documentElement).getPropertyValue('--inkt-zacht').trim() || LEIDING_COLOR) : hexOf(t.color);
     const ll = t.fixes.map((f) => [f[0], f[1]]);
-    const tip = () => tooltipEl(t.name, t.color);
-    lijn(t.fixes, { color: hex, weight: 2, opacity: 0.6 }, raw, tip());
-    const pts = t.fixes.map((f) => ({ m: L.circleMarker([f[0], f[1]], { radius: 2.5, color: hex, weight: 1, fillColor: hex, fillOpacity: 0.9, interactive: false, renderer: puntenCanvas }), ts: f[2] }));
+    const tip = () => (wedstrijd ? `Patrouille ${t.name}` : tooltipEl(t.name, t.color));
+    const r = wedstrijd ? { renderer: sporenCanvas } : {};
+    lijn(t.fixes, { color: hex, weight: 2, opacity: 0.6, ...r }, raw, wedstrijd ? null : tip());
+    const pts = wedstrijd ? [] : t.fixes.map((f) => ({ m: L.circleMarker([f[0], f[1]], { radius: 2.5, color: hex, weight: 1, fillColor: hex, fillOpacity: 0.9, interactive: false, renderer: puntenCanvas }), ts: f[2] }));
     gpsPunten.push({ pts, n: 0 });
     // Geen spoor over de weg voor dit team (wel GPS-punten): het ruwe spoor in de laag "over de weg", zodat het team zichtbaar blijft.
     if (tracks.teams.some((x) => x.matched?.path?.length) && !t.matched?.path?.length) {
-      lijn(t.fixes, { color: hex, weight: 3, opacity: 0.75 }, matched, tip());
+      lijn(t.fixes, { color: hex, weight: 3, opacity: 0.75, ...r }, matched, wedstrijd ? null : tip());
     }
     if (t.matched?.path?.length) {
       const pad = padMetTijden(t.matched.path, t.fixes, { maxSpeedMps: data.hike.settings?.maxSpeedMps ?? 3 });
-      lijn(pad, { color: hex, weight: 4, opacity: 0.85 }, matched, tip());
+      lijn(pad, { color: hex, weight: 4, opacity: 0.85, ...r }, matched, wedstrijd ? null : tip());
       for (const b of t.matched.bridges ?? []) {
         const bt = brugMetTijden(b, pad); // tijden naar de plek langs het pad (ook op een heen-en-terugroute)
         lijn(bt, { color: WIT, weight: 6, opacity: 0.9, interactive: false }, matched);
@@ -198,8 +241,10 @@ function buildMap(data, tracks) {
     }
     bounds.extend(ll);
     tMin = Math.min(tMin, t.fixes[0][2]); tMax = Math.max(tMax, t.fixes[t.fixes.length - 1][2]);
-    const dot = L.circleMarker(ll[0], { radius: 8, color: WIT, weight: 2, fillColor: hex, fillOpacity: 1 })
-      .bindTooltip(tooltipEl(t.name, t.color), { direction: 'right', offset: [8, 0] });
+    const dot = wedstrijd
+      ? L.marker(ll[0], { icon: L.divIcon({ html: node('span', String(t.name), 'ht-nrstip'), className: 'nrstip-icon', iconSize: [0, 0], iconAnchor: [0, 0] }), title: tip() })
+      : L.circleMarker(ll[0], { radius: 8, color: WIT, weight: 2, fillColor: hex, fillOpacity: 1 })
+        .bindTooltip(tooltipEl(t.name, t.color), { direction: 'right', offset: [8, 0] });
     dots.push({ team: t, dot });
   }
   if (bounds.isValid()) map.fitBounds(bounds, { padding: [20, 20] }); else map.setView([52.2, 5.3], 7);
@@ -253,7 +298,9 @@ function buildMap(data, tracks) {
     for (const { team, dot } of dots) {
       const p = positionAt(team.fixes, t);
       if (p) {
-        dot.setLatLng(p.p); dot.setStyle({ fillOpacity: p.stale ? 0.3 : 1, opacity: p.stale ? 0.4 : 1 });
+        dot.setLatLng(p.p);
+        if (wedstrijd) { if (dot.oud !== p.stale) { dot.oud = p.stale; dot.getElement()?.firstElementChild?.classList.toggle('ht-nrstip--oud', p.stale); } }
+        else dot.setStyle({ fillOpacity: p.stale ? 0.3 : 1, opacity: p.stale ? 0.4 : 1 });
         if (!map.hasLayer(dot)) dot.addTo(map);
       } else if (map.hasLayer(dot)) dot.remove();
     }
@@ -277,9 +324,9 @@ function buildMap(data, tracks) {
 
 function renderRanking(teams) {
   const tbody = $('ranking').querySelector('tbody'); tbody.replaceChildren();
-  const sorted = [...teams].sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.name.localeCompare(b.name, 'nl'));
+  const sorted = [...teams].sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.name.localeCompare(b.name, 'nl', { numeric: true }));
   for (const t of sorted) {
-    const tr = node('tr');
+    const tr = node('tr'); tr.dataset.nummer = t.name;
     const corrText = (c) => `${signed(c.deltaMs)}${c.reason ? ` — ${c.reason}` : ''}`;
     const corr = node('td', null, 'gs-breed');
     if (!t.corrections.length) corr.textContent = '—';
@@ -302,8 +349,8 @@ function renderCheckpointResults(data) {
   const box = $('cp-results'); box.replaceChildren();
   const order = data.checkpoints.map((c, i) => ({ seq: c.seq, i })).sort((a, b) => a.seq - b.seq);
   const list = node('ul', null, 'gs-cplijst');
-  for (const t of data.teams) {
-    const li = node('li', null, 'gs-cpteam');
+  for (const t of wedstrijd ? sorteerTeams(data.teams, data.hike) : data.teams) {
+    const li = node('li', null, 'gs-cpteam'); li.dataset.nummer = t.name;
     const kop = node('div', null, 'gs-cpkop'); kop.append(teamLabel(t));
     const tel = Object.entries(CP_LABELS).map(([st, label]) => `${t.counts?.[st] ?? 0} ${label.toLowerCase()}`).join(' · ');
     kop.append(node('span', tel, 'gs-cptel'));
@@ -322,7 +369,7 @@ function renderCheckpointResults(data) {
     const s = node('span'); const c = node('span', '', `ht-cel ${CEL[st]} ht-team gs-legcel`); c.setAttribute('aria-hidden', 'true');
     s.append(c, document.createTextNode(label)); leg.append(s);
   }
-  leg.append(node('span', 'Gevulde vakjes hebben de kleur van het team.', 'gs-legnoot'));
+  if (!wedstrijd) leg.append(node('span', 'Gevulde vakjes hebben de kleur van het team.', 'gs-legnoot'));
 }
 
 function renderLog(data) {
@@ -355,6 +402,14 @@ function renderLog(data) {
   }
 }
 
+/** Taak 16: zoekveld op nummer filtert klassement en checkpoints per team (alleen hidden, niets opnieuw bouwen). */
+function zoekOpNummer() {
+  const box = $('rank-zoek'); const veld = $('rank-zoek-veld');
+  box.hidden = false;
+  const rijen = [...document.querySelectorAll('#ranking tbody tr, #cp-results li[data-nummer]')];
+  veld.addEventListener('input', () => { for (const r of rijen) r.hidden = !pastBijNummer(r.dataset.nummer, veld.value); });
+}
+
 async function load() {
   if (!Number.isInteger(hikeId) || hikeId <= 0) return laadFout('Geen geldige hike gekozen.');
   let data; let tracks;
@@ -365,6 +420,7 @@ async function load() {
     return laadFout(e.status === 404 ? 'Deze hike bestaat niet.' : e.message);
   }
   const { hike } = data;
+  wedstrijd = isWedstrijd(hike);
   document.title = `Hike Tracker - ${hike.name}`;
   $('hike-name').textContent = hike.name;
   $('hike-date').textContent = formatDate(hike.date);
@@ -372,7 +428,16 @@ async function load() {
 
   $('csv-btn').addEventListener('click', () => download(`/api/hikes/${hike.id}/export.csv`, 'hike.csv'));
   const gpx = $('gpx-btns');
-  for (const t of data.teams) {
+  if (wedstrijd) {
+    // fix 1: in de wedstrijdmodus één keuzelijst + één knop i.p.v. een knop per patrouille.
+    const sel = node('select', null, 'ht-invoer gs-gpxkeuze'); sel.setAttribute('aria-label', 'Patrouille');
+    for (const t of sorteerTeams(data.teams, hike)) { const o = node('option', `Patrouille ${t.name}`); o.value = String(t.id); sel.append(o); }
+    const b = node('button', null, 'ht-btn ht-btn--secundair ht-btn--klein'); b.type = 'button';
+    b.innerHTML = icon('export'); b.append('Download GPX');
+    b.addEventListener('click', () => download(`/api/teams/${sel.value}/track.gpx`, 'team.gpx'));
+    gpx.append(sel, b);
+  }
+  for (const t of wedstrijd ? [] : data.teams) {
     const b = node('button', null, 'ht-btn ht-btn--secundair ht-btn--klein'); b.type = 'button';
     b.innerHTML = icon('export'); b.append(`GPX ${t.name}`);
     b.addEventListener('click', () => download(`/api/teams/${t.id}/track.gpx`, 'team.gpx'));
@@ -389,6 +454,7 @@ async function load() {
   }
   renderRanking(data.teams);
   renderCheckpointResults(data);
+  if (wedstrijd) zoekOpNummer();
   renderLog(data);
   buildMap(data, tracks);
 }

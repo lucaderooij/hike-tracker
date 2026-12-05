@@ -107,16 +107,28 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
    * veranderd en de uitkomst jonger dan dit, dan de vorige uitkomst (de push rekent elke 25 s exact).
    */
   function matchedOf(team, hike, t, { maxAgeMs = 0 } = {}) {
-    const fixes = repo.listFixes({ hikeId: hike.id, teamId: team.id });
-    const opts = teamWindow(fixes, repo.listClockEvents(team.id), hike.settings, t);
+    const events = repo.listClockEvents(team.id);
     // Ronde 2 Taak 15: afstandOverWeg uit → geen map-matching (alleen GPS-afstand, ook geen spoor over de weg in het archief).
     const overWeg = hike.settings?.afstandOverWeg !== false;
     const graph = overWeg ? (walkGraph?.get(hike.id) ?? null) : null;
     if (!graph && overWeg) walkGraph?.ensure(hike.id)?.catch?.(() => {}); // ophalen op de achtergrond; fouten → terugval
+    // Ronde 2 Taak 16 (100+ patrouilles): /live (maxAgeMs) neemt een uitkomst jonger dan maxAgeMs over, ook bij GPS-afstand en
+    // zonder de fixes te lezen, zolang klok, nauwkeurigheidsgrens en wegennet gelijk zijn. De 'distance'-push (elke 25 s,
+    // zonder maxAgeMs) rekent exact. Zie DECISIONS.md.
+    const ck = JSON.stringify([events.length, events.at(-1)?.type, events.at(-1)?.at, hike.settings?.maxAccuracyM]);
+    const vorige = matchCache.get(team.id);
+    if (maxAgeMs && vorige && vorige.graph === graph && vorige.ck === ck && t - vorige.at < maxAgeMs) return vorige.value;
+    // Niets veranderd aan fixes en klok (bv. gefinishte patrouille): uitkomst blijft gelijk, zonder alle fixes te lezen.
+    const fk = repo.fixSleutel?.(team.id);
+    if (vorige && fk != null && vorige.fk === fk && vorige.graph === graph && vorige.ck === ck) return vorige.value;
+    const fixes = repo.listFixes({ hikeId: hike.id, teamId: team.id });
+    const opts = teamWindow(fixes, events, hike.settings, t);
     const win = `${opts.fromTs}:${opts.toTs}:${opts.maxAccuracyM}`;
     const key = `${fixes.length}:${fixes.at(-1)?.ts}:${win}`;
     const hit = matchCache.get(team.id);
-    if (hit && hit.graph === graph && hit.win === win && (hit.key === key || (hit.value.match && t - hit.at < maxAgeMs))) return hit.value;
+    if (hit && hit.graph === graph && hit.win === win && (hit.key === key || (hit.value.match && t - hit.at < maxAgeMs))) {
+      hit.ck = ck; hit.fk = fk; return hit.value;
+    }
     let match = null;
     if (graph) {
       try {
@@ -128,7 +140,7 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
     }
     const value = { match, distance: match ? { distanceM: match.distanceM, distanceSource: 'weg' }
       : { distanceM: walkedDistanceM(fixes, opts), distanceSource: 'gps' } };
-    matchCache.set(team.id, { key, win, graph, at: t, value });
+    matchCache.set(team.id, { key, win, graph, ck, fk, at: t, value });
     return value;
   }
   const distanceInfo = (team, hike, t, o) => matchedOf(team, hike, t, o).distance;

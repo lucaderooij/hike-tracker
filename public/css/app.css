@@ -150,3 +150,8 @@ body.ht { background: var(--grond); }
 .legend ul { list-style: none; margin: 0; padding: 0 12px 12px; display: grid; gap: 6px; }
 .legend li { display: flex; align-items: center; gap: 10px; }
 .legend .legend__noot { display: block; color: var(--inkt-zacht); font-size: 13px; padding-top: 4px; }
+
+/* Wedstrijdmodus (ronde 2 Taak 16): stand-label en nummerstip als Leaflet-divIcon zonder eigen maat, midden op het punt.
+   Uiterlijk komt uit bospad.css (.ht-cp-stand, .ht-nrstip). */
+.cp-stand-icon, .nrstip-icon { background: none; border: 0; }
+.cp-stand-icon > .ht-cp-stand, .nrstip-icon > .ht-nrstip { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }

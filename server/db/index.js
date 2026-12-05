@@ -82,6 +82,8 @@ const MIGRATIONS = [
     UNIQUE (team_id, idem_key)
   );
   CREATE INDEX IF NOT EXISTS powerup_purchases_team ON powerup_purchases(team_id, soort, at);`),
+  // Ronde 2 Taak 16 (100+ patrouilles): laatste fix per leiding zonder alle teamfixes van de hike te doorlopen (/live).
+  (db) => db.exec('CREATE INDEX IF NOT EXISTS fixes_leiding_ts ON fixes(hike_id, leiding_name, ts) WHERE leiding_name IS NOT NULL'),
 ];
 
 const NIEUWE_KLEUREN = "CHECK (color IN ('rood','geel','blauw','groen','oranje','paars','geen'))";

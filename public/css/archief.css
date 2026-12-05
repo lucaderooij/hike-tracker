@@ -56,3 +56,8 @@
 .gs-log li:last-child { border-bottom: 0; }
 .gs-log time { flex: none; font-family: var(--font-cijfer); font-variant-numeric: tabular-nums; color: var(--inkt-zacht); }
 .gs-actor { color: var(--inkt-zacht); }
+
+/* Ronde 2 Taak 16: wedstrijdmodus — zoeken op nummer in klassement en checkpoints per team. */
+.gs-zoek { display: grid; gap: 6px; margin: 0 0 var(--ruimte-3); max-width: 320px; }
+.gs-zoek label { margin: 0; }
+.gs-gpxkeuze { width: auto; min-height: var(--raak); }

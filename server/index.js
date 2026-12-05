@@ -9,6 +9,20 @@ import { createOsmLocal } from './services/osmLocal.js';
 
 const config = loadConfig(process.env);
 
+// Ronde 2 Taak 16: prestatiemeting (alleen met HT_PERF=1). Event-loop-vertraging per interval en cumulatief naar stdout;
+// geen endpoint. Interval in ms via HT_PERF_MS (standaard 30000).
+if (process.env.HT_PERF === '1') {
+  const { monitorEventLoopDelay } = await import('node:perf_hooks');
+  const per = monitorEventLoopDelay({ resolution: 10 }); per.enable();
+  const totaal = monitorEventLoopDelay({ resolution: 10 }); totaal.enable();
+  const ms = (ns) => (ns / 1e6).toFixed(1);
+  const regel = (h) => `p50=${ms(h.percentile(50))} p95=${ms(h.percentile(95))} p99=${ms(h.percentile(99))} max=${ms(h.max)} ms`;
+  setInterval(() => {
+    console.log(`[perf] event-loop interval ${regel(per)} | totaal ${regel(totaal)}`);
+    per.reset();
+  }, Number(process.env.HT_PERF_MS) || 30000).unref();
+}
+
 if (config.overpassFile) console.info(`Overpass uit bestand: ${config.overpassFile}`);
 
 async function fetchOverpass(query, opts) {

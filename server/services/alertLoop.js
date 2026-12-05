@@ -3,7 +3,7 @@
 import { alertDue } from '../logic/alerts.js';
 import { clockState } from '../logic/clock.js';
 import { offRouteDue } from '../logic/offRoute.js';
-import { routeIndex } from '../geo/route.js';
+import { routeIndex, distToRouteM } from '../geo/route.js';
 import { DEFAULT_SETTINGS } from '../db/repo.js';
 
 const setting = (hike, k) => hike.settings?.[k] ?? DEFAULT_SETTINGS[k];
@@ -13,12 +13,15 @@ export function createAlertLoop({ repo, realtime, tracking, now = Date.now, inte
   // Na een herstart eerst even niets melden (geen meldingsburst; patrouilles uploaden hun buffer eerst).
   const graceUntil = now() + startupGraceMs;
   let idxCache = { route: undefined, index: null };
+  // Taak 16: sleutel op de inhoud van de route (getHike geeft elke keer een nieuwe array), zodat de index per tick
+  // niet opnieuw wordt opgebouwd en de buiten-de-route-onthouding hieronder geldig blijft.
   const indexFor = (hike) => {
-    if (idxCache.route !== hike.route) idxCache = { route: hike.route, index: routeIndex(hike.route) };
+    const key = `${hike.id}:${JSON.stringify(hike.route ?? null)}`;
+    if (idxCache.route !== key) idxCache = { route: key, index: routeIndex(hike.route) };
     return idxCache.index;
   };
 
-  function checkTeam(hike, team, cps, t) {
+  function checkTeam(hike, team, cps, t, index) {
     const clockEvents = repo.listClockEvents(team.id);
     const { statuses, lastHitAt } = tracking.progressOf(team, cps);
     const lastCpHit = cps.length > 0 && statuses[cps.length - 1] === 'hit';
@@ -27,7 +30,7 @@ export function createAlertLoop({ repo, realtime, tracking, now = Date.now, inte
     // Buiten de route: alleen bij lopende klok, of (klok nog niet gestart) met minstens één hit; niet na finish/in pauze.
     if (!finished && (status === 'running' || (status === 'not_started' && lastHitAt != null))) {
       // Eigen try: een fout hier mag de geen-checkpointmelding hieronder niet overslaan (Eindreview).
-      try { checkOffRoute(hike, team, t); } catch (e) { console.error('alertLoop offRoute', e); }
+      try { checkOffRoute(hike, team, t, index); } catch (e) { console.error('alertLoop offRoute', e); }
     }
     const alertMinutes = hike.settings.alertMinutes;
     const pre = alertDue({ clockEvents, lastHitAt, alreadySentForSinceRef: 0, now: t, alertMinutes, finished });
@@ -43,11 +46,24 @@ export function createAlertLoop({ repo, realtime, tracking, now = Date.now, inte
     if (alert) realtime?.emitAlert(hike.id, alert);
   }
 
-  function checkOffRoute(hike, team, t) {
-    const index = indexFor(hike);
+  // Ronde 2 Taak 16 (100+ patrouilles): offRouteDue kijkt van achter naar voren tot de laatste nauwkeurige fix binnen
+  // offRouteM; alles daarvóór doet niet mee. Per team onthouden we die fix (ts) en lezen we daarna alleen fixes vanaf die ts.
+  // Fixes worden alleen achteraan toegevoegd (ingest neemt alleen ts > laatste fix), dus de uitkomst is gelijk aan alles lezen.
+  // Sleutel: route-index + instellingen; verandert er iets, dan weer alles lezen.
+  const opRoute = new Map(); // teamId -> { index, offRouteM, maxAccuracyM, ts }
+  function checkOffRoute(hike, team, t, index = indexFor(hike)) {
     if (!index || index.pts.length < 2) return;
-    const args = { fixes: repo.listFixes({ hikeId: hike.id, teamId: team.id }).filter((f) => f.ts <= t), routeIndex: index, now: t,
-      offRouteM: setting(hike, 'offRouteM'), offRouteMinutes: setting(hike, 'offRouteMinutes'), maxAccuracyM: setting(hike, 'maxAccuracyM') };
+    const offRouteM = setting(hike, 'offRouteM'), maxAccuracyM = setting(hike, 'maxAccuracyM');
+    const c = opRoute.get(team.id);
+    const geldig = c && c.index === index && c.offRouteM === offRouteM && c.maxAccuracyM === maxAccuracyM;
+    const fixes = repo.listFixes({ hikeId: hike.id, teamId: team.id, ...(geldig && { since: c.ts }) }).filter((f) => f.ts <= t);
+    for (let i = fixes.length - 1; i >= 0; i--) {
+      const f = fixes[i];
+      if (f.accuracy != null && f.accuracy > maxAccuracyM) continue;
+      if (distToRouteM(index, f) <= offRouteM) { opRoute.set(team.id, { index, offRouteM, maxAccuracyM, ts: f.ts }); break; }
+    }
+    const args = { fixes, routeIndex: index, now: t,
+      offRouteM, offRouteMinutes: setting(hike, 'offRouteMinutes'), maxAccuracyM };
     const pre = offRouteDue({ ...args, alreadySent: 0 });
     if (!pre.due) return;
     let alert = null;
@@ -66,12 +82,17 @@ export function createAlertLoop({ repo, realtime, tracking, now = Date.now, inte
   function tick() {
     try {
       const hike = repo.getActiveHike();
-      if (!hike) return;
+      if (!hike) { opRoute.clear(); return; }
       const t = now();
       if (t < graceUntil) return;
       const cps = repo.listCheckpoints(hike.id);
-      for (const team of repo.actieveTeams(hike.id)) {
-        try { checkTeam(hike, team, cps, t); } catch (e) { console.error('alertLoop', e); }
+      // fix 1: route-index één keer per tick; onthouden fixes van teams die niet meer meedoen opruimen.
+      const index = indexFor(hike);
+      const teams = repo.actieveTeams(hike.id);
+      const ids = new Set(teams.map((x) => x.id));
+      for (const id of opRoute.keys()) if (!ids.has(id)) opRoute.delete(id);
+      for (const team of teams) {
+        try { checkTeam(hike, team, cps, t, index); } catch (e) { console.error('alertLoop', e); }
       }
     } catch (e) { console.error('alertLoop', e); }
   }

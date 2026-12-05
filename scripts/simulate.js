@@ -6,8 +6,19 @@
 //        [--speed 10] [--noise 3] [--scenario grondig] [--skip team:a-b] [--stall team:s]
 //        [--bad-gps team:from-to] [--offline team:from-to]
 //        [--setup --leiding-code test [--settings '{"alertMinutes":1}']]
-//        [--teams N]  (alleen met --setup: 1–6 patrouilles, standaard 4; Ronde 2 Taak 14)
+//        [--teams N]  (alleen met --setup: 1–150 patrouilles, standaard 4; boven 6 of met --wedstrijd een wedstrijdhike)
+//        [--wedstrijd] [--interval-ms 3000] [--stagger-s 120] [--max-s 900] [--setup-only] [--codes-out f] [--codes-file f]
 //   `team` = teamkleur (rood/geel/blauw/groen/oranje/paars); de kleur komt uit het login-antwoord van elke code.
+//   In de wedstrijdmodus (kleur 'geen') is `team` het wedstrijdnummer (bv. --stall 12:300).
+//
+// Ronde 2 Taak 16 (wedstrijdmodus, 100+ patrouilles):
+//   --wedstrijd / --teams > 6: --setup zet de wedstrijdmodus aan en maakt de patrouilles in één keer (POST teams/bulk, nummers 1..N).
+//   --interval-ms N: vast fix-interval per team (bv. 3000 = 1 fix per 3 s) i.p.v. het automatische interval.
+//   --stagger-s S: teams starten gespreid over S seconden wandtijd (team i na i·S/N s); vóór hun start sturen ze niets.
+//   --max-s S: stop na S seconden wandtijd (ook als nog niet iedereen klaar is).
+//   --setup-only: alleen de hike opzetten (en codes wegschrijven met --codes-out), niet lopen.
+//   --codes-file f: codes uit een bestand (één per regel of komma's) i.p.v. --codes.
+//   Logging met meer dan 6 teams: één samenvattingsregel per 10 % gemiddelde voortgang (niet per team per stap).
 //   Opties mogen herhaald worden (bv. twee --skip voor hetzelfde team).
 //
 // Tijdmodel:
@@ -34,7 +45,7 @@
 //   OVERPASS_FILE=test/fixtures/demo-overpass.json (R16) voor exacte, offline checkpoints.
 //   Een andere actieve hike wordt alleen afgerond met --force-finish-active (anders exit 1).
 //   --manual-checkpoints: alleen als compute faalt, de fixture-checkpoints handmatig zetten (benadering).
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { parseGpx } from '../server/geo/gpx.js';
@@ -45,10 +56,12 @@ import { haversineM, makeProjector, polylineLengths } from '../server/geo/geo.js
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WALK_MS = 5 / 3.6;
 const COLORS = ['rood', 'geel', 'blauw', 'groen', 'oranje', 'paars'];
+/** Sleutel voor gedrag en logging: teamkleur, of in de wedstrijdmodus (kleur 'geen') het nummer. */
+const teamKey = (team) => (team.color === 'geen' ? String(team.name) : team.color);
 
 // ---------- argumenten ----------
 function parseArgs(argv) {
-  const o = { teams: 4, speed: 10, noise: null, skip: [], stall: [], badGps: [], offline: [] };
+  const o = { teams: 4, speed: 10, noise: null, skip: [], stall: [], badGps: [], offline: [], staggerS: 0 };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     const v = () => argv[++i];
@@ -71,13 +84,24 @@ function parseArgs(argv) {
       case '--settings': o.settings = JSON.parse(v()); break;
       case '--overpass': o.overpass = v(); break;
       case '--teams': o.teams = Number(v()); break;
+      case '--wedstrijd': o.wedstrijd = true; break;
+      case '--interval-ms': o.intervalMs = Number(v()); break;
+      case '--stagger-s': o.staggerS = Number(v()); break;
+      case '--max-s': o.maxS = Number(v()); break;
+      case '--setup-only': o.setupOnly = true; break;
+      case '--codes-out': o.codesOut = v(); break;
+      case '--codes-file': o.codesFile = v(); break;
       default: throw new Error(`Onbekende optie ${k}`);
     }
   }
   if (!o.url || !o.gpx) throw new Error('--url en --gpx zijn verplicht');
-  if (!o.setup && !o.codes?.length) throw new Error('--codes of --setup is verplicht');
+  if (o.codesFile) o.codes = readFileSync(o.codesFile, 'utf8').split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
+  if (!o.setup && !o.codes?.length) throw new Error('--codes, --codes-file of --setup is verplicht');
   if ((o.setup || o.setSpeedSetting) && !o.leidingCode) throw new Error('--leiding-code is verplicht bij --setup/--set-speed-setting');
-  if (!(Number.isInteger(o.teams) && o.teams >= 1 && o.teams <= 6)) throw new Error('--teams moet 1–6 zijn');
+  if (!(Number.isInteger(o.teams) && o.teams >= 1 && o.teams <= 150)) throw new Error('--teams moet 1–150 zijn');
+  if (o.teams > 6) o.wedstrijd = true; // meer dan 6 kleuren bestaan niet: wedstrijdmodus
+  if (o.intervalMs != null && !(o.intervalMs >= 100)) throw new Error('--interval-ms moet >= 100 zijn');
+  if (!(o.staggerS >= 0)) throw new Error('--stagger-s moet >= 0 zijn');
   if (!(o.speed > 0)) throw new Error('--speed moet > 0 zijn');
   o.noise ??= o.scenario === 'grondig' ? 3 : 5;
   o.overpass ??= join(ROOT, 'test/fixtures/demo-overpass.json');
@@ -125,19 +149,27 @@ async function setupHike(o, gpxXml, fallbackCps) {
     }
   }
   const codes = [];
-  for (const color of COLORS.slice(0, o.teams)) {
-    const t = await api(o.url, 'POST', `/api/hikes/${id}/teams`, { token, body: { name: `Patrouille ${color}`, color } });
-    codes.push(t.code);
+  if (o.wedstrijd) {
+    // Ronde 2 Taak 16: wedstrijdmodus aan (concept zonder teams), dan alle patrouilles in één keer (nummers 1..N).
+    await api(o.url, 'PATCH', `/api/hikes/${id}`, { token, body: { settings: { wedstrijd: true } } });
+    const r = await api(o.url, 'POST', `/api/hikes/${id}/teams/bulk`, { token, body: { aantal: o.teams, vanNummer: 1 } });
+    codes.push(...r.teams.map((t) => t.code));
+  } else {
+    for (const color of COLORS.slice(0, o.teams)) {
+      const t = await api(o.url, 'POST', `/api/hikes/${id}/teams`, { token, body: { name: `Patrouille ${color}`, color } });
+      codes.push(t.code);
+    }
   }
   // voortgangspoort (R15): max. loopsnelheid moet de versnelde simulatie toelaten
-  const settings = { maxSpeedMps: speedSetting(o.speed), ...(o.settings ?? {}) };
+  const settings = { maxSpeedMps: speedSetting(o.speed), ...(o.wedstrijd && { wedstrijd: true }), ...(o.settings ?? {}) };
   await api(o.url, 'PATCH', `/api/hikes/${id}`, { token, body: { settings } });
   console.log(`[setup] instellingen ${JSON.stringify(settings)}`);
   // Ronde 2 Taak 9: patrouilles melden zich aan vóór activeren (wie niet aangemeld is, doet niet mee).
   for (const code of codes) await api(o.url, 'POST', '/api/auth/team', { body: { code, name: 'Simulator', phone: '0600000000' } });
   await api(o.url, 'POST', `/api/hikes/${id}/activate`, { token });
   const detail = await api(o.url, 'GET', `/api/hikes/${id}`, { token });
-  console.log(`[setup] hike ${id} actief, ${detail.checkpoints.length} checkpoints, codes: ${codes.join(',')}`);
+  console.log(`[setup] hike ${id} actief${o.wedstrijd ? ' (wedstrijdmodus)' : ''}, ${detail.checkpoints.length} checkpoints, ${codes.length} codes${codes.length <= 6 ? `: ${codes.join(',')}` : ''}`);
+  if (o.codesOut) { writeFileSync(o.codesOut, `${codes.join('\n')}\n`); console.log(`[setup] codes geschreven naar ${o.codesOut}`); }
   return { hikeId: id, codes, leidingToken: token, checkpoints: detail.checkpoints };
 }
 
@@ -315,15 +347,17 @@ function grondig(checkpoints, ctx, route, speed) {
 // ---------- team ----------
 class TeamSim {
   constructor({ o, login, line, behaviour }) {
-    Object.assign(this, { o, token: login.token, team: login.team, line, b: behaviour });
+    Object.assign(this, { o, token: login.token, team: login.team, line, b: behaviour, key: teamKey(login.team) });
+    this.wachtWall = 0; // Taak 16: gespreide start (seconden wandtijd vóór het eerste bericht)
     this.simT = 0; this.moved = 0; this.standFixes = 3; this.buffer = []; this.sent = 0; this.lastPct = -1;
     this.failures = 0; this.nextTry = 0; this.fatal = null;
     this.stallLeftWall = null; this.stalled = false; this.done = false; this.badFixes = []; this.finishFixes = 2;
   }
   inWin(wins) { return wins.some(([a, b]) => this.simT >= a && this.simT < b); }
-  log(msg) { console.log(`[${this.team.color.padEnd(5)}] ${msg}`); }
+  log(msg) { if (!this.o.stil) console.log(`[${this.key.padEnd(5)}] ${msg}`); }
   async tick(dtWall) {
     if (this.done) return;
+    if (this.wachtWall > 0) { this.wachtWall -= dtWall; return; }
     const speed = this.o.speed;
     if (this.standFixes > 0) this.standFixes--;
     else if (this.stallLeftWall != null && this.stallLeftWall > 0) { this.stallLeftWall -= dtWall; this.simT += dtWall * speed; }
@@ -408,6 +442,7 @@ async function main() {
   if (o.setup) {
     setup = await setupHike(o, gpxXml, o.manualCheckpoints ? ctx.localCps : null);
     codes = setup.codes;
+    if (o.setupOnly) { console.log(`[setup] klaar (--setup-only): hike ${setup.hikeId}`); return; }
     if (setup.checkpoints.length) checkpoints = setup.checkpoints;
   }
   if (ctx.localCps && checkpoints !== ctx.localCps && ctx.localCps.length !== checkpoints.length) {
@@ -419,8 +454,10 @@ async function main() {
   for (const code of codes) {
     const l = await api(o.url, 'POST', '/api/auth/team', { body: { code, name: 'Simulator', phone: '0600000000' } });
     logins.push(l);
-    console.log(`[login] ${code} → ${l.team.name} (${l.team.color}), hike ${l.hike.id}`);
+    if (codes.length <= 6) console.log(`[login] ${code} → ${l.team.name} (${l.team.color}), hike ${l.hike.id}`);
   }
+  o.stil = logins.length > 6; // Taak 16: bij veel teams alleen samenvattingen
+  if (o.stil) console.log(`[login] ${logins.length} patrouilles ingelogd (hike ${logins[0]?.hike.id})`);
 
   if (!setup) {
     const want = speedSetting(o.speed);
@@ -437,37 +474,50 @@ async function main() {
 
   const sc = o.scenario === 'grondig' ? grondig(checkpoints, ctx, route, o.speed) : o.scenario ? (() => { throw new Error(`Onbekend scenario ${o.scenario}`); })() : { skip: {}, stall: {}, badGps: {}, offline: {} };
   const beh = (color) => ({ skip: [...(sc.skip[color] ?? [])], stall: sc.stall[color] ?? 0, badGps: [...(sc.badGps[color] ?? [])], offline: [...(sc.offline[color] ?? [])] });
-  const behaviours = Object.fromEntries(logins.map((l) => [l.team.color, beh(l.team.color)]));
+  const behaviours = Object.fromEntries(logins.map((l) => [teamKey(l.team), beh(teamKey(l.team))]));
   for (const s of o.skip) { const [t, r] = splitTeam(s); (behaviours[t] ??= beh(t)).skip.push(range(r)); }
   for (const s of o.stall) { const [t, r] = splitTeam(s); (behaviours[t] ??= beh(t)).stall = Number(r); }
   for (const s of o.badGps) { const [t, r] = splitTeam(s); (behaviours[t] ??= beh(t)).badGps.push(range(r)); }
   for (const s of o.offline) { const [t, r] = splitTeam(s); (behaviours[t] ??= beh(t)).offline.push(range(r)); }
 
   const teams = logins.map((login) => {
-    const b = behaviours[login.team.color];
+    const b = behaviours[teamKey(login.team)];
     const plan = buildPlan(route, checkpoints, ctx, b.skip);
     const sim = new TeamSim({ o, login, line: plan.line, behaviour: b });
     plan.notes.forEach((n) => sim.log(n));
     return sim;
   });
 
-  // fix-interval: ~1 s, maar korter bij hoge speed zodat er max. ~6 m tussen fixes zit (dichte checkpoints)
-  const tickMs = Math.max(150, Math.min(1000, (6 / (WALK_MS * o.speed)) * 1000));
-  let last = Date.now();
+  // fix-interval: ~1 s, maar korter bij hoge speed zodat er max. ~6 m tussen fixes zit (dichte checkpoints); --interval-ms zet het vast.
+  const tickMs = o.intervalMs ?? Math.max(150, Math.min(1000, (6 / (WALK_MS * o.speed)) * 1000));
+  // Taak 16: gespreide start.
+  teams.forEach((t, i) => { t.wachtWall = teams.length > 1 ? (i * o.staggerS) / teams.length : 0; });
+  const begin = Date.now();
+  let last = begin, vorigeTiental = -1;
   while (teams.some((t) => !t.done)) {
     const now = Date.now(), dt = (now - last) / 1000; last = now;
-    await Promise.all(teams.map((t) => t.tick(Math.min(dt, 3))));
+    await Promise.all(teams.map((t) => t.tick(Math.min(dt, Math.max(3, tickMs / 1000)))));
+    if (o.stil) {
+      const gem = teams.reduce((s, t) => s + t.moved / t.line.length, 0) / teams.length;
+      const tiental = Math.floor(gem * 10);
+      if (tiental !== vorigeTiental) {
+        vorigeTiental = tiental;
+        console.log(`[voortgang] ${tiental * 10}% gemiddeld na ${Math.round((now - begin) / 1000)} s; ${teams.filter((t) => t.done).length}/${teams.length} klaar; ${teams.reduce((s, t) => s + t.sent, 0)} fixes verstuurd; ${teams.filter((t) => t.failures).length} met uploadfout`);
+      }
+    }
+    if (o.maxS && now - begin >= o.maxS * 1000) { console.log(`[stop] --max-s ${o.maxS} bereikt`); break; }
     await new Promise((r) => setTimeout(r, Math.max(0, tickMs - (Date.now() - now))));
   }
 
   const fatal = teams.filter((t) => t.fatal);
 
   console.log('\n[samenvatting]');
-  for (const t of teams) {
+  if (o.stil) console.log(`  ${teams.length} teams: ${teams.reduce((s, t) => s + t.sent, 0)} fixes verstuurd, ${teams.filter((t) => t.done && !t.fatal).length} klaar`);
+  for (const t of o.stil ? [] : teams) {
     const bad = t.badFixes.length ? `, slechte GPS ${new Date(t.badFixes[0]).toISOString()}–${new Date(t.badFixes.at(-1)).toISOString()}` : '';
     console.log(`  ${t.team.color}: ${Math.round(t.moved)} m gelopen (van ${Math.round(t.line.length)}), ${t.sent} fixes${bad}`);
   }
-  if (setup) {
+  if (setup && !o.stil) {
     const res = await api(o.url, 'GET', `/api/hikes/${setup.hikeId}/results`, { token: setup.leidingToken });
     for (const r of res.teams) {
       console.log(`  ${r.color}: klok ${r.clock.status} ${Math.round(r.clock.elapsedMs / 1000)} s; ${Object.entries(r.counts).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join(' ')}`);
@@ -479,7 +529,7 @@ async function main() {
     }
   }
   if (fatal.length) {
-    console.error(`[fout] gestopt door uploadfouten: ${fatal.map((t) => `${t.team.color} (${t.fatal})`).join('; ')}`);
+    console.error(`[fout] gestopt door uploadfouten: ${fatal.map((t) => `${t.key} (${t.fatal})`).join('; ')}`);
     process.exit(1);
   }
 }

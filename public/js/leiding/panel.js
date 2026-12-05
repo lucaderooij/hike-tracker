@@ -5,6 +5,7 @@ import { icon } from '../shared/icons.js';
 import { toonMelding, meldingDuur, zetMeldingDuur, DUUR_KEUZES } from '../shared/melding.js';
 import { formatAgo, formatDuration, formatTime, formatDistance } from '../shared/format.js';
 import { sorteerTeams, plaatsen } from './volgorde.js';
+import { isWedstrijd, pastBijNummer } from '../shared/stand.js';
 
 // Ronde 2 Taak 12: namen van de power-ups (zelfde als server/logic/powerups.js).
 export const POWERUP_NAMEN = { opRoute: 'Zit ik goed?', welkKruispunt: 'Bij welk kruispunt ben ik?', terugNaarLaatste: 'Breng mij terug' };
@@ -25,6 +26,16 @@ const ALL_DONE = { start: 'Gestart', pause: 'Gepauzeerd', resume: 'Hervat', stop
 const ALL_NONE = { start: 'Niets gestart', pause: 'Niets gepauzeerd', resume: 'Niets hervat', stop: 'Niets gestopt', undo_stop: 'Niets hersteld' };
 /** Melding na een alle-actie: "Gestart: Rood, Geel · al bezig: Blauw". */
 export function allClockText(action, r, nameOf) {
+  // fix 1 (wedstrijdmodus): meer dan 6 patrouilles → samenvatten ("100 patrouilles gestart"; overgeslagen: aantal + max. 3 nummers).
+  if ((r.applied?.length ?? 0) + (r.skipped?.length ?? 0) > 6) {
+    const kort = (ids) => `${ids.length} (${ids.slice(0, 3).map(nameOf).join(', ')}${ids.length > 3 ? ', …' : ''})`;
+    const n = r.applied?.length ?? 0;
+    const parts = [n ? `${n} ${n === 1 ? 'patrouille' : 'patrouilles'} ${ALL_DONE[action].toLowerCase()}` : ALL_NONE[action]];
+    const per = new Map();
+    for (const x of r.skipped ?? []) per.set(x.reason, [...(per.get(x.reason) ?? []), x.teamId]);
+    for (const [reason, ids] of per) parts.push(`${reason}: ${kort(ids)}`);
+    return parts.join(' · ');
+  }
   const names = (ids) => ids.map(nameOf).join(', ');
   const label = (id) => (r.restored?.[id] ? `${nameOf(id)} (${r.restored[id] === 'paused' ? 'gepauzeerd' : 'loopt'})` : nameOf(id));
   const parts = [r.applied?.length ? `${ALL_DONE[action]}: ${r.applied.map(label).join(', ')}` : ALL_NONE[action]];
@@ -36,11 +47,11 @@ export function allClockText(action, r, nameOf) {
 const BTN_ICON = { start: 'play', pause: 'pauze', resume: 'play', stop: 'vlag' };
 const teamClass = (color) => `ht-team${TEAM_LETTER[color] ? ` ht-team--${color}` : ''}`;
 /** Teamschijf: kleur altijd samen met letter (en naam ernaast). */
-const disc = (color, small = false) => {
+const disc = (color, small = false, tekst = null) => {
   const d = document.createElement('span');
   d.className = `ht-schijf${small ? ' ht-schijf--s' : ''} ${teamClass(color)}`;
   d.setAttribute('aria-hidden', 'true');
-  d.textContent = TEAM_LETTER[color] ?? 'L';
+  d.textContent = tekst ?? TEAM_LETTER[color] ?? 'L';
   return d;
 };
 /** Knop met optioneel icoon; label als tekst zodat het icoon blijft staan. */
@@ -103,6 +114,13 @@ export function createPanel(els, hub, api) {
   let audio = null;
   let soundOn = (() => { try { return localStorage.getItem(SOUND_KEY) === 'aan'; } catch { return false; } })();
 
+  // Ronde 2 Taak 16: wedstrijdmodus (settings.wedstrijd) → compacte lijst met zoekveld; gewone modus ongewijzigd.
+  const wd = () => isWedstrijd(hub.state?.hike);
+  const naamVan = (t) => (wd() ? `Patrouille ${t?.name ?? '?'}` : t?.name);
+  /** Tekst alleen schrijven als die verandert (100+ rijen, elke seconde). */
+  const zet = (n, txt) => { if (n.textContent !== txt) n.textContent = txt; };
+  let zoekterm = '';
+  const past = (t) => !wd() || pastBijNummer(t.name, zoekterm);
   const teamsOf = () => {
     const st = hub.state;
     if (!st) return [];
@@ -365,7 +383,9 @@ export function createPanel(els, hub, api) {
       r.pos.className = `ht-plaats rank-pos${p === 1 ? ' ht-plaats--1' : ''}`;
       r.pos.replaceChildren(p ? `${p}e` : el('span', { 'aria-hidden': 'true', text: '–' }), el('span', { class: 'ht-visueel-verborgen', text: p ? ' plaats' : 'geen plaats' }));
       r.disc.className = `ht-schijf ht-schijf--s ${teamClass(t.color)}`; r.disc.textContent = TEAM_LETTER[t.color] ?? 'L';
-      r.name.textContent = t.name;
+      r.disc.hidden = wd(); // Taak 16: geen kleurschijf in de wedstrijdmodus
+      zet(r.name, naamVan(t));
+      r.root.hidden = !past(t);
       r.chip.className = `ht-chip ${CLOCK_CHIP[status] ?? 'ht-chip--rust'}`; r.chip.textContent = CLOCK_LABELS[status] ?? status;
       r.start.textContent = `Start: ${t.clock?.startedAt ? formatTime(t.clock.startedAt) : '—'} · Pauzeduur: `;
       // Correctielijst alleen vervangen als die echt veranderd is (geen focusverlies op een Verwijder-knop bij andere updates).
@@ -402,10 +422,10 @@ export function createPanel(els, hub, api) {
   function tickRanking(now) {
     for (const r of rankingRefs) {
       const st = r.t.clock?.status ?? 'not_started';
-      r.measured.textContent = st === 'not_started' ? '—' : formatDuration(elapsed(r.t, now));
-      r.final.textContent = st === 'not_started' ? '—' : formatDuration(finalMs(r.t, now));
+      zet(r.measured, st === 'not_started' ? '—' : formatDuration(elapsed(r.t, now)));
+      zet(r.final, st === 'not_started' ? '—' : formatDuration(finalMs(r.t, now)));
       const c = r.t.clock;
-      r.paused.textContent = !c || st === 'not_started' ? '—' : formatDuration(c.pausedMs + (st === 'paused' ? now - (clockAt.get(r.t.id) ?? now) : 0));
+      zet(r.paused, !c || st === 'not_started' ? '—' : formatDuration(c.pausedMs + (st === 'paused' ? now - (clockAt.get(r.t.id) ?? now) : 0)));
     }
   }
 
@@ -421,13 +441,13 @@ export function createPanel(els, hub, api) {
       o.start(); o.stop(audio.currentTime + 0.6);
     } catch { /* geen geluid */ }
   }
-  const alertText = (a) => `${a.teamName}: ${a.minutes} min ${a.kind === 'off_route' ? 'buiten de route' : 'geen checkpoint'}`;
+  const alertText = (a) => `${wd() ? `Patrouille ${a.teamName}` : a.teamName}: ${a.minutes} min ${a.kind === 'off_route' ? 'buiten de route' : 'geen checkpoint'}`;
   // Toast per melding: kruisje sluit alleen de toast; de melding blijft in het tabblad Meldingen (K3).
   // "Gezien" handelt de melding af (zoals voorheen).
   const toasts = new Map();
   function toast(a) {
     toasts.set(a.id, toonMelding({
-      tekst: alertText(a), soort: 'team', team: { color: a.color, letter: TEAM_LETTER[a.color] ?? 'L' },
+      tekst: alertText(a), soort: 'team', team: { color: a.color, letter: wd() ? String(a.teamName ?? '') : TEAM_LETTER[a.color] ?? 'L' },
       detail: a.createdAt ? `Melding om ${formatTime(a.createdAt)}` : undefined,
       actie: { label: 'Gezien', onClick: (e) => dismiss(a.id, e.currentTarget) },
     }));
@@ -454,7 +474,7 @@ export function createPanel(els, hub, api) {
     if (!alerts.length) { els.alerts.append(el('p', { class: 'ht-muted', text: 'Geen open meldingen' })); }
     const ul = el('ul', { class: 'alert-list' });
     for (const a of [...alerts].reverse()) {
-      const li = el('li', { class: teamClass(a.color) }, disc(a.color),
+      const li = el('li', { class: teamClass(a.color) }, disc(a.color, false, wd() ? String(a.teamName ?? '') : null),
         el('div', { class: 'alert-text' }, el('span', { text: alertText(a) }), el('small', { class: 'ht-muted', text: `Om ${formatTime(a.createdAt)}` })),
         iconBtn('ht-btn ht-btn--secundair ht-btn--klein', 'Gezien', 'vink', { onclick: (e) => dismiss(a.id, e.currentTarget) }));
       ul.append(li);
@@ -509,13 +529,92 @@ export function createPanel(els, hub, api) {
   const cardBox = el('div', { class: 'cards' });
   const rankingBox = el('div', { class: 'ranking' });
   rankingBox.addEventListener('focusin', (e) => { const f = e.target.closest?.('form'); if (f) lastForm = f; });
-  els.teams.replaceChildren(el('h2', { class: 'panel-kop', text: 'Teams' }), allRow, undoBtn, stopDialog, cardBox, el('h2', { class: 'panel-kop', text: 'Klassement' }), rankingBox);
+  // Taak 16: zoekveld + compacte lijst (alleen in de wedstrijdmodus zichtbaar).
+  const zoekInput = el('input', { type: 'search', id: 'teams-zoek', class: 'ht-invoer', inputmode: 'numeric', placeholder: 'Zoek nummer', autocomplete: 'off' });
+  const zoekBox = el('div', { class: 'wd-zoek', hidden: '' }, el('label', { for: 'teams-zoek', class: 'ht-veld__label', text: 'Zoek nummer' }), zoekInput);
+  const lijstBox = el('ul', { class: 'wd-lijst', hidden: '' });
+  const lijstLeeg = el('li', { class: 'ht-muted wd-geen', text: 'Geen patrouille met dit nummer' });
+  zoekInput.addEventListener('input', () => { zoekterm = zoekInput.value; filterLijst(); });
+  els.teams.replaceChildren(el('h2', { class: 'panel-kop', text: 'Teams' }), allRow, undoBtn, stopDialog, zoekBox, lijstBox, cardBox, el('h2', { class: 'panel-kop', text: 'Klassement' }), rankingBox);
+
+  // ---- Taak 16: compacte lijst (wedstrijdmodus) ----
+  // Eén rij per team, in vaste volgorde (op nummer). Rijen worden één keer gebouwd en daarna alleen de tekst die
+  // verandert bijgewerkt; zoeken zet alleen hidden. Tik op het nummer → kaart; tik op de rij → volledige teamkaart.
+  const rijen = new Map(); // teamId -> refs
+  function bouwRij(t) {
+    const r = {};
+    r.nr = el('button', { type: 'button', class: 'ht-btn ht-btn--secundair wd-nr' });
+    r.nr.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); els.onJump?.(t.id); });
+    r.chip = el('span', { class: 'ht-chip' });
+    r.cp = el('span', { class: 'ht-num' });
+    r.ago = el('span', { class: 'ht-muted' });
+    r.tijd = el('span', { class: 'wd-tijd ht-num' });
+    r.sum = el('summary', {}, r.nr, el('div', { class: 'wd-info' }, el('div', { class: 'wd-info__rij' }, r.chip, r.cp), el('div', { class: 'wd-info__rij' }, r.ago)), r.tijd);
+    r.root = el('details', { class: 'wd-rij' }, r.sum);
+    r.li = el('li', {}, r.root);
+    r.root.addEventListener('toggle', () => {
+      if (!r.root.open) return;
+      const cur = hub.state?.teams.get(t.id); if (!cur) return;
+      if (!cards.has(t.id)) cards.set(t.id, buildCard(cur));
+      if (!cards.get(t.id).root.isConnected) r.root.append(cards.get(t.id).root);
+      updateCard(cur);
+    });
+    return r;
+  }
+  function updateRij(t, now) {
+    const r = rijen.get(t.id); if (!r) return;
+    zet(r.nr, String(t.name));
+    if (r.nr.getAttribute('aria-label') !== `Patrouille ${t.name} op de kaart`) r.nr.setAttribute('aria-label', `Patrouille ${t.name} op de kaart`);
+    const status = t.clock?.status ?? 'not_started';
+    const cls = `ht-chip ${CLOCK_CHIP[status] ?? 'ht-chip--rust'}`;
+    if (r.chip.className !== cls) r.chip.className = cls;
+    zet(r.chip, CLOCK_LABELS[status] ?? status);
+    const s = t.statuses ?? [];
+    zet(r.cp, `${s.filter((x) => x === 'hit').length} van ${s.length} CP`);
+    zet(r.ago, t.lastFix ? `Locatie ${formatAgo(Math.max(0, now - t.lastFix.ts))}` : 'Nog geen locatie');
+    zet(r.tijd, status === 'not_started' ? '–:–' : formatDuration(elapsed(t, now)));
+  }
+  function filterLijst() {
+    let zichtbaar = 0;
+    for (const [id, r] of rijen) {
+      const t = hub.state?.teams.get(id);
+      const ok = !!t && past(t);
+      if (r.li.hidden === ok) r.li.hidden = !ok;
+      if (ok) zichtbaar++;
+    }
+    if (!zichtbaar && rijen.size) lijstBox.append(lijstLeeg); else lijstLeeg.remove();
+    for (const [id, r] of rankRows) { const t = hub.state?.teams.get(id); if (t) r.root.hidden = !past(t); }
+  }
+  function renderLijst(list, now) {
+    for (const id of [...rijen.keys()]) if (!list.some((t) => t.id === id)) { rijen.get(id).li.remove(); rijen.delete(id); }
+    let prev = null;
+    for (const t of list) {
+      let r = rijen.get(t.id);
+      if (!r) { r = bouwRij(t); rijen.set(t.id, r); }
+      const want = prev ? prev.nextSibling : lijstBox.firstChild;
+      if (want !== r.li) lijstBox.insertBefore(r.li, want);
+      prev = r.li;
+      updateRij(t, now);
+    }
+    filterLijst();
+  }
 
   function renderAll() { metAnker(renderAllNu); }
   function renderAllNu() {
     const now = Date.now();
     const list = teamsOf();
     for (const id of [...cards.keys()]) if (!hub.state?.teams.has(id)) cards.delete(id);
+    const w = wd();
+    zoekBox.hidden = !w; lijstBox.hidden = !w; cardBox.hidden = w;
+    if (w) {
+      cardBox.replaceChildren();
+      renderLijst(list, now);
+      for (const t of list) updateCard(t, now); // alleen geopende rijen hebben een kaart
+      renderRanking();
+      return;
+    }
+    for (const r of rijen.values()) r.li.remove();
+    rijen.clear();
     for (const t of list) if (!cards.has(t.id)) cards.set(t.id, buildCard(t));
     cardBox.replaceChildren(...list.map((t) => cards.get(t.id).root));
     if (!list.length) cardBox.append(el('p', { class: 'ht-muted', text: 'Geen teams in deze hike' }));
@@ -561,13 +660,13 @@ export function createPanel(els, hub, api) {
   setInterval(() => {
     if (!dirty.size) return;
     const now = Date.now();
-    metAnker(() => { for (const id of dirty) { const t = hub.state?.teams.get(id); if (t) updateCard(t, now); } });
+    metAnker(() => { for (const id of dirty) { const t = hub.state?.teams.get(id); if (t) { updateCard(t, now); updateRij(t, now); } } });
     dirty.clear();
   }, 500);
   // Elke seconde: 'x s geleden' en lopende klokken bijwerken (alleen tekst).
   setInterval(() => {
     const now = Date.now();
-    metAnker(() => { for (const t of teamsOf()) updateCard(t, now); tickRanking(now); });
+    metAnker(() => { for (const t of teamsOf()) { updateCard(t, now); updateRij(t, now); } tickRanking(now); });
   }, 1000);
 
   onLive(hub.state);

@@ -190,3 +190,37 @@ test('contacts: team-contacten nieuwste eerst, zelfde telefoon werkt bij; leidin
   repo.deleteTeam(t);
   assert.deepEqual(repo.contactsForTeam(t), []);
 });
+
+test('Ronde 2 Taak 16: listFixes per team gebruikt de team-index (niet de hike-index met 200 000 fixes)', () => {
+  const db = openDb(':memory:');
+  const repo = createRepo(db);
+  const hikeId = repo.createHike({ name: 'Groot' });
+  const teamId = repo.createTeam({ hikeId, name: '1', color: 'geen', code: 'AAAAAA' });
+  const sqls = [];
+  const prepare = db.prepare.bind(db);
+  db.prepare = (sql) => { sqls.push(sql); return prepare(sql); };
+  repo.listFixes({ hikeId, teamId });
+  repo.listFixes({ hikeId, teamId, since: 5 });
+  db.prepare = prepare;
+  for (const sql of sqls.filter((s) => s.includes('FROM fixes'))) {
+    const args = [hikeId, teamId, 5].slice(0, sql.split('?').length - 1);
+    const plan = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...args).map((r) => r.detail).join(' ');
+    assert.match(plan, /fixes_team_ts/, plan);
+  }
+});
+
+test('Ronde 2 Taak 16: laatste fix per leiding via de gedeeltelijke index fixes_leiding_ts', () => {
+  const db = openDb(':memory:');
+  const repo = createRepo(db);
+  const hikeId = repo.createHike({ name: 'Groot' });
+  repo.insertFixes([{ hikeId, leidingName: 'Anna', lat: 52, lon: 4.9, accuracy: 5, ts: 1 }, { hikeId, leidingName: 'Anna', lat: 52.1, lon: 4.9, accuracy: 5, ts: 2 }]);
+  const sqls = [];
+  const prepare = db.prepare.bind(db);
+  db.prepare = (sql) => { sqls.push(sql); return prepare(sql); };
+  const uit = repo.lastFixesByLeiding(hikeId);
+  db.prepare = prepare;
+  assert.deepEqual(uit.map((f) => [f.leidingName, f.ts]), [['Anna', 2]]);
+  const plan = db.prepare(`EXPLAIN QUERY PLAN ${sqls.find((x) => x.includes('FROM fixes'))}`).all(hikeId).map((r) => r.detail).join(' ');
+  assert.match(plan, /fixes_leiding_ts/, plan);
+  assert.doesNotMatch(plan, /fixes_hike_ts/, plan);
+});

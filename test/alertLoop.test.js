@@ -226,3 +226,20 @@ test('Eindreview: fout in de buiten-de-routecontrole blokkeert de geen-checkpoin
   s.at(60); s.loop.tick();
   assert.deepEqual(s.emits.map((a) => a.kind), ['no_checkpoint']);
 });
+
+test('Ronde 2 Taak 16: buiten de route leest na de eerste ronde alleen fixes vanaf de laatste fix op de route (zelfde uitkomst)', () => {
+  const s = offSetup();
+  const calls = [];
+  const orig = s.repo.listFixes;
+  s.repo.listFixes = (q) => { calls.push(q); return orig(q); };
+  s.at(4); s.loop.tick(); assert.equal(s.emits.length, 1);
+  assert.equal(calls.at(-1).since, undefined); // eerste ronde: alles
+  s.at(7); s.loop.tick(); assert.equal(s.emits.length, 2); assert.equal(s.emits[1].minutes, 6);
+  assert.equal(calls.at(-1).since, T0); // laatste fix op de route (minuut 0)
+  s.fix(12.5, 4.9); // terug op de route
+  s.at(13); s.loop.tick(); assert.equal(s.emits.length, 2);
+  for (let m = 14; m <= 17; m++) s.fix(m, 4.90117);
+  s.at(14); s.loop.tick();
+  assert.equal(calls.at(-1).since, T0 + 12.5 * M);
+  s.at(17); s.loop.tick(); assert.equal(s.emits.length, 3); assert.equal(s.emits[2].minutes, 3);
+});

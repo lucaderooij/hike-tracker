@@ -8,6 +8,7 @@ import { promptContactIfMissing } from '../shared/contact.js';
 import { createMap } from './map.js';
 import { createPanel, POWERUP_NAMEN } from './panel.js';
 import { createChat } from './chat.js';
+import { isWedstrijd, pastBijNummer } from '../shared/stand.js';
 
 const RECHECK_MS = 30000;
 
@@ -57,6 +58,8 @@ mapApi.setOverrideHandler(async (teamId, seq, status) => {
 createPanel({
   teams: $('teams-section'), alerts: $('alerts-section'), soundBtn: $('sound-btn'),
   onAlertCount: (n) => { const b = $('alert-count'); b.hidden = !n; b.textContent = String(n); },
+  // Ronde 2 Taak 16: tik op een nummer in de Teams-tab → kaart-tab en naar die patrouille.
+  onJump: (teamId) => focusTeamId(teamId),
 }, hub, apiFetch);
 const mainEl = $('leiding-main');
 // Ronde 2 Taak 13: tabblad Chat (op brede schermen staat de chat altijd in het paneel).
@@ -79,7 +82,8 @@ let recheckTimer = null;
 
 function renderFilters(teams) {
   const box = $('filters');
-  box.replaceChildren();
+  if (isWedstrijd(hub.state?.hike)) { renderZoek(box, teams); return; }
+  box.replaceChildren(); delete box.dataset.zoek;
   const colors = KLEUR_VOLGORDE.filter((c) => teams.some((t) => t.color === c));
   if (filter && !colors.includes(filter)) filter = null;
   const mk = (label, color) => {
@@ -94,6 +98,46 @@ function renderFilters(teams) {
   };
   box.append(mk('Alle', null), ...colors.map((c) => mk(TEAM_NAME[c], c)));
   mapApi.setTeamFilter(filter);
+}
+
+/**
+ * Ronde 2 Taak 16 (wedstrijdmodus): i.p.v. kleurchips een zoekveld op nummer + "Alle". Zoeken springt naar de patrouille
+ * (exact nummer, anders het eerste nummer dat ermee begint). Het veld blijft staan bij elke herlaad (geen focusverlies).
+ */
+function renderZoek(box, teams) {
+  mapApi.setTeamFilter(null);
+  if (box.dataset.zoek) return;
+  box.dataset.zoek = '1';
+  const alle = document.createElement('button');
+  alle.type = 'button'; alle.className = 'ht-chip filter-chip'; alle.textContent = 'Alle';
+  alle.addEventListener('click', () => focusTeamId(null));
+  const form = document.createElement('form'); form.className = 'filter-zoek'; form.setAttribute('role', 'search');
+  const input = document.createElement('input');
+  input.type = 'search'; input.inputMode = 'numeric'; input.id = 'kaart-zoek'; input.placeholder = 'Zoek nummer'; input.autocomplete = 'off';
+  input.setAttribute('aria-label', 'Zoek nummer');
+  const go = document.createElement('button'); go.type = 'submit'; go.className = 'ht-btn ht-btn--secundair ht-btn--klein'; go.textContent = 'Toon';
+  form.append(input, go);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = input.value.trim(); if (!q) return;
+    const lijst = [...(hub.state?.teams.values() ?? [])];
+    const t = lijst.find((x) => x.name === q) ?? lijst.filter((x) => pastBijNummer(x.name, q)).sort((a, b) => Number(a.name) - Number(b.name))[0];
+    if (!t) { notice(`Geen patrouille met nummer ${q}`); return; }
+    input.blur();
+    focusTeamId(t.id);
+  });
+  box.replaceChildren(alle, form);
+}
+
+/** Kaart naar een team (id), of naar de hele route (null); eerst naar de kaart-tab op een smal scherm. */
+function focusTeamId(teamId, keyboard = false) {
+  if (teamId == null) { mapApi.fitRoute(); return; }
+  const team = hub.state?.teams.get(teamId);
+  if (!team) return;
+  const naam = isWedstrijd(hub.state?.hike) ? `patrouille ${team.name}` : team.name;
+  const go = () => { if (!mapApi.focusTeam(team.id, { keyboard })) notice(`Nog geen locatie van ${naam}`); };
+  if (mainEl.dataset.view && mainEl.dataset.view !== 'map') { document.querySelector('#view-tabs [data-view="map"]')?.click(); setTimeout(go, 0); }
+  else go();
 }
 
 /** Uitbreiding Taak 10: chip aantikken → kaart naar dat team (of "Alle" → hele route). */
@@ -257,6 +301,7 @@ async function doLoad() {
     for (const [evt, msg] of pending) (evt === 'alert' || evt === 'alertDismissed' ? applyAlertEvent : applyEvent)(evt, msg);
     pending = [];
     mapApi.reset({ refit: live.hike.id !== lastHikeId });
+    mapApi.setWedstrijd(isWedstrijd(live.hike)); // Taak 16: vóór de opbouw van stippen en checkpoints
     lastHikeId = live.hike.id;
     mapApi.batch(() => {
       mapApi.setRoute(live.hike.route ?? []);

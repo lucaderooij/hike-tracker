@@ -420,11 +420,11 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
 - Test: `test/wedstrijd.live.test.js`; prestatiemeting met de simulator
 
 **Definition of Done:**
-- [ ] Live kaart in wedstrijdmodus: elke patrouille een neutrale stip met haar nummer; geen teamkleuren; checkpoints tonen een duidelijk label "12 van 32" (aantal aangezette patrouilles dat het checkpoint haalde / totaal), op elk zoomniveau leesbaar.
-- [ ] Teams-tab: compacte lijst gesorteerd op nummer met zoekveld ("Zoek nummer"), vaste volgorde (Taak 5); tik op een nummer → kaart springt naar die patrouille.
-- [ ] Archief van een wedstrijdhike: dezelfde "x van y"-labels op de tijdlijn en een klassement op nummer.
-- [ ] Prestatie: simulator met 100 patrouilles, fix elke 3 s, 2 uur gesimuleerd: event-loop-vertraging p95 < 100 ms en `/live` < 500 ms; meting in de commitbeschrijving. Zo nodig worden zware herberekeningen (afstand, buiten de route) gedrosseld; leg dat vast in DECISIONS.
-- [ ] Browsercontrole op 375 px met 100 patrouilles: kaart en lijsten blijven bruikbaar (niet haperend, tikdoelen ≥ 48 px).
+- [x] Live kaart in wedstrijdmodus: elke patrouille een neutrale stip met haar nummer; geen teamkleuren; checkpoints tonen een duidelijk label "12 van 32" (aantal aangezette patrouilles dat het checkpoint haalde / totaal), op elk zoomniveau leesbaar. *(Bewijs na fix 1: 375 px, demoroute 105 checkpoints, 100 patrouilles — startweergave zoom 14: 12 compacte labels "nr 12/100", 93 als stip, 0 overlappende zichtbare labels; zoom 15: 19 labels, 0 overlap; zoom 19: volle labels "nr · x van 100", 0 overlap; raakvlak label 44 px hoog, stip 44×44; tik op stip → pop-up met "x van y gehaald". Archief: 0 overlap. test/wedstrijd.live.test.js (kiesVormen).)*
+- [x] Teams-tab: compacte lijst gesorteerd op nummer met zoekveld ("Zoek nummer"), vaste volgorde (Taak 5); tik op een nummer → kaart springt naar die patrouille. *(Bewijs: zoeken "42" → 1 rij (56 px, knop 56×48), tik → kaart-tab; kaartzoeken "3" → pop-up "Patrouille 3".)*
+- [x] Archief van een wedstrijdhike: dezelfde "x van y"-labels op de tijdlijn en een klassement op nummer. *(Bewijs: tijdlijn midden "16 van 100" → eind "51 van 100"; zoeken "12" → "Patrouille 12"; geen kleurlegenda.)*
+- [x] Prestatie: simulator met 100 patrouilles, fix elke 3 s, 2 uur gesimuleerd: event-loop-vertraging p95 < 100 ms en `/live` < 500 ms; meting in de commitbeschrijving. Zo nodig worden zware herberekeningen (afstand, buiten de route) gedrosseld; leg dat vast in DECISIONS. *(Bewijs: 16 min, 100 teams × 1 fix/3 s, 230 012 fixes: event-loop p95 16,7 ms; `/live` p50 216 / p95 399 ms.)*
+- [x] Browsercontrole op 375 px met 100 patrouilles: kaart en lijsten blijven bruikbaar (niet haperend, tikdoelen ≥ 48 px). *(Bewijs: ingebouwde browser 375 px; gewone modus met 4 teams ongewijzigd.)*
 
 ### Taak 17: Eindvalidatie, uitrol en overdracht
 

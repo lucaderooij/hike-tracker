@@ -168,7 +168,7 @@ async function withServer(fn) {
 }
 
 test('POST /api/locations accepts team fixes and returns clock; status + live snapshot', () => withServer(
-  async ({ post, get, repo, leiding, team, hikeId, teamId }) => {
+  async ({ post, get, repo, clock, leiding, team, hikeId, teamId }) => {
     const r = await post('/api/locations', { fixes: [fix(at(0), 9_000_000), fix(at(1), 9_010_000)] }, team);
     assert.equal(r.status, 200); assert.equal(r.body.accepted, 2); assert.equal(r.body.clock.status, 'running');
     const st = await get('/api/patrol/status', team);
@@ -187,10 +187,12 @@ test('POST /api/locations accepts team fixes and returns clock; status + live sn
     // Uitbreiding Taak 14: echt spoor (~1 m/s, 333 m) → distanceM > 0 en gelijk aan de herberekening.
     const walkOn = [2, 3, 4].map((i) => fix(at(i), 9_010_000 + (i - 1) * 111_000));
     assert.equal((await post('/api/locations', { fixes: walkOn }, team)).status, 200);
+    // Ronde 2 Taak 16: /live neemt de afstand ≤ 25 s over (de 'distance'-push rekent exact); daarna weer exact.
+    clock.t += 25_000;
     const live2 = (await get(`/api/hikes/${hikeId}/live`, leiding)).body.teams[0];
     assert.ok(live2.distanceM >= 200, String(live2.distanceM));
     assert.equal(live2.distanceM, teamDistanceM(repo.listFixes({ hikeId, teamId }), repo.listClockEvents(teamId),
-      repo.getHike(hikeId).settings, 10_000_000));
+      repo.getHike(hikeId).settings, clock.t));
     assert.equal(live.body.leiding[0].name, 'Anna');
     assert.equal(live.body.checkpoints.length, 1);
     assert.deepEqual(live.body.openAlerts, []);
@@ -805,4 +807,28 @@ test('Eindreview: plausibiliteit over de weg — stuk buiten het wegennet → gp
   assert.equal(r.distance.distanceSource, 'gps');
   assert.equal(r.match, null);
   assert.equal(r.distance.distanceM, teamDistanceM(s.repo.listFixes({ hikeId: s.hikeId, teamId: s.teamId }), s.repo.listClockEvents(s.teamId), hike().settings, s.clock.t));
+});
+
+test('Ronde 2 Taak 16: /live (maxAgeMs) hergebruikt ook de GPS-afstand ≤ 25 s zonder alle fixes te lezen; klokactie rekent opnieuw', () => {
+  const s = straight();
+  const tr = createTracking({ repo: s.repo, realtime: s.realtime, now: () => s.clock.t });
+  const team = () => s.repo.getTeam(s.teamId), hike = () => s.repo.getHike(s.hikeId);
+  s.repo.updateHike(s.hikeId, { settings: { afstandOverWeg: false } });
+  s.clock.t = 9_000_000;
+  tr.ingest(s.team, Array.from({ length: 40 }, (_, i) => fix({ lat: 52.3 + (i * 3) / 111_195, lon: LON }, 8_880_000 + i * 3000)));
+  const live = (t) => tr.distanceInfo(team(), hike(), t, { maxAgeMs: 25_000 });
+  const a = live(9_000_000);
+  assert.equal(a.distanceSource, 'gps');
+  tr.ingest(s.team, Array.from({ length: 10 }, (_, i) => fix({ lat: 52.3 + (120 + i * 3) / 111_195, lon: LON }, 9_001_000 + i * 1000)));
+  let gelezen = 0; const orig = s.repo.listFixes;
+  s.repo.listFixes = (q) => { gelezen++; return orig(q); };
+  assert.equal(live(9_010_000), a); // < 25 s oud: zelfde uitkomst, geen fixes gelezen
+  assert.equal(gelezen, 0);
+  const b = live(9_026_000); // ouder dan 25 s: exact
+  assert.ok(b.distanceM > a.distanceM);
+  s.repo.insertClockEvent({ teamId: s.teamId, type: 'stop', at: 9_026_500 });
+  assert.notEqual(live(9_027_000), b); // klokactie: direct opnieuw
+  s.repo.listFixes = orig;
+  // Zonder maxAgeMs (archief, push) altijd exact.
+  assert.equal(tr.distanceInfo(team(), hike(), 9_027_000).distanceM, live(9_027_000).distanceM);
 });

@@ -193,6 +193,21 @@
 .ht-cp { position: relative; width: 44px; height: 44px; }
 .ht-cp svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .ht-cp__nr { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); min-width: 22px; height: 20px; padding: 0 5px; border-radius: var(--radius-rond); background: var(--inkt); color: var(--grond); font: 700 12px/20px var(--font-cijfer); text-align: center; }
+/* Wedstrijdmodus: stand "12 van 32" i.p.v. vakjes. Raakvlak 44px hoog (zoals .ht-cp); de pil zelf 30px, inkt op vlak (contrast > 12:1). */
+.ht-cp-stand { display: inline-flex; align-items: center; height: 44px; white-space: nowrap; cursor: pointer; }
+.ht-cp-stand__pil { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 3px; border-radius: var(--radius-rond); background: var(--vlak); color: var(--inkt); box-shadow: 0 0 0 2px var(--inkt), 0 3px 8px -2px rgba(0,0,0,.35); font: 700 13px/1 var(--font-cijfer); font-variant-numeric: tabular-nums; }
+.ht-cp-stand__nr { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: var(--radius-rond); background: var(--inkt); color: var(--grond); font: 700 12px/1 var(--font-cijfer); }
+.ht-cp-stand--alle .ht-cp-stand__pil { background: var(--den); color: var(--op-den); box-shadow: 0 0 0 2px var(--den), 0 3px 8px -2px rgba(0,0,0,.35); }
+.ht-cp-stand--alle .ht-cp-stand__nr { background: var(--op-den); color: var(--den); }
+/* Compact (uitgezoomd): "12/32", kleinere pil; stip (botst met een ander label): alleen een stip, raakvlak 44 × 44 px. */
+.ht-cp-stand--compact .ht-cp-stand__pil { height: 28px; gap: 4px; padding: 0 8px 0 2px; font-size: 12px; }
+.ht-cp-stand--compact .ht-cp-stand__nr { min-width: 22px; height: 22px; font-size: 11px; }
+.ht-cp-stand--stip { width: 44px; justify-content: center; }
+.ht-cp-stand--stip .ht-cp-stand__pil { width: 14px; height: 14px; padding: 0; background: var(--inkt); box-shadow: 0 0 0 2px var(--vlak); }
+.ht-cp-stand--stip.ht-cp-stand--alle .ht-cp-stand__pil { background: var(--den); box-shadow: 0 0 0 2px var(--vlak); }
+/* Wedstrijdmodus: neutrale patrouillestip met nummer (geen teamkleur); witte ring zoals de teamstippen. */
+.ht-nrstip { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 5px; border-radius: var(--radius-rond); background: var(--inkt); color: var(--grond); box-shadow: 0 0 0 2px #fff; font: 700 12px/1 var(--font-cijfer); font-variant-numeric: tabular-nums; }
+.ht-nrstip--oud { opacity: .45; }
 
 /* ---------- Tabel / klassement ---------- */
 .ht-tabel { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 15px; }
@@ -202,7 +217,8 @@
 .ht-tabel td { padding: 12px; border-bottom: 1px solid var(--lijn); vertical-align: middle; }
 .ht-tabel tr:last-child td { border-bottom: 0; }
 .ht-tabel .num { font-family: var(--font-cijfer); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ht-plaats { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--vlak-diep); font: 700 14px/1 var(--font-cijfer); }
+/* min-width + pil: ook "100e" past (ronde 2 Taak 16); tot 2 tekens blijft het een cirkel van 30px. */
+.ht-plaats { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: var(--radius-rond); background: var(--vlak-diep); font: 700 14px/1 var(--font-cijfer); }
 .ht-plaats--1 { background: var(--blad-zacht); color: var(--op-blad-zacht); box-shadow: inset 0 0 0 2px var(--blad); }
 
 /* ---------- Checkpoint-raster (resultaat per team) ---------- */

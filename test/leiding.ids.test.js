@@ -14,7 +14,7 @@ test('teams staan in kleurvolgorde, los van tijden of correcties', () => {
 
 test('wedstrijdmodus sorteert numeriek op nummer', () => {
   const teams = [{ id: 1, name: '12' }, { id: 2, name: '3' }, { id: 3, name: '101' }];
-  assert.deepEqual(sorteerTeams(teams, { mode: 'wedstrijd' }).map((t) => t.name), ['3', '12', '101']);
+  assert.deepEqual(sorteerTeams(teams, { settings: { wedstrijd: true } }).map((t) => t.name), ['3', '12', '101']);
 });
 
 test('plaatsen: alleen gefinishte teams, gelijke tijd = gelijke plaats', () => {

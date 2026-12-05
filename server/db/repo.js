@@ -155,7 +155,9 @@ export function createRepo(db) {
         f.lat, f.lon, f.accuracy ?? null, f.ts, f.receivedAt ?? Date.now()).lastInsertRowid)));
     },
     listFixes({ hikeId, teamId, since } = {}) {
-      const where = ['hike_id = ?'];
+      // Ronde 2 Taak 16: met teamId "+hike_id" (geen index op hike_id), zodat SQLite de index (team_id, ts) kiest i.p.v.
+      // alle fixes van de hike via (hike_id, ts) te doorlopen (100 teams × 2000 fixes: 90 ms → ~1 ms per team).
+      const where = [teamId != null ? '+hike_id = ?' : 'hike_id = ?'];
       const args = [hikeId];
       if (teamId != null) { where.push('team_id = ?'); args.push(teamId); }
       if (since != null) { where.push('ts >= ?'); args.push(since); }
@@ -169,6 +171,8 @@ export function createRepo(db) {
       'SELECT * FROM fixes WHERE team_id = ? AND accuracy <= ? AND ts >= ? ORDER BY ts DESC, id DESC LIMIT 1',
       teamId, maxAcc, since)),
     lastFix: (teamId) => fixRow(one('SELECT * FROM fixes WHERE team_id = ? ORDER BY ts DESC, id DESC LIMIT 1', teamId)),
+    /** Ronde 2 Taak 16: goedkope sleutel voor de fixes van een team (aantal + laatste ts + hoogste id), via de team-index. */
+    fixSleutel: (teamId) => { const r = one('SELECT COUNT(*) AS n, MAX(ts) AS ts, MAX(id) AS id FROM fixes WHERE team_id = ?', teamId); return `${r.n}:${r.ts}:${r.id}`; },
 
     /** Laatste fix per leidingnaam in een hike. */
     lastFixesByLeiding: (hikeId) => all(`SELECT f.* FROM fixes f WHERE f.hike_id = ? AND f.leiding_name IS NOT NULL

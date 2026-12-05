@@ -2,6 +2,8 @@ import { TEAM_COLORS, TEAM_ON, TEAM_LETTER, TEAM_NAME, LEIDING_COLOR, KLEUR_VOLG
 import { closeOnOutside } from '../shared/closeOnOutside.js';
 import { formatAgo, formatPhone, formatDistance } from '../shared/format.js';
 import { icon } from '../shared/icons.js';
+import { checkpointStand, standTekst, kiesVormen } from '../shared/stand.js';
+import { sorteerTeams } from './volgorde.js';
 
 const L = globalThis.L;
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -96,6 +98,30 @@ export function filterSvg(seq, status, color = 'blauw') {
   return wrap(svg, seq);
 }
 
+/**
+ * Ronde 2 Taak 16 (wedstrijdmodus): checkpoint als pil "nummer · 12 van 32" (bospad .ht-cp-stand), geen vakjes of kleuren.
+ * stand = {x, y} uit checkpointStand (shared/stand.js). Geeft een div.ht-cp-stand terug.
+ */
+export function standEl(seq, stand, vorm = 'vol') {
+  const box = document.createElement('div');
+  box.className = `ht-cp-stand${stand.y > 0 && stand.x === stand.y ? ' ht-cp-stand--alle' : ''}${vorm !== 'vol' ? ` ht-cp-stand--${vorm}` : ''}`;
+  const pil = document.createElement('span'); pil.className = 'ht-cp-stand__pil';
+  if (vorm !== 'stip') {
+    // fix 1: 'compact' (onder zoom 17) toont "12/32"; 'stip' (botst met een ander label) alleen een stip, tik → pop-up.
+    const nr = document.createElement('span'); nr.className = 'ht-cp-stand__nr'; nr.textContent = String(seq + 1);
+    const tekst = document.createElement('span'); tekst.textContent = vorm === 'compact' ? `${stand.x}/${stand.y}` : standTekst(stand);
+    pil.append(nr, tekst);
+  }
+  box.append(pil);
+  box.setAttribute('aria-label', `Checkpoint ${seq + 1}: ${standTekst(stand)} gehaald`);
+  return box;
+}
+/** Leaflet-icoon voor standEl: 0×0 op het punt, de pil staat er met CSS gecentreerd overheen (app.css .cp-stand-icon). */
+export const standIcon = (seq, stand, vorm = 'vol') => L.divIcon({ html: standEl(seq, stand, vorm), className: 'cp-icon cp-stand-icon',
+  iconSize: [0, 0], iconAnchor: [0, 0], popupAnchor: [0, -18] });
+/** Uitleg bij de stand-labels in de wedstrijdmodus. */
+export const STAND_UITLEG = '"12 van 32": 12 patrouilles hebben dit checkpoint gehaald, van de 32 die meedoen. Groen: allemaal gehaald.';
+
 /** Uitleg bij de vakjes, op de meedoende teams (K10). */
 export function vakjesUitleg(teams, { filter = true } = {}) {
   const v = checkpointVakjes(teams);
@@ -105,7 +131,7 @@ export function vakjesUitleg(teams, { filter = true } = {}) {
   return `Eén vakje per patrouille. ${namen[0][0].toUpperCase() + namen[0].slice(1)} begint bovenaan, dan ${namen.slice(1).join(', ')} (met de klok mee).${filter ? ' Filter op één team: hele cirkel.' : ''}`;
 }
 
-export function legendControl(getTeams, { filter = true } = {}) {
+export function legendControl(getTeams, { filter = true, wedstrijd = false } = {}) {
   const ctl = L.control({ position: 'bottomleft' });
   ctl.onAdd = () => {
     const box = L.DomUtil.create('details', 'legend');
@@ -113,8 +139,14 @@ export function legendControl(getTeams, { filter = true } = {}) {
     closeOnOutside(box);
     const sum = document.createElement('summary'); sum.textContent = 'Legenda'; box.append(sum);
     const ul = document.createElement('ul');
-    ctl.vul = (teams) => {
+    ctl.vul = (teams, { wedstrijd = false } = {}) => {
     ul.replaceChildren();
+    if (wedstrijd) {
+      // Taak 16: geen kleurvakjes in de wedstrijdmodus; één voorbeeld-label met uitleg.
+      const li = document.createElement('li'); li.className = 'legend__noot';
+      li.textContent = STAND_UITLEG; ul.append(li);
+      return;
+    }
     const echt = teams ?? [];
     const all = echt.length ? echt : COLOR_ORDER.slice(0, 4).map((color, id) => ({ id, color }));
     for (const st of Object.keys(STATUS_LABELS)) {
@@ -127,7 +159,7 @@ export function legendControl(getTeams, { filter = true } = {}) {
     note.textContent = vakjesUitleg(echt, { filter });
     ul.append(note);
     };
-    ctl.vul(getTeams?.());
+    ctl.vul(getTeams?.(), { wedstrijd });
     box.append(ul);
     return box;
   };
@@ -167,6 +199,18 @@ export function createMap(container) {
   const teams = new Map(); // id -> {team, statuses, marker, trail, points:[[lat,lon,ts]], ts}
   const leiding = new Map(); // naam -> {marker, ts}
   let checkpoints = []; let cpMarkers = []; let filter = null; let fitted = false;
+  // Ronde 2 Taak 16: wedstrijdmodus (settings.wedstrijd). Alles hieronder dat ervan afhangt, valt in de gewone modus weg.
+  let wedstrijd = false;
+  let sporenCanvas = null; // één canvas voor alle sporen in de wedstrijdmodus (100+ lijnen)
+  const titel = (team) => (wedstrijd ? `Patrouille ${team?.name ?? ''}` : (team?.name ?? ''));
+  /** Wedstrijdmodus aan/uit; vóór setCheckpoints/updateTeam aanroepen (main.js doet dat bij elke load). */
+  function setWedstrijd(on) {
+    on = !!on;
+    if (on === wedstrijd) return;
+    wedstrijd = on;
+    legendaSleutel = null; // legenda opnieuw vullen
+  }
+  const spoorKleur = () => getComputedStyle(document.documentElement).getPropertyValue('--inkt-zacht').trim() || LEIDING_COLOR;
 
   const teamList = () => [...teams.values()].map((t) => t.team);
 
@@ -193,7 +237,22 @@ export function createMap(container) {
     const box = document.createElement('div'); box.className = 'cp-popup';
     const h = document.createElement('h3'); h.textContent = `Checkpoint ${cp.seq + 1}`; box.append(h);
     const ul = document.createElement('ul');
-    for (const col of COLOR_ORDER) {
+    if (wedstrijd) {
+      // Taak 16: stand bovenaan, daarna per patrouille (op nummer) de status en de handmatige keuze.
+      const lijst = sorteerTeams(teamList(), { settings: { wedstrijd: true } });
+      const p = document.createElement('p'); p.className = 'cp-popup__stand';
+      p.textContent = `${standTekst(checkpointStand(lijst, (id) => teams.get(id)?.statuses?.[cp.seq]))} gehaald`;
+      box.append(p);
+      for (const team of lijst) {
+        const st = teams.get(team.id)?.statuses?.[cp.seq] ?? 'pending';
+        const li = document.createElement('li');
+        const txt = document.createElement('span'); txt.textContent = `${team.name}: ${STATUS_LABELS[st] ?? st}`;
+        li.append(txt);
+        if (overrideHandler) li.append(overrideSelect(team.id, cp.seq, st));
+        ul.append(li);
+      }
+    }
+    for (const col of wedstrijd ? [] : COLOR_ORDER) {
       for (const t of teams.values()) {
         if (t.team.color !== col) continue;
         const st = t.statuses?.[cp.seq] ?? 'pending';
@@ -210,7 +269,9 @@ export function createMap(container) {
     return box;
   }
 
+  const standOf = (cp) => checkpointStand(teamList(), (id) => teams.get(id)?.statuses?.[cp.seq]);
   function iconFor(cp) {
+    if (wedstrijd) return standIcon(cp.seq, standOf(cp), cpVorm.get(cp.seq) ?? 'stip');
     if (filter) {
       const t = [...teams.values()].find((x) => x.team.color === filter);
       return L.divIcon({ html: filterSvg(cp.seq, t?.statuses?.[cp.seq] ?? 'pending', filter), className: 'cp-icon', iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -20] });
@@ -220,10 +281,26 @@ export function createMap(container) {
   }
 
   function renderCheckpoints() {
-    const sleutel = teamList().map((t) => `${t.id}:${t.color}`).sort().join(',');
-    if (sleutel !== legendaSleutel && legenda.vul) { legendaSleutel = sleutel; legenda.vul(teamList()); }
+    if (wedstrijd && !plaatsen) { plaatsen = true; try { plaatsLabels(true); } finally { plaatsen = false; } }
+    const sleutel = wedstrijd ? 'wedstrijd' : teamList().map((t) => `${t.id}:${t.color}`).sort().join(',');
+    if (sleutel !== legendaSleutel && legenda.vul) { legendaSleutel = sleutel; legenda.vul(teamList(), { wedstrijd }); }
     cpMarkers.forEach((m, i) => {
-      m.setIcon(iconFor(checkpoints[i]));
+      if (wedstrijd) {
+        // Taak 16: label alleen opnieuw bouwen als de tekst verandert (100+ teams, veel progress-events).
+        const s = standOf(checkpoints[i]); const vorm = cpVorm.get(checkpoints[i].seq) ?? 'stip';
+        const k = `${s.x}/${s.y}|${vorm}`;
+        if (m.standSleutel !== k) { m.standSleutel = k; m.setIcon(standIcon(checkpoints[i].seq, s, vorm)); }
+        // fix 1: open pop-up alleen bijwerken als de statussen van dít checkpoint veranderen; scrollpositie blijft.
+        const st = teamList().map((t) => `${t.id}:${teams.get(t.id)?.statuses?.[checkpoints[i].seq] ?? ''}`).join(',');
+        if (m.popupSleutel === st) return;
+        m.popupSleutel = st;
+        if (m.isPopupOpen() && !m.getPopup().getElement()?.contains(document.activeElement)) {
+          const lijst = m.getPopup().getElement()?.querySelector('.cp-popup ul'); const top = lijst?.scrollTop ?? 0;
+          m.getPopup().update();
+          const nieuw = m.getPopup().getElement()?.querySelector('.cp-popup ul'); if (nieuw) nieuw.scrollTop = top;
+        }
+        return;
+      } else m.setIcon(iconFor(checkpoints[i]));
       // Niet herbouwen terwijl de leiding een status kiest (select heeft focus).
       if (m.isPopupOpen() && !m.getPopup().getElement()?.contains(document.activeElement)) m.getPopup().update(); // inhoud is een functie: opnieuw opbouwen
     });
@@ -242,15 +319,36 @@ export function createMap(container) {
     checkpoints = [...(cps ?? [])].sort((a, b) => a.seq - b.seq);
     cpMarkers = checkpoints.map((cp) => {
       const m = L.marker([cp.lat, cp.lon], { icon: iconFor(cp), zIndexOffset: -100, keyboard: false });
+      if (wedstrijd) { const s = standOf(cp); m.standSleutel = `${s.x}/${s.y}|${cpVorm.get(cp.seq) ?? 'stip'}`; }
       m.bindPopup(() => popupFor(cp));
       return m.addTo(cpLayer);
     });
   }
 
+  // ---- fix 1 (wedstrijdmodus): labelvorm per checkpoint, alleen bij zoomend/moveend/nieuwe stand (niet per positie) ----
+  const cpVorm = new Map(); // seq -> 'vol' | 'compact' | 'stip'
+  let vormSleutel = '';
+  let plaatsen = false;
+  /** binnen = aangeroepen vanuit renderCheckpoints (dat tekent daarna zelf). */
+  function plaatsLabels(binnen = false) {
+    if (!wedstrijd || !checkpoints.length) return;
+    const zoom = map.getZoom();
+    const items = checkpoints.map((cp) => { const p = map.latLngToContainerPoint([cp.lat, cp.lon]); return { seq: cp.seq, stand: standOf(cp), px: p.x, py: p.y }; });
+    const vormen = kiesVormen(items, zoom);
+    const sleutel = vormen.join('');
+    items.forEach((it, i) => cpVorm.set(it.seq, vormen[i]));
+    if (sleutel !== vormSleutel) { vormSleutel = sleutel; if (!binnen) renderCheckpoints(); }
+  }
+  map.on('zoomend moveend', () => plaatsLabels());
+
   function setTeamFilter(color) { filter = color || null; renderCheckpoints(); }
 
   function applyStale(marker, ts) {
     const stale = Date.now() - ts > STALE_MS;
+    if (marker.nrStip) { // Taak 16: nummerstip (L.marker) i.p.v. circleMarker
+      if (marker.oud !== stale) { marker.oud = stale; marker.getElement()?.firstElementChild?.classList.toggle('ht-nrstip--oud', stale); }
+      return;
+    }
     marker.setStyle({ fillOpacity: stale ? 0.35 : 1, opacity: stale ? 0.4 : 1 });
     marker.getTooltip()?.getElement()?.classList.toggle('stale', stale);
   }
@@ -259,6 +357,12 @@ export function createMap(container) {
     const cut = Math.max(Date.now(), t.ts) - TRAIL_MS;
     t.points = t.points.filter((p) => p[2] >= cut);
     t.trail.setLatLngs(t.points.map((p) => [p[0], p[1]]));
+  }
+
+  /** Taak 16: neutrale stip met het wedstrijdnummer erin (bospad .ht-nrstip); 0×0 op het punt, CSS centreert. */
+  function nrStipIcon(naam) {
+    const s = document.createElement('span'); s.className = 'ht-nrstip'; s.textContent = String(naam ?? '');
+    return L.divIcon({ html: s, className: 'nrstip-icon', iconSize: [0, 0], iconAnchor: [0, 0] });
   }
 
   let bulk = false;
@@ -276,14 +380,22 @@ export function createMap(container) {
   function updateTeam(team) {
     let t = teams.get(team.id);
     if (!t) {
-      t = { team: { id: team.id }, statuses: [], marker: null, trail: L.polyline([], { weight: 4, opacity: 0.6 }).addTo(trailLayer), points: [], ts: 0 };
+      // Taak 16: in de wedstrijdmodus alle sporen op één canvas (geen 100+ losse SVG-paden), dun en neutraal.
+      if (wedstrijd) sporenCanvas ??= L.canvas({ padding: 0.2 });
+      const opts = wedstrijd ? { weight: 2, opacity: 0.45, renderer: sporenCanvas, interactive: false } : { weight: 4, opacity: 0.6 };
+      t = { team: { id: team.id }, statuses: [], marker: null, trail: L.polyline([], opts).addTo(trailLayer), points: [], ts: 0 };
       teams.set(team.id, t);
     }
     if (team.name != null) t.team.name = team.name;
     if (team.color != null) t.team.color = team.color;
-    const hex = hexOf(t.team.color);
-    t.trail.setStyle({ color: hex });
-    if (t.marker) { t.marker.setStyle({ fillColor: hex }); t.marker.setTooltipContent(personLabel('team', team.id, t.team.name, t.team.color)); }
+    if (wedstrijd) {
+      t.trail.setStyle({ color: spoorKleur() });
+      if (t.marker && t.marker.nrNaam !== t.team.name) { t.marker.nrNaam = t.team.name; t.marker.setIcon(nrStipIcon(t.team.name)); t.marker.oud = undefined; }
+    } else {
+      const hex = hexOf(t.team.color);
+      t.trail.setStyle({ color: hex });
+      if (t.marker) { t.marker.setStyle({ fillColor: hex }); t.marker.setTooltipContent(personLabel('team', team.id, t.team.name, t.team.color)); }
+    }
     if (team.statuses) t.statuses = team.statuses;
     if (team.contacts) t.contacts = team.contacts;
     if (team.lastFix) updateTeamPosition(team.id, team.lastFix);
@@ -302,7 +414,12 @@ export function createMap(container) {
     const t = teams.get(teamId); if (!t || fix?.lat == null) return;
     if (fix.ts < t.ts) return; // ouder dan de huidige positie
     const hex = hexOf(t.team.color);
-    if (!t.marker) {
+    if (!t.marker && wedstrijd) {
+      // Taak 16: één neutrale nummerstip per team; daarna alleen setLatLng (niets opnieuw bouwen per update).
+      t.marker = L.marker([fix.lat, fix.lon], { pane: 'dots', icon: nrStipIcon(t.team.name), keyboard: true, title: titel(t.team) }).addTo(dotLayer);
+      t.marker.nrStip = true; t.marker.nrNaam = t.team.name;
+      makeClickable(t.marker, 'team', teamId);
+    } else if (!t.marker) {
       t.marker = L.circleMarker([fix.lat, fix.lon], { pane: 'dots', radius: 9, color: WIT, weight: 3, fillColor: hex, fillOpacity: 1 })
         .bindTooltip(personLabel('team', teamId, t.team.name, t.team.color), { permanent: true, direction: 'right', offset: [10, 0] })
         .addTo(dotLayer);
@@ -367,7 +484,7 @@ export function createMap(container) {
     const p = kind === 'team' ? teams.get(id) : leiding.get(id);
     const box = document.createElement('div'); box.className = 'person-popup'; box.dataset.kind = kind;
     const head = document.createElement('div'); head.className = 'person-popup__kop';
-    const h = document.createElement('h3'); h.textContent = kind === 'team' ? (p.team.name ?? '') : id;
+    const h = document.createElement('h3'); h.textContent = kind === 'team' ? titel(p.team) : id;
     const x = document.createElement('button'); x.type = 'button'; x.className = 'ht-icoonknop person-popup__sluit';
     x.setAttribute('aria-label', 'Sluiten'); x.textContent = '×';
     x.addEventListener('click', () => closePersonPopup());
@@ -692,5 +809,5 @@ export function createMap(container) {
     leiding.forEach((l) => applyStale(l.marker, l.ts));
   }, 15000);
 
-  return { map, setOverrideHandler, setNavigateHandler, showNavigation, clearNavigation, startVolgen, stopVolgen, pauzeerVolgen, setEigenNaam, volgPositie, volgStatus, setRoute, setCheckpoints, setTeamFilter, updateTeam, updateTeamPosition, updateLeidingPosition, setStatuses, setContacts, openPersonPopup, focusTeam, fitRoute, seedTrail, reset, batch };
+  return { map, setWedstrijd, setOverrideHandler, setNavigateHandler, showNavigation, clearNavigation, startVolgen, stopVolgen, pauzeerVolgen, setEigenNaam, volgPositie, volgStatus, setRoute, setCheckpoints, setTeamFilter, updateTeam, updateTeamPosition, updateLeidingPosition, setStatuses, setContacts, openPersonPopup, focusTeam, fitRoute, seedTrail, reset, batch };
 }

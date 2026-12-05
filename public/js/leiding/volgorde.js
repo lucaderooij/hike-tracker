@@ -8,11 +8,17 @@ import { KLEUR_VOLGORDE } from '../shared/colors.js';
 /**
  * Vergelijker voor de vaste volgorde van teams.
  * Gewone modus: op kleur (KLEUR_VOLGORDE), daarna id.
- * Wedstrijdmodus (Taak 16 vult `hike.mode` in): numeriek op naam (= wedstrijdnummer), daarna id.
+ * Wedstrijdmodus (settings.wedstrijd === true): numeriek op naam (= wedstrijdnummer; niet-numeriek achteraan),
+ * dan naam (numeriek-bewust), dan id. Lexicografisch op (nummer, naam, id), dus transitief (Taak 16).
  */
 export function vergelijkTeams(hike) {
-  if (hike?.mode === 'wedstrijd' || hike?.settings?.wedstrijd === true) {
-    return (a, b) => (Number(a.name) - Number(b.name)) || String(a.name).localeCompare(String(b.name)) || a.id - b.id;
+  if (hike?.settings?.wedstrijd === true) {
+    const nr = (t) => { const s = String(t.name ?? '').trim(); const n = Number(s); return s !== '' && Number.isFinite(n) ? n : Infinity; };
+    return (a, b) => {
+      const na = nr(a), nb = nr(b);
+      return (na === nb ? 0 : na < nb ? -1 : 1)
+        || String(a.name ?? '').localeCompare(String(b.name ?? ''), undefined, { numeric: true }) || a.id - b.id;
+    };
   }
   const pos = (c) => { const i = KLEUR_VOLGORDE.indexOf(c); return i < 0 ? KLEUR_VOLGORDE.length : i; };
   return (a, b) => (pos(a.color) - pos(b.color)) || a.id - b.id;
