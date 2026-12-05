@@ -14,8 +14,8 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
   background: var(--blad-zacht); color: var(--op-blad-zacht); box-shadow: inset 0 0 0 2px var(--blad);
 }
 .leiding-geluid__staat { margin-left: 6px; padding: 0 6px; border-radius: var(--radius-rond); background: var(--vlak-diep); color: var(--inkt); font-size: 12px; line-height: 18px; }
+.leiding-geluid__uitleg { display: block; padding: 2px 0; font-weight: 400; font-size: 13px; line-height: 17px; white-space: normal; text-align: left; }
 .leiding-geluid svg { width: 22px; height: 22px; flex: none; }
-.leiding-geluid.attention { background: var(--blad-zacht); color: var(--op-blad-zacht); box-shadow: inset 0 0 0 2px var(--blad), 0 0 0 3px var(--blad); }
 .leiding-geluid.is-aan { background: transparent; color: var(--den); box-shadow: inset 0 0 0 1.5px var(--lijn); }
 .leiding-geluid.is-aan:hover { background: var(--mos-zacht); }
 /* Geluid en Deel mijn locatie staan in het menu (ronde 2, Taak 3 / K2), altijd met tekst. */
@@ -208,8 +208,6 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 .leaflet-container .nav-lijn--los { opacity: 0.8; }
 .nav-info__tekst .nav-info__oud { color: var(--let-op); font-weight: 600; }
 
-/* Geluid wacht op een tik: de menuknop krijgt dezelfde aandachtsrand, zodat dat zichtbaar blijft met het menu dicht. */
-.ht-menu:has(.leiding-geluid.attention) .ht-menu__knop { background: var(--blad-zacht); color: var(--op-blad-zacht); box-shadow: inset 0 0 0 2px var(--blad); }
 
 /* Ronde 2 Taak 6: "Volg mij" verschijnt als je de kaart versleept tijdens navigatie (K4). */
 .volg-mij { min-height: 48px; box-shadow: var(--schaduw-zwevend); }

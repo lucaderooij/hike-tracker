@@ -379,3 +379,8 @@ en ook in `corrections.by` (bv. "Leiding Test" bij een handmatige bonus). Dat la
 - Eigen testserver (poort 3001, mini-`osm.db` in de scratchpad, daarna opgeruimd). Startlog: "Lokale kaartdata: Nederland. Kaartgegevens van 4 december 2026 (Geofabrik). Opgehaald op 5 december 2026 om 12:46."
 - Browser 375 px, Beheer → Kaartdata: dezelfde zin, netjes over 3 regels; ⓘ opent "Geofabrik zet de kaartgegevens één keer per dag klaar, met de gegevens van de dag ervoor."
 - Bijwerken zelf niet in de browser gedraaid (zou 1,4 GB van Geofabrik downloaden); de meldingen zijn gedekt door de test met de nep-Geofabrik-server.
+
+### Taak 6 — menuknop niet oranje bij geluid nog niet actief
+- `npm test`: 541/541 groen.
+- Browser 375 px, eigen testserver (3001), `ht_geluid=aan`: Beheer → menu → Live kaart → menuknop transparant met neutrale rand; menu: "Tik ergens op de pagina om geluid aan te zetten". Kaart versleept → menu toont "Geluid aan", menuknop blijft neutraal.
+- Melding vóór eerste aanraking: pad `toast(a)` ongewijzigd, `beep()` zonder AudioContext doet niets (code-inspectie).

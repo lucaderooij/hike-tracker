@@ -182,11 +182,11 @@ Volgorde: Taak 1 t/m 13.
 **Files:** `public/css/leiding.css`, `public/js/leiding/panel.js`.
 
 **Definition of Done:**
-- [ ] De menuknop krijgt nooit meer de oranje aandachtsstijl; de regel in `leiding.css` (r. 212) is weg.
-- [ ] Geluid wordt vrijgegeven bij de eerste aanraking of toets op de pagina (`pointerdown`/`keydown`, ook slepen en knijpen op de kaart), niet alleen bij een klik.
-- [ ] Zolang het geluid nog niet vrij is, staat in het menu bij Geluid: "Tik ergens op de pagina om geluid aan te zetten". Daarna staat er "Geluid aan".
-- [ ] Een melding die binnenkomt vóór de eerste aanraking wordt nog steeds getoond (zonder geluid).
-- [ ] Browsercontrole: Beheer → menu → Live kaart: de menuknop is neutraal; na het verslepen van de kaart is het geluid vrij (te zien aan de knoptekst).
+- [x] De menuknop krijgt nooit meer de oranje aandachtsstijl; de regel in `leiding.css` (r. 212) is weg. — regels `.ht-menu:has(.leiding-geluid.attention)` en `.leiding-geluid.attention` weg; browser: `.ht-menu__knop` achtergrond transparant, rand neutraal (`--lijn`).
+- [x] Geluid wordt vrijgegeven bij de eerste aanraking of toets op de pagina (`pointerdown`/`keydown`, ook slepen en knijpen op de kaart), niet alleen bij een klik. — listeners `pointerdown`/`pointerup`/`touchend`/`keydown`/`click` (capture) in `panel.js`; browser: kaart verslepen → "Geluid aan".
+- [x] Zolang het geluid nog niet vrij is, staat in het menu bij Geluid: "Tik ergens op de pagina om geluid aan te zetten". Daarna staat er "Geluid aan". — browser: na Beheer → Live kaart staat "Tik ergens op de pagina om geluid aan te zetten", na slepen "Geluid aan".
+- [x] Een melding die binnenkomt vóór de eerste aanraking wordt nog steeds getoond (zonder geluid). — codepad `hub.on('alert')` → `renderAlerts(); toast(a); beep()` ongewijzigd; `beep()` stopt stil zonder AudioContext (code-inspectie, geen live melding gesimuleerd).
+- [x] Browsercontrole: Beheer → menu → Live kaart: de menuknop is neutraal; na het verslepen van de kaart is het geluid vrij (te zien aan de knoptekst). — 375 px, eigen testserver: menuknop neutraal, na slepen knoptekst "Geluid aan".
 
 ### Taak 7: "Wie ben jij?" wordt een pil na "Later" (G8, L6)
 **Files:** `public/js/shared/contact.js`, CSS via het design system (nieuw onderdeel "pil" als dat er nog niet is), `public/leiding.html`, `public/patrol.html`.

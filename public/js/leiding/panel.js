@@ -483,27 +483,35 @@ export function createPanel(els, hub, api) {
     els.onAlertCount?.(alerts.length);
   }
 
-  // Geluid aan/uit; voorkeur in localStorage. Browsers staan geluid pas toe na een tik op de pagina,
-  // dus na herladen in stand "aan" toont de knop een aandachtsmarkering tot de eerste tik.
+  // Geluid aan/uit; voorkeur in localStorage. Browsers staan geluid pas toe na een aanraking van de pagina,
+  // dus na herladen in stand "aan" staat in het menu een uitleg tot de eerste aanraking (ronde 3 Taak 6: de menuknop blijft neutraal).
+  const audioReady = () => !!audio && audio.state !== 'suspended';
   function renderSound() {
-    const locked = soundOn && !audio;
+    const locked = soundOn && !audioReady();
     els.soundBtn.classList.toggle('is-aan', soundOn && !locked);
-    els.soundBtn.classList.toggle('attention', locked);
     els.soundBtn.setAttribute('aria-pressed', String(soundOn));
-    els.soundBtn.title = locked ? 'Tik om geluid te activeren' : '';
-    els.soundBtn.innerHTML = `${icon(soundOn ? 'geluid' : 'geluiduit')}<span class="leiding-geluid__tekst">Geluid<span class="leiding-geluid__staat" aria-hidden="true">${locked ? 'tik om te activeren' : soundOn ? 'aan' : 'uit'}</span></span>`;
+    els.soundBtn.title = '';
+    const staat = locked
+      ? '<span class="leiding-geluid__uitleg">Tik ergens op de pagina om geluid aan te zetten</span>'
+      : `<span class="leiding-geluid__staat">${soundOn ? 'aan' : 'uit'}</span>`;
+    els.soundBtn.innerHTML = `${icon(soundOn ? 'geluid' : 'geluiduit')}<span class="leiding-geluid__tekst">Geluid${staat}</span>`;
   }
   function unlockAudio() {
     audio ??= new (globalThis.AudioContext || globalThis.webkitAudioContext)();
-    audio.resume?.();
+    audio.onstatechange ??= () => renderSound();
+    audio.resume?.()?.then?.(renderSound, () => {});
   }
-  document.addEventListener('click', (e) => {
-    if (!soundOn || audio || els.soundBtn.contains(e.target)) return;
-    try { unlockAudio(); } catch { /* geen geluid */ }
-    renderSound();
-  }, true);
+  // Eerste aanraking of toets ergens op de pagina (ook slepen of knijpen op de kaart) geeft het geluid vrij.
+  // Een aanraking op een touchscreen telt pas bij het loslaten als gebruikersactie, daarom ook pointerup/touchend.
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']) {
+    document.addEventListener(type, (e) => {
+      if (!soundOn || audioReady() || els.soundBtn.contains(e.target)) return;
+      try { unlockAudio(); } catch { /* geen geluid */ }
+      renderSound();
+    }, { capture: true, passive: true });
+  }
   els.soundBtn.addEventListener('click', () => {
-    const wasLocked = soundOn && !audio;
+    const wasLocked = soundOn && !audioReady();
     soundOn = wasLocked || !soundOn;
     try { localStorage.setItem(SOUND_KEY, soundOn ? 'aan' : 'uit'); } catch { /* privemodus */ }
     if (soundOn) {
