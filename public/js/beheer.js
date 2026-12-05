@@ -574,7 +574,10 @@ function wireDetail() {
     const f = ev.target;
     if (await api(`/api/hikes/${hikeId}/teams`, { method: 'POST', body: { name: f.name.value, color: f.color.value } })) {
       f.reset(); await reload();
-    }
+      // G3: meteen de volgende naam kunnen typen; na het 6e team (formulier weg) naar de kop van Teams
+      // (Taak 3 zet de focus hier op de aanwijzing #teams-wedstrijd-hint).
+      if (!f.hidden) f.name.focus(); else $('teams-titel').focus();
+    } else f.name.focus();
   });
 }
 

@@ -130,10 +130,10 @@ Volgorde: Taak 1 t/m 13.
 **Files:** `public/js/beheer.js` (submit van `team-form`).
 
 **Definition of Done:**
-- [ ] Na een geslaagde "Team toevoegen" staat de cursor in het lege veld Naam en staat de kleurkeuze op de eerstvolgende vrije kleur. Je kunt meteen de volgende naam typen en op Enter drukken.
-- [ ] Bij een fout (bijvoorbeeld een dubbele naam) blijft de ingevulde naam staan en staat de cursor in het veld Naam.
-- [ ] Na het 6e team (het formulier verdwijnt) gaat de focus naar de aanwijzing uit Taak 3, niet naar het begin van de pagina.
-- [ ] Browsercontrole 375 px: 3 teams achter elkaar toevoegen alleen met het toetsenbord (naam, Enter), zonder te klikken.
+- [x] Na een geslaagde "Team toevoegen" staat de cursor in het lege veld Naam en staat de kleurkeuze op de eerstvolgende vrije kleur. Je kunt meteen de volgende naam typen en op Enter drukken. (Browser 375 px: focus in Naam, veld leeg, kleur volgende vrije.)
+- [x] Bij een fout (bijvoorbeeld een dubbele naam) blijft de ingevulde naam staan en staat de cursor in het veld Naam. (Server staat dubbele namen toe; getest met naam van alleen spaties → 400: waarde blijft, focus in Naam.)
+- [ ] Na het 6e team (het formulier verdwijnt) gaat de focus naar de aanwijzing uit Taak 3, niet naar het begin van de pagina. (Nu: focus naar kop Teams `#teams-titel`, getest; focus naar aanwijzing wordt in Taak 3 gecontroleerd.)
+- [x] Browsercontrole 375 px: 3 teams achter elkaar toevoegen alleen met het toetsenbord (naam, Enter), zonder te klikken.
 
 ### Taak 3: Aanwijzing "meer dan 6 patrouilles → wedstrijdmodus" (G4)
 **Files:** `public/beheer.html`, `public/js/beheer.js`, eventueel `public/css/beheer.css`.
