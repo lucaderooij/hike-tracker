@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ic, logo, tokensCss, ICON_SVG_ATTRS } from './build.mjs';
+import { ic, logo, val, tokensCss, ICON_SVG_ATTRS } from './build.mjs';
 import { forest } from './forest.mjs';
 
 const P = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -34,7 +34,9 @@ export function buildBosJs() {
     klein: forest({ W: 240, H: 90, layers: 3 }),
   };
   const entries = Object.entries(BOS).map(([k, v]) => `  ${k}: ${JSON.stringify(v)},`).join('\n');
-  return `${JSHEAD}export const BOS = {\n${entries}\n};\n\nexport const LOGO = ${JSON.stringify(logo)};\n`;
+  return `${JSHEAD}export const BOS = {\n${entries}\n};\n\nexport const LOGO = ${JSON.stringify(logo)};\n\n` +
+    `// Zelfde logo met vaste dag-kleuren (voor losse SVG's, bv. het logo in de QR-code).\n` +
+    `export const LOGO_DAG = ${JSON.stringify(logo.replace(/var\(--([a-z0-9-]+)\)/g, (_, n) => val(n, 'dag')))};\n`;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

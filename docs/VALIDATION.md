@@ -500,3 +500,21 @@ Na een frame (schermafbeelding) werkte alles. Op een zichtbaar scherm speelt dit
 - Elke PDF: 150/150 symbolen gevonden (ook w-8 bij 0,93). Alle gedecodeerd, behalve bij 300 dpi één symbool op pagina 1 van w-12 en van w-20; diezelfde symbolen decoderen wel bij 150/200/250/400 dpi (eigenaardigheid van OpenCV, niet van de opmaak). Codetekst onder elke QR klopt met de QR-inhoud; geen tekst buiten de pagina. Gewone hike: 6/6 codes, namen tot 2 regels los van de QR (PNG bekeken bij 15 en 20).
 - Niet echt getest: 12,7 mm marge (de CSS-marge `@page` 10 mm wint van de marge van het printscript; die PDF's zijn gelijk aan schaal 1).
 - `npm test` 560/560.
+- Uitrol QR-fix 2026-12-05 18:24: back-up `hike-backup-20261205-1824-voor-qrfix.tgz` (321 MB), image herbouwd, `up -d`, healthy, Funnel `/api/health` ok, `qr-blad.html` live met 38 mm; aantallen vóór = na (fixes 7831, teams 61, hikes 4, hits 199, action_log 137).
+
+### Na ronde 3: logo in QR (2026-12-05)
+- Wens: app-logo in het midden van de QR-code. Wijziging: foutcorrectie H, logo ± 22 % in een wit vlak ≤ 30 % van de breedte (zie DECISIONS).
+- Tests: `test/qrSvg.test.js`: productie-URL (55 tekens, versie 6) en localhost-URL's krijgen het logo (modulebreedte = H, geen genest `<svg>`, gecentreerd op hele modules, ≤ 30 %, raakt geen zoek- of uitlijnpatroon volgens de echte posities van `qrcode`); een URL van 60 tekens (versie 7) krijgt géén logo; voor versie 1–40 bij H komt het logo er alleen als geen patroon geraakt wordt (logo bij versie 1–6 en 20). `test/hikes.api.test.js`: route levert het logo. `npm test` 566/566.
+- Eigen testserver (poort 3001), headless Edge → PDF per keuze, wedstrijdhike 150 nummers + gewone hike met lange namen, schaal 1 en 0,93; symbolen per stuk gescand met OpenCV (zwarte vlak, zonder witrand):
+
+| Keuze | Pagina's | Symbool schaal 1 | Symbool schaal 0,93 | Gedecodeerd |
+|---|---|---|---|---|
+| 8 | 19 | 37,4 mm | 34,8 mm | 150/150 |
+| 12 | 13 | 37,4 mm | 34,8 mm | 150/150 |
+| 15 | 10 | 33,9 mm | 31,5 mm | 150/150 |
+| 20 | 8 | 33,9 mm | 31,5 mm | 150/150 |
+
+- Gewone hike: 6/6 bij elke keuze. Het symbool is iets groter dan vóór het logo (meer modules in hetzelfde vak).
+- Decoderen: met één poging (OpenCV QRCodeDetector, 300 dpi + 150 dpi) bleven per PDF 0–13 symbolen over; met extra schalen (0,35/0,7/1,5) en de Aruco-detector werden alle symbolen gedecodeerd. Echte telefoons zijn hier beter in, maar test het (zie HANDOVER).
+- Fixronde 1 (logo als `<g transform>`, CSS `.qb-qr > svg`): opnieuw PDF's (schaal 1 en 0,93 alle keuzes, wedstrijd 150 + gewoon 6) en productie-URL-PDF; `scan3.py` vergelijkt nu de gedecodeerde tekst met de verwachte URL per team: overal alle symbolen juist, 0 fout, elke verwachte code gevonden. Minimale maten gelijk aan de tabel.
+- Productie-URL (`https://homebound.duiker-fahrenheit.ts.net/?code=…`, 55 tekens, 6 codes) op 36,9 / 34,3 / 33,4 / 31,0 mm (vak met witrand): 24/24 gedecodeerd. Visueel gecontroleerd (PNG van de SVG en een blad met 20 per A4): logo netjes in het midden met witte rand.

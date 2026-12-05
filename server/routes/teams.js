@@ -1,11 +1,9 @@
 import { Router } from 'express';
-import QRCode from 'qrcode';
 import { requireRole } from '../auth.js';
 import { createHikeService, HttpError } from '../services/hikeService.js';
 import { handle } from './hikes.js';
 import { createTimingService } from '../services/timingService.js';
-
-const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+import { qrSvg } from '../services/qrSvg.js';
 
 export function teamsRouter(deps) {
   const svc = createHikeService(deps);
@@ -28,10 +26,7 @@ export function teamsRouter(deps) {
     try {
       const team = svc.getTeam(req.params.id);
       const url = `${req.protocol}://${req.get('host')}/?code=${encodeURIComponent(team.code)}`;
-      const svg = await QRCode.toString(url, { type: 'svg', margin: 2 });
-      // <title> met de URL: handig voor verificatie en toegankelijkheid.
-      const out = svg.replace(/^\s*(<svg[^>]*>)/, `$1<title>${esc(url)}</title>`);
-      res.type('image/svg+xml').send(out);
+      res.type('image/svg+xml').send(await qrSvg(url));
     } catch (e) {
       if (e instanceof HttpError) return res.status(e.status).json({ error: e.message });
       next(e);

@@ -130,6 +130,7 @@ test('teams: max 6, unique color, validation, edits, new code, qr', () => withSe
   assert.ok(q.text.trimStart().startsWith('<svg'));
   assert.ok(q.text.includes(`https://localhost:`));
   assert.ok(q.text.includes(`/?code=${r.body.code}`)); assert.ok(!q.text.includes(`patrol.html`));
+  assert.ok(q.text.includes('data-logo="hike-tracker"'), 'logo in het midden');
   assert.equal((await call('DELETE', `/api/teams/${teamId}`)).status, 200);
   assert.equal(repo.listTeams(hikeId).length, 5);
   assert.equal((await call('GET', '/api/teams/9999/qr.svg')).status, 404);
