@@ -1,6 +1,7 @@
 import { TEAM_COLORS, TEAM_ON, TEAM_LETTER, LEIDING_COLOR } from '../shared/colors.js';
 import { closeOnOutside } from '../shared/closeOnOutside.js';
 import { formatAgo, formatPhone, formatDistance } from '../shared/format.js';
+import { icon } from '../shared/icons.js';
 
 const L = globalThis.L;
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -300,6 +301,7 @@ export function createMap(container) {
     l.ts = fix.ts;
     movePerson('leiding', name);
     applyStale(l.marker, l.ts);
+    toonEigenLeiding(); // tijdens volgen alleen de stip "Jij", niet ook de eigen leidingstip
   }
 
   // ---- Persoon-pop-up (Uitbreiding Taak 9): naam, nummer(s), Bel; Taak 10 voegt acties toe ----
@@ -398,6 +400,7 @@ export function createMap(container) {
   function openPersonPopup(kind, id, { keyboard = false } = {}) {
     const p = kind === 'team' ? teams.get(id) : leiding.get(id);
     if (!p?.marker) return;
+    pauzeerVolgen(); // autoPan van de pop-up mag niet vechten met het volgen (Taak 6, review)
     openPerson = { kind, id }; dirty = false;
     returnFocus = keyboard ? { kind, id } : null;
     fitPopupToMap();
@@ -418,6 +421,7 @@ export function createMap(container) {
     const t = teams.get(teamId);
     cancelPendingFocus();
     if (!t?.marker) return false;
+    pauzeerVolgen(); // zelf gekozen kaartbeeld: volgen pauzeren, "Volg mij" tonen
     // Eindreview (E10): de eerste route-inpassing (setRoute) mag een vroege chip-tik niet meer wegzoomen.
     fitted = true;
     const ll = t.marker.getLatLng(); const zoom = Math.max(map.getZoom(), 17);
@@ -444,6 +448,7 @@ export function createMap(container) {
   /** Terug naar het overzicht van de hele route. */
   function fitRoute() {
     cancelPendingFocus();
+    pauzeerVolgen();
     const b = routeLayer.getLayers()[0]?.getBounds();
     if (b?.isValid()) map.flyToBounds(b, { padding: [20, 20] });
   }
@@ -573,12 +578,83 @@ export function createMap(container) {
       const o = document.createElement('span'); o.className = 'nav-info__oud';
       o.textContent = `Positie ${Math.round(ageMs / 60000)} min oud`; t.append(o);
     }
-    if (fit) { closePersonPopup(); map.flyToBounds(line.getBounds(), { padding: [40, 40], maxZoom: 18 }); }
+    if (fit) { closePersonPopup(); if (volg === 'uit') map.flyToBounds(line.getBounds(), { padding: [40, 40], maxZoom: 18 }); }
   }
   function clearNavigation() {
     navLayer.clearLayers();
     if (navBox) { navControl.remove(); navBox = null; }
+    stopVolgen();
   }
+
+  // ---- Ronde 2 Taak 6: volgmodus tijdens navigatie (K4) ----
+  // 'uit' | 'aan' | 'gepauzeerd'. Pauzeren doen: een sleep van de gebruiker, een chip-tik (focusTeam), "Alle" (fitRoute)
+  // en het openen van een pop-up. Zoomen (knoppen of knijpen) pauzeert niet.
+  // Knijpregel: Leaflet start al een sleep (dragstart) als de eerste vinger > 3 px beweegt vóór de tweede landt. Daarom
+  // is dragstart alleen een kandidaat (centreren even stil); pas bij dragend pauzeert het volgen, en alleen als er tijdens
+  // het gebaar geen zoomstart was. Was het een knijpbeweging, dan gaat het volgen door op het nieuwe zoomniveau.
+  let volg = 'uit', volgPos = null, volgBox = null, gebaar = null, eigenStip = null;
+  const volgControl = L.control({ position: 'bottomright' });
+  volgControl.onAdd = () => {
+    volgBox = L.DomUtil.create('button', 'ht-btn ht-btn--primair volg-mij');
+    volgBox.type = 'button';
+    volgBox.innerHTML = `${icon('richt')}<span>Volg mij</span>`;
+    L.DomEvent.disableClickPropagation(volgBox);
+    volgBox.addEventListener('click', () => { cancelPendingFocus(); closePersonPopup(); volg = 'aan'; toonVolgKnop(false); centreer(); });
+    return volgBox;
+  };
+  function toonVolgKnop(on) {
+    if (on && !volgBox) volgControl.addTo(map);
+    else if (!on && volgBox) { volgControl.remove(); volgBox = null; }
+  }
+  function centreer() { if (volg === 'aan' && !gebaar && volgPos) map.setView(volgPos, map.getZoom(), { animate: false }); }
+  function pauzeerVolgen() { if (volg === 'aan') { volg = 'gepauzeerd'; gebaar = null; toonVolgKnop(true); } }
+  /** "Jij bent hier": eigen stip (zelfde uiterlijk als een leidingstip, iets groter) zolang er gevolgd wordt. */
+  /** Eigen naam (leiding) om de eigen leidingstip te verbergen zolang de stip "Jij" er staat. */
+  let eigenNaam = null;
+  function setEigenNaam(naam) { eigenNaam = naam || null; toonEigenLeiding(); }
+  function toonEigenLeiding() {
+    const m = eigenNaam && leiding.get(eigenNaam)?.marker;
+    if (!m) return;
+    const verberg = volg !== 'uit';
+    if (verberg && dotLayer.hasLayer(m)) dotLayer.removeLayer(m);
+    else if (!verberg && !dotLayer.hasLayer(m)) dotLayer.addLayer(m);
+  }
+  function zetEigenStip() {
+    if (!volgPos) return;
+    if (eigenStip) { eigenStip.setLatLng(volgPos); return; }
+    eigenStip = L.circleMarker(volgPos, { pane: 'dots', radius: 9, color: WIT, weight: 3, fillColor: LEIDING_COLOR, fillOpacity: 1, interactive: false })
+      .bindTooltip('Jij', { permanent: true, direction: 'right', offset: [10, 0], className: 'jij-label' })
+      .addTo(map);
+  }
+  /** Start volgen: kaart op de eigen positie op startzoom (standaard 17). */
+  function startVolgen({ zoom = 17, pos } = {}) {
+    if (pos) volgPos = [pos.lat, pos.lon];
+    volg = 'aan'; gebaar = null; toonVolgKnop(false); zetEigenStip(); toonEigenLeiding();
+    if (volgPos) map.setView(volgPos, zoom, { animate: false });
+  }
+  function stopVolgen() {
+    volg = 'uit'; volgPos = null; gebaar = null; toonVolgKnop(false);
+    if (eigenStip) { eigenStip.remove(); eigenStip = null; }
+    toonEigenLeiding();
+  }
+  /** Nieuwe eigen positie: stip bijwerken en (als volgen aan staat) midden in beeld op het huidige zoomniveau. */
+  function volgPositie(pos) {
+    if (volg === 'uit' || !pos) return;
+    volgPos = [pos.lat, pos.lon];
+    zetEigenStip();
+    centreer();
+  }
+  map.on('dragstart', () => { if (volg === 'aan') gebaar = { zoom: false }; });
+  map.on('zoomstart', () => { if (gebaar) gebaar.zoom = true; });
+  map.on('dragend', () => {
+    const g = gebaar; gebaar = null;
+    if (!g || volg !== 'aan') return;
+    if (g.zoom) centreer(); else pauzeerVolgen();
+  });
+  // Knijpen zoomt rond de vingers: daarna weer op de eigen positie centreren (zoomniveau blijft). Vluchten van de app
+  // zelf (chip, "Alle") pauzeren eerst, dus hier komen alleen zooms van de gebruiker of van het volgen zelf.
+  map.on('zoomend', () => { if (volg === 'aan' && !gebaar && volgPos && !map.getCenter().equals(L.latLng(volgPos), 1e-7)) centreer(); });
+  const volgStatus = () => volg;
 
   // Elke 15 s sporen inkorten en verouderde stippen doorschijnend maken.
   setInterval(() => {
@@ -586,5 +662,5 @@ export function createMap(container) {
     leiding.forEach((l) => applyStale(l.marker, l.ts));
   }, 15000);
 
-  return { map, setOverrideHandler, setNavigateHandler, showNavigation, clearNavigation, setRoute, setCheckpoints, setTeamFilter, updateTeam, updateTeamPosition, updateLeidingPosition, setStatuses, setContacts, openPersonPopup, focusTeam, fitRoute, seedTrail, reset, batch };
+  return { map, setOverrideHandler, setNavigateHandler, showNavigation, clearNavigation, startVolgen, stopVolgen, pauzeerVolgen, setEigenNaam, volgPositie, volgStatus, setRoute, setCheckpoints, setTeamFilter, updateTeam, updateTeamPosition, updateLeidingPosition, setStatuses, setContacts, openPersonPopup, focusTeam, fitRoute, seedTrail, reset, batch };
 }

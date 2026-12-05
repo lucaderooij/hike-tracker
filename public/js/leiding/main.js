@@ -1,6 +1,6 @@
 import { apiFetch, connectSocket, getToken } from '../shared/api.js';
 import { TEAM_COLORS, TEAM_ON, TEAM_NAME } from '../shared/colors.js';
-import { startSending } from '../shared/geoSender.js';
+import { startSending, identityOf } from '../shared/geoSender.js';
 import { decorate } from '../shared/ui.js';
 import { toonMelding } from '../shared/melding.js';
 import { maakMenu } from '../shared/menu.js';
@@ -44,6 +44,7 @@ maakMenu(document.querySelector('.leiding-bar'), { actief: 'live', schakelaars: 
 // Oude sessie zonder naam/telefoon: kort aanvulformulier bovenop het scherm (Uitbreiding Taak 8).
 promptContactIfMissing($('contact-prompt'));
 const mapApi = createMap($('map'));
+mapApi.setEigenNaam(identityOf(getToken())?.replace(/^leiding:/, ''));
 hub.map = mapApi;
 let filter = null;
 
@@ -113,10 +114,32 @@ function ownPosition() {
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
   });
 }
+const VOLG_MELDING = 'Zet Deel mijn locatie aan om te volgen';
+/** Ronde 2 Taak 6: eigen GPS-watch voor volgen, alleen als "Deel mijn locatie" uit staat (zie DECISIONS.md). */
+let volgWatch = null;
+let locatieGeweigerd = false; // bekende weigering: geen kansloze watch meer starten tot de schakelaar weer aan gaat
+/** "Zet Deel mijn locatie aan…" maximaal één keer per navigatie. */
+function volgMelding() {
+  if (!nav || nav.volgGemeld) return;
+  nav.volgGemeld = true; notice(VOLG_MELDING);
+}
+function stopVolgWatch() {
+  if (volgWatch != null) navigator.geolocation?.clearWatch(volgWatch);
+  volgWatch = null;
+}
+function startVolgWatch() {
+  stopVolgWatch();
+  if (sender || locatieGeweigerd || !navigator.geolocation) return; // de deel-zender levert de posities al
+  volgWatch = navigator.geolocation.watchPosition(
+    (p) => { locatieGeweigerd = false; mapApi.volgPositie({ lat: p.coords.latitude, lon: p.coords.longitude }); },
+    (e) => { if (e.code === 1) { locatieGeweigerd = true; stopVolgWatch(); mapApi.stopVolgen(); volgMelding(); } },
+    { enableHighAccuracy: true, maximumAge: 0 });
+}
 function stopNavigation() {
   if (!nav) return;
   clearInterval(nav.timer); nav = null;
-  mapApi.clearNavigation();
+  stopVolgWatch();
+  mapApi.clearNavigation(); // stopt ook het volgen
 }
 async function navigateTo(teamId, first) {
   const me = nav;
@@ -124,13 +147,15 @@ async function navigateTo(teamId, first) {
   me.busy = true;
   try {
     const from = await ownPosition();
+    locatieGeweigerd = false; // gelukte positie = toestemming is er (weer)
     const r = await apiFetch(`/api/hikes/${me.hikeId}/navigate?from=${from.lat.toFixed(6)},${from.lon.toFixed(6)}&teamId=${teamId}`);
     if (nav !== me) return; // intussen gestopt of ander team
     const team = hub.state?.teams.get(teamId);
+    if (first) { mapApi.startVolgen({ zoom: 17, pos: from }); startVolgWatch(); }
     mapApi.showNavigation({ ...r, label: team?.name, from, teamPos: team?.lastFix }, { fit: first, onStop: stopNavigation });
   } catch (e) {
     if (nav !== me) return;
-    notice(e.message || 'Route berekenen mislukt');
+    if (e.message === 'Locatietoegang geweigerd') { locatieGeweigerd = true; volgMelding(); } else notice(e.message || 'Route berekenen mislukt');
     if (first) stopNavigation(); // eerste poging mislukt: pop-up met Google Maps-knop blijft open
   } finally { me.busy = false; }
 }
@@ -275,25 +300,30 @@ for (const evt of ['alert', 'alertDismissed']) socket.on(evt, (msg) => { if (loa
 // De schakelaar is de enige bron: toestand in localStorage, na herladen bij "aan" opnieuw starten (zie DECISIONS.md).
 const SHARE_KEY = 'ht-deel-locatie';
 let sender = null;
+let lastVolgFix = null;
 function saveShare(on) { try { localStorage.setItem(SHARE_KEY, on ? 'aan' : 'uit'); } catch { /* privemodus */ } }
 function setSharing(on) {
   const box = $('share-loc'), status = $('share-status');
   box.checked = on; saveShare(on);
   sender?.stop(); sender = null;
-  if (!on) { status.textContent = ''; return; }
+  if (!on) { status.textContent = ''; if (nav && mapApi.volgStatus() !== 'uit') startVolgWatch(); return; }
   status.textContent = 'GPS zoeken…';
   const me = startSending({
     onStatus: (s) => {
       if (sender !== me) return; // late melding van een gestopte zender
       if (s.permissionDenied) { denied(); return; }
+      if (s.lastPosition && s.lastPosition !== lastVolgFix) { lastVolgFix = s.lastPosition; locatieGeweigerd = false; mapApi.volgPositie(s.lastPosition); }
       if (s.authRequired) { status.textContent = 'Opnieuw inloggen'; return; }
       if (s.error) status.textContent = s.error;
       else if (s.lastSentAt) status.textContent = `Gedeeld${s.lastAccuracy != null ? ` (±${Math.round(s.lastAccuracy)} m)` : ''}`;
     },
   });
   sender = me;
+  if (nav && mapApi.volgStatus() !== 'uit') startVolgWatch(); // deel-zender neemt de eigen watch over
 }
 function denied() {
+  locatieGeweigerd = true;
+  if (nav) { nav.volgGemeld = true; mapApi.pauzeerVolgen(); } // één melding; volgen eerlijk gepauzeerd (stip blijft op laatste plek)
   setSharing(false); $('share-status').textContent = 'Locatietoegang geweigerd';
   toonMelding({ tekst: 'Locatietoegang geweigerd. Zet locatie aan in de instellingen van je browser.', soort: 'fout' });
 }
@@ -301,7 +331,7 @@ function denied() {
 navigator.permissions?.query?.({ name: 'geolocation' }).then((p) => {
   p.addEventListener('change', () => { if (p.state === 'denied' && sender) denied(); });
 }).catch(() => {});
-$('share-loc').addEventListener('change', (e) => setSharing(e.target.checked));
+$('share-loc').addEventListener('change', (e) => { if (e.target.checked) locatieGeweigerd = false; setSharing(e.target.checked); });
 setSharing((() => { try { return localStorage.getItem(SHARE_KEY) === 'aan'; } catch { return false; } })());
 
 load();

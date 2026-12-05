@@ -261,11 +261,11 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
 - Produces: `startVolgen({ zoom = 17 })`, `stopVolgen()`; volgen gebruikt de positie uit "Deel mijn locatie"/eigen GPS.
 
 **Definition of Done:**
-- [ ] Na "Route op deze kaart" staat mijn locatie in het midden van de kaart op zoom 17 en schuift de kaart mee bij elke nieuwe eigen positie.
-- [ ] In- of uitzoomen (knoppen of knijpen) verandert het zoomniveau en het volgen gaat daarna door op dát zoomniveau.
-- [ ] Kaart verslepen pauzeert het volgen en toont de knop "Volg mij"; tik erop → weer midden in beeld met het gekozen zoomniveau (K4).
-- [ ] Navigatie stoppen beëindigt het volgen; zonder eigen locatie (toestemming geweigerd) een melding "Zet Deel mijn locatie aan om te volgen".
-- [ ] Browsercontrole op 375 px met 10 gesimuleerde posities: elke positie in het midden (± 10 px), zoom blijft na handmatige wijziging.
+- [x] Na "Route op deze kaart" staat mijn locatie in het midden van de kaart op zoom 17 en schuift de kaart mee bij elke nieuwe eigen positie. (browser 375 px: start zoom 17, 10 posities elk 0,5 px uit het midden)
+- [x] In- of uitzoomen (knoppen of knijpen) verandert het zoomniveau en het volgen gaat daarna door op dát zoomniveau. (zoomknop −/+ → 16/18 behouden, `setZoomAround` als knijpen → 18, daarna 0,5 px)
+- [x] Kaart verslepen pauzeert het volgen en toont de knop "Volg mij"; tik erop → weer midden in beeld met het gekozen zoomniveau (K4). (echte muissleep → knop, 48 px hoog, positie 343 px uit beeld; tik → 1,1 px, zoom 18)
+- [x] Navigatie stoppen beëindigt het volgen; zonder eigen locatie (toestemming geweigerd) een melding "Zet Deel mijn locatie aan om te volgen". (na Stop: 0 watches, kaart beweegt niet; geweigerd → melding getoond)
+- [x] Browsercontrole op 375 px met 10 gesimuleerde posities: elke positie in het midden (± 10 px), zoom blijft na handmatige wijziging. (zie taakrapport; ook met Deel mijn locatie aan: 1 watch, 0,5 px)
 
 ### Taak 7: Archief — spoor loopt mee met de tijdlijn + afspeelsnelheid
 

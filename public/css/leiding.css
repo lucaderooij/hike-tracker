@@ -183,3 +183,7 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 
 /* Geluid wacht op een tik: de menuknop krijgt dezelfde aandachtsrand, zodat dat zichtbaar blijft met het menu dicht. */
 .ht-menu:has(.leiding-geluid.attention) .ht-menu__knop { background: var(--blad-zacht); color: var(--op-blad-zacht); box-shadow: inset 0 0 0 2px var(--blad); }
+
+/* Ronde 2 Taak 6: "Volg mij" verschijnt als je de kaart versleept tijdens navigatie (K4). */
+.volg-mij { min-height: 48px; box-shadow: var(--schaduw-zwevend); }
+.leaflet-tooltip.jij-label { font-weight: 700; }
