@@ -289,7 +289,6 @@ export function runImportWorker(args, onProgress = () => {}) {
   });
 }
 
-// ---------- service ----------
 // ---------- tekst voor beheer en startlog (Ronde 3 Taak 5, G6/L4): datum en tijd in Nederlandse tijd ----------
 const TZ = 'Europe/Amsterdam';
 export const datumNl = (ms) => new Date(ms).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ });
@@ -300,6 +299,7 @@ export function kaartdataTekst({ bijgewerktOp, verwerktOp }) {
   return bijgewerktOp ? `Kaartgegevens van ${datumNl(bijgewerktOp)} (Geofabrik). ${opgehaald}` : opgehaald;
 }
 
+// ---------- service ----------
 export const OSM_STEPS = ['downloaden', 'verwerken', 'omschakelen'];
 const MB = (b) => Math.round(b / 1048576);
 

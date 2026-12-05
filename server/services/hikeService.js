@@ -15,16 +15,16 @@ export const ARCHIVED_MSG = 'Deze hike is afgerond en kan niet meer worden gewij
 // R5: grenzen per instelling (inclusief), integer = alleen gehele getallen.
 const SETTING_RULES = {
   radiusM: { min: 5, max: 50, msg: 'Afstreepstraal moet tussen 5 en 50 m liggen' },
-  startRadiusM: { min: 10, max: 200, msg: 'Startstraal moet tussen 10 en 200 m liggen' },
+  startRadiusM: { min: 10, max: 200, msg: 'Klok start op afstand van de start moet tussen 10 en 200 m liggen' },
   offRouteM: { min: 20, max: 500, msg: 'Afstand buiten de route moet tussen 20 en 500 m liggen' },
   offRouteMinutes: { min: 1, max: 30, msg: 'Tijd buiten de route moet tussen 1 en 30 minuten liggen' },
-  alertMinutes: { min: 1, max: 60, msg: 'Meldingsdrempel moet tussen 1 en 60 minuten liggen' },
-  lookahead: { min: 1, max: 50, integer: true, msg: 'Vooruitkijkvenster moet een geheel getal tussen 1 en 50 zijn' },
-  mergeM: { min: 0, max: 50, msg: 'Samenvoegafstand moet tussen 0 en 50 m liggen' },
+  alertMinutes: { min: 1, max: 60, msg: 'Melding na stilstand moet tussen 1 en 60 minuten liggen' },
+  lookahead: { min: 1, max: 50, integer: true, msg: 'Checkpoints vooruit moet een geheel getal tussen 1 en 50 zijn' },
+  mergeM: { min: 0, max: 50, msg: 'Kruispunten samenvoegen binnen moet tussen 0 en 50 m liggen' },
   maxSpeedMps: { min: 1, max: 100, msg: 'Hoogste loopsnelheid moet tussen 1 en 100 m/s liggen' },
   progressSlackM: { min: 0, max: 1000, msg: 'Extra afstand bovenop de loopsnelheid moet tussen 0 en 1000 m liggen' },
   progressWindowM: { min: 0, max: 500, msg: 'Ruimte vóór en achter de patrouille moet tussen 0 en 500 m liggen' },
-  maxAccuracyM: { min: 1, max: 200, msg: 'Maximale onnauwkeurigheid moet tussen 1 en 200 m liggen' },
+  maxAccuracyM: { min: 1, max: 200, msg: 'Negeer locaties die onzekerder zijn dan moet tussen 1 en 200 m liggen' },
   matchToleranceM: { min: 1, max: 200, msg: 'Marge voor kruispunten en voortgang moet tussen 1 en 200 m liggen' },
   // Uitbreiding Taak 12: afgeronde routetechniek tonen aan patrouilles (aan/uit).
   techniqueMarkers: { boolean: true, msg: 'Ongeldige waarde voor routetechniek tonen' },

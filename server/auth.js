@@ -88,6 +88,8 @@ export function codeFingerprint(code, secret) {
 // Ronde 2 Taak 9 (K6): melding bij inloggen met de code van een uitgezette patrouille.
 export const DISABLED_MSG = 'Deze patrouille doet niet mee. Vraag de leiding om hem aan te zetten.';
 // Ronde 2 Taak 9 (fix): aangemeld bij een concept-hike → patrouillescherm wacht (`wachten: true` in het 403-antwoord).
+// Ronde 3 eindreview: patrouillescherm herkent hieraan "hike afgerond".
+export const NIET_ACTIEF_MSG = 'Deze hike is niet actief';
 export const WACHT_MSG = 'De hike is nog niet begonnen.';
 
 /** Controleert een team-token tegen de actuele DB-stand. Levert {team, hike} of {status, error[, wachten]}. */
@@ -98,7 +100,7 @@ export function checkActiveTeam(repo, user, secret) {
   const hike = repo.getHike(team.hikeId);
   if (team.disabledAt != null) return { status: 403, error: DISABLED_MSG };
   if (hike?.status === 'concept') return { status: 403, error: WACHT_MSG, wachten: true, team, hike };
-  if (!hike || hike.status !== 'active') return { status: 403, error: 'Deze hike is niet actief' };
+  if (!hike || hike.status !== 'active') return { status: 403, error: NIET_ACTIEF_MSG };
   return { team, hike };
 }
 

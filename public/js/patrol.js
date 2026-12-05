@@ -178,6 +178,8 @@ function renderClock() {
   label.className = `ht-chip ht-chip--dot ${CLOCK_CHIP[clock.status] || 'ht-chip--rust'}`;
 }
 
+const NIET_ACTIEF_MSG = 'Deze hike is niet actief'; // gelijk aan server/auth.js
+
 async function sync() {
   if (nfAfgerond) return; // Ronde 3 Taak 9: hike afgerond met route naar de finish → niets meer versturen of ophalen
   lastSync = Date.now();
@@ -206,7 +208,8 @@ async function sync() {
       if (e.data.team) applyTeam(e.data.team, e.data.hike);
       stopTracking(); fatal(''); setWachten(true);
     } // poll elke 10 s (syncOk = false)
-    else if (e.status === 403 && hikeAfgerond()) { stopTracking(); fatal(''); }
+    // Alleen "hike niet actief" (NIET_ACTIEF_MSG in server/auth.js) is afgerond; "team uitgezet" e.d. niet.
+    else if (e.status === 403 && e.message === NIET_ACTIEF_MSG && hikeAfgerond()) { stopTracking(); fatal(''); }
     else if (e.status === 403) { setWachten(false); stopTracking(); fatal(e.message || 'Deze hike is niet actief'); }
     else fatal('Geen verbinding met de server');
   }
