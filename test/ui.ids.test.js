@@ -11,7 +11,7 @@ const PAIRS = [
   [['js/patrol.js'], 'patrol.html'],
   [leiding, 'leiding.html'],
   [['js/beheer.js'], 'beheer.html'],
-  [['js/geschiedenis.js'], 'geschiedenis.html'],
+  [['js/archief.js'], 'archief.html'],
   [['js/hike.js'], 'hike.html'],
 ];
 

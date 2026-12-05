@@ -3,8 +3,11 @@ import { formatDuration, formatTime, formatDistance } from './shared/format.js';
 import { TEAM_COLORS, TEAM_LETTER, LEIDING_COLOR } from './shared/colors.js';
 import { icon } from './shared/icons.js';
 import { decorate } from './shared/ui.js';
+import { maakMenu } from './shared/menu.js';
 import { toonMelding } from './shared/melding.js';
 import { allTeamsSvg, tooltipEl, WIT } from './leiding/map.js';
+
+maakMenu(document.querySelector('.bh-balk'), { actief: 'archief' });
 
 const L = globalThis.L;
 const $ = (id) => document.getElementById(id);

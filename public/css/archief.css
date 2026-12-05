@@ -1,4 +1,4 @@
-/* Geschiedenis + hike-detail in Bospad (Dag). Balk, main en kaarten komen uit beheer.css (.bh-*). Alleen tokens. */
+/* Archief + hike-detail in Bospad (Dag). Balk, main en kaarten komen uit beheer.css (.bh-*). Alleen tokens. */
 .gs-lijst { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ruimte-3); }
 .gs-lijst .ht-hikekaart { min-height: var(--raak); }
 .gs-lijst .ht-hikekaart:hover { border-color: var(--den); }

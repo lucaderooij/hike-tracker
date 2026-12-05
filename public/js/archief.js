@@ -1,7 +1,10 @@
 import { apiFetch, getToken } from './shared/api.js';
 import { formatDuration } from './shared/format.js';
 import { decorate } from './shared/ui.js';
+import { maakMenu } from './shared/menu.js';
 import { toonMelding } from './shared/melding.js';
+
+maakMenu(document.querySelector('.bh-balk'), { actief: 'archief' });
 
 const $ = (id) => document.getElementById(id);
 export const STATUS = { concept: 'Concept', active: 'Actief', finished: 'Afgerond' };

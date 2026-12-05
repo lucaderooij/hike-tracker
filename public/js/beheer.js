@@ -1,7 +1,10 @@
 import { getToken } from './shared/api.js';
 import { TEAM_COLORS, TEAM_LETTER, TEAM_NAME } from './shared/colors.js';
 import { decorate } from './shared/ui.js';
+import { maakMenu } from './shared/menu.js';
 import { toonMelding } from './shared/melding.js';
+
+maakMenu(document.querySelector('.bh-balk'), { actief: 'beheer' });
 
 const $ = (id) => document.getElementById(id);
 const STATUS = { concept: 'Concept', active: 'Actief', finished: 'Afgerond' };

@@ -217,11 +217,11 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
 - Produces: `maakMenu(kopbalk, { actief: 'live'|'beheer'|'archief', schakelaars? })` — knop met drie-streepjes-icoon en het woord "Menu"; menu sluit bij tik erbuiten/Escape (`closeOnOutside`).
 
 **Definition of Done:**
-- [ ] Op leiding, beheer, archief en hike-detail staat in de balk alleen logo, titel en de knop "Menu"; geen losse navigatie-iconen meer.
-- [ ] Het menu bevat op elke pagina dezelfde opties: Live kaart, Beheer, Archief (huidige pagina gemarkeerd); op het leidingscherm daarnaast de schakelaars "Geluid" en "Deel mijn locatie" met tekst (K2).
-- [ ] Nergens in de UI staat nog "Geschiedenis" (zoektest op `public/`); `/geschiedenis.html` stuurt door naar `/archief.html`; hike-detail linkt terug naar "Archief".
-- [ ] Bestaande werking van Geluid en Deel mijn locatie blijft gelijk (bestaande tests groen; browsercontrole aan/uit + herladen).
-- [ ] 375 px: menu past op het scherm, tikdoelen ≥ 48 px; service worker-cacheversie verhoogd.
+- [x] Op leiding, beheer, archief en hike-detail staat in de balk alleen logo, titel en de knop "Menu"; geen losse navigatie-iconen meer. *(test/pages.test.js; browser 375 px: kinderen van de balk = logo, titel, `.ht-menu`)*
+- [x] Het menu bevat op elke pagina dezelfde opties: Live kaart, Beheer, Archief (huidige pagina gemarkeerd); op het leidingscherm daarnaast de schakelaars "Geluid" en "Deel mijn locatie" met tekst (K2). *(browser: menu op leiding toont beide schakelaars met tekst; huidige pagina gemarkeerd)*
+- [x] Nergens in de UI staat nog "Geschiedenis" (zoektest op `public/`); `/geschiedenis.html` stuurt door naar `/archief.html`; hike-detail linkt terug naar "Archief". *(test/pages.test.js: 301 + zoektest; browser: /geschiedenis.html → /archief.html, hike-detail "Terug naar Archief")*
+- [x] Bestaande werking van Geluid en Deel mijn locatie blijft gelijk (bestaande tests groen; browsercontrole aan/uit + herladen). *(Geluid aan → herladen bleef aan met aandachtsmarkering; browsercontrole controller 2026-12-05, 375 px: Deel mijn locatie aan (nep-GPS) → `ht-deel-locatie=aan`; herladen → probeert opnieuw; browser weigert locatie → schakelaar uit met melding "Locatietoegang geweigerd…" (zelfde gedrag als ronde 1); menu boven de kaart bij actieve hike, tik erbuiten sluit het)*
+- [x] 375 px: menu past op het scherm, tikdoelen ≥ 48 px; service worker-cacheversie verhoogd. *(menu rechts op 363 px van 375, alle tikdoelen 48 px; `ht-shell-v17`)*
 
 ### Taak 4: Toelichtingen achter een info-icoontje, in eenvoudige taal
 

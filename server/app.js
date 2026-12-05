@@ -42,6 +42,8 @@ export function createApp({ db, config, fetchOverpass, osmLocal = null, now = Da
   const tracking = repo ? createTracking({ repo, realtime, now, walkGraph }) : null;
   app.locals.deps = { db, repo, config, fetchOverpass, osmData, osmLocal, now, realtime, tracking, walkGraph };
 
+  // Ronde 2 Taak 3: "Geschiedenis" heet nu "Archief"; oude links en bladwijzers blijven werken.
+  app.get('/geschiedenis.html', (req, res) => res.redirect(301, '/archief.html'));
   app.use(express.static(publicDir));
   app.use('/vendor/leaflet', express.static(leafletDir));
   app.get('/api/health', (req, res) => res.json({ ok: true }));

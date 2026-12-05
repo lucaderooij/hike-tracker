@@ -13,6 +13,7 @@ const R = {
   Klassement: 'Tabel met plaats, team, gemeten tijd, correcties en checkpoints (`.ht-tabel`); cijfers in monospace (`.num`). De eerste plaats krijgt een `blad`-schijf.',
   Checkpointraster: 'Resultaat per team per checkpoint in de geschiedenis (`.ht-raster` + `.ht-cel`): vol = gehaald, half-transparant = overgeslagen-goedgekeurd, gearceerd = overgeslagen-open, zwart = afgekeurd, leeg = nog niet. Nummer staat altijd in de cel.',
   Hikekaart: 'Item in de geschiedenislijst: eigen bosje links, naam in serif, datum, aantal teams of snelste tijd en een statuschip (`.ht-hikekaart`). De hele kaart is de link.',
+  Menu: 'Eén menuknop rechts in de kopbalk van alle leidingpagina’s (`maakMenu()` uit `public/js/shared/menu.js`): `<details class="ht-menu">` met `.ht-menu__knop` (drie streepjes + "Menu"), in `.ht-menu__lijst` de links Live kaart, Beheer en Archief (`.ht-menu__link`, huidige pagina `aria-current="page"`) en op het leidingscherm `.ht-menu__schakelaars` (Geluid, Deel mijn locatie, altijd met tekst). Sluit bij tik erbuiten en Escape. Tikdoelen 48px.',
   Melding: 'Alle meldingen lopen via `toonMelding()` uit `public/js/shared/melding.js`: toasts (`.ht-toast`, soorten `--info`, `--fout`, `--succes` of teamschijf) in het aria-live-gebied `.ht-meldingen` bovenaan, met sluitkruisje van 48px en optionele actieknop (`.ht-toast__actie`). Ze sluiten vanzelf na 30 s (leiding kan dit aanpassen); de timer pauzeert bij hover of focus. Banners (`.ht-banner`) staan in de pagina voor scherm-, verbindings- en bevestigingsberichten. Toasts schuiven in (280ms), niet bij reduced motion.',
   Checkpoint: 'Kaartmarker van 44px voor een checkpoint: vier kwadranten (rood rechtsboven, dan met de klok mee: geel, blauw, groen) met vol, vinkje, arcering, kruis of wit, plus een nummer-pil. Teamstip = kleurstip + naam-pil; leiding grijs.',
   Klok: 'De gemeten tijd op het patrouillescherm in Atkinson Hyperlegible Mono (`.ht-klok__tijd`, 56–72px), met een statuschip eronder. Vóór vertrek gedempt met "Klok start bij vertrek".',
@@ -20,7 +21,7 @@ const R = {
   Logo: 'Het beeldmerk: een den met maan in een zacht vierkant in `den`, met "Hike Tracker" in Young Serif. Wordt ook het app-icoon (192/512px) en favicon.',
   Inloggen: 'Inlogscherm (Dag): logo, bos dat boven de kaart uitgroeit, segment Patrouille/Leiding, teamcodeveld, één primaire knop.',
   Patrouillescherm: 'Patrouillescherm (altijd Nacht): bos + teamnaam als kop, grote klok, statuslijst en de 64px hoofdknop. Links tijdens de hike, rechts vóór "Start tracking". Toont nooit kaart of voortgang.',
-  Leidingscherm: 'Leiding op de telefoon (Dag): kopbalk met geluidsknop (blad zolang het geluid uit staat), segment Kaart/Teams/Meldingen, toast en teamkaarten; rechts de kaart met filters, markers en zwevende locatieschakelaar.',
+  Leidingscherm: 'Leiding op de telefoon (Dag): kopbalk met de menuknop (Geluid en Deel mijn locatie zitten in het menu), segment Kaart/Teams/Meldingen, toast en teamkaarten; rechts de kaart met filters, markers en zwevende locatieschakelaar.',
 };
 for (const [k, v] of Object.entries(R)) writeFileSync(join(P, 'components', k, 'README.md'), `# ${k}\n\n${v}\n`);
 console.log(Object.keys(R).length);

@@ -1,0 +1,15 @@
+<!-- @dsCard group="Basis" height=420 subtitle="Eén menuknop in de kopbalk: paginalinks en schakelaars" -->
+<style>
+html, body { margin: 0; background: var(--grond); }
+.ht-balk span[data-logo] svg{width:34px;height:34px;display:block}
+</style>
+<div class="ht">
+<header class="ht-balk" style="position:relative"><span data-logo><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="15" fill="var(--den)"/><circle cx="34" cy="14" r="5" fill="var(--maan)"/><path d="M22 8 13.5 20h4.5L11 29h5.5L9.5 38h25L27.5 29H33l-7-9h4.5L22 8Z" fill="var(--op-den)"/><path d="M22 38v4" stroke="var(--op-den)" stroke-width="3" stroke-linecap="round"/></svg></span><h1 class="ht-balk__titel">Leiding</h1>
+  <details class="ht-menu" open><summary class="ht-menu__knop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></svg><span>Menu</span></summary>
+    <div class="ht-menu__lijst"><nav class="ht-menu__nav">
+      <a class="ht-menu__link" href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Z"/><path d="M9 4v14M15 6v14"/></svg><span>Live kaart</span></a>
+      <a class="ht-menu__link" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M4.2 7.5l2 1.2M17.8 15.3l2 1.2M4.2 16.5l2-1.2M17.8 8.7l2-1.2"/><circle cx="12" cy="12" r="6.6"/></svg><span>Beheer</span></a>
+      <a class="ht-menu__link" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9.5c0 .8.7 1.5 1.5 1.5h11c.8 0 1.5-.7 1.5-1.5V9M10 13h4"/></svg><span>Archief</span></a></nav>
+      <div class="ht-menu__schakelaars"><label class="ht-schakel"><input type="checkbox" checked><span class="ht-schakel__baan"></span>Deel mijn locatie</label></div>
+    </div></details>
+</header></div>

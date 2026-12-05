@@ -16,17 +16,12 @@
   <header class="ht-balk leiding-bar">
     <a href="/leiding.html" class="leiding-logo" aria-label="Hike Tracker"><span data-logo></span></a>
     <h1 id="hike-name" class="ht-balk__titel">Laden…</h1>
-    <button type="button" id="sound-btn" class="leiding-geluid" aria-pressed="false" aria-label="Geluid"><span data-icon="geluiduit"></span><span class="leiding-geluid__tekst">Geluid<span class="leiding-geluid__staat" aria-hidden="true">uit</span></span></button>
-    <details class="leiding-menu">
-      <summary class="ht-icoonknop" aria-label="Menu"><span data-icon="instellingen"></span></summary>
-      <div class="leiding-menu__lijst">
-        <a href="/beheer.html" class="ht-btn ht-btn--stil beheer-link"><span data-icon="instellingen"></span>Beheer</a>
-        <a href="/geschiedenis.html" class="ht-btn ht-btn--stil beheer-link"><span data-icon="archief"></span>Geschiedenis</a>
+    <div id="menu-schakelaars" hidden>
+      <button type="button" id="sound-btn" class="leiding-geluid" aria-pressed="false" aria-label="Geluid"><span data-icon="geluiduit"></span><span class="leiding-geluid__tekst">Geluid<span class="leiding-geluid__staat" aria-hidden="true">uit</span></span></button>
+      <div class="leiding-deel">
+        <label class="ht-schakel share-toggle"><input type="checkbox" id="share-loc" autocomplete="off"><span class="ht-schakel__baan"></span>Deel mijn locatie</label>
+        <span id="share-status" class="share-status ht-muted" aria-live="polite"></span>
       </div>
-    </details>
-    <div class="leiding-deel">
-      <label class="ht-schakel share-toggle"><input type="checkbox" id="share-loc" autocomplete="off"><span class="ht-schakel__baan"></span>Deel mijn locatie</label>
-      <span id="share-status" class="share-status ht-muted" aria-live="polite"></span>
     </div>
   </header>
   <div id="contact-prompt" class="contact-prompt--leiding" hidden></div>

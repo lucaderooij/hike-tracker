@@ -31,6 +31,7 @@ export const ic = {
   waarschuwing: '<path d="M12 4 2.8 19.5h18.4L12 4Z"/><path d="M12 10v4.5"/><circle cx="12" cy="17" r=".9" fill="currentColor"/>',
   scherm: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
   terug: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
+  menu: '<path d="M4.5 7h15M4.5 12h15M4.5 17h15"/>',
 };
 /** Gedeelde attributen van elk icoon-<svg> (ook gebruikt door export-app.mjs voor public/js/shared/icons.js). */
 export const ICON_SVG_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
@@ -86,6 +87,17 @@ C.Veld = page('<!-- @dsCard group="Basis" height=300 subtitle="Label boven, ruim
 
 C.Schakelaar = page('<!-- @dsCard group="Basis" height=120 subtitle="Aan/uit, zoals Deel mijn locatie" -->', `
 <div class="wrap"><label class="ht-schakel"><input type="checkbox" checked><span class="ht-schakel__baan"></span>Deel mijn locatie</label><label class="ht-schakel"><input type="checkbox"><span class="ht-schakel__baan"></span>Scherm aan houden</label></div>`, `.wrap{padding:24px;display:flex;gap:32px;flex-wrap:wrap}`);
+
+C.Menu = page('<!-- @dsCard group="Basis" height=420 subtitle="Eén menuknop in de kopbalk: paginalinks en schakelaars" -->', `
+<header class="ht-balk" style="position:relative"><span data-logo>${logo}</span><h1 class="ht-balk__titel">Leiding</h1>
+  <details class="ht-menu" open><summary class="ht-menu__knop">${icon('menu')}<span>Menu</span></summary>
+    <div class="ht-menu__lijst"><nav class="ht-menu__nav">
+      <a class="ht-menu__link" href="#" aria-current="page">${icon('kaart')}<span>Live kaart</span></a>
+      <a class="ht-menu__link" href="#">${icon('instellingen')}<span>Beheer</span></a>
+      <a class="ht-menu__link" href="#">${icon('archief')}<span>Archief</span></a></nav>
+      <div class="ht-menu__schakelaars"><label class="ht-schakel"><input type="checkbox" checked><span class="ht-schakel__baan"></span>Deel mijn locatie</label></div>
+    </div></details>
+</header>`, `.ht-balk span[data-logo] svg{width:34px;height:34px;display:block}`);
 
 C.Segment = page('<!-- @dsCard group="Basis" height=170 subtitle="Tabs als pil-rail" -->', `
 <div class="wrap">
