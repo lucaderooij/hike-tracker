@@ -9,6 +9,7 @@ const P = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TESTDIR = process.argv[2];
 
 export const ic = {
+  persoon: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.7-3.8 3.4-6 7-6s6.3 2.2 7 6"/>',
   kaart: '<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Z"/><path d="M9 4v14M15 6v14"/>',
   teams: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.3.2 4 1.7 4.5 4.3"/>',
   bel: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
@@ -100,6 +101,10 @@ C.Menu = page('<!-- @dsCard group="Basis" height=420 subtitle="Eén menuknop in 
       <div class="ht-menu__schakelaars"><label class="ht-schakel"><input type="checkbox" checked><span class="ht-schakel__baan"></span>Deel mijn locatie</label></div>
     </div></details>
 </header>`, `.ht-balk span[data-logo] svg{width:34px;height:34px;display:block}`);
+
+C.Pil = page('<!-- @dsCard group="Basis" height=160 subtitle="Kleine pil bovenaan: een uitgestelde vraag weer openen (Wie ben jij?)" -->', `
+<div class="wrap"><button type="button" class="ht-pil" aria-label="Vul je naam en telefoonnummer in">${icon('persoon')}<span>Wie ben jij?</span></button>
+<div data-theme="nacht" style="padding:16px;background:var(--grond);border-radius:var(--radius-l)"><button type="button" class="ht-pil" aria-label="Vul je naam en telefoonnummer in">${icon('persoon')}<span>Wie ben jij?</span></button></div></div>`, `.wrap{padding:24px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}`);
 
 C.Info = page('<!-- @dsCard group="Basis" height=300 subtitle="Toelichting achter een ⓘ naast de veldtitel" -->', `
 <div class="wrap">

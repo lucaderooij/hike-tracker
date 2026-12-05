@@ -313,3 +313,13 @@
 
 /* Tekst alleen voor schermlezers (ronde 2 Taak 5: "1e plaats", "geen plaats"). */
 .ht-visueel-verborgen { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Pil (ronde 3 Taak 7): kleine knop bovenaan die een uitgestelde vraag weer opent ("Wie ben jij?") ---------- */
+.ht-pil {
+  display: inline-flex; align-items: center; gap: 8px; min-height: var(--raak); padding: 0 18px 0 14px;
+  border: 0; border-radius: var(--radius-rond); background: var(--vlak); color: var(--inkt); cursor: pointer;
+  font: 700 15px/20px var(--font-tekst); box-shadow: inset 0 0 0 1.5px var(--den), var(--schaduw-zwevend);
+}
+.ht-pil svg { width: 20px; height: 20px; flex: none; color: var(--den); }
+.ht-pil:hover { background: var(--mos-zacht); }
+.ht-pil:focus-visible { outline: 3px solid var(--den); outline-offset: 2px; }

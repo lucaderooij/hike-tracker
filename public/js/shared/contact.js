@@ -1,6 +1,7 @@
 // Naam + telefoon op dit toestel (Uitbreiding Taak 8): onthouden voor de login en aanvullen voor oude sessies.
 import { apiFetch, setToken, reconnectSockets } from './api.js';
 import { toonMelding } from './melding.js';
+import { icon } from './icons.js';
 
 const KEY = 'ht_contact';
 
@@ -19,7 +20,8 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 /**
  * Toont een korte kaart "Vul je gegevens aan" in `host` als het token nog geen contact heeft
- * (oude sessie). Tracking loopt gewoon door; nooit uitloggen. "Later" verbergt hem tot de volgende keer dat de pagina laadt.
+ * (oude sessie). Tracking loopt gewoon door; nooit uitloggen. "Later" maakt er een pil "Wie ben jij?" van op dezelfde plek
+ * (ronde 3 Taak 7); tik op de pil opent de vraag weer met de ingevulde waarden. Na herladen eerst weer de volledige vraag.
  * Geeft true als /me lukte (de controle is gedaan), anders false (later opnieuw proberen).
  */
 export async function promptContactIfMissing(host) {
@@ -45,12 +47,19 @@ export async function promptContactIfMissing(host) {
         <button type="button" class="ht-btn ht-btn--secundair contact-kaart__later">Later</button>
         <button type="submit" class="ht-btn ht-btn--primair">Opslaan</button>
       </div>
-    </form>`;
+    </form>
+    <button type="button" class="ht-pil contact-pil" aria-label="Vul je naam en telefoonnummer in" hidden>${icon('persoon')}<span>Wie ben jij?</span></button>`;
   host.hidden = false;
   const form = host.querySelector('form');
   const err = form.querySelector('.contact-kaart__fout');
+  const pil = host.querySelector('.contact-pil');
   form.querySelector('.contact-kaart__later').addEventListener('click', () => {
-    host.innerHTML = ''; host.hidden = true;
+    form.hidden = true; pil.hidden = false; pil.focus();
+  });
+  pil.addEventListener('click', () => {
+    pil.hidden = true; form.hidden = false;
+    const leeg = [form.elements.name, form.elements.phone].find((el) => !el.value.trim());
+    (leeg || form.elements.name).focus();
   });
   form.addEventListener('input', () => { err.hidden = true; });
   form.addEventListener('submit', async (ev) => {

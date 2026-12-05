@@ -89,6 +89,7 @@ Schaal: `titel-xl` 40 · `titel-l` 30 · `titel-m` 22 · `titel-s` 18 · `tekst-
 | Checkpointraster | Resultaat per team in de geschiedenis |
 | Klassement | Tabel met plaats, team, tijden in monospace |
 | Hikekaart | Item in de geschiedenislijst met eigen bosje |
+| Pil | Kleine knop bovenaan (≥ 48px) die een uitgestelde vraag weer opent, zoals "Wie ben jij?" met persoon-icoon |
 | Bos, Logo | Identiteit |
 
 ## Kaart (Leaflet)
@@ -106,7 +107,7 @@ Schaal: `titel-xl` 40 · `titel-l` 30 · `titel-m` 22 · `titel-s` 18 · `tekst-
 Eén eigen lijnset, 24px raster, lijn 1,9px, ronde uiteinden, kleur via `currentColor` (inline SVG,
 geen icon-font, geen extra dependency): kaart, teams, bel, geluid, geluid-uit, locatie, klok, signaal,
 wachtrij, richt (nauwkeurigheid), sluit, vink, pauze, play, vlag, instellingen, archief, export, den
-(logo/menu), waarschuwing, scherm, terug.
+(logo/menu), waarschuwing, scherm, terug, persoon.
 
 ## Beweging
 

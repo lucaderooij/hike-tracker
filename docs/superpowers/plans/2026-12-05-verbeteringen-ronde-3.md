@@ -192,11 +192,11 @@ Volgorde: Taak 1 t/m 13.
 **Files:** `public/js/shared/contact.js`, CSS via het design system (nieuw onderdeel "pil" als dat er nog niet is), `public/leiding.html`, `public/patrol.html`.
 
 **Definition of Done:**
-- [ ] "Later" vervangt de kaart door een pil op dezelfde plek bovenaan de pagina, met de tekst "Wie ben jij?" en een klein persoon-icoon. De pil bedekt geen knoppen van de kopbalk of de kaart.
-- [ ] Tik op de pil → de volledige vraag opent weer, met de al ingevulde waarden en de focus in het eerste lege veld.
-- [ ] Na Opslaan verdwijnt de pil. Na herladen zonder ingevulde gegevens verschijnt eerst weer de volledige vraag, en na "Later" weer de pil.
-- [ ] De pil is ≥ 48 px hoog, leesbaar in het Dag-thema (leiding) en het Nacht-thema (patrouille), en heeft een toegankelijke naam ("Vul je naam en telefoonnummer in").
-- [ ] Browsercontrole 375 px op het leidingscherm en het patrouillescherm (L6), met en zonder ingevulde gegevens.
+- [x] "Later" vervangt de kaart door een pil op dezelfde plek bovenaan de pagina, met de tekst "Wie ben jij?" en een klein persoon-icoon. De pil bedekt geen knoppen van de kopbalk of de kaart. — ✔ browser 375 px leiding en patrouille: pil in de paginastroom op de plek van de kaart, onder de kopbalk, bedekt niets; icoon `persoon`
+- [x] Tik op de pil → de volledige vraag opent weer, met de al ingevulde waarden en de focus in het eerste lege veld. — ✔ leiding: naam "Test" bleef staan, focus op leeg Telefoonnummer; patrouille: focus op leeg Naam
+- [x] Na Opslaan verdwijnt de pil. Na herladen zonder ingevulde gegevens verschijnt eerst weer de volledige vraag, en na "Later" weer de pil. — ✔ Opslaan → `#contact-prompt` hidden; herladen met contact → niets; herladen zonder → eerst volledige vraag, na Later weer pil (beide schermen)
+- [x] De pil is ≥ 48 px hoog, leesbaar in het Dag-thema (leiding) en het Nacht-thema (patrouille), en heeft een toegankelijke naam ("Vul je naam en telefoonnummer in"). — ✔ gemeten hoogte 48 px; Dag: inkt op vlak met den-rand; Nacht: #eeeada op #16241b; aria-label "Vul je naam en telefoonnummer in"
+- [x] Browsercontrole 375 px op het leidingscherm en het patrouillescherm (L6), met en zonder ingevulde gegevens. — ✔ gedaan op 375 px, leiding en patrouille, met en zonder gegevens (eigen testserver, tokens zonder contact)
 
 ### Taak 8: Meldingen in de wedstrijdmodus alleen in het meldingenscherm, met sorteren (G9, G10, L7, L8)
 **Files:** `public/js/leiding/panel.js` (meldingen, sorteren), `public/js/leiding/main.js` (power-up-pop-up), CSS via het design system of `leiding.css`, eventueel een pure sorteerhelper in `public/js/shared/` met unittest.

@@ -384,3 +384,8 @@ en ook in `corrections.by` (bv. "Leiding Test" bij een handmatige bonus). Dat la
 - `npm test`: 541/541 groen.
 - Browser 375 px, eigen testserver (3001), `ht_geluid=aan`: Beheer → menu → Live kaart → menuknop transparant met neutrale rand; menu: "Tik ergens op de pagina om geluid aan te zetten". Kaart versleept → menu toont "Geluid aan", menuknop blijft neutraal.
 - Melding vóór eerste aanraking: pad `toast(a)` ongewijzigd, `beep()` zonder AudioContext doet niets (code-inspectie).
+
+### Taak 7 — "Wie ben jij?" wordt een pil na "Later"
+- `npm test`: 541/541 groen; export/build/showcase gedraaid (pariteit groen).
+- Browser 375 px, eigen testserver (3001), tokens zonder contact. Leiding (Dag): volledige vraag → Later → pil onder de kopbalk, 48 px, focus op de pil; tik → naam "Test" staat er nog, focus op leeg Telefoonnummer; herladen → eerst volledige vraag; Opslaan → weg, ook na herladen.
+- Patrouille (Nacht): zelfde gedrag; pil #eeeada op #16241b met groene rand, 48 px; tik → focus op leeg Naam; Opslaan → weg.
