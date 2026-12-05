@@ -40,7 +40,7 @@ test('requires leiding', () => withServer(async ({ base }) => {
   assert.equal((await fetch(base + '/api/hikes')).status, 401);
 }));
 
-test('lifecycle concept -> active -> finished -> active -> finished; second activation 409', () =>
+test('lifecycle concept -> active -> finished; second activation 409; heropenen bestaat niet meer', () =>
   withServer(async ({ call, repo, clock }) => {
     const { hikeId, teamId } = await readyHike(call, repo);
     const other = await readyHike(call, repo, 'Ander');
@@ -62,31 +62,18 @@ test('lifecycle concept -> active -> finished -> active -> finished; second acti
     assert.equal(tl.status, 403);
     assert.equal((await call('POST', `/api/hikes/${hikeId}/finish`)).status, 409);
     const pf = await call('PATCH', `/api/hikes/${hikeId}`, { name: 'Nee' });
-    assert.equal(pf.status, 409); assert.deepEqual(pf.body, { error: 'Hike is afgerond' });
+    assert.equal(pf.status, 409); assert.deepEqual(pf.body, { error: 'Deze hike is afgerond en kan niet meer worden gewijzigd.' });
     assert.equal(repo.getHike(hikeId).name, 'Abcoude');
     const list = await call('GET', '/api/hikes');
     assert.deepEqual(list.body.find((h) => h.id === hikeId).fastest, { teamName: 'Rood team', totalMs: 60_000 });
     assert.equal(list.body.find((h) => h.id === hikeId).teamCount, 1);
     assert.equal(list.body.find((h) => h.id === other.hikeId).fastest, null);
-    assert.equal((await call('POST', `/api/hikes/${hikeId}/reopen`)).status, 200);
-    assert.equal(repo.getHike(hikeId).status, 'active');
-    assert.equal(repo.getHike(hikeId).finishedAt, null);
-    assert.equal((await call('POST', `/api/hikes/${hikeId}/finish`)).status, 200);
+    assert.equal((await call('POST', `/api/hikes/${hikeId}/reopen`)).status, 404);
     assert.equal(repo.getHike(hikeId).status, 'finished');
     assert.ok(repo.listLog(hikeId).some((l) => l.action === 'finish' && l.actor === 'Anna'));
     assert.equal((await call('DELETE', `/api/hikes/${hikeId}`)).status, 200);
     assert.equal((await call('GET', `/api/hikes/${hikeId}`)).status, 404);
   }));
-
-test('reopen blocked when another hike is active', () => withServer(async ({ call, repo }) => {
-  const a = await readyHike(call, repo);
-  const b = await readyHike(call, repo, 'B');
-  await call('POST', `/api/hikes/${a.hikeId}/activate`);
-  await call('POST', `/api/hikes/${a.hikeId}/finish`);
-  await call('POST', `/api/hikes/${b.hikeId}/activate`);
-  const r = await call('POST', `/api/hikes/${a.hikeId}/reopen`);
-  assert.equal(r.status, 409); assert.deepEqual(r.body, { error: 'Er is al een actieve hike' });
-}));
 
 test('activate without route/teams -> 400', () => withServer(async ({ call }) => {
   const { body } = await call('POST', '/api/hikes', { name: 'Leeg', date: '2026-12-05' });
@@ -170,20 +157,19 @@ test('team create/delete only in concept; edits blocked when finished', () => wi
   assert.equal((await call('PATCH', `/api/teams/${teamId}`, { name: 'Ok' })).status, 200);
   await call('POST', `/api/hikes/${hikeId}/finish`);
   r = await call('POST', `/api/teams/${teamId}/new-code`);
-  assert.equal(r.status, 409); assert.deepEqual(r.body, { error: 'Hike is afgerond' });
+  assert.equal(r.status, 409); assert.deepEqual(r.body, { error: 'Deze hike is afgerond en kan niet meer worden gewijzigd.' });
 }));
 
-test('activate/finish/reopen emit `hike` to all leiding sockets', () => withServer(async ({ call, repo, io }) => {
+test('activate/finish emit `hike` to all leiding sockets', () => withServer(async ({ call, repo, io }) => {
   const sent = [];
   const origTo = io.to.bind(io);
   io.to = (room) => { const b = origTo(room); return { emit: (evt, msg) => { sent.push({ room, evt, msg }); return b.emit(evt, msg); } }; };
   const { hikeId } = await readyHike(call, repo);
   await call('POST', `/api/hikes/${hikeId}/activate`);
   await call('POST', `/api/hikes/${hikeId}/finish`);
-  await call('POST', `/api/hikes/${hikeId}/reopen`);
   const hikeEvents = sent.filter((s) => s.evt === 'hike');
   assert.deepEqual(hikeEvents.map((s) => [s.room, s.msg.id, s.msg.status]),
-    [['leiding', hikeId, 'active'], ['leiding', hikeId, 'finished'], ['leiding', hikeId, 'active']]);
+    [['leiding', hikeId, 'active'], ['leiding', hikeId, 'finished']]);
 }));
 
 test('accuracy: median/p90 per team from fixes; n=0 gives nulls; unknown hike 404', () =>
@@ -230,3 +216,92 @@ test('Uitbreiding Taak 9: /live levert contacts per team en phone per leiding; z
     const teamLive = await fetch(base + `/api/hikes/${hikeId}/live`, { headers: { authorization: `Bearer ${kees.token}` } });
     assert.equal(teamLive.status, 403);
   }));
+
+// ---- Ronde 2 Taak 8: persoonsgegevens wissen bij afronden (F19, K8) ----
+test('afronden wist alle contacten (teams en leiding) en leidinglocaties van die hike; action_log zonder telefoonnummers', () =>
+  withServer(async ({ base, call, repo }) => {
+    const { hikeId, teamId } = await readyHike(call, repo);
+    const other = await readyHike(call, repo, 'Ander');
+    repo.upsertContact({ hikeId: other.hikeId, teamId: other.teamId, name: 'Blijft', phone: '+31600000009' });
+    await call('POST', `/api/hikes/${hikeId}/activate`);
+    const code = (await call('GET', `/api/hikes/${hikeId}`)).body.teams[0].code;
+    const tl = await fetch(base + '/api/auth/team', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code, name: 'Piet', phone: '0611111111' }) });
+    assert.equal(tl.status, 200);
+    const ll = await fetch(base + '/api/auth/leiding', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code: 'L', name: 'Bert', phone: '0622222222' }) });
+    assert.equal(ll.status, 200);
+    repo.insertFixes([{ hikeId, teamId: null, leidingName: 'Bert', lat: 52.2, lon: 4.9, accuracy: 5, ts: 1 }]);
+    assert.equal(repo.contactsForTeam(teamId).length, 1);
+    assert.ok(repo.contactForLeiding('Bert'));
+    assert.ok(repo.contactForLeiding('Anna'), 'Anna logde in vóór er een hike was (hike_id NULL)');
+    const fixesVoor = repo.listFixes({ hikeId }).length;
+    assert.equal((await call('POST', `/api/hikes/${hikeId}/finish`)).status, 200);
+    assert.equal(repo.contactsForTeam(teamId).length, 0);
+    assert.equal(repo.contactForLeiding('Bert'), null);
+    assert.equal(repo.contactForLeiding('Anna'), null, 'leidingcontact zonder hike ook weg');
+    assert.equal(repo.lastFixesByLeiding(hikeId).length, 0, 'geen leidingnamen meer bij locaties');
+    assert.equal(repo.listFixes({ hikeId }).length, fixesVoor, 'locaties zelf blijven');
+    assert.equal(repo.contactsForTeam(other.teamId).length, 1, 'contacten van een andere hike blijven');
+    // chatberichten: Taak 13 (tabel bestaat nog niet)
+    const log = JSON.stringify(repo.listLog(hikeId));
+    for (const p of ['0611111111', '611111111', '0622222222', '622222222', '0612345678', '612345678']) {
+      assert.ok(!log.includes(p), `action_log bevat ${p}`);
+    }
+    assert.ok(!log.includes('Piet'));
+  }));
+
+test('kopie van een gearchiveerde hike: nieuw concept met route, checkpoints, instellingen, teams; zonder codes, contacten of data', () =>
+  withServer(async ({ base, call, repo }) => {
+    const { hikeId, teamId } = await readyHike(call, repo);
+    await call('PATCH', `/api/hikes/${hikeId}`, { settings: { radiusM: 22 } });
+    await call('POST', `/api/hikes/${hikeId}/activate`);
+    const code = (await call('GET', `/api/hikes/${hikeId}`)).body.teams[0].code;
+    await fetch(base + '/api/auth/team', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code, name: 'Piet', phone: '0611111111' }) });
+    repo.insertFixes([{ hikeId, teamId, lat: 52.2, lon: 4.9, accuracy: 5, ts: 1 }]);
+    await call('POST', `/api/hikes/${hikeId}/finish`);
+    const list = (await call('GET', '/api/hikes')).body;
+    assert.ok(list.some((h) => h.id === hikeId && h.status === 'finished'));
+    const c = await call('POST', '/api/hikes', { name: 'Kopie', date: '2027-01-01', copyFrom: hikeId });
+    assert.equal(c.status, 200);
+    const b = (await call('GET', `/api/hikes/${c.body.id}`)).body;
+    assert.equal(b.hike.status, 'concept');
+    assert.equal(b.hike.settings.radiusM, 22);
+    assert.equal(b.checkpoints.length, 1);
+    assert.equal(b.hike.routeLengthM, 1500);
+    assert.deepEqual(b.teams.map((t) => t.name), ['Rood team']);
+    assert.notEqual(b.teams[0].code, code);
+    assert.equal(repo.contactsForTeam(b.teams[0].id).length, 0);
+    assert.equal(repo.listFixes({ hikeId: c.body.id }).length, 0);
+    assert.equal(repo.listClockEvents(b.teams[0].id).length, 0);
+  }));
+
+test('migratie: contacten van al afgeronde hikes worden bij opstarten gewist; actieve/concept blijven; idempotent', async () => {
+  const { migrate } = await import('../server/db/index.js');
+  const db = openDb(':memory:');
+  const repo = createRepo(db);
+  const done = repo.createHike({ name: 'Klaar' });
+  const live = repo.createHike({ name: 'Bezig' });
+  const t1 = repo.createTeam({ hikeId: done, name: 'A', color: 'rood', code: 'AAAAAA' });
+  const t2 = repo.createTeam({ hikeId: live, name: 'B', color: 'rood', code: 'BBBBBB' });
+  repo.upsertContact({ hikeId: done, teamId: t1, name: 'Piet', phone: '+31611111111' });
+  repo.upsertContact({ hikeId: done, leidingName: 'Bert', name: 'Bert', phone: '+31622222222' });
+  repo.upsertContact({ hikeId: live, teamId: t2, name: 'Jan', phone: '+31633333333' });
+  repo.insertFixes([{ hikeId: done, teamId: null, leidingName: 'Bert', lat: 52, lon: 4.9, accuracy: 5, ts: 1 },
+    { hikeId: done, teamId: t1, lat: 52, lon: 4.9, accuracy: 5, ts: 1 }]);
+  repo.upsertContact({ hikeId: null, leidingName: 'Los', name: 'Los', phone: '+31644444444' });
+  repo.setHikeStatus(done, 'finished', 5);
+  const fixesVoor = repo.listFixes({ hikeId: done }).length;
+  repo.setHikeStatus(live, 'active', 5);
+  migrate(db);
+  assert.equal(repo.contactsForTeam(t1).length, 0);
+  assert.equal(repo.contactForLeiding('Bert'), null);
+  assert.equal(repo.lastFixesByLeiding(done).length, 0);
+  assert.equal(repo.listFixes({ hikeId: done }).length, fixesVoor, 'aantal fixes gelijk');
+  assert.ok(repo.contactForLeiding('Los'), 'migratie laat leidingcontacten zonder hike staan');
+  assert.equal(repo.listFixes({ hikeId: done, teamId: t1 }).length, 1, 'teamsporen blijven (archief)');
+  assert.equal(repo.contactsForTeam(t2).length, 1);
+  migrate(db);
+  assert.equal(repo.contactsForTeam(t2).length, 1);
+});

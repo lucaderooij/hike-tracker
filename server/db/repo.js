@@ -1,3 +1,4 @@
+import { wisPersoonsgegevens } from './privacy.js';
 export const DEFAULT_SETTINGS = Object.freeze({
   radiusM: 15, alertMinutes: 5, lookahead: 8, mergeM: 5, maxAccuracyM: 50, matchToleranceM: 12,
   maxSpeedMps: 3, progressSlackM: 75, progressWindowM: 40, startRadiusM: 30, offRouteM: 50, offRouteMinutes: 3,
@@ -233,6 +234,9 @@ export function createRepo(db) {
         ORDER BY updated_at DESC, id DESC LIMIT 1`, name);
       return r ? { name: r.person_name, phone: r.phone } : null;
     },
+
+    // Ronde 2 Taak 8: persoonsgegevens van een hike wissen (bij afronden).
+    wisPersoonsgegevens: (hikeId, opts) => wisPersoonsgegevens(db, hikeId, opts),
 
     // action log
     log: (hikeId, actor, action, detail = null, at = Date.now()) =>

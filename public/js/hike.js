@@ -377,12 +377,13 @@ async function load() {
     b.addEventListener('click', () => download(`/api/teams/${t.id}/track.gpx`, 'team.gpx'));
     gpx.append(b);
   }
-  const reopen = $('reopen-btn');
+  // Ronde 2 Taak 8: archief is alleen-lezen; verwijderen kan alleen hier (met bevestiging, K5).
+  const del = $('delete-btn');
   if (hike.status === 'finished') {
-    reopen.hidden = false;
-    reopen.addEventListener('click', async () => {
-      if (!confirm(`Hike "${hike.name}" heropenen? Hij wordt weer actief.`)) return;
-      try { await apiFetch(`/api/hikes/${hike.id}/reopen`, { method: 'POST' }); location.reload(); } catch (e) { say(e.message); }
+    del.hidden = false;
+    del.addEventListener('click', async () => {
+      if (!confirm(`Hike "${hike.name}" definitief verwijderen? Dit kan niet ongedaan worden.`)) return;
+      try { await apiFetch(`/api/hikes/${hike.id}`, { method: 'DELETE' }); location.href = '/archief.html'; } catch (e) { say(e.message); }
     });
   }
   renderRanking(data.teams);

@@ -81,7 +81,7 @@ test('hike clock: start-all skips started teams; pause-all/resume-all', () => wi
   assert.ok(actions(repo, hikeId).some((l) => l.action === 'clock.all.start' && l.actor === 'Anna'));
 }));
 
-test('corrections: validation, finished allowed, totalMs, delete', () => withServer(async ({ call, repo, clock, hikeId, t1 }) => {
+test('corrections: validation, after team stop, totalMs, delete', () => withServer(async ({ call, repo, clock, hikeId, t1 }) => {
   const c0 = await call('POST', `/api/teams/${t1}/corrections`, { deltaSeconds: 60, reason: 'x' });
   assert.equal(c0.status, 409); assert.equal(c0.body.error, 'Correcties kunnen pas als de hike actief is');
   repo.setHikeStatus(hikeId, 'active');
@@ -94,7 +94,6 @@ test('corrections: validation, finished allowed, totalMs, delete', () => withSer
     const r = await call('POST', `/api/teams/${t1}/corrections`, { deltaSeconds: d, reason: 'x' });
     assert.equal(r.status, 400); assert.equal(r.body.error, 'Correctie moet een tijd hebben');
   }
-  repo.setHikeStatus(hikeId, 'finished');
   const c = await call('POST', `/api/teams/${t1}/corrections`, { deltaSeconds: -120, reason: ' Verkeerde afslag ' });
   assert.equal(c.status, 200);
   const live = (await call('GET', `/api/hikes/${hikeId}/live`)).body.teams.find((t) => t.id === t1);
@@ -270,14 +269,27 @@ test('undo_stop zonder eerdere stop → 409', () => withServer(async ({ call, re
   assert.equal((await call('GET', `/api/hikes/${hikeId}/live`)).body.canUndoStop, false);
 }));
 
-test('undo_stop na hike afronden en heropenen → 409', () => withServer(async ({ call, repo, clock, hikeId }) => {
+test('undo_stop na hike afronden → 409', () => withServer(async ({ call, repo, clock, hikeId }) => {
   repo.setHikeStatus(hikeId, 'active');
   await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'start' });
   clock.t += 10_000;
   await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'stop' });
   assert.equal((await call('POST', `/api/hikes/${hikeId}/finish`)).status, 200);
   clock.t += 1_000;
-  assert.equal((await call('POST', `/api/hikes/${hikeId}/reopen`)).status, 200);
-  assert.equal((await call('GET', `/api/hikes/${hikeId}/live`)).body.canUndoStop, false);
   assert.equal((await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'undo_stop' })).status, 409);
+}));
+
+test('correcties en overrides op een afgeronde hike → 409', () => withServer(async ({ call, repo, hikeId, t1 }) => {
+  repo.setHikeStatus(hikeId, 'active');
+  const c = await call('POST', `/api/teams/${t1}/corrections`, { deltaSeconds: 60, reason: 'Straf' });
+  assert.equal(c.status, 200);
+  assert.equal((await call('POST', `/api/hikes/${hikeId}/finish`)).status, 200);
+  const msg = { error: 'Deze hike is afgerond en kan niet meer worden gewijzigd.' };
+  let r = await call('POST', `/api/teams/${t1}/corrections`, { deltaSeconds: 60, reason: 'Straf' });
+  assert.equal(r.status, 409); assert.deepEqual(r.body, msg);
+  r = await call('DELETE', `/api/corrections/${c.body.id}`);
+  assert.equal(r.status, 409); assert.deepEqual(r.body, msg);
+  r = await call('PUT', `/api/teams/${t1}/checkpoints/1`, { status: 'skipped_approved' });
+  assert.equal(r.status, 409); assert.deepEqual(r.body, msg);
+  assert.equal(repo.listCorrections(t1).length, 1);
 }));

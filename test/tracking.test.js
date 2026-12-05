@@ -304,14 +304,14 @@ test('GET /api/auth/me rejects a revoked team token', () => withServer(async ({ 
 }));
 
 test('leiding socket connected while no hike active gets location after (re)activation', () => withServer(
-  async ({ base, post, leiding, team, hikeId, sockets }) => {
-    assert.equal((await post(`/api/hikes/${hikeId}/finish`, {}, leiding)).status, 200);
+  async ({ base, post, repo, leiding, team, hikeId, sockets }) => {
+    repo.setHikeStatus(hikeId, 'concept'); // geen actieve hike (heropenen bestaat niet meer, Ronde 2 Taak 8)
     const ls = await new Promise((resolve, reject) => {
       const s = ioc(base, { auth: { token: leiding }, transports: ['websocket'], reconnection: false });
       sockets.push(s); s.on('connect', () => resolve(s)); s.on('connect_error', reject);
     });
     await new Promise((r) => setTimeout(r, 50));
-    assert.equal((await post(`/api/hikes/${hikeId}/reopen`, {}, leiding)).status, 200);
+    assert.equal((await post(`/api/hikes/${hikeId}/activate`, {}, leiding)).status, 200);
     const got = new Promise((r) => ls.on('location', r));
     assert.equal((await post('/api/locations', { fixes: [fix(at(0), 9_000_000)] }, team)).status, 200);
     assert.equal((await got).kind, 'team');

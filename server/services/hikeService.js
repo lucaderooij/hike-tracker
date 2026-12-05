@@ -8,6 +8,8 @@ export class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 const fail = (status, message) => { throw new HttpError(status, message); };
+// Ronde 2 Taak 8: een afgeronde hike is alleen-lezen.
+export const ARCHIVED_MSG = 'Deze hike is afgerond en kan niet meer worden gewijzigd.';
 
 // R5: grenzen per instelling (inclusief), integer = alleen gehele getallen.
 const SETTING_RULES = {
@@ -110,7 +112,7 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
 
     update(id, body = {}, actor) {
       const hike = getHike(id);
-      if (hike.status === 'finished') fail(409, 'Hike is afgerond');
+      if (hike.status === 'finished') fail(409, ARCHIVED_MSG);
       const patch = {};
       if (body.name !== undefined) patch.name = cleanName(body.name, 'Naam is verplicht');
       if (body.date !== undefined) patch.date = typeof body.date === 'string' && body.date.trim() ? body.date.trim() : null;
@@ -147,19 +149,11 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
           }
         }
         repo.setHikeStatus(hike.id, 'finished', at);
+        repo.wisPersoonsgegevens(hike.id, { metLosseLeiding: true }); // F19: namen + telefoonnummers direct weg
         repo.log(hike.id, actor, 'finish', { stoppedTeams: stopped }, at);
       });
       realtime?.setActiveHike(null);
       realtime?.emitHike?.(hike.id, { id: hike.id, status: 'finished' });
-    },
-
-    reopen(id, actor) {
-      const hike = getHike(id);
-      if (hike.status !== 'finished') fail(409, 'Alleen een afgeronde hike kan heropend worden');
-      ensureNoOtherActive(hike.id);
-      repo.transaction(() => { setStatus(hike.id, 'active'); repo.log(hike.id, actor, 'reopen', null, now()); });
-      realtime?.setActiveHike(hike.id);
-      realtime?.emitHike?.(hike.id, { id: hike.id, status: 'active' });
     },
 
     remove(id) {
@@ -186,7 +180,7 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
 
     updateTeam(id, { name } = {}, actor) {
       const team = getTeam(id);
-      if (getHike(team.hikeId).status === 'finished') fail(409, 'Hike is afgerond');
+      if (getHike(team.hikeId).status === 'finished') fail(409, ARCHIVED_MSG);
       const n = cleanName(name, 'Teamnaam is verplicht (max. 40 tekens)', 40);
       repo.transaction(() => {
         repo.updateTeam(team.id, { name: n });
@@ -205,7 +199,7 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
 
     newCode(id, actor) {
       const team = getTeam(id);
-      if (getHike(team.hikeId).status === 'finished') fail(409, 'Hike is afgerond');
+      if (getHike(team.hikeId).status === 'finished') fail(409, ARCHIVED_MSG);
       return repo.transaction(() => {
         const code = uniqueCode();
         repo.updateTeam(team.id, { code });

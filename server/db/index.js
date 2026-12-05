@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
+import { wisPersoonsgegevensAfgerond } from './privacy.js';
 
 const SCHEMA = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 
@@ -40,6 +41,8 @@ const MIGRATIONS = [
     opgehaald_op INTEGER NOT NULL,
     json TEXT NOT NULL
   );`),
+  // Ronde 2 Taak 8 (F19): contacten (en later chatberichten) van al afgeronde hikes wissen. Draait bij elke start; idempotent.
+  wisPersoonsgegevensAfgerond,
 ];
 
 /** Brengt een (bestaande) database idempotent op het actuele schema. */

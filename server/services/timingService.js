@@ -1,6 +1,6 @@
 // Handmatige tijdbediening, correcties en checkpoint-overrides (spec §4 "Handmatig corrigeren", §6b).
 import { clockState, canApply, totalWithCorrections } from '../logic/clock.js';
-import { HttpError } from './hikeService.js';
+import { HttpError, ARCHIVED_MSG } from './hikeService.js';
 
 const fail = (status, message) => { throw new HttpError(status, message); };
 const TEAM_ACTIONS = ['start', 'pause', 'resume', 'stop'];
@@ -18,7 +18,8 @@ export function createTimingService({ repo, realtime, tracking, now = Date.now }
   const hikeOf = (team) => repo.getHike(team.hikeId);
   const requireActive = (hike) => { if (hike?.status !== 'active') fail(409, 'Hike is niet actief'); };
   const requireStarted = (hike) => {
-    if (hike?.status !== 'active' && hike?.status !== 'finished') fail(409, 'Correcties kunnen pas als de hike actief is');
+    if (hike?.status === 'finished') fail(409, ARCHIVED_MSG); // Ronde 2 Taak 8: archief is alleen-lezen
+    if (hike?.status !== 'active') fail(409, 'Correcties kunnen pas als de hike actief is');
   };
   // Zelfde payload als tracking: alleen clockState (geen correcties/totalMs) — gaat ook naar de team-room.
   // Correcties/totalMs alleen naar de hike-room ('totals'), nooit naar de team-room.
@@ -34,7 +35,7 @@ export function createTimingService({ repo, realtime, tracking, now = Date.now }
   const eventTime = (events, t) => Math.max(t, ...events.map((e) => e.at)); // gelijke at: volgorde op id
 
   // Teams uit de laatste "Stop alle" (nog niet ongedaan gemaakt) waarvan díe stop nog het laatste klokevent is.
-  // Een latere undo, hike-finish of heropening beëindigt de ongedaan-maakbaarheid.
+  // Een latere undo of hike-finish (of een heropening uit de tijd vóór Ronde 2 Taak 8) beëindigt de ongedaan-maakbaarheid.
   const ENDS_UNDO = ['clock.all.stop', 'clock.all.undo_stop', 'finish', 'reopen'];
   const undoableStop = (hikeId) => {
     const last = repo.listLog(hikeId).findLast((l) => ENDS_UNDO.includes(l.action));
@@ -147,7 +148,8 @@ export function createTimingService({ repo, realtime, tracking, now = Date.now }
     setOverride(teamId, seqParam, body, by) {
       const team = teamOf(teamId);
       const hike = hikeOf(team);
-      if (hike?.status !== 'active' && hike?.status !== 'finished') fail(409, 'Hike is niet actief');
+      if (hike?.status === 'finished') fail(409, ARCHIVED_MSG);
+      if (hike?.status !== 'active') fail(409, 'Hike is niet actief');
       const status = body?.status ?? null;
       if (status !== null && !STATUSES.includes(status)) fail(400, 'Ongeldige status');
       const seq = Number(seqParam);

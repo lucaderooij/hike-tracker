@@ -291,16 +291,16 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
 - Test: `test/hikes.api.test.js`, `test/timing.api.test.js`, `test/archive.readonly.test.js` (nieuw)
 
 **Definition of Done:**
-- [ ] Beheer toont alleen concept- en actieve hikes; het archief alleen afgeronde hikes (beide gesorteerd op datum, nieuwste boven).
-- [ ] "Kopie van" in beheer biedt alle hikes aan, ook gearchiveerde; een kopie van een gearchiveerde hike is een nieuw concept met route, checkpoints, instellingen en teams (zonder codes/contacten/data).
-- [ ] "Afronden" vraagt eerst: "Na afronden gaat de hike naar het archief en kun je niets meer wijzigen." (K5).
-- [ ] Test: op een afgeronde hike geeft **elk** wijzigend endpoint 409 — instellingen, naam/datum, route/GPX, checkpoints (berekenen, toevoegen, verplaatsen, verwijderen, techniek-label), teams, klok (ook `undo_stop`), correcties, overrides, meldingen afhandelen, heropenen. De endpoints staan in één lijst in `test/archive.readonly.test.js`;
+- [x] Beheer toont alleen concept- en actieve hikes; het archief alleen afgeronde hikes (beide gesorteerd op datum, nieuwste boven). _(browser 375 px: beheer-lijst alleen concept, archief alleen afgeronde; `beheer.html?hike=<afgerond>` stuurt door naar `hike.html`)_
+- [x] "Kopie van" in beheer biedt alle hikes aan, ook gearchiveerde; een kopie van een gearchiveerde hike is een nieuw concept met route, checkpoints, instellingen en teams (zonder codes/contacten/data). _(test `kopie van een gearchiveerde hike…` in `test/hikes.api.test.js`; browser: keuzelijst toont ook "· archief")_
+- [x] "Afronden" vraagt eerst: "Na afronden gaat de hike naar het archief en kun je niets meer wijzigen." (K5). _(browser: confirm-tekst exact gecontroleerd; daarna naar het archief)_
+- [x] Test: op een afgeronde hike geeft **elk** wijzigend endpoint 409 — instellingen, naam/datum, route/GPX, checkpoints (berekenen, toevoegen, verplaatsen, verwijderen, techniek-label), teams, klok (ook `undo_stop`), correcties, overrides, meldingen afhandelen, heropenen. De endpoints staan in één lijst in `test/archive.readonly.test.js`;
       Taak 11 (power-ups) en Taak 13 (chat) voegen hun eigen endpoints aan die lijst toe.
-- [ ] Heropenen bestaat niet meer (endpoint en knop weg; bestaande test aangepast).
-- [ ] Verwijderen van een gearchiveerde hike kan alleen vanuit het archief, met bevestiging (K5).
-- [ ] Test: bij afronden worden alle contacten (namen + telefoonnummers) van die hike gewist, ook die van leiding, en alle chatberichten (K8); `action_log` bevat geen telefoonnummers.
-- [ ] Migratie: contacten en berichten van al afgeronde hikes worden bij opstarten gewist (productie hike 2).
-- [ ] UI van een gearchiveerde hike (hike-detail) toont geen enkele bewerkknop; leidingscherm met een afgeronde hike toont geen klok-/correctieknoppen.
+- [x] Heropenen bestaat niet meer (endpoint en knop weg; bestaande test aangepast). _(POST /reopen → 404; knoppen uit beheer en hike-detail weg; tests in hikes/timing/tracking aangepast)_
+- [x] Verwijderen van een gearchiveerde hike kan alleen vanuit het archief, met bevestiging (K5). _(knop "Verwijderen" op hike-detail met confirm; beheer toont Verwijderen alleen bij concept)_
+- [x] Test: bij afronden worden alle contacten (namen + telefoonnummers) van die hike gewist, ook die van leiding, en alle chatberichten (K8); `action_log` bevat geen telefoonnummers. _(test `afronden wist alle contacten…`; chatberichten: Taak 13 (tabel bestaat nog niet) — wissen zit op één plek: `server/db/privacy.js`; ook leidingcontacten zonder hike; leidingnamen bij locaties weg, aantal fixes gelijk)_
+- [x] Migratie: contacten en berichten van al afgeronde hikes worden bij opstarten gewist (productie hike 2). _(migratiestap `wisPersoonsgegevensAfgerond` in `migrate(db)`, idempotent, test `migratie: contacten…`; chatberichten: Taak 13 (tabel bestaat nog niet))_
+- [x] UI van een gearchiveerde hike (hike-detail) toont geen enkele bewerkknop; leidingscherm met een afgeronde hike toont geen klok-/correctieknoppen. _(browser: hike-detail alleen CSV/GPX/Verwijderen/afspelen; leiding.html zonder actieve hike toont geen klok-/correctieknoppen)_
 
 ### Taak 9: Niet-geclaimde patrouilles uitzetten bij activeren
 

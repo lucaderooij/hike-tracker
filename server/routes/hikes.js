@@ -78,7 +78,6 @@ export function hikesRouter(deps) {
   r.patch('/:id', handle((req) => { svc.update(req.params.id, req.body ?? {}, who(req)); }));
   r.post('/:id/activate', handle((req) => { svc.activate(req.params.id, who(req)); }));
   r.post('/:id/finish', handle((req) => { svc.finish(req.params.id, who(req)); }));
-  r.post('/:id/reopen', handle((req) => { svc.reopen(req.params.id, who(req)); }));
   r.delete('/:id', handle((req) => { svc.remove(req.params.id, who(req)); cps.forget(req.params.id); }));
   r.get('/:id/accuracy', handle((req) => {
     const hike = deps.repo.getHike(Number(req.params.id));

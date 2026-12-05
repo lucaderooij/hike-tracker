@@ -29,6 +29,8 @@ async function load() {
     if (e.status === 401 || e.status === 403) return toLogin();
     toonMelding({ tekst: e.message, soort: 'fout' }); return;
   }
+  // Ronde 2 Taak 8: het archief toont alleen afgeronde hikes.
+  hikes = hikes.filter((h) => h.status === 'finished');
   // Nieuwste eerst (datum, dan id); server sorteert al zo, hier nogmaals voor de zekerheid.
   hikes.sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')) || b.id - a.id);
   $('empty').hidden = hikes.length > 0;

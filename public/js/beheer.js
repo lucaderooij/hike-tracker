@@ -69,14 +69,21 @@ async function showList() {
   const hikes = await api('/api/hikes');
   if (!hikes) return;
   const ul = $('hike-list'); ul.replaceChildren();
-  if (!hikes.length) ul.append(el('li', { className: 'bh-leeg ht-muted', textContent: 'Nog geen hikes. Maak hierboven je eerste hike aan.' }));
+  // Ronde 2 Taak 8: beheer toont alleen concept- en actieve hikes (nieuwste boven); afgeronde staan in het archief.
+  // "Kopie van" biedt alle hikes aan, ook gearchiveerde.
+  const nieuwsteEerst = (a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')) || b.id - a.id;
+  hikes.sort(nieuwsteEerst);
+  const lopend = hikes.filter((h) => h.status !== 'finished');
+  if (!lopend.length) ul.append(el('li', { className: 'bh-leeg ht-muted', textContent: 'Geen hikes in voorbereiding. Maak hierboven een nieuwe hike aan.' }));
   for (const h of hikes) {
+    form.copyFrom.append(el('option', { value: h.id, textContent: `${h.name} (${h.date ?? '-'})${h.status === 'finished' ? ' · archief' : ''}` }));
+  }
+  for (const h of lopend) {
     const a = el('a', { href: `/beheer.html?hike=${h.id}`, className: 'bh-hike' },
       el('span', { className: 'bh-hike__naam', textContent: h.name }),
       el('span', { className: 'bh-hike__meta ht-muted', textContent: `${h.date ?? 'geen datum'} · ${h.teamCount} teams` }),
       el('span', { className: chipClass(h.status), textContent: STATUS[h.status] ?? h.status }));
     ul.append(el('li', {}, a));
-    form.copyFrom.append(el('option', { value: h.id, textContent: `${h.name} (${h.date ?? '-'})` }));
   }
   loadOsm();
   form.addEventListener('submit', async (ev) => {
@@ -98,6 +105,8 @@ async function reload() {
   const my = ++reloadSeq;
   const d = await api(`/api/hikes/${hikeId}`);
   if (!d || my !== reloadSeq) return !!d; // alleen de nieuwste reload rendert
+  // Ronde 2 Taak 8: een afgeronde hike staat in het archief (alleen-lezen), niet in beheer.
+  if (d.hike.status === 'finished') { location.replace(`/hike.html?id=${d.hike.id}`); return true; }
   state = d;
   if (dragging) pendingRender = true; else render();
   return true;
@@ -111,16 +120,15 @@ function render() {
   const badge = $('d-status'); badge.textContent = STATUS[st]; badge.className = chipClass(st);
   const meta = $('meta-form');
   if (!dirty.has(meta)) { meta.name.value = hike.name; meta.date.value = hike.date ?? ''; }
-  const finished = st === 'finished';
+  const finished = st === 'finished'; // komt niet meer voor (doorgestuurd naar het archief); voor de zekerheid alleen-lezen
   for (const i of meta.elements) i.disabled = finished;
   $('btn-activate').hidden = st !== 'concept';
   $('btn-finish').hidden = st !== 'active';
-  $('btn-reopen').hidden = st !== 'finished';
-  $('btn-delete').hidden = st === 'active';
+  $('btn-delete').hidden = st !== 'concept'; // gearchiveerde hikes verwijder je in het archief (K5)
   $('status-help').textContent = {
     concept: 'Concept: route, checkpoints en teams kunnen nog worden aangepast. Activeren kan zodra er een route en minstens één team is.',
     active: 'Actief: de hike loopt. Route en checkpoints liggen vast. Volg de patrouilles op de live kaart.',
-    finished: 'Afgerond: alleen-lezen. Heropenen maakt de hike weer actief.',
+    finished: 'Afgerond: deze hike staat in het archief.',
   }[st];
 
   // route
@@ -138,7 +146,7 @@ function render() {
     for (const k of SETTINGS) if (sf[k]) sf[k].value = hike.settings?.[k] ?? DEFAULTS[k] ?? '';
     sf.techniqueMarkers.checked = !!hike.settings?.techniqueMarkers;
   }
-  for (const i of sf.elements) if (!i.classList.contains('ht-info')) i.disabled = finished;
+  for (const i of sf.elements) if (!i.closest('.ht-info, .ht-info__pop')) i.disabled = finished;
 
   // teams
   $('team-count').textContent = `${teams.length}/4`;
@@ -365,8 +373,8 @@ function wireDetail() {
     if (r) { if (after) after(); else { say('Gelukt'); await reload(); } }
   });
   lifecycle('btn-activate', '/activate');
-  lifecycle('btn-finish', '/finish', () => `Hike "${state.hike.name}" afronden? Lopende klokken worden gestopt.`);
-  lifecycle('btn-reopen', '/reopen');
+  lifecycle('btn-finish', '/finish', () => 'Na afronden gaat de hike naar het archief en kun je niets meer wijzigen.',
+    () => { location.href = `/hike.html?id=${hikeId}`; });
   lifecycle('btn-delete', '', () => `Hike "${state.hike.name}" definitief verwijderen? Dit kan niet ongedaan worden.`,
     () => { location.href = '/beheer.html'; });
 
@@ -498,7 +506,7 @@ decorate();
 if (hikeId) {
   $('list-view').hidden = true; $('detail-view').hidden = false;
   wireDetail();
-  if (await reload()) loadAccuracy();
+  if (await reload() && state) loadAccuracy(); // state blijft leeg bij doorsturen naar het archief
 } else {
   showList();
 }
