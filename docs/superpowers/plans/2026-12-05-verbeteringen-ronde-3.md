@@ -15,9 +15,9 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-02-hike-tracker-design.md` + eisen G1–G13 hieronder + keuzes L1–L9.
 
-**Status:** ⏳ **concept, wacht op goedkeuring van de gebruiker.**
-- Goedgekeurd op 2026-12-05: L1 (15 per A4 als standaard, plus een keuze per blad) en de tekst "7 tot en met 150" (G5).
-- Nog niet beantwoord: L2–L9 en het voorstel Taak 12.
+**Status:** ⏳ **concept, bijna goedgekeurd.**
+- Goedgekeurd door de gebruiker op 2026-12-05: L1 (15 per A4 als standaard, plus een keuze per blad), de tekst "7 tot en met 150" (G5), L2, L4–L9 en Taak 12.
+- Nog open: L3 (uitleg gegeven, wacht op antwoord).
 - Nog geen development gestart.
 
 ## Eisen (wensen van de gebruiker, 2026-12-05)
@@ -63,15 +63,15 @@
 ## Keuzes
 | # | Keuze | Voorstel | Alternatief | Status |
 |---|---|---|---|---|
-| L1 | QR-codes per A4 | **Standaard 15** (3 × 5). Keuze op het QR-blad: **8, 12, 15 of 20 per A4**. Bij elke keuze is de QR ≥ 30 mm (8 en 12: ± 45 mm; 15 en 20: ± 33 mm). Meer dan 20 maakt de QR kleiner dan 30 mm en valt af. De keuze wordt per apparaat onthouden. | — | ✅ goedgekeurd (15); opties ter goedkeuring |
-| L2 | Geldt het nieuwe blad ook voor de gewone modus (max. 6 teams met naam)? | **Ja, zelfde blad en zelfde keuze**; teamnamen tot 2 regels passen in het vak | Gewone modus houdt 8 per A4 | open |
-| L3 | Wedstrijdmodus omzetten met patrouilles | **Alleen in een concept, beide kanten op** (aan én uit), na bevestiging. Alle patrouilles van de hike worden verwijderd (ook hun aanmelding en contactgegevens); daarna voeg je ze opnieuw toe. | Alleen aanzetten met patrouilles; uitzetten pas als de lijst leeg is | open |
-| L4 | Tekst kaartdata | **"Kaartgegevens van 4 december 2026 (Geofabrik). Opgehaald op 5 december 2026 om 12:46."** Na bijwerken met hetzelfde bestand: "Dit was al de nieuwste kaartdata." | Alleen de ophaaldatum tonen | open |
-| L5 | Geluid nog niet actief | **Menuknop blijft neutraal**. In het menu staat bij Geluid "Tik ergens op de pagina om geluid aan te zetten". Geluid wordt al vrijgegeven bij de eerste aanraking (ook slepen of zoomen op de kaart). | Klein stipje op de menuknop | open |
-| L6 | Pil "Wie ben jij?" | **Leiding én patrouille** (één gedeeld onderdeel). De pil blijft staan tot de gegevens zijn ingevuld, ook na herladen. | Alleen op het leidingscherm | open |
-| L7 | Meldingen in de wedstrijdmodus | Zie de deelpunten onder de tabel. | Een schakelaar per apparaat "Meldingen als pop-up" (standaard uit in de wedstrijdmodus, aan in de gewone modus) | open |
-| L8 | Sorteren van meldingen | Zie de deelpunten onder de tabel. | Sorteren alleen in de wedstrijdmodus | open |
-| L9 | Route naar de finish na een handmatige stop | Zie de deelpunten onder de tabel. | Zie de deelpunten onder de tabel | open |
+| L1 | QR-codes per A4 | **Standaard 15** (3 × 5). Keuze op het QR-blad: **8, 12, 15 of 20 per A4**. Bij elke keuze is de QR ≥ 30 mm (8 en 12: ± 45 mm; 15 en 20: ± 33 mm). Meer dan 20 maakt de QR kleiner dan 30 mm en valt af. De keuze wordt per apparaat onthouden. | — | ✅ goedgekeurd |
+| L2 | Geldt het nieuwe blad ook voor de gewone modus (max. 6 teams met naam)? | **Ja, zelfde blad en zelfde keuze**; teamnamen tot 2 regels passen in het vak | Gewone modus houdt 8 per A4 | ✅ goedgekeurd |
+| L3 | Wedstrijdmodus omzetten met patrouilles | **Alleen in een concept, beide kanten op** (aan én uit), na bevestiging. Alle patrouilles van de hike worden verwijderd (ook hun aanmelding en contactgegevens); daarna voeg je ze opnieuw toe. | Alleen aanzetten met patrouilles; uitzetten pas als de lijst leeg is | open (uitleg gegeven 2026-12-05) |
+| L4 | Tekst kaartdata | **"Kaartgegevens van 4 december 2026 (Geofabrik). Opgehaald op 5 december 2026 om 12:46."** Na bijwerken met hetzelfde bestand: "Dit was al de nieuwste kaartdata." | Alleen de ophaaldatum tonen | ✅ goedgekeurd |
+| L5 | Geluid nog niet actief | **Menuknop blijft neutraal**. In het menu staat bij Geluid "Tik ergens op de pagina om geluid aan te zetten". Geluid wordt al vrijgegeven bij de eerste aanraking (ook slepen of zoomen op de kaart). | Klein stipje op de menuknop | ✅ goedgekeurd |
+| L6 | Pil "Wie ben jij?" | **Leiding én patrouille** (één gedeeld onderdeel). De pil blijft staan tot de gegevens zijn ingevuld, ook na herladen. | Alleen op het leidingscherm | ✅ goedgekeurd |
+| L7 | Meldingen in de wedstrijdmodus | Zie de deelpunten onder de tabel. | Een schakelaar per apparaat "Meldingen als pop-up" (standaard uit in de wedstrijdmodus, aan in de gewone modus) | ✅ goedgekeurd |
+| L8 | Sorteren van meldingen | Zie de deelpunten onder de tabel. | Sorteren alleen in de wedstrijdmodus | ✅ goedgekeurd |
+| L9 | Route naar de finish na een handmatige stop | Zie de deelpunten onder de tabel. | Zie de deelpunten onder de tabel | ✅ goedgekeurd |
 
 **L7 – Meldingen in de wedstrijdmodus (voorstel):**
 - Geen pop-ups voor meldingen en power-up-aankopen.
@@ -258,7 +258,7 @@
 - [ ] `naamVan` (panel.js) en `titel` (map.js) zijn vervangen door `weergaveNaam` uit `shared/stand.js`; geen dubbele naamhulp meer (grep-bewijs) (punt 6).
 - [ ] Browsercontrole 375 px in beide modi: teams-lijst, pop-up checkpoint, archief-logboek.
 
-### Taak 12 (voorstel, alleen na akkoord): teksten van de geavanceerde instellingen verduidelijken
+### Taak 12: teksten van de geavanceerde instellingen verduidelijken (goedgekeurd 2026-12-05)
 **Waarom:** het label "Hoe ver van de route nog 'op de route' is" zegt iets anders dan wat de instelling doet. Het is de marge voor
 het vinden van kruispunten en voor het bijhouden van de voortgang (2 × de waarde), niet de grens voor "buiten de route" (die is
 "Afstand buiten de route").
