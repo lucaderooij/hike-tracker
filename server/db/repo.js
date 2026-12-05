@@ -219,6 +219,12 @@ export function createRepo(db) {
         ON CONFLICT(hike_id) DO UPDATE SET json = excluded.json, bbox_json = excluded.bbox_json, fetched_at = excluded.fetched_at`)
         .run(hikeId, json, bboxJson, at);
     },
+    // osm_cache (Ronde 2 Taak 1)
+    getOsmCache: (bbox) => one('SELECT json FROM osm_cache WHERE bbox = ?', bbox)?.json ?? null,
+    setOsmCache: (bbox, json, at) => {
+      db.prepare(`INSERT INTO osm_cache (bbox, opgehaald_op, json) VALUES (?,?,?)
+        ON CONFLICT(bbox) DO UPDATE SET opgehaald_op = excluded.opgehaald_op, json = excluded.json`).run(bbox, at, json);
+    },
     getContact: (id) => { const r = one('SELECT person_name, phone FROM contacts WHERE id = ?', id); return r ? { name: r.person_name, phone: r.phone } : null; },
     contactsForTeam: (teamId) => all('SELECT * FROM contacts WHERE team_id = ? ORDER BY updated_at DESC, id DESC', teamId)
       .map((r) => ({ name: r.person_name, phone: r.phone, updatedAt: r.updated_at })),

@@ -1,5 +1,6 @@
 import { parseGpx } from '../geo/gpx.js';
-import { buildOverpassQuery, routeBbox, buildGraph } from '../geo/osm.js';
+import { routeBbox, buildGraph, clipToBbox, OverpassError } from '../geo/osm.js';
+import { createOsmData } from './osmData.js';
 import { findJunctions } from '../geo/junctions.js';
 import { haversineM, distPointSegmentM, polylineLengths } from '../geo/geo.js';
 import { HttpError } from './hikeService.js';
@@ -60,7 +61,20 @@ const readTechniqueLabel = (v) => {
   return v.trim();
 };
 
-export function createCheckpointService({ repo, now, fetchOverpass }) {
+/** Ronde 2 Taak 1: stappen van "Kruispunten berekenen" en begrijpelijke meldingen per foutsoort. */
+export const COMPUTE_STEPS = ['kaartdata', 'wegen', 'kruispunten', 'opslaan'];
+export const KIND_MESSAGE = {
+  overbelast: 'De kaartserver is overbelast. Probeer het over een paar minuten opnieuw.',
+  storing: 'De kaartservers hebben een storing. Probeer het later opnieuw of zet de kruispunten met de hand.',
+  'time-out': 'De kaartserver reageert te traag. Probeer het over een paar minuten opnieuw.',
+  'geen-verbinding': 'Geen verbinding met de kaartserver. Probeer het later opnieuw of zet de kruispunten met de hand.',
+};
+const GENERIC_FAIL = 'Er ging iets mis bij het berekenen. Probeer het opnieuw of zet de kruispunten met de hand.';
+const STEP_TEXT = { wegen: 'Wegen verwerken', kruispunten: 'Kruispunten zoeken', opslaan: 'Opslaan' };
+
+export function createCheckpointService({ repo, now, fetchOverpass, osmData, realtime }) {
+  const osm = osmData ?? (fetchOverpass ? createOsmData({ repo, fetchOverpass, now }) : null);
+  const jobs = new Map(); // hikeId -> voortgang
   const cache = new Map(); // hikeId -> graph
   const opts = (h) => ({ toleranceM: h.settings?.matchToleranceM ?? 12, radiusM: h.settings?.radiusM ?? 15 });
   const getHike = (id) => repo.getHike(Number(id)) ?? fail(404, 'Niet gevonden');
@@ -113,18 +127,61 @@ export function createCheckpointService({ repo, now, fetchOverpass }) {
       return { points: parsed.points.length, lengthM: parsed.lengthM };
     },
 
-    async compute(hikeId, actor) {
+    /**
+     * Ronde 2 Taak 1: start de berekening op de achtergrond → { job }. Voortgang via status(hikeId) en socket-event 'compute'.
+     */
+    startCompute(hikeId, actor) {
       const hike = conceptHike(hikeId);
       if (!hike.route?.length) fail(400, 'Upload eerst een route');
-      let json;
-      try { json = await fetchOverpass(buildOverpassQuery(routeBbox(hike.route, 100))); } catch (e) { fail(502, e.message); }
-      const cps = findJunctions(hike.route, json,
+      if (jobs.get(hike.id)?.state === 'bezig') fail(409, 'De kruispunten worden al berekend');
+      const job = { state: 'bezig', stap: 'kaartdata', stappen: COMPUTE_STEPS, attempt: 1, maxAttempts: 1, procent: 0,
+        message: 'Kaartdata ophalen', wachtTot: null };
+      jobs.set(hike.id, job);
+      const update = (patch) => {
+        Object.assign(job, patch, { procent: Math.max(job.procent, patch.procent ?? job.procent) });
+        realtime?.emitCompute?.(hike.id, { ...job });
+      };
+      update({ procent: 2 });
+      this.compute(hike.id, actor, update).then(
+        ({ count }) => update({ state: 'klaar', procent: 100, count, wachtTot: null, message: `${count} kruispunten gevonden` }),
+        (e) => {
+          const known = e instanceof HttpError || e instanceof OverpassError;
+          if (!known) console.error('Kruispunten berekenen hike', hike.id, e);
+          update({ state: 'mislukt', wachtTot: null, kind: e.kind ?? null, detail: e.detail ?? undefined,
+            message: KIND_MESSAGE[e.kind] ?? (known ? e.message : GENERIC_FAIL) });
+        });
+      return { job: { ...job } };
+    },
+
+    /** Ronde 2 Taak 1: voortgang van de laatste berekening (state null = nog nooit gestart sinds de serverstart). */
+    status(hikeId) {
+      const h = getHike(hikeId);
+      const job = jobs.get(h.id);
+      return job ? { ...job } : { state: null, stappen: COMPUTE_STEPS };
+    },
+
+    async compute(hikeId, actor, progress = () => {}) {
+      const hike = conceptHike(hikeId);
+      if (!hike.route?.length) fail(400, 'Upload eerst een route');
+      const cached = osm.cached(hike.route);
+      const json = await osm.forRoute(hike.route, cached ? {} : {
+        onAttempt: (attempt, max) => progress({ stap: 'kaartdata', attempt, maxAttempts: max, wachtTot: null,
+          procent: 5 + Math.round(((attempt - 1) / max) * 50), message: `Kaartdata ophalen — poging ${attempt} van ${max}` }),
+        onWait: (ms, next) => progress({ wachtTot: now() + ms, message: `Nieuwe poging over ${Math.round(ms / 1000)} s`,
+          attempt: next - 1 }),
+      });
+      progress({ stap: 'wegen', procent: 60, wachtTot: null, message: STEP_TEXT.wegen });
+      const near = clipToBbox(json, routeBbox(hike.route, 100)); // kruispunten: route + 100 m (zoals vroeger opgevraagd)
+      const graph = buildGraph(near);
+      progress({ stap: 'kruispunten', procent: 75, message: STEP_TEXT.kruispunten });
+      const cps = findJunctions(hike.route, near,
         { matchToleranceM: hike.settings.matchToleranceM, mergeM: hike.settings.mergeM });
       const fresh = conceptHike(hike.id); // status kan tijdens await gewijzigd zijn
       if (fresh.routeLengthM !== hike.routeLengthM || fresh.route?.length !== hike.route.length) {
         fail(409, 'Route is intussen gewijzigd, bereken opnieuw');
       }
-      cache.set(fresh.id, buildGraph(json));
+      progress({ stap: 'opslaan', procent: 90, message: STEP_TEXT.opslaan });
+      cache.set(fresh.id, graph);
       repo.transaction(() => {
         repo.replaceCheckpoints(fresh.id, cps.map((c, i) => ({ ...c, seq: i })));
         renumber(fresh.id);

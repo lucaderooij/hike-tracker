@@ -34,6 +34,12 @@ const MIGRATIONS = [
   );`),
   // Uitbreiding Taak 12: naam van de routetechniek die op dit checkpoint eindigt (NULL = geen).
   addColumn('checkpoints', 'technique_label', 'TEXT NULL'),
+  // Ronde 2 Taak 1: opgehaalde Overpass-data per gebied (route + 1500 m), gedeeld door kruispunten, wegennet en kopieën.
+  (db) => db.exec(`CREATE TABLE IF NOT EXISTS osm_cache (
+    bbox TEXT PRIMARY KEY,
+    opgehaald_op INTEGER NOT NULL,
+    json TEXT NOT NULL
+  );`),
 ];
 
 /** Brengt een (bestaande) database idempotent op het actuele schema. */

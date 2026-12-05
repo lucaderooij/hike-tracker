@@ -13,6 +13,7 @@ import { alertsRouter } from './routes/alerts.js';
 import { createRealtime } from './realtime.js';
 import { createTracking } from './services/tracking.js';
 import { createWalkGraph } from './services/walkGraph.js';
+import { createOsmData } from './services/osmData.js';
 import { navigateRouter } from './routes/navigate.js';
 import { verifyToken } from './auth.js';
 import { fileURLToPath } from 'node:url';
@@ -35,9 +36,10 @@ export function createApp({ db, config, fetchOverpass, now = Date.now } = {}) {
   const httpServer = createServer(app);
   const io = new Server(httpServer);
   const realtime = createRealtime(io, { verifyToken, secret: config?.tokenSecret, repo });
-  const walkGraph = repo ? createWalkGraph({ repo, fetchOverpass, now }) : null;
+  const osmData = repo && fetchOverpass ? createOsmData({ repo, fetchOverpass, now }) : null;
+  const walkGraph = repo ? createWalkGraph({ repo, fetchOverpass, osmData, now }) : null;
   const tracking = repo ? createTracking({ repo, realtime, now, walkGraph }) : null;
-  app.locals.deps = { db, repo, config, fetchOverpass, now, realtime, tracking, walkGraph };
+  app.locals.deps = { db, repo, config, fetchOverpass, osmData, now, realtime, tracking, walkGraph };
 
   app.use(express.static(publicDir));
   app.use('/vendor/leaflet', express.static(leafletDir));

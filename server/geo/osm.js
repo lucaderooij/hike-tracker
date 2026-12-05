@@ -29,9 +29,19 @@ export function routeBbox(points, bufferM = 100) {
   return { south: south - dLat, west: west - dLon, north: north + dLat, east: east + dLon };
 }
 
+/** Ronde 2 Taak 1: fout met foutsoort (`kind`) en technische oorzaak (`detail`). */
+export class OverpassError extends Error {
+  constructor(kind, detail) {
+    super('Kaartdata (Overpass) niet bereikbaar');
+    this.kind = kind; this.detail = detail;
+  }
+}
+const OVERLOADED = new Set([429, 502, 503, 504]);
+
 export async function fetchOverpass(url, query) {
+  let res;
   try {
-    const res = await fetch(url, {
+    res = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -41,10 +51,19 @@ export async function fetchOverpass(url, query) {
       body: new URLSearchParams({ data: query }),
       signal: AbortSignal.timeout(90000),
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
   } catch (err) {
-    throw new Error('Kaartdata (Overpass) niet bereikbaar', { cause: err });
+    const timeout = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+    throw Object.assign(new OverpassError(timeout ? 'time-out' : 'geen-verbinding', `${url}: ${err?.cause?.message ?? err?.message}`), { cause: err });
+  }
+  if (!res.ok) throw new OverpassError(OVERLOADED.has(res.status) ? 'overbelast' : 'storing', `${url}: HTTP ${res.status}`);
+  let text;
+  try { text = res.text ? await res.text() : JSON.stringify(await res.json()); } catch (err) {
+    throw Object.assign(new OverpassError(err instanceof SyntaxError ? 'storing' : 'geen-verbinding', `${url}: ${err.message}`), { cause: err });
+  }
+  try { return JSON.parse(text); } catch {
+    const m = /runtime error[^<]*/i.exec(text);
+    if (m) throw new OverpassError(/timed out/i.test(m[0]) ? 'time-out' : 'storing', `${url}: ${m[0].trim()}`);
+    throw new OverpassError('storing', `${url}: geen geldige JSON`);
   }
 }
 
@@ -52,25 +71,60 @@ export async function fetchOverpass(url, query) {
 // verraden (DECISIONS, Taak 15).
 export const OVERPASS_ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter',
   'https://overpass.private.coffee/api/interpreter'];
+/** Ronde 2 Taak 1: wachttijd vóór poging 2, 3, 4 (oplopend). */
+export const OVERPASS_WAITS_MS = [10_000, 30_000, 60_000];
+const KIND_RANK = ['overbelast', 'time-out', 'storing', 'geen-verbinding']; // bij meerdere fouten de meest "hoopvolle"
 
 /**
- * Probeert de endpoints na elkaar. HTTP 200 met HTML (geen JSON), zonder `elements` of met een foutmelding in `remark`
- * (runtime error/timeout) telt als mislukt → volgende. Alles faalt → fout (de aanroeper valt terug, zie walkGraph).
+ * Probeert per poging de endpoints na elkaar (HTML, geen `elements` of foutmelding in `remark` = mislukt). Faalt een hele
+ * ronde, dan wachten (oplopend) en opnieuw, tot `retries` extra pogingen op zijn. Daarna OverpassError met `kind` en `detail`.
+ * opts: { retries = 3, waitMs (getal of lijst, standaard OVERPASS_WAITS_MS), onAttempt(attempt, max), onWait(ms, nextAttempt), sleep }.
  */
-export async function fetchOverpassAny(query, urls = OVERPASS_ENDPOINTS) {
-  let last;
-  for (const url of urls) {
-    try {
-      const json = await fetchOverpass(url, query);
-      if (!Array.isArray(json?.elements)) throw new Error('geen elements in antwoord');
-      if (/error|timed out/i.test(json.remark ?? '')) throw new Error(json.remark);
-      return json;
-    } catch (e) {
-      last = e;
-      console.warn(`Overpass ${url} faalde: ${e.cause?.message ?? e.message}`);
+export async function fetchOverpassAny(query, urls = OVERPASS_ENDPOINTS, opts = {}) {
+  const { retries = 3, waitMs = OVERPASS_WAITS_MS, onAttempt, onWait,
+    sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = opts;
+  const max = retries + 1;
+  let errs = [];
+  for (let attempt = 1; attempt <= max; attempt++) {
+    if (attempt > 1) {
+      const ms = Array.isArray(waitMs) ? waitMs[Math.min(attempt - 2, waitMs.length - 1)] : waitMs;
+      onWait?.(ms, attempt);
+      if (ms > 0) await sleep(ms);
+    }
+    onAttempt?.(attempt, max);
+    errs = [];
+    for (const url of urls) {
+      try {
+        const json = await fetchOverpass(url, query);
+        if (!Array.isArray(json?.elements)) throw new OverpassError('storing', `${url}: geen elements in antwoord`);
+        if (/error|timed out/i.test(json.remark ?? '')) {
+          throw new OverpassError(/timed out/i.test(json.remark) ? 'time-out' : 'storing', `${url}: ${json.remark}`);
+        }
+        return json;
+      } catch (e) {
+        const err = e instanceof OverpassError ? e : new OverpassError('storing', `${url}: ${e.message}`);
+        errs.push(err);
+        console.warn(`Overpass poging ${attempt}/${max} ${url} faalde (${err.kind}): ${err.detail}`);
+      }
     }
   }
-  throw new Error('Kaartdata (Overpass) niet bereikbaar', { cause: last });
+  const kind = KIND_RANK.find((k) => errs.some((e) => e.kind === k)) ?? 'storing';
+  throw new OverpassError(kind, errs.map((e) => e.detail).join(' | '));
+}
+
+/** Ronde 2 Taak 1: alleen de elementen (wegen, relaties) waarvan de geometrie de bbox raakt (zoals Overpass met die bbox). */
+export function clipToBbox(json, { south, west, north, east }) {
+  const segHits = (g) => {
+    if (!g?.length) return false;
+    for (let i = 0; i < g.length; i++) {
+      const a = g[i], b = g[i + 1] ?? a;
+      if (Math.max(a.lat, b.lat) >= south && Math.min(a.lat, b.lat) <= north
+        && Math.max(a.lon, b.lon) >= west && Math.min(a.lon, b.lon) <= east) return true;
+    }
+    return false;
+  };
+  const hits = (el) => (el.type === 'relation' ? (el.members ?? []).some((m) => segHits(m.geometry)) : segHits(el.geometry));
+  return { ...json, elements: (json?.elements ?? []).filter(hits) };
 }
 
 export function classifyWay(tags = {}) {

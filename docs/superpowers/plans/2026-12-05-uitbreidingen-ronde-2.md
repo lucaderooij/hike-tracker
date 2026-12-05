@@ -130,16 +130,16 @@ expliciet toestemming gegeven) en de aanvullingen F21–F23. Uitvoering: subagen
 - Produces: één ophaalactie per hike voor bbox route + 1500 m, opgeslagen in `osm_cache`; kruispunten (route + 100 m) en wegennet (Taak 16 van ronde 1) lezen daaruit. Een kopie van een hike met dezelfde route hergebruikt de cache.
 
 **Definition of Done:**
-- [ ] Test: eerste endpoint geeft 502, tweede poging op hetzelfde endpoint lukt → resultaat, geen fout; wachttijd tussen pogingen loopt op (bv. 10 s, 30 s, 60 s; in tests via `waitMs` op 0).
-- [ ] Test: HTML met "runtime error … osm3s_osm_base" → `kind: 'storing'`; HTTP 502/503/504/429 → `'overbelast'`; time-out → `'time-out'`.
-- [ ] Test: kruispunten berekenen en het wegennet doen samen hoogstens **één** Overpass-aanvraag per hike; een kopie van een hike met dezelfde route doet er **nul**.
-- [ ] Laadindicatie (F21): na "Kruispunten berekenen" verschijnt direct een voortgangsbalk met de huidige stap in gewone woorden
+- [x] Test: eerste endpoint geeft 502, tweede poging op hetzelfde endpoint lukt → resultaat, geen fout; wachttijd tussen pogingen loopt op (bv. 10 s, 30 s, 60 s; in tests via `waitMs` op 0). (test/osm.test.js)
+- [x] Test: HTML met "runtime error … osm3s_osm_base" → `kind: 'storing'`; HTTP 502/503/504/429 → `'overbelast'`; time-out → `'time-out'`. (test/osm.test.js)
+- [x] Test: kruispunten berekenen en het wegennet doen samen hoogstens **één** Overpass-aanvraag per hike; een kopie van een hike met dezelfde route doet er **nul**. (test/checkpoints.api.test.js)
+- [x] Laadindicatie (F21): na "Kruispunten berekenen" verschijnt direct een voortgangsbalk met de huidige stap in gewone woorden
       ("Kaartdata ophalen — poging 2 van 4", "Wegen verwerken", "Kruispunten zoeken", "Opslaan") en een percentage dat alleen oploopt;
       tijdens het wachten tussen pogingen een aftelling ("Nieuwe poging over 25 s"). De knop is dan uitgeschakeld; bij klaar verschijnen
-      de kruispunten zonder herladen en verdwijnt de balk. Na herladen of op een tweede apparaat is een lopende berekening ook te zien.
-- [ ] Test: de voortgang doorloopt de stappen in volgorde, `procent` daalt nooit, en bij mislukken staat `state: 'mislukt'` met de oorzaak.
-- [ ] Bij mislukken een begrijpelijke melding met de oorzaak, bv. "De kaartserver is overbelast. Probeer het over een paar minuten opnieuw." of "De kaartservers hebben een storing. Probeer het later opnieuw of zet de kruispunten met de hand."
-- [ ] Lokale controle met `OVERPASS_URL` naar een nep-server die eerst 502 en dan geldige data geeft: kruispunten verschijnen (DoD-bewijs in commitbeschrijving).
+      de kruispunten zonder herladen en verdwijnt de balk. Na herladen of op een tweede apparaat is een lopende berekening ook te zien. (browsercontrole controller 2026-12-05, 375 px: balk direct, stap + poging, aftelling, procent oplopend, knop uit, tweede tabblad pakt lopende berekening op, klaar → balk weg en kruispunten zonder herladen)
+- [x] Test: de voortgang doorloopt de stappen in volgorde, `procent` daalt nooit, en bij mislukken staat `state: 'mislukt'` met de oorzaak. (test/checkpoints.api.test.js)
+- [ ] Bij mislukken een begrijpelijke melding met de oorzaak, bv. "De kaartserver is overbelast. Probeer het over een paar minuten opnieuw." of "De kaartservers hebben een storing. Probeer het later opnieuw of zet de kruispunten met de hand." (meldingtekst getest in checkpoints.api.test.js; weergave in beheer nog browsercontrole)
+- [x] Lokale controle met `OVERPASS_URL` naar een nep-server die eerst 502 en dan geldige data geeft: kruispunten verschijnen (DoD-bewijs in commitbeschrijving). (nep-server: 502 → na 10 s 105 kruispunten, zie commit)
 
 ### Taak 1b: Onderzoek — wegennet lokaal, onafhankelijk van Overpass (spike)
 

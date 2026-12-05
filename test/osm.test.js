@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildOverpassQuery, routeBbox, fetchOverpass, fetchOverpassAny, OVERPASS_ENDPOINTS, classifyWay, privateAreas, buildGraph } from '../server/geo/osm.js';
+import { buildOverpassQuery, routeBbox, fetchOverpass, fetchOverpassAny, OVERPASS_ENDPOINTS, OVERPASS_WAITS_MS, clipToBbox, classifyWay, privateAreas, buildGraph } from '../server/geo/osm.js';
+import { readFileSync } from 'node:fs';
+import { parseGpx } from '../server/geo/gpx.js';
+import { findJunctions } from '../server/geo/junctions.js';
 
 const cases = [
   // R12: stoepen en oversteken
@@ -120,10 +123,62 @@ test('fetchOverpassAny: HTTP 200 met HTML of foutmelding → volgende endpoint; 
   const bodies = { a: html, b: JSON.stringify({ elements: [], remark: 'runtime error: Query timed out in "query" at line 1' }),
     c: JSON.stringify({ elements: [{ type: 'way', id: 1 }] }) };
   globalThis.fetch = async (url) => { tried.push(url); return asResponse(bodies[url]); };
-  assert.deepEqual(await fetchOverpassAny('Q', ['a', 'b', 'c']), { elements: [{ type: 'way', id: 1 }] });
+  assert.deepEqual(await fetchOverpassAny('Q', ['a', 'b', 'c'], { waitMs: 0 }), { elements: [{ type: 'way', id: 1 }] });
   assert.deepEqual(tried, ['a', 'b', 'c']);
   globalThis.fetch = async () => asResponse(html);
-  await assert.rejects(fetchOverpassAny('Q', ['a', 'b']), { message: 'Kaartdata (Overpass) niet bereikbaar' });
+  await assert.rejects(fetchOverpassAny('Q', ['a', 'b'], { waitMs: 0 }), { message: 'Kaartdata (Overpass) niet bereikbaar' });
   globalThis.fetch = async () => asResponse('{"version":0.6}'); // geen elements
-  await assert.rejects(fetchOverpassAny('Q', ['a']), { message: 'Kaartdata (Overpass) niet bereikbaar' });
+  await assert.rejects(fetchOverpassAny('Q', ['a'], { waitMs: 0 }), { message: 'Kaartdata (Overpass) niet bereikbaar' });
+});
+
+// Ronde 2 Taak 1: herhaalpogingen met oplopende wachttijd en foutsoort.
+const resp = (status, body) => ({ ok: status >= 200 && status < 300, status, text: async () => body,
+  json: async () => JSON.parse(body) });
+
+test('Ronde 2 T1: eerst 502, tweede poging op hetzelfde endpoint lukt; wachttijden lopen op', async (t) => {
+  const orig = globalThis.fetch;
+  t.after(() => { globalThis.fetch = orig; });
+  let n = 0;
+  globalThis.fetch = async () => (++n === 1 ? resp(502, 'Bad Gateway') : resp(200, '{"elements":[{"type":"way","id":7}]}'));
+  const waits = [], attempts = [];
+  const json = await fetchOverpassAny('Q', ['a'], { waitMs: 0, onWait: (ms, a) => waits.push([ms, a]),
+    onAttempt: (a, max) => attempts.push([a, max]) });
+  assert.deepEqual(json, { elements: [{ type: 'way', id: 7 }] });
+  assert.equal(n, 2);
+  assert.deepEqual(attempts, [[1, 4], [2, 4]]);
+  assert.equal(waits.length, 1);
+  assert.deepEqual(OVERPASS_WAITS_MS, [10_000, 30_000, 60_000]);
+  assert.ok(OVERPASS_WAITS_MS[0] < OVERPASS_WAITS_MS[1] && OVERPASS_WAITS_MS[1] < OVERPASS_WAITS_MS[2]);
+});
+
+test('Ronde 2 T1: foutsoort — runtime error → storing; 502/503/504/429 → overbelast; time-out; geen verbinding', async (t) => {
+  const orig = globalThis.fetch;
+  t.after(() => { globalThis.fetch = orig; });
+  const html = '<html><body><p>runtime error: open64: 2 No such file or directory /opt/osm/db//osm3s_osm_base</p></body></html>';
+  globalThis.fetch = async () => resp(200, html);
+  await assert.rejects(fetchOverpassAny('Q', ['a', 'b'], { waitMs: 0 }), (e) => e.kind === 'storing' && /osm3s_osm_base/.test(e.detail));
+  for (const s of [502, 503, 504, 429]) {
+    let n = 0;
+    globalThis.fetch = async () => { n++; return resp(s, 'busy'); };
+    await assert.rejects(fetchOverpassAny('Q', ['a'], { waitMs: 0 }), (e) => e.kind === 'overbelast' && e.detail.includes(String(s)));
+    assert.equal(n, 4, 'standaard 4 pogingen');
+  }
+  globalThis.fetch = async () => { throw Object.assign(new Error('timeout'), { name: 'TimeoutError' }); };
+  await assert.rejects(fetchOverpassAny('Q', ['a'], { waitMs: 0, retries: 0 }), { kind: 'time-out' });
+  globalThis.fetch = async () => { throw new TypeError('fetch failed'); };
+  await assert.rejects(fetchOverpassAny('Q', ['a'], { waitMs: 0, retries: 1 }), { kind: 'geen-verbinding' });
+  // één endpoint overbelast, ander storing → overbelast (die server doet het in principe wel)
+  globalThis.fetch = async (u) => (u === 'a' ? resp(502, '') : resp(200, html));
+  await assert.rejects(fetchOverpassAny('Q', ['a', 'b'], { waitMs: 0 }), { kind: 'overbelast' });
+});
+
+test('Ronde 2 T1: clipToBbox houdt alleen elementen die de bbox raken; kruispunten demo gelijk', () => {
+  const demo = JSON.parse(readFileSync(new URL('./fixtures/demo-overpass.json', import.meta.url), 'utf8'));
+  const route = parseGpx(readFileSync(new URL('./fixtures/demo-route.gpx', import.meta.url), 'utf8')).points;
+  const small = clipToBbox(demo, routeBbox(route, 100));
+  assert.ok(small.elements.length <= demo.elements.length);
+  const opts = { matchToleranceM: 12, mergeM: 5 };
+  assert.deepEqual(findJunctions(route, small, opts), findJunctions(route, demo, opts));
+  const far = { type: 'way', id: 1, nodes: [1, 2], tags: { highway: 'path' }, geometry: [{ lat: 10, lon: 10 }, { lat: 10.1, lon: 10 }] };
+  assert.equal(clipToBbox({ elements: [far] }, { south: 52, west: 4, north: 53, east: 5 }).elements.length, 0);
 });

@@ -10,11 +10,12 @@ const config = loadConfig(process.env);
 
 if (config.overpassFile) console.info(`Overpass uit bestand: ${config.overpassFile}`);
 
-async function fetchOverpass(query) {
+async function fetchOverpass(query, opts) {
   // R16: dev/test-only, leest vaste Overpass-data uit een bestand (bv. test/fixtures/demo-overpass.json).
   if (config.overpassFile) return JSON.parse(readFileSync(config.overpassFile, 'utf8'));
   // Uitbreiding Taak 16: OVERPASS_URL eerst, dan overpass-api.de → kumi → private.coffee (geen maps.mail.ru).
-  return fetchOverpassAny(query, [...new Set([config.overpassUrl, ...OVERPASS_ENDPOINTS])]);
+  const urls = config.overpassOnly ? [config.overpassUrl] : [...new Set([config.overpassUrl, ...OVERPASS_ENDPOINTS])];
+  return fetchOverpassAny(query, urls, opts);
 }
 
 mkdirSync(config.dataDir, { recursive: true });

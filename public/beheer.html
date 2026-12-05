@@ -63,6 +63,10 @@
         <label class="ht-btn ht-btn--secundair bh-bestand" id="gpx-label"><span data-icon="export"></span>GPX-bestand <input type="file" id="gpx-file" accept=".gpx,application/gpx+xml"></label>
         <button type="button" id="btn-compute" class="ht-btn ht-btn--secundair">Kruispunten berekenen</button>
       </div>
+      <div id="compute-voortgang" class="ht-voortgang bh-voortgang" role="status" aria-live="polite" hidden>
+        <div class="ht-voortgang__rij"><span id="compute-stap"></span><span id="compute-procent"></span></div>
+        <div class="ht-voortgang__balk"><div id="compute-vul" class="ht-voortgang__vul" style="width:0%"></div></div>
+      </div>
       <p id="editor-help" class="ht-muted bh-hulp"></p>
       <div id="map" class="bh-kaart"></div>
     </section>

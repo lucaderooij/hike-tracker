@@ -50,6 +50,8 @@ export function createRealtime(io, { verifyToken: verify = verifyToken, secret, 
     // Alleen naar de leiding (hike-room): patrouilles zien geen correcties (spec §6b).
     emitTotals: (hikeId, totals) => hikeRoom(hikeId).emit('totals', totals),
     // Uitbreiding Taak 12: afgeronde routetechniek alleen naar het eigen team ({ seq, label, lat, lon, at }).
+    // Ronde 2 Taak 1: voortgang "Kruispunten berekenen" ({ hikeId, state, stap, … }); alleen leiding (ook bij concept-hikes).
+    emitCompute: (hikeId, job) => io.to('leiding').emit('compute', { hikeId, ...job }),
     emitTechnique: (teamId, payload) => io.to(`team:${teamId}`).emit('technique', payload),
   };
 }

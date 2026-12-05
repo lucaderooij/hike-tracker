@@ -375,18 +375,15 @@ function wireDetail() {
     say(`Route geladen: ${data.points} punten, ${(data.lengthM / 1000).toFixed(1)} km. Bereken nu de kruispunten.`);
     fitted = false; await reload();
   });
-  $('btn-compute').addEventListener('click', async (ev) => {
+  $('btn-compute').addEventListener('click', async () => {
     if (state.checkpoints.length && !confirm('Bestaande checkpoints worden vervangen. Doorgaan?')) return;
-    ev.target.disabled = true; computing = true; say('Kruispunten berekenen…');
-    const r = await api(`/api/hikes/${hikeId}/checkpoints/compute`, { method: 'POST' }, (e) => {
-      if (e.status !== 502) return false;
-      say(`${e.message} — De kruispunten kunnen niet automatisch berekend worden. `
-        + 'Je kunt checkpoints handmatig plaatsen door op de kaart te klikken.', true);
-      return true;
-    });
-    ev.target.disabled = false; computing = false;
-    if (r) { say(`${r.count} kruispunten berekend`); await reload(); }
+    showCompute({ state: 'bezig', procent: 0, message: 'Kaartdata ophalen' });
+    const r = await api(`/api/hikes/${hikeId}/checkpoints/compute`, { method: 'POST' });
+    if (!r) { showCompute(null); return; }
+    followCompute(r.job);
   });
+  // Na herladen of op een tweede apparaat: een lopende berekening ook tonen.
+  api(`/api/hikes/${hikeId}/checkpoints/compute`, {}, () => true).then((j) => { if (j?.state === 'bezig') followCompute(j); });
 
   $('settings-form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -405,6 +402,36 @@ function wireDetail() {
       f.reset(); await reload();
     }
   });
+}
+
+/* ---- Ronde 2 Taak 1: voortgang "Kruispunten berekenen" (F21) ---- */
+let computeTimer = null, computeMax = 0;
+function showCompute(job) {
+  const box = $('compute-voortgang');
+  const busy = job?.state === 'bezig';
+  computing = busy; $('btn-compute').disabled = busy;
+  box.hidden = !busy;
+  if (!busy) { computeMax = 0; return; }
+  computeMax = Math.max(computeMax, job.procent ?? 0); // alleen oplopen
+  const wachtS = job.wachtTot ? Math.max(0, Math.ceil((job.wachtTot - Date.now()) / 1000)) : 0;
+  $('compute-stap').textContent = wachtS > 0 ? `Nieuwe poging over ${wachtS} s` : (job.message || 'Bezig…');
+  $('compute-procent').textContent = `${computeMax}%`;
+  $('compute-vul').style.width = `${computeMax}%`;
+}
+function followCompute(job) {
+  clearInterval(computeTimer);
+  let last = job;
+  showCompute(job);
+  const tick = async () => {
+    const j = await api(`/api/hikes/${hikeId}/checkpoints/compute`, {}, () => true);
+    if (j) last = j;
+    showCompute(last);
+    if (last.state === 'bezig') return;
+    clearInterval(computeTimer);
+    if (last.state === 'klaar') { say(`${last.count} kruispunten berekend`); await reload(); }
+    else if (last.state === 'mislukt') say(last.message, true);
+  };
+  computeTimer = setInterval(tick, 1000);
 }
 
 decorate();

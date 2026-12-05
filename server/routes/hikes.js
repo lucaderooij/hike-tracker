@@ -89,7 +89,9 @@ export function hikesRouter(deps) {
   r.post('/:id/teams', handle((req) => svc.createTeam(req.params.id, req.body ?? {}, who(req))));
   r.post('/:id/gpx', gpxBody, gpxBodyErrors,
     handle((req) => cps.uploadGpx(req.params.id, typeof req.body === 'string' ? req.body : '', who(req))));
-  r.post('/:id/checkpoints/compute', handleAsync((req) => cps.compute(req.params.id, who(req))));
+  // Ronde 2 Taak 1: achtergrondtaak met voortgang.
+  r.post('/:id/checkpoints/compute', handle((req, res) => { res.status(202); return cps.startCompute(req.params.id, who(req)); }));
+  r.get('/:id/checkpoints/compute', handle((req) => cps.status(req.params.id)));
   deps.timingService ??= createTimingService(deps);
   r.post('/:id/clock', handle((req) => deps.timingService.hikeClock(req.params.id, req.body?.action, who(req))));
   r.post('/:id/checkpoints', handle((req) => cps.add(req.params.id, req.body ?? {}, who(req))));

@@ -81,3 +81,6 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
 .bh-qr { display: block; width: 132px; height: 132px; background: white; }
 .bh-qr--fout { display: grid; place-items: center; text-align: center; font-size: 13px; color: var(--fout); }
 @media (max-width: 359px) { .bh-team__body { flex-direction: column; } }
+/* Ronde 2 Taak 1: voortgang Kruispunten berekenen */
+.bh-voortgang { margin-top: var(--ruimte-3); }
+.bh-voortgang .ht-voortgang__vul { transition: width .4s ease; }
