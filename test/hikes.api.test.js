@@ -5,6 +5,8 @@ import { loadConfig } from '../server/config.js';
 import { openDb } from '../server/db/index.js';
 import { createRepo } from '../server/db/repo.js';
 import { clockState } from '../server/logic/clock.js';
+import { signToken } from '../server/auth.js';
+import { accuracyOverzicht } from '../server/routes/hikes.js';
 
 async function withServer(fn) {
   const config = loadConfig({ LEIDING_CODE: 'L', TOKEN_SECRET: 's' });
@@ -184,19 +186,87 @@ test('activate/finish emit `hike` to all leiding sockets', () => withServer(asyn
     [['leiding', hikeId, 'active'], ['leiding', hikeId, 'finished']]);
 }));
 
-test('accuracy: median/p90 per team from fixes; n=0 gives nulls; unknown hike 404', () =>
-  withServer(async ({ call, repo }) => {
-    const { hikeId, teamId } = await readyHike(call, repo);
-    const t2 = (await call('POST', `/api/hikes/${hikeId}/teams`, { name: 'Geel', color: 'geel' })).body.id;
-    repo.insertFixes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((a, i) => ({ hikeId, teamId, lat: 52.2, lon: 4.9, accuracy: a, ts: i })));
-    repo.insertFixes([{ hikeId, teamId: null, leidingName: 'Anna', lat: 52.2, lon: 4.9, accuracy: 99, ts: 1 }]);
-    const r = await call('GET', `/api/hikes/${hikeId}/accuracy`);
+test('accuracy-overzicht: laatste 3 afgeronde hikes met patrouillemetingen, alleen samengevoegd', () =>
+  withServer(async ({ base, call, repo }) => {
+    const leeg = await call('GET', '/api/hikes/accuracy-overzicht');
+    assert.equal(leeg.status, 200);
+    assert.deepEqual(leeg.body, { leeg: true, teWeinig: false, hikes: [], n: 0, medianM: null, p75M: null, p90M: null, p95M: null, banden: [], cumul: [] });
+    const mk = (name, date, status, finishedAt) => {
+      const id = repo.createHike({ name, date });
+      if (status !== 'concept') repo.setHikeStatus(id, status, finishedAt);
+      const team = repo.createTeam({ hikeId: id, name: `Team ${name}`, color: 'rood', code: `C${id}XXXXX`.slice(0, 6) });
+      return { id, team };
+    };
+    const fx = (h, accs, teamId = h.team) => repo.insertFixes(accs.map((accuracy, i) =>
+      ({ hikeId: h.id, teamId, leidingName: teamId ? null : 'Anna', lat: 52, lon: 4.9, accuracy, ts: i })));
+    const oud = mk('Oud', '2026-01-01', 'finished', 100); fx(oud, [999, 999]);
+    const h1 = mk('Een', '2026-02-01', 'finished', 200); fx(h1, [1, 2, 3, 4, 5]);
+    for (const [i, accs, color] of [[2, [6, 7], 'geel'], [3, [8, 9, 10], 'blauw']]) fx(h1, accs, repo.createTeam({ hikeId: h1.id, name: `Extra ${i}`, color, code: `E${i}XXXX` }));
+    const zonder = mk('Zonder', '2026-02-15', 'finished', 250); fx(zonder, [null, null]); fx(zonder, [3], null);
+    const h2 = mk('Twee', '2026-03-01', 'finished', 300); fx(h2, [12, 15, 30, 60, null]);
+    const t2b = repo.createTeam({ hikeId: h2.id, name: 'Geel', color: 'geel', code: 'GEELXX' }); fx(h2, [20], t2b);
+    const h3 = mk('Drie', '2026-04-01', 'finished', 400); fx(h3, [4, 6, 8]); fx(h3, [500, 500], null);
+    const actief = mk('Actief', '2026-05-01', 'active', 500); fx(actief, [1000]);
+    const concept = mk('Concept', '2026-06-01', 'concept'); fx(concept, [1000]);
+    const r = await call('GET', '/api/hikes/accuracy-overzicht');
     assert.equal(r.status, 200);
-    const a = r.body.teams.find((t) => t.teamId === teamId);
-    assert.deepEqual(a, { teamId, medianM: 5.5, p90M: 9, n: 10 });
-    assert.deepEqual(r.body.teams.find((t) => t.teamId === t2), { teamId: t2, medianM: null, p90M: null, n: 0 });
-    assert.equal((await call('GET', '/api/hikes/9999/accuracy')).status, 404);
+    // 18 waarden: 1..10, 12,15,30,60,20, 4,6,8 → gesorteerd 1,2,3,4,4,5,6,6,7,8,8,9,10,12,15,20,30,60
+    assert.deepEqual(r.body, {
+      leeg: false, teWeinig: false, n: 18, medianM: 8, p75M: 12, p90M: 30, p95M: 60,
+      banden: [{ tot: 5, pct: 33 }, { tot: 10, pct: 39 }, { tot: 20, pct: 17 }, { tot: 50, pct: 6 }, { tot: null, pct: 6 }],
+      cumul: [[5, 33], [10, 72], [15, 83], [20, 89], [25, 89], [30, 94], [40, 94], [50, 94], [75, 100], [100, 100], [150, 100], [200, 100]]
+        .map(([tot, pct]) => ({ tot, pct })),
+      // M5: per-hike-cijfers alleen bij ≥ 3 patrouilles met metingen; anders alleen naam, datum, aantal.
+      hikes: [
+        { name: 'Drie', date: '2026-04-01', n: 3, medianM: null, p90M: null },
+        { name: 'Twee', date: '2026-03-01', n: 5, medianM: null, p90M: null },
+        { name: 'Een', date: '2026-02-01', n: 10, medianM: 6, p90M: 9 },
+      ] });
+    assert.doesNotMatch(r.text, /teamId|Team |Geel|Anna/);
+    assert.equal((await call('GET', `/api/hikes/${h1.id}/accuracy`)).status, 404);
+    assert.equal((await fetch(base + '/api/hikes/accuracy-overzicht')).status, 401);
+    const team = signToken({ role: 'team', teamId: h1.team, hikeId: h1.id }, 's');
+    assert.equal((await fetch(base + '/api/hikes/accuracy-overzicht', { headers: { authorization: `Bearer ${team}` } })).status, 403);
   }));
+
+test('accuracy-overzicht: hike zonder finished_at komt achteraan (terugval date, dan id)', () =>
+  withServer(async ({ call, repo }) => {
+    const ids = [['A', '2026-01-01', 10], ['B', '2026-05-01', null], ['C', '2026-03-01', null], ['D', '2026-02-01', 20]].map(([name, date, fin]) => {
+      const id = repo.createHike({ name, date }); repo.setHikeStatus(id, 'finished', fin);
+      const t = repo.createTeam({ hikeId: id, name: 'x', color: 'rood', code: `Z${id}XXXX`.slice(0, 6) });
+      repo.insertFixes([{ hikeId: id, teamId: t, lat: 52, lon: 4.9, accuracy: 5, ts: 1 }]);
+      return id;
+    });
+    assert.ok(ids.length);
+    assert.deepEqual((await call('GET', '/api/hikes/accuracy-overzicht')).body.hikes.map((h) => h.name), ['D', 'A', 'B']);
+  }));
+
+test('accuracy-overzicht: minder dan 3 patrouilles samen → alleen een vlag, geen cijfers', () =>
+  withServer(async ({ call, repo }) => {
+    const id = repo.createHike({ name: 'Klein', date: '2026-01-01' }); repo.setHikeStatus(id, 'finished', 10);
+    for (const color of ['rood', 'geel']) {
+      const t = repo.createTeam({ hikeId: id, name: color, color, code: `K${color}XX`.slice(0, 6) });
+      repo.insertFixes([{ hikeId: id, teamId: t, lat: 52, lon: 4.9, accuracy: 7, ts: 1 }]);
+    }
+    assert.deepEqual((await call('GET', '/api/hikes/accuracy-overzicht')).body,
+      { leeg: false, teWeinig: true, n: 2, medianM: null, p75M: null, p90M: null, p95M: null, banden: [], cumul: [],
+        hikes: [{ name: 'Klein', date: '2026-01-01', n: 2, medianM: null, p90M: null }] });
+  }));
+
+test('accuracyOverzicht: cache op ids + finished_at, fixes niet opnieuw gelezen', () => {
+  let reads = 0;
+  let hikes = [{ id: 1, name: 'a', date: null, finishedAt: 5 }];
+  const repo = { recentFinishedWithAccuracy: () => hikes,
+    patrolAccuracies: () => { reads++; return { values: [4, 8], teams: 1 }; } };
+  const cache = {};
+  const a = accuracyOverzicht(repo, cache);
+  assert.equal(reads, 1);
+  assert.deepEqual(accuracyOverzicht(repo, cache), a);
+  assert.equal(reads, 1);
+  hikes = [{ id: 1, name: 'a', date: null, finishedAt: 6 }];
+  accuracyOverzicht(repo, cache);
+  assert.equal(reads, 2);
+});
 
 test('startRadiusM: 9 en 201 geweigerd, 10 en 200 geaccepteerd', async () => {
   const { validateSettings } = await import('../server/services/hikeService.js');

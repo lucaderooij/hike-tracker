@@ -554,3 +554,20 @@ Na een frame (schermafbeelding) werkte alles. Op een zichtbaar scherm speelt dit
 - Visueel (PNG): eerste en laatste pagina van 15 per A4 in a en b, s240 pagina 1/2/20, laatste pagina van 20 in a, gewone hike in s240: hele rijen, geen afgesneden codes, laatste blok zo hoog als zijn rijen.
 - Keuzelijst "Codes per A4": `min-width` en `min-height` 48 px.
 - Scanner: de sluitkern ging van 25 naar 15 px (300 dpi), omdat de naam nu ± 1,8 mm van het symbool staat en anders aan het symbool vastgroeide (alleen de meting, niet de print).
+
+### Na ronde 3: GPS-nauwkeurigheid algemeen en anoniem (2026-12-05)
+
+- Test `accuracy-overzicht` (`test/hikes.api.test.js`): zonder afgeronde hikes `{ leeg: true, n: 0, …, banden: [], hikes: [] }`. Met 5 afgeronde hikes (oudste "Oud" met 999 m telt niet mee; "Zonder" heeft alleen fixes zonder accuracy en een leidingfix en telt niet), een actieve en een concept (1000 m, tellen niet), leidingfixes (500 m, tellen niet), fixes zonder accuracy en een tweede team: n = 18, mediaan 8, p75 12, p90 30, p95 60; banden 33/39/17/6/6 %; hikes in volgorde Drie (3, 6, 8), Twee (5, 20, 60), Een (10, 6, 9). JSON bevat geen `teamId`, teamnamen of leidingnamen; `/api/hikes/:id/accuracy` geeft 404; zonder token 401.
+- `npm test`: 567/567.
+- Ingebouwde browser, testserver op 3001 met eigen database (4 afgeronde hikes met 4 × 300 nep-fixes, een concept met radiusM 8, maxAccuracyM 30, matchToleranceM 25): overzicht toont Speeltuin-hike, Najaarshike, Zomerkamp nacht (oudste niet), 3600 metingen, mediaan 7, p90 18, p95 24, balkjes 36/35/21/8/0 %, advies "nu 30 m — overweeg minstens 36 m", "nu 8 m — overweeg minstens 18 m", "nu 25 m — dat is ruim genoeg". Op 375 × 667 geen horizontaal scrollen (scrollWidth 375), balkjes en advies leesbaar.
+
+### Na ronde 3: GPS-nauwkeurigheid, review ronde 1 (2026-12-05)
+
+- `test/hikes.api.test.js`: hoofdtest uitgebreid met `cumul` (5→33, 10→72, 15→83, 20→89, 25→89, 30→94, 40→94, 50→94, 75…200→100 %), per-hike-cijfers alleen bij ≥ 3 patrouilles ("Een" met 3 teams: 6 / 9; "Twee" (2 teams) en "Drie" (1 team): `null`), 403 met patrouilletoken. Nieuw: volgorde met lege `finished_at` (D, A, dan B op datum) en cache (tweede aanroep leest geen fixes; ander `finished_at` wel).
+- `npm test`: 569/569.
+- Ingebouwde browser (testserver op 3004 omdat 3001 bezet was door een andere taak; eigen database): "1.200"/"3.600 metingen"; advies bij 30/40/25: "met 30 m gooi je ± 2 % van de metingen weg…", "Afstreepstraal: nu 40 m — dat is ruim genoeg. Let op: …", "Marge …: nu 25 m — dat is ruim genoeg."; bij negeer 10 / marge 60 / straal leeg: "± 29 % … Overweeg 20 m.", marge-waarschuwing, geen straalregel. Alleen `.bh-acc__advies` is aria-live. 375 × 667: scrollWidth 375, alles binnen 346 px, geen "m" losgebroken.
+
+### Na ronde 3: GPS-nauwkeurigheid, review ronde 2 (2026-12-05)
+
+- Nieuwe test: één afgeronde hike met 2 patrouilles → `{ leeg: false, teWeinig: true, n: 2, percentielen null, banden [], cumul [], hikes zonder cijfers }`; hoofdtest en lege test hebben `teWeinig: false`. `npm test`: 570/570.
+- Ingebouwde browser 375 × 667 (testserver 3004): "met 30 m gooi je tot 2% van de metingen weg…", straal 40 bij p90 18: "dat is groot: dan telt ook een pad vlak naast het kruispunt. Meestal is 18 m genoeg.", marge 30: "ruim genoeg" + waarschuwing; ongewijzigde adviesregel blijft hetzelfde DOM-element; scrollWidth 375; `role="list"` één keer gezet.

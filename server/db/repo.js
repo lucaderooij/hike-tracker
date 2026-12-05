@@ -89,6 +89,15 @@ export function createRepo(db) {
         name, date, 'concept', JSON.stringify({ ...DEFAULT_SETTINGS, ...settings }), createdAt);
     },
     getHike: (id) => hikeRow(one('SELECT * FROM hikes WHERE id = ?', id)),
+    /** Na ronde 3: afgeronde hikes met minstens één patrouillemeting met accuracy, nieuwste eerst. */
+    recentFinishedWithAccuracy: (limit) => all(`SELECT id, name, date, finished_at AS finishedAt FROM hikes h WHERE status = 'finished'
+      AND EXISTS (SELECT 1 FROM fixes f WHERE f.hike_id = h.id AND f.team_id IS NOT NULL AND f.accuracy IS NOT NULL)
+      ORDER BY finished_at IS NULL, finished_at DESC, date DESC, id DESC LIMIT ?`, limit),
+    /** Alleen de accuracy-getallen van patrouillefixes van één hike en het aantal patrouilles (geen team-id's). */
+    patrolAccuracies: (hikeId) => ({
+      values: db.prepare('SELECT accuracy FROM fixes WHERE hike_id = ? AND team_id IS NOT NULL AND accuracy IS NOT NULL')
+        .all(hikeId).map((r) => r.accuracy),
+      teams: one('SELECT COUNT(DISTINCT team_id) AS c FROM fixes WHERE hike_id = ? AND team_id IS NOT NULL AND accuracy IS NOT NULL', hikeId).c }),
     listHikes: () => all('SELECT * FROM hikes ORDER BY created_at DESC, id DESC').map(hikeRow),
     /** patch: {name?, date?, routeLengthM?, settings? (merged over current)} */
     updateHike(id, patch) {

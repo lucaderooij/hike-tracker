@@ -36,14 +36,68 @@ const gpxBodyErrors = (err, req, res, next) => {
   next(err);
 };
 
-/** Mediaan (gemiddelde van middelste twee) en p90 (nearest-rank) van accuracy-waarden. */
-export function accuracyStats(teamId, values) {
+const r0 = (x) => (x == null ? null : Math.round(x));
+/** Nearest-rank-percentiel van een gesorteerde lijst. */
+const pct = (v, p) => v[Math.min(v.length - 1, Math.ceil(p * v.length) - 1)];
+export const ACC_BANDEN = [5, 10, 20, 50, null]; // bovengrens (incl.) per band; null = meer dan 50 m
+
+/** Samengevoegde nauwkeurigheid (meters, afgerond) van accuracy-waarden: geen team-informatie (na ronde 3). */
+export function accuracyStats(values) {
   const v = values.filter((x) => typeof x === 'number' && Number.isFinite(x)).sort((a, b) => a - b);
   const n = v.length;
-  if (!n) return { teamId, medianM: null, p90M: null, n: 0 };
-  const medianM = n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2;
-  const p90M = v[Math.min(n - 1, Math.ceil(0.9 * n) - 1)];
-  return { teamId, medianM, p90M, n };
+  if (!n) return { n: 0, medianM: null, p75M: null, p90M: null, p95M: null };
+  const median = n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2;
+  return { n, medianM: r0(median), p75M: r0(pct(v, 0.75)), p90M: r0(pct(v, 0.9)), p95M: r0(pct(v, 0.95)) };
+}
+
+/** Verdeling in banden (≤ 5, 5–10, 10–20, 20–50, > 50 m), percentages afgerond. */
+export function accuracyBanden(values) {
+  const v = values.filter((x) => typeof x === 'number' && Number.isFinite(x));
+  if (!v.length) return [];
+  return ACC_BANDEN.map((tot, i) => {
+    const van = i ? ACC_BANDEN[i - 1] : -Infinity;
+    const c = v.filter((x) => x > van && (tot == null || x <= tot)).length;
+    return { tot, pct: Math.round((100 * c) / v.length) };
+  });
+}
+
+/** Drempels voor de cumulatieve verdeling (percentage metingen ≤ drempel), o.a. voor het advies "Negeer locaties". */
+export const ACC_CUMUL = [5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200];
+/** Per-hike-cijfers alleen bij minstens zoveel patrouilles met metingen (anders zijn het de cijfers van één patrouille). */
+export const MIN_PATROUILLES_PER_HIKE = 3;
+
+export function accuracyCumul(values) {
+  const v = values.filter((x) => typeof x === 'number' && Number.isFinite(x));
+  if (!v.length) return [];
+  return ACC_CUMUL.map((tot) => ({ tot, pct: Math.round((100 * v.filter((x) => x <= tot).length) / v.length) }));
+}
+
+/**
+ * Algemeen beeld over de laatste `limit` afgeronde hikes met patrouillemetingen. `cache` ({}) houdt de laatste
+ * uitkomst vast met als sleutel de ids + finished_at van de gebruikte hikes: fixes van een afgeronde hike veranderen
+ * niet meer, en afronden/verwijderen verandert de sleutel vanzelf.
+ */
+export function accuracyOverzicht(repo, cache = {}, limit = 3) {
+  const hikes = repo.recentFinishedWithAccuracy(limit);
+  const key = hikes.map((h) => `${h.id}:${h.finishedAt}`).join(',');
+  if (cache.key === key && cache.value) return cache.value;
+  const alle = [];
+  let patrouilles = 0;
+  const perHike = hikes.map((h) => {
+    const { values, teams } = repo.patrolAccuracies(h.id);
+    patrouilles += teams;
+    for (const x of values) alle.push(x);
+    const s = accuracyStats(values);
+    const genoeg = teams >= MIN_PATROUILLES_PER_HIKE;
+    return { name: h.name, date: h.date, n: s.n, medianM: genoeg ? s.medianM : null, p90M: genoeg ? s.p90M : null };
+  });
+  // Ook het totaal pas vanaf 3 patrouilles: anders zijn het de cijfers van één of twee patrouilles.
+  const teWeinig = alle.length > 0 && patrouilles < MIN_PATROUILLES_PER_HIKE;
+  const value = teWeinig
+    ? { leeg: false, teWeinig, ...accuracyStats([]), n: alle.length, banden: [], cumul: [], hikes: perHike }
+    : { leeg: alle.length === 0, teWeinig, ...accuracyStats(alle), banden: accuracyBanden(alle), cumul: accuracyCumul(alle), hikes: perHike };
+  cache.key = key; cache.value = value;
+  return value;
 }
 
 export function hikesRouter(deps) {
@@ -51,10 +105,12 @@ export function hikesRouter(deps) {
   deps.checkpointService ??= createCheckpointService(deps);
   const cps = deps.checkpointService;
   const r = Router();
+  const accCache = {};
   r.use(requireRole('leiding'));
   const who = (req) => req.user.name;
 
   r.get('/', handle(() => svc.list()));
+  r.get('/accuracy-overzicht', handle(() => accuracyOverzicht(deps.repo, accCache)));
   r.post('/', handle((req) => ({ id: svc.create(req.body ?? {}, who(req)) })));
   r.get('/:id/live', handle((req) => {
     const { repo, now, tracking } = deps;
@@ -81,12 +137,6 @@ export function hikesRouter(deps) {
   r.post('/:id/activate', handle((req) => { svc.activate(req.params.id, who(req)); }));
   r.post('/:id/finish', handle((req) => { svc.finish(req.params.id, who(req)); }));
   r.delete('/:id', handle((req) => { svc.remove(req.params.id, who(req)); cps.forget(req.params.id); }));
-  r.get('/:id/accuracy', handle((req) => {
-    const hike = deps.repo.getHike(Number(req.params.id));
-    if (!hike) throw new HttpError(404, 'Niet gevonden');
-    return { teams: deps.repo.actieveTeams(hike.id).map((t) => accuracyStats(t.id,
-      deps.repo.listFixes({ hikeId: hike.id, teamId: t.id }).map((f) => f.accuracy))) };
-  }));
   r.post('/:id/teams/enable-all', handle((req) => svc.enableAllTeams(req.params.id, who(req))));
   r.post('/:id/teams/bulk', handle((req) => svc.createTeamsBulk(req.params.id, req.body ?? {}, who(req))));
   r.post('/:id/teams', handle((req) => svc.createTeam(req.params.id, req.body ?? {}, who(req))));

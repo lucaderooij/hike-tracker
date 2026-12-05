@@ -44,6 +44,9 @@ patrouilles. Rond "Test 2" af als je hem niet meer nodig hebt; zolang hij actief
 - Teams invoeren met alleen het toetsenbord op een telefoon (naam, Enter, volgende naam).
 
 **Bekende punten ronde 3 (bewust open; details in `docs/DECISIONS.md`):**
+- **GPS-overzicht, heel slechte GPS:** is de p90 boven ± 50 m, dan adviseert beheer een marge boven 25 m en waarschuwt het daar meteen
+  tegen (kruispunten naast de route). Komt bij de echte metingen (p90 ± 18 m) niet voor. De grens van 3 patrouilles telt teams per hike;
+  drie kleine hikes met steeds dezelfde ene patrouille tellen dus als 3.
 - **Stop per ongeluk:** checkpoints die een patrouille passeert tussen een stop en "Hervat" of "Stop alle ongedaan maken" tellen niet
   mee (ze komen op "overgeslagen"). Na "Hervat" is dat de bedoeling (L9), na ongedaan maken van een vergissing niet. Zet zo'n checkpoint
   dan in het teampaneel met de hand op gehaald.
@@ -177,7 +180,7 @@ Het design system "Bospad" (`DESIGN.md`, `docs/design-system/`) is in 8 taken op
   buiten/Escape, de kopstructuur van hike.html, lange teamnamen die op een telefoon worden afgekapt zonder manier om ze volledig te zien, en hike.html die „Laden…" blijft tonen bij een onbekend hike-id.
 
 ## Wat jij nu moet doen (zie ook `docs/VALIDATION.md` → "Acties voor de gebruiker")
-1. **Test met echte telefoons (iOS + Android) via `https://homebound.duiker-fahrenheit.ts.net`**: QR scannen, locatietoestemming, scherm-aan, offline buffer. Meet de nauwkeurigheid (Beheer toont mediaan/p90) en stel de afstreepstraal bij.
+1. **Test met echte telefoons (iOS + Android) via `https://homebound.duiker-fahrenheit.ts.net`**: QR scannen, locatietoestemming, scherm-aan, offline buffer. Meet de nauwkeurigheid (Beheer toont "GPS-nauwkeurigheid (laatste 3 hikes)" met advies, na de eerste afgeronde hike) en stel de afstreepstraal bij.
 2. **Leidingcode**: staat in `.env` in de projectmap (niet in git). Wijzigen kan daar; daarna `docker compose up -d` (zie DEPLOY §1). `TOKEN_SECRET` staat in hetzelfde bestand — niet delen.
 3. **Echte route kiezen**: GPX uploaden in Beheer, kruispunten controleren op de luchtfoto, en de route als extra testfixture laten toevoegen (open DoD-punt Task 25).
 4. **Dag van de hike**: volg de checklist in `docs/DEPLOY.md` §7 (incl. controleren dat de QR-URL met `https://homebound…/?code=` begint en dat alle teams na vertrek op *Loopt* staan).

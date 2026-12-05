@@ -154,6 +154,7 @@ function render() {
     sf.techniqueMarkers.checked = !!hike.settings?.techniqueMarkers;
     sf.patrolMap.checked = hike.settings?.patrolMap !== false; // Ronde 2 Taak 10: standaard aan
     sf.afstandOverWeg.checked = hike.settings?.afstandOverWeg !== false; // Ronde 2 Taak 15: ontbreekt → aan
+    renderAdvies(); // review M3: advies volgt het opnieuw gevulde formulier
     // Ronde 2 Taak 12: power-ups aan/uit + straftijd; zonder instelling uit met de standaard uit K7.
     for (const [k, d] of Object.entries(PU_DEFAULTS)) {
       const p = hike.settings?.powerups?.[k];
@@ -435,30 +436,116 @@ function techniqueEditor(cp) {
     el('label', { className: 'ht-schakel' }, check, el('span', { className: 'ht-schakel__baan' }), 'Einde routetechniek'), extra);
 }
 
-async function loadAccuracy() {
-  let src = state.hike, acc = await api(`/api/hikes/${hikeId}/accuracy`);
-  let teams = state.teams;
-  if (!acc?.teams.some((t) => t.n > 0)) {
-    const prevs = ((await api('/api/hikes')) ?? []).filter((h) => h.status === 'finished' && h.id !== hikeId);
-    for (const prev of prevs) {
-      const a2 = await api(`/api/hikes/${prev.id}/accuracy`);
-      if (!a2?.teams.some((t) => t.n > 0)) continue;
-      const d2 = await api(`/api/hikes/${prev.id}`);
-      acc = a2; src = prev; teams = d2?.teams ?? [];
-      break;
+// Na ronde 3: algemeen, anoniem beeld van de GPS-nauwkeurigheid over de laatste 3 afgeronde hikes.
+let accOverzicht = null;
+const BAND_LABEL = ['tot 5 m', '5 tot 10 m', '10 tot 20 m', '20 tot 50 m', 'meer dan 50 m'];
+
+const M = (v) => `${Number(v).toLocaleString('nl-NL')}\u00a0m`; // harde spatie: "43 m" breekt niet af
+const aantal = (v) => Number(v).toLocaleString('nl-NL');
+
+/** Adviesregels (DECISIONS "Na ronde 3: GPS-nauwkeurigheid", review ronde 1). Leeg veld → geen regel. */
+function accAdvies(o, form) {
+  const veld = (k) => {
+    const f = form[k]; const v = Number(f?.value);
+    return f && f.value !== '' && Number.isFinite(v) ? { v, min: Number(f.min), max: Number(f.max) } : null;
+  };
+  const uit = [];
+  // Negeer locaties: hoeveel metingen gooi je weg? Schatting uit de cumulatieve verdeling (drempel ≤ waarde).
+  const neg = veld('maxAccuracyM');
+  if (neg && o.cumul?.length) {
+    const onder = o.cumul.filter((c) => c.tot <= neg.v).at(-1);
+    const weg = onder ? 100 - onder.pct : null;
+    let t = weg == null ? `Negeer locaties die onzekerder zijn dan: nu ${M(neg.v)}.`
+      : `Negeer locaties die onzekerder zijn dan: met ${M(neg.v)} gooi je ${weg ? `tot ${weg}%` : 'bijna geen'} van de metingen weg.`;
+    if (weg == null || weg > 10) {
+      const grens = Math.min(100, neg.max || 200);
+      const beter = o.cumul.find((c) => c.pct >= 90 && c.tot > neg.v && c.tot <= grens);
+      if (beter) t += ` Overweeg ${M(beter.tot)}.`;
     }
+    uit.push(t + ' Hoger is niet altijd beter: dan kunnen onzekere plekken ook kruispunten afstrepen.');
   }
-  $('acc-caption').textContent = src.id === hikeId
-    ? 'Gemeten GPS-nauwkeurigheid (deze hike)' : `Gemeten GPS-nauwkeurigheid (vorige hike: ${src.name})`;
-  const body = $('acc-body'); body.replaceChildren();
-  const rows = (acc?.teams ?? []).filter((t) => t.n > 0);
-  if (!rows.length) body.append(el('tr', {}, el('td', { colSpan: 4, textContent: 'Nog geen metingen beschikbaar.' })));
-  const fmt = (v) => (v == null ? '-' : `${Math.round(v)} m`);
-  for (const t of rows) {
-    const team = teams.find((x) => x.id === t.teamId);
-    body.append(el('tr', {}, el('td', { textContent: team?.name ?? `Team ${t.teamId}` }),
-      el('td', { textContent: fmt(t.medianM) }), el('td', { textContent: fmt(t.p90M) }), el('td', { textContent: String(t.n) })));
+  // Afstreepstraal: de afstand van het kruispunt tot het stukje tussen twee metingen moet binnen de straal vallen.
+  const rad = veld('radiusM');
+  if (rad) {
+    // Boven 25 m telt ook een pad naast het kruispunt; daarom nooit meer dan 25 m aanraden (één boodschap).
+    const min = Math.max(rad.min || 5, Math.min(25, rad.max || 50, o.p90M));
+    let t;
+    if (rad.v < min) t = `Afstreepstraal: nu ${M(rad.v)} — overweeg ${M(min)}, anders mist de app kruispunten.`;
+    else if (rad.v > 25) t = `Afstreepstraal: nu ${M(rad.v)} — dat is groot: dan telt ook een pad vlak naast het kruispunt. Meestal is ${M(min)} genoeg.`;
+    else t = `Afstreepstraal: nu ${M(rad.v)} — dat is ruim genoeg.`;
+    if (o.p90M > 25) t += ' De GPS was soms erg onnauwkeurig; een grotere straal lost dat niet op.';
+    uit.push(t);
   }
+  // Marge: de app volgt metingen tot 2 × de marge (tracking.js), dus p90 / 2 is genoeg.
+  const marge = veld('matchToleranceM');
+  if (marge) {
+    const min = Math.max(marge.min || 1, Math.ceil(o.p90M / 2));
+    let t = marge.v >= min ? `Marge voor kruispunten en voortgang: nu ${M(marge.v)} — dat is ruim genoeg.`
+      : `Marge voor kruispunten en voortgang: nu ${M(marge.v)} — overweeg minstens ${M(min)}.`;
+    if (marge.v > 25) t += ' Let op: met een marge boven 25 m neemt opnieuw berekenen ook kruispunten naast de route mee.';
+    uit.push(t);
+  }
+  return uit;
+}
+
+function renderAdvies() {
+  const ul = document.querySelector('#acc-overzicht .bh-acc__advies');
+  if (!ul || !accOverzicht || accOverzicht.leeg || accOverzicht.teWeinig) return;
+  // Alleen regels herschrijven die echt veranderen: de live region leest anders alles opnieuw voor.
+  const regels = accAdvies(accOverzicht, $('settings-form'));
+  regels.forEach((t, i) => {
+    const li = ul.children[i];
+    if (!li) ul.append(el('li', { textContent: t }));
+    else if (li.textContent !== t) li.textContent = t;
+  });
+  while (ul.children.length > regels.length) ul.lastElementChild.remove();
+}
+
+function renderAccuracy() {
+  const box = $('acc-overzicht'); const o = accOverzicht;
+  if (!box) return;
+  if (!o) { box.replaceChildren(el('p', { className: 'ht-muted', textContent: 'Kon de metingen niet laden.' })); return; }
+  if (o.leeg) {
+    box.replaceChildren(el('p', { className: 'ht-muted',
+      textContent: 'Nog geen metingen. Na de eerste afgeronde hike zie je hier hoe nauwkeurig de GPS was.' }));
+    return;
+  }
+  if (o.teWeinig) {
+    box.replaceChildren(el('p', { className: 'ht-muted',
+      textContent: 'Nog te weinig metingen voor een algemeen beeld. Dat kan pas met metingen van minstens 3 patrouilles.' }));
+    return;
+  }
+  const datum = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) : 'zonder datum');
+  const bron = el('ul', { className: 'bh-acc__bron ht-muted' },
+    ...o.hikes.map((h) => el('li', { textContent: `${h.name} (${datum(h.date)}): ${aantal(h.n)} metingen`
+      + (h.medianM != null ? `, de helft binnen ${M(h.medianM)}, 9 van de 10 binnen ${M(h.p90M)}` : '') })),
+    el('li', { textContent: `Samen ${aantal(o.n)} metingen van patrouilles.` }));
+  const kern = el('ul', { className: 'bh-acc__kern' },
+    el('li', { textContent: `De helft van de metingen was nauwkeuriger dan ${M(o.medianM)}.` }),
+    el('li', { textContent: `9 van de 10 metingen: nauwkeuriger dan ${M(o.p90M)}.` }),
+    el('li', { textContent: `19 van de 20 metingen: nauwkeuriger dan ${M(o.p95M)}.` }));
+  const banden = el('div', { className: 'bh-acc__banden' });
+  banden.setAttribute('role', 'list'); banden.setAttribute('aria-label', 'Verdeling van de metingen');
+  o.banden.forEach((b, i) => {
+    const rij = el('div', { className: 'bh-acc__rij' },
+      el('span', { textContent: BAND_LABEL[i] }),
+      el('span', { className: 'bh-acc__balk' }, el('span', { style: `width:${b.pct}%` })),
+      el('span', { textContent: `${b.pct}%` }));
+    rij.setAttribute('role', 'listitem'); rij.children[1].setAttribute('aria-hidden', 'true');
+    banden.append(rij);
+  });
+  const advies = el('ul', { className: 'bh-acc__advies', id: 'acc-advies' });
+  advies.setAttribute('aria-live', 'polite');
+  box.replaceChildren(bron, kern,
+    el('p', { className: 'bh-acc__sub', textContent: 'Hoe vaak hoe nauwkeurig' }), banden,
+    el('p', { className: 'bh-acc__sub', textContent: 'Advies voor de instellingen' }), advies,
+    el('p', { className: 'ht-muted bh-hulp', textContent: 'Een advies, de app verandert niets zelf. Hoe nauwkeurig een plek is, meldt de telefoon zelf.' }));
+  renderAdvies();
+}
+
+async function loadAccuracy() {
+  accOverzicht = await api('/api/hikes/accuracy-overzicht');
+  renderAccuracy();
 }
 
 function wireDetail() {
@@ -545,6 +632,7 @@ function wireDetail() {
   // Ronde 2 Taak 15: wedstrijdmodus direct opslaan (los van "Instellingen opslaan"). Andere, nog niet opgeslagen velden
   // blijven staan: alleen de schakelaars die de server mee verandert (wedstrijd, afstandOverWeg) worden bijgewerkt.
   let andereWijziging = false; // onopgeslagen wijziging in een ander veld dan de wedstrijdschakelaar
+  $('settings-form').addEventListener('input', (ev) => { if (['radiusM', 'maxAccuracyM', 'matchToleranceM'].includes(ev.target.name) && accOverzicht) renderAdvies(); });
   $('settings-form').addEventListener('input', (ev) => { if (ev.target.name !== 'wedstrijd') andereWijziging = true; });
   // Ronde 3 Taak 4 (L3): zijn er al patrouilles, dan eerst een vraag; ja → de server verwijdert ze in dezelfde stap.
   const wedDialoog = $('wedstrijd-dialoog');

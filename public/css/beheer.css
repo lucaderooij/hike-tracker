@@ -52,8 +52,14 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
 .bh-instellingen .ht-veld .ht-invoer { max-width: 200px; }
 .bh-schakelrij { display: flex; align-items: center; gap: 2px; margin-top: var(--ruimte-3); }
 .bh-tabelwrap { overflow-x: auto; margin: var(--ruimte-3) 0; }
-.bh-acc caption { text-align: left; font-weight: 700; padding-bottom: var(--ruimte-2); }
-.bh-acc td:not(:first-child), .bh-acc th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.bh-acc__bron, .bh-acc__kern, .bh-acc__advies { margin: var(--ruimte-2) 0 0; padding-left: 0; list-style: none; }
+.bh-acc__kern li, .bh-acc__advies li { margin-top: var(--ruimte-1); }
+.bh-acc__banden { display: grid; grid-template-columns: auto 1fr auto; gap: var(--ruimte-1) var(--ruimte-2); align-items: center; margin-top: var(--ruimte-2); font-variant-numeric: tabular-nums; }
+.bh-acc__rij { display: contents; }
+.bh-acc__balk { height: 12px; border-radius: 6px; background: var(--lijn); overflow: hidden; }
+.bh-acc__balk > span { display: block; height: 100%; background: var(--den); }
+.bh-acc__advies li::before { content: "→ "; color: var(--den); font-weight: 700; }
+.bh-acc__sub { margin: var(--ruimte-3) 0 0; font-size: 15px; font-weight: 700; }
 .bh-groep { border-top: 1px solid var(--lijn); padding-top: var(--ruimte-3); margin-top: var(--ruimte-2); }
 .bh-groep:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
 .bh-groep__kop { margin: 0; font-size: 17px; line-height: 24px; font-weight: 700; color: var(--den); }
