@@ -63,6 +63,10 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
 .bh-team { padding: var(--ruimte-3); min-width: 0; box-shadow: none; }
 .bh-team__kop { display: flex; align-items: center; gap: var(--ruimte-3); margin-bottom: var(--ruimte-3); }
 .bh-team__kleur { font-weight: 700; }
+/* Ronde 2 Taak 9: uitgezette patrouille (niet geclaimd bij activeren). */
+.bh-team--uit { background: var(--vlak-diep); }
+.bh-team--uit .ht-schijf { opacity: .5; }
+.bh-team__uit { margin-left: auto; font-size: 14px; font-weight: 700; color: var(--inkt-zacht); }
 .bh-team__body { display: flex; gap: var(--ruimte-3); align-items: flex-start; min-width: 0; }
 .bh-team__info { display: grid; gap: var(--ruimte-2); min-width: 0; flex: 1; }
 .bh-team__info .bh-acties { margin-top: 0; }

@@ -28,6 +28,8 @@ export const WIJZIGENDE_ENDPOINTS = [
   ['team hernoemen', 'PATCH', (i) => `/api/teams/${i.teamId}`, { name: 'Anders' }],
   ['team verwijderen', 'DELETE', (i) => `/api/teams/${i.teamId}`],
   ['nieuwe teamcode', 'POST', (i) => `/api/teams/${i.teamId}/new-code`],
+  ['team aanzetten', 'POST', (i) => `/api/teams/${i.teamId}/enable`],
+  ['team uitzetten', 'POST', (i) => `/api/teams/${i.teamId}/disable`],
   ['klok team', 'POST', (i) => `/api/teams/${i.teamId}/clock`, { action: 'start' }],
   ['klok alle', 'POST', (i) => `/api/hikes/${i.hikeId}/clock`, { action: 'stop' }],
   ['klok undo_stop', 'POST', (i) => `/api/hikes/${i.hikeId}/clock`, { action: 'undo_stop' }],
@@ -66,9 +68,10 @@ async function withFinishedHike(fn) {
   repo.setRoute(hikeId, [[52.2, 4.9], [52.21, 4.91]], 1500);
   repo.replaceCheckpoints(hikeId, [0, 1, 2].map((seq) => ({ seq, lat: 52.2 + seq / 1000, lon: 4.9, routeDistanceM: seq * 100 })));
   const teamId = repo.createTeam({ hikeId, name: 'Rood', color: 'rood', code: 'AAAAAA' });
-  assert.equal((await call('POST', `/api/hikes/${hikeId}/activate`)).status, 200);
+  // Ronde 2 Taak 9: aanmelden vóór activeren (anders zet activeren het team uit).
   const tl = await call('POST', '/api/auth/team', { code: 'AAAAAA', name: 'Piet', phone: '0611111111' });
   assert.equal(tl.status, 200); tokens.team = tl.body.token;
+  assert.equal((await call('POST', `/api/hikes/${hikeId}/activate`)).status, 200);
   assert.equal((await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'start' })).status, 200);
   clock.t += 10_000;
   assert.equal((await call('POST', `/api/hikes/${hikeId}/clock`, { action: 'stop' })).status, 200);

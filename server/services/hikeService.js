@@ -70,7 +70,7 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
 
   const fastest = (hikeId) => {
     let best = null;
-    for (const t of repo.listTeams(hikeId)) {
+    for (const t of repo.actieveTeams(hikeId)) {
       const st = clockState(repo.listClockEvents(t.id), now());
       if (st.status !== 'finished') continue;
       const totalMs = totalWithCorrections(st.elapsedMs, repo.listCorrections(t.id));
@@ -84,7 +84,7 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
       return repo.listHikes()
         .sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')) || b.id - a.id)
         .map((h) => ({ id: h.id, name: h.name, date: h.date, status: h.status,
-          teamCount: repo.listTeams(h.id).length, fastest: fastest(h.id) }));
+          teamCount: repo.actieveTeams(h.id).length, fastest: fastest(h.id) }));
     },
 
     create({ name, date, copyFrom } = {}, actor) {
@@ -129,7 +129,12 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
       if (hike.status !== 'concept') fail(409, 'Alleen een concept kan geactiveerd worden');
       if (!hike.route || !repo.listTeams(hike.id).length) fail(400, 'Route of teams ontbreken');
       ensureNoOtherActive(hike.id);
-      repo.transaction(() => { setStatus(hike.id, 'active'); repo.log(hike.id, actor, 'activate', null, now()); });
+      repo.transaction(() => {
+        const at = now();
+        setStatus(hike.id, 'active');
+        const uitgezet = repo.disableUnclaimed(hike.id, at); // F14: niet-geclaimde patrouilles doen niet mee
+        repo.log(hike.id, actor, 'activate', uitgezet ? { disabledTeams: uitgezet } : null, at);
+      });
       realtime?.setActiveHike(hike.id);
       realtime?.emitHike?.(hike.id, { id: hike.id, status: 'active' });
       walkGraph?.ensure(hike.id).catch(() => {}); // achtergrond; activeren wacht hier nooit op
@@ -195,6 +200,20 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
         repo.deleteTeam(team.id);
         repo.log(team.hikeId, actor, 'team.delete', { teamId: team.id, name: team.name }, now());
       });
+    },
+
+    /** Ronde 2 Taak 9 (K6): team aan- of uitzetten, alleen bij een actieve hike. Aanzetten claimt niet. */
+    setTeamEnabled(id, enabled, actor) {
+      const team = getTeam(id);
+      const status = getHike(team.hikeId).status;
+      if (status === 'finished') fail(409, ARCHIVED_MSG);
+      if (status !== 'active') fail(409, 'Aan- en uitzetten kan alleen bij een actieve hike');
+      const at = now();
+      repo.transaction(() => {
+        repo.setTeamDisabled(team.id, enabled ? null : (team.disabledAt ?? at));
+        repo.log(team.hikeId, actor, enabled ? 'team.enable' : 'team.disable', { teamId: team.id }, at);
+      });
+      realtime?.emitHike?.(team.hikeId, { id: team.hikeId, status, teamsChanged: true });
     },
 
     newCode(id, actor) {

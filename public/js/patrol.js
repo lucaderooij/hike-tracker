@@ -96,6 +96,18 @@ function fatal(msg) {
   $('fatal-tekst').textContent = msg; $('fatal-tekst').hidden = !msg;
 }
 
+/** Ronde 2 Taak 9: aangemeld, hike nog niet begonnen → wachtscherm; geen GPS, geen Start-knop. */
+let wachten = false;
+function setWachten(aan) {
+  const wasWachten = wachten;
+  wachten = aan;
+  $('wacht').hidden = !aan;
+  $('patrol-tabs').hidden = aan;
+  if (aan) { $('view-status').hidden = true; $('view-kaart').hidden = true; }
+  else if (wasWachten) showView(document.querySelector('#patrol-tabs [aria-selected="true"]')?.dataset.view || 'status');
+  renderStatus();
+}
+
 function applyTeam(team, hike) {
   teamId = team.id;
   try { localStorage.setItem(`ht_team_${teamId}`, JSON.stringify({ team, hike })); } catch { /* negeren */ }
@@ -172,6 +184,7 @@ async function sync() {
     const data = await apiFetch('/api/patrol/status');
     if (seq !== syncSeq) return; // verouderd antwoord
     syncOk = true;
+    setWachten(false);
     fatal('');
     applyTeam(data.team, data.hike);
     applyClock(data.clock, data.serverNow);
@@ -183,7 +196,11 @@ async function sync() {
     if (seq !== syncSeq) return;
     syncOk = false;
     if (e.status === 401) backToLogin('Je sessie is verlopen of de teamcode is gewijzigd. Log opnieuw in.');
-    else if (e.status === 403) { stopTracking(); fatal(e.message || 'Deze hike is niet actief'); }
+    else if (e.status === 403 && e.data?.wachten) {
+      if (e.data.team) applyTeam(e.data.team, e.data.hike);
+      stopTracking(); fatal(''); setWachten(true);
+    } // poll elke 10 s (syncOk = false)
+    else if (e.status === 403) { setWachten(false); stopTracking(); fatal(e.message || 'Deze hike is niet actief'); }
     else fatal('Geen verbinding met de server');
   }
 }
@@ -196,7 +213,7 @@ function renderStatus() {
   const wakeWarn = !!wake && !wakeOk && document.visibilityState === 'visible';
   if (wakeWarn !== lastWakeWarn) { lastWakeWarn = wakeWarn; meld('wake', !wakeWarn ? '' : 'Scherm-aan-slot werkt niet. Houd het scherm zelf aan.'); }
   const needTap = tracking && !wakeOk && (!wake || wake.supported());
-  $('start').hidden = tracking && !needTap;
+  $('start').hidden = wachten || (tracking && !needTap);
   $('start').textContent = tracking ? 'Scherm aan houden' : 'Start tracking';
   $('wake-hint').hidden = !needTap;
   const s = lastStatus;
@@ -365,7 +382,7 @@ function showView(view) {
 
 decorate();
 for (const b of document.querySelectorAll('#patrol-tabs [data-view]')) b.addEventListener('click', () => showView(b.dataset.view));
-$('start').addEventListener('click', () => startTracking(true));
+$('start').addEventListener('click', () => { if (!wachten) startTracking(true); });
 $('relogin').addEventListener('click', () => backToLogin('Log opnieuw in met jullie teamcode.'));
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;

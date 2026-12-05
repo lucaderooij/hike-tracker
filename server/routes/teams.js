@@ -15,6 +15,8 @@ export function teamsRouter(deps) {
 
   r.patch('/:id', handle((req) => { svc.updateTeam(req.params.id, req.body ?? {}, who(req)); }));
   r.delete('/:id', handle((req) => { svc.deleteTeam(req.params.id, who(req)); }));
+  r.post('/:id/enable', handle((req) => { svc.setTeamEnabled(req.params.id, true, who(req)); }));
+  r.post('/:id/disable', handle((req) => { svc.setTeamEnabled(req.params.id, false, who(req)); }));
   r.post('/:id/new-code', handle((req) => svc.newCode(req.params.id, who(req))));
   deps.timingService ??= createTimingService(deps);
   const timing = deps.timingService;

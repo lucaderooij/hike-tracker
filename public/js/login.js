@@ -104,6 +104,8 @@ async function resume() {
       const me = await apiFetch('/api/auth/me');
       if (TARGET[me.role]) { location.replace(TARGET[me.role]); return; }
     } catch (e) {
+      // Ronde 2 Taak 9: aangemeld bij een hike die nog niet begonnen is → patrouillescherm wacht.
+      if (e.status === 403 && e.data?.wachten) { location.replace('/patrol.html'); return; }
       if (e.status === 401 || e.status === 403) setToken(null);
     }
   }

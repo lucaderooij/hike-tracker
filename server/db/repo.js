@@ -18,7 +18,8 @@ const cpRow = (r) => r && {
   routeDistanceM: r.route_distance_m, source: r.source, osmNodeId: r.osm_node_id,
   techniqueLabel: r.technique_label ?? null,
 };
-const teamRow = (r) => r && { id: r.id, hikeId: r.hike_id, name: r.name, color: r.color, code: r.code };
+const teamRow = (r) => r && { id: r.id, hikeId: r.hike_id, name: r.name, color: r.color, code: r.code,
+  claimedAt: r.claimed_at ?? null, disabledAt: r.disabled_at ?? null };
 const fixRow = (r) => r && {
   id: r.id, hikeId: r.hike_id, teamId: r.team_id, leidingName: r.leiding_name,
   lat: r.lat, lon: r.lon, accuracy: r.accuracy, ts: r.ts, receivedAt: r.received_at,
@@ -124,6 +125,12 @@ export function createRepo(db) {
       ins('INSERT INTO teams (hike_id, name, color, code) VALUES (?,?,?,?)', hikeId, name, color, code),
     getTeam: (id) => teamRow(one('SELECT * FROM teams WHERE id = ?', id)),
     listTeams: (hikeId) => all('SELECT * FROM teams WHERE hike_id = ? ORDER BY id', hikeId).map(teamRow),
+    // Ronde 2 Taak 9: alleen aangezette teams (live, uitslag, export, meldingen, klassement, alle-knoppen, archief).
+    actieveTeams: (hikeId) => all('SELECT * FROM teams WHERE hike_id = ? AND disabled_at IS NULL ORDER BY id', hikeId).map(teamRow),
+    claimTeam: (id, at) => { db.prepare('UPDATE teams SET claimed_at = ? WHERE id = ? AND claimed_at IS NULL').run(at, id); },
+    setTeamDisabled: (id, at) => { db.prepare('UPDATE teams SET disabled_at = ? WHERE id = ?').run(at, id); },
+    disableUnclaimed: (hikeId, at) => num(db.prepare(
+      'UPDATE teams SET disabled_at = ? WHERE hike_id = ? AND claimed_at IS NULL AND disabled_at IS NULL').run(at, hikeId).changes),
     getTeamByCode: (code) => teamRow(one('SELECT * FROM teams WHERE code = ?', code)),
     updateTeam: (id, patch) => patchRow('teams', TEAM_COLS, id, patch),
     deleteTeam: (id) => { db.prepare('DELETE FROM teams WHERE id = ?').run(id); },
@@ -189,7 +196,7 @@ export function createRepo(db) {
     listAlerts(hikeId, { open } = {}) {
       const openSql = open ? 'AND a.dismissed_at IS NULL' : '';
       return all(`SELECT a.* FROM alerts a JOIN teams t ON t.id = a.team_id
-        WHERE t.hike_id = ? ${openSql} ORDER BY a.created_at, a.id`, hikeId).map(alertRow);
+        WHERE t.hike_id = ? AND t.disabled_at IS NULL ${openSql} ORDER BY a.created_at, a.id`, hikeId).map(alertRow);
     },
     getAlert: (id) => { const r = one('SELECT * FROM alerts WHERE id = ?', id); return r && alertRow(r); },
     maxAlertN: (teamId, refAt, kind = 'no_checkpoint') =>

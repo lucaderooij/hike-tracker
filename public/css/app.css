@@ -66,6 +66,10 @@ body.ht { background: var(--grond); }
   padding: max(16px, env(safe-area-inset-top)) var(--ruimte-4) var(--ruimte-4);
   background: linear-gradient(to top, var(--grond) 30%, transparent);
 }
+/* Ronde 2 Taak 9: wachtscherm (aangemeld, hike nog niet begonnen). */
+.patrouille__wacht { padding: var(--ruimte-4); }
+.patrouille__wacht h2 { margin: 0 0 var(--ruimte-2); }
+.patrouille__wacht p { margin: 0; }
 .patrouille__team { display: flex; align-items: center; gap: var(--ruimte-3); min-width: 0; }
 .patrouille__schijf { width: 44px; height: 44px; font-size: 18px; }
 .patrouille__naam { margin: 0; min-width: 0; font-size: 34px; line-height: 38px; overflow-wrap: anywhere; }

@@ -33,6 +33,9 @@ async function readyHike(call, repo, name = 'Abcoude') {
   repo.setRoute(body.id, [[52.2, 4.9], [52.21, 4.91]], 1500);
   repo.replaceCheckpoints(body.id, [{ seq: 1, lat: 52.2, lon: 4.9 }]);
   const t = await call('POST', `/api/hikes/${body.id}/teams`, { name: 'Rood team', color: 'rood' });
+  // Ronde 2 Taak 9: geclaimd, anders zet activeren het team uit. Direct in de repo: inloggen zou contacten opslaan,
+  // en de tests hieronder rekenen op teams zonder contact.
+  repo.claimTeam(t.body.id, 1);
   return { hikeId: body.id, teamId: t.body.id };
 }
 
@@ -196,6 +199,7 @@ test('Uitbreiding Taak 9: /live levert contacts per team en phone per leiding; z
   withServer(async ({ base, call, repo }) => {
     const { hikeId, teamId } = await readyHike(call, repo);
     const t2 = (await call('POST', `/api/hikes/${hikeId}/teams`, { name: 'Geel', color: 'geel' })).body.id;
+    repo.claimTeam(t2, 1); // zonder contact (zie readyHike)
     assert.equal((await call('POST', `/api/hikes/${hikeId}/activate`)).status, 200);
     const code = (await call('GET', `/api/hikes/${hikeId}`)).body.teams.find((t) => t.id === teamId).code;
     const loginTeam = (name, phone) => fetch(base + '/api/auth/team', { method: 'POST',

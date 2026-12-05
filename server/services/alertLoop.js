@@ -70,7 +70,7 @@ export function createAlertLoop({ repo, realtime, tracking, now = Date.now, inte
       const t = now();
       if (t < graceUntil) return;
       const cps = repo.listCheckpoints(hike.id);
-      for (const team of repo.listTeams(hike.id)) {
+      for (const team of repo.actieveTeams(hike.id)) {
         try { checkTeam(hike, team, cps, t); } catch (e) { console.error('alertLoop', e); }
       }
     } catch (e) { console.error('alertLoop', e); }

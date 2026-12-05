@@ -41,6 +41,18 @@ const MIGRATIONS = [
     opgehaald_op INTEGER NOT NULL,
     json TEXT NOT NULL
   );`),
+  // Ronde 2 Taak 9 (F14, K6): geclaimd (eerste teamlogin) en uitgezet (bij activeren niet geclaimd).
+  // Bestaande teams met fixes of contacten gelden als geclaimd (vroegste bekende moment). disabled_at wordt hier nooit gezet.
+  (db) => {
+    if (hasColumn(db, 'teams', 'claimed_at')) return;
+    db.exec(`ALTER TABLE teams ADD COLUMN claimed_at INTEGER NULL`);
+    db.exec(`UPDATE teams SET claimed_at = (SELECT MIN(x) FROM (
+        SELECT MIN(ts) AS x FROM fixes WHERE fixes.team_id = teams.id
+        UNION ALL SELECT MIN(updated_at) FROM contacts WHERE contacts.team_id = teams.id))
+      WHERE EXISTS (SELECT 1 FROM fixes WHERE fixes.team_id = teams.id)
+         OR EXISTS (SELECT 1 FROM contacts WHERE contacts.team_id = teams.id)`);
+  },
+  addColumn('teams', 'disabled_at', 'INTEGER NULL'),
   // Ronde 2 Taak 8 (F19): contacten (en later chatberichten) van al afgeronde hikes wissen. Draait bij elke start; idempotent.
   wisPersoonsgegevensAfgerond,
 ];

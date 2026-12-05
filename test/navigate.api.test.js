@@ -36,6 +36,8 @@ const setupHike = async ({ repo, post, leiding }) => {
   const hikeId = repo.createHike({ name: 'Abcoude' });
   repo.setRoute(hikeId, route, 4000);
   const teamId = repo.createTeam({ hikeId, name: 'Rood', color: 'rood', code: 'ABC234' });
+  // Ronde 2 Taak 9: aanmelden vóór activeren (anders zet activeren het team uit).
+  assert.equal((await post('/api/auth/team', { code: 'ABC234', name: 'Piet', phone: '0611111111' })).status, 200);
   const r = await post(`/api/hikes/${hikeId}/activate`, {}, leiding);
   assert.equal(r.status, 200);
   return { hikeId, teamId };

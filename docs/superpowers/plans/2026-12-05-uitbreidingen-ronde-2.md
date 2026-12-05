@@ -312,10 +312,10 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
 - Produces: `team.claimedAt`, `team.disabledAt`; `POST /api/teams/:id/enable` en `/disable` (leiding, alleen bij actieve hike).
 
 **Definition of Done:**
-- [ ] Inloggen met een teamcode zet `claimed_at` (eerste keer); bestaande teams met contacten of fixes gelden na migratie als geclaimd.
-- [ ] Activeren van een hike zet elk niet-geclaimd team uit; uitgezette teams staan nergens: niet op de live kaart, niet in Teams, filters, klassement, meldingen, alle-knoppen, archief, CSV/GPX-export. Lever één helper `actieveTeams(hikeId)` die Taak 14 (vakjes) en Taak 16 ("x van y") gebruiken.
-- [ ] Inloggen met een uitgezette code geeft de melding uit K6; leiding kan het team in beheer weer aanzetten zolang de hike actief is, daarna kan inloggen meteen.
-- [ ] Test: hike met 4 teams waarvan 2 geclaimd → na activeren tonen `/live` en `/results` er 2; aanzetten → 3.
+- [x] Inloggen met een teamcode zet `claimed_at` (eerste keer); bestaande teams met contacten of fixes gelden na migratie als geclaimd. — `test/teams.claim.test.js` (login + migratie)
+- [x] Activeren van een hike zet elk niet-geclaimd team uit; uitgezette teams staan nergens: niet op de live kaart, niet in Teams, filters, klassement, meldingen, alle-knoppen, archief, CSV/GPX-export. Lever één helper `actieveTeams(hikeId)` die Taak 14 (vakjes) en Taak 16 ("x van y") gebruiken. — `repo.actieveTeams` in live/tracks/results/CSV/GPX/accuracy/alertLoop/Stop-Start alle/hikelijst/listAlerts; browser 375 px: leidingscherm toonde 2 van 4
+- [x] Inloggen met een uitgezette code geeft de melding uit K6; leiding kan het team in beheer weer aanzetten zolang de hike actief is, daarna kan inloggen meteen. — test (403 + K6-tekst, enable → login 200); beheer 375 px: 'Doet niet mee' + Aanzetten
+- [x] Test: hike met 4 teams waarvan 2 geclaimd → na activeren tonen `/live` en `/results` er 2; aanzetten → 3. — `test/teams.claim.test.js`
 
 ### Taak 10: Live kaart voor patrouilles als instelling
 

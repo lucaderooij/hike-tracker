@@ -130,6 +130,8 @@ async function setupHike(o, gpxXml, fallbackCps) {
   const settings = { maxSpeedMps: speedSetting(o.speed), ...(o.settings ?? {}) };
   await api(o.url, 'PATCH', `/api/hikes/${id}`, { token, body: { settings } });
   console.log(`[setup] instellingen ${JSON.stringify(settings)}`);
+  // Ronde 2 Taak 9: patrouilles melden zich aan vóór activeren (wie niet aangemeld is, doet niet mee).
+  for (const code of codes) await api(o.url, 'POST', '/api/auth/team', { body: { code, name: 'Simulator', phone: '0600000000' } });
   await api(o.url, 'POST', `/api/hikes/${id}/activate`, { token });
   const detail = await api(o.url, 'GET', `/api/hikes/${id}`, { token });
   console.log(`[setup] hike ${id} actief, ${detail.checkpoints.length} checkpoints, codes: ${codes.join(',')}`);

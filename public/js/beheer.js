@@ -200,6 +200,20 @@ function teamItem(t, st) {
     });
     actions.append(nc);
   }
+  // Ronde 2 Taak 9 (F14, K6): bij een actieve hike een patrouille aan- of uitzetten.
+  const uit = st === 'active' && t.disabledAt != null;
+  if (st === 'active') {
+    const knop = el('button', { type: 'button', className: `ht-btn ${uit ? 'ht-btn--primair' : 'ht-btn--secundair'} ht-btn--klein`,
+      textContent: uit ? 'Aanzetten' : 'Uitzetten' });
+    knop.addEventListener('click', async () => {
+      if (!uit && !confirm(`${t.name} uitzetten? De patrouille verdwijnt van de kaart en kan niet meer inloggen.`)) return;
+      if (await api(`/api/teams/${t.id}/${uit ? 'enable' : 'disable'}`, { method: 'POST' })) {
+        say(uit ? `${t.name} doet weer mee` : `${t.name} doet niet meer mee`);
+        await reload();
+      }
+    });
+    actions.append(knop);
+  }
   if (st === 'concept') {
     const del = el('button', { type: 'button', className: 'ht-btn ht-btn--gevaar ht-btn--klein', textContent: 'Verwijderen' });
     del.addEventListener('click', async () => {
@@ -208,8 +222,9 @@ function teamItem(t, st) {
     });
     actions.append(del);
   }
-  return el('li', { className: 'ht-kaart bh-team' },
-    el('div', { className: 'bh-team__kop' }, disc, el('span', { className: 'bh-team__kleur', textContent: TEAM_NAME[t.color] ?? t.color })),
+  return el('li', { className: `ht-kaart bh-team${uit ? ' bh-team--uit' : ''}` },
+    el('div', { className: 'bh-team__kop' }, disc, el('span', { className: 'bh-team__kleur', textContent: TEAM_NAME[t.color] ?? t.color }),
+      uit ? el('span', { className: 'bh-team__uit', textContent: 'Doet niet mee' }) : ''),
     name,
     el('div', { className: 'bh-team__body' },
       el('div', { className: 'bh-qrvlak' }, img),
@@ -368,11 +383,20 @@ function wireDetail() {
     }
   });
   const lifecycle = (id, action, confirmText, after) => $(id).addEventListener('click', async () => {
-    if (confirmText && !confirm(confirmText())) return;
+    const vraag = confirmText ? await confirmText() : '';
+    if (vraag && !confirm(vraag)) return;
     const r = await api(`/api/hikes/${hikeId}${action}`, { method: action ? 'POST' : 'DELETE' });
     if (r) { if (after) after(); else { say('Gelukt'); await reload(); } }
   });
-  lifecycle('btn-activate', '/activate');
+  // Ronde 2 Taak 9: niet-aangemelde patrouilles doen na activeren niet mee → eerst vragen (actuele stand ophalen).
+  lifecycle('btn-activate', '/activate', async () => {
+    const d = await api(`/api/hikes/${hikeId}`);
+    const los = (d?.teams ?? state.teams).filter((t) => t.claimedAt == null);
+    if (!los.length) return '';
+    return `${los.length === 1 ? '1 patrouille is' : `${los.length} patrouilles zijn`} nog niet aangemeld: `
+      + `${los.map((t) => t.name).join(', ')}. ${los.length === 1 ? 'Die doet' : 'Die doen'} dan niet mee. `
+      + 'Je kunt ze later weer aanzetten. Toch starten?';
+  });
   lifecycle('btn-finish', '/finish', () => 'Na afronden gaat de hike naar het archief en kun je niets meer wijzigen.',
     () => { location.href = `/hike.html?id=${hikeId}`; });
   lifecycle('btn-delete', '', () => `Hike "${state.hike.name}" definitief verwijderen? Dit kan niet ongedaan worden.`,

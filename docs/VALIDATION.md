@@ -24,7 +24,7 @@ Testnamen verwijzen naar `test/<bestand>.test.js`; "Browser" = generale repetiti
 
 | Eis | Hoe gevalideerd | Resultaat |
 |---|---|---|
-| Aanmelden met teamcode; sessie blijft bewaard | `auth`: "team login: unknown 401, concept 403, active 200 + cookie, me works"; Browser: inloggen, herladen blijft ingelogd | ✅ |
+| Aanmelden met teamcode; sessie blijft bewaard | `auth`: "team login: unknown 401, concept 200 (aanmelden, wachten), active 200 + cookie, me works"; Browser: inloggen, herladen blijft ingelogd | ✅ |
 | QR-code vult de code in | Browser: QR-titel-URL `/?code=…` logt in; Beheer toont QR (`hikes.api`: "teams: … new code, qr") | ⚠️ Scannen met echte camera niet getest (actie gebruiker) |
 | Locatietoestemming + Wake Lock + instructie "scherm open laten" | Browser: wake-lock-hint en instructie zichtbaar | ⚠️ Echte toestemming/wake lock alleen op telefoon te testen |
 | Teamnaam, status tracking actief/gepauzeerd | Browser: patrouillescherm blauw tijdens repetitie | ✅ |
@@ -70,7 +70,7 @@ Testnamen verwijzen naar `test/<bestand>.test.js`; "Browser" = generale repetiti
 | Levenscyclus concept → actief → afgerond | `hikes.api`: "lifecycle concept -> active -> finished -> active -> finished…" | ✅ |
 | Kopie van eerdere hike (nieuwe codes) | `hikes.api`: "copyFrom copies route, checkpoints, settings, teams with new codes" | ✅ |
 | Maar één hike tegelijk actief | `hikes.api`: "…second activation 409", "reopen blocked when another hike is active"; `repo`: "R10: at most one active hike" | ✅ |
-| Alleen actieve hike accepteert teamcodes/locaties | `auth`: "concept 403"; `tracking`: "team of non-active hike -> 403" | ✅ |
+| Alleen actieve hike accepteert locaties; teamcode aanmelden mag ook bij concept (wachtscherm), niet bij afgerond | `auth`: "concept 200 (aanmelden, wachten)"; `teams.claim`: "aanmelden op concept: locatie posten 403 (wachten), na activeren 200"; `tracking`: "team of non-active hike -> 403" | ✅ |
 | Afronden: klokken stoppen, codes ongeldig, alleen-lezen | `hikes.api`: lifecycle + "team create/delete only in concept; edits blocked when finished"; Browser: patrouille "Gefinisht — eindtijd 0:05:47", detail read-only | ✅ |
 | Heropenen en opnieuw afronden | `hikes.api`: lifecycle; Browser | ✅ |
 | Geschiedenislijst: naam, datum, status, teams, snelste | Browser: "Snelste: Gele Gieren (0:02:14)" | ⚠️ Hikes zonder datum komen onderaan |

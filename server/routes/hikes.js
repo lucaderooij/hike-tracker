@@ -61,7 +61,7 @@ export function hikesRouter(deps) {
     if (!hike) throw new HttpError(404, 'Niet gevonden');
     const t = now();
     const checkpoints = repo.listCheckpoints(hike.id);
-    const teams = repo.listTeams(hike.id).map((team) => {
+    const teams = repo.actieveTeams(hike.id).map((team) => {
       const clock = clockState(repo.listClockEvents(team.id), t);
       const corrections = repo.listCorrections(team.id);
       return { id: team.id, name: team.name, color: team.color, lastFix: repo.lastFix(team.id),
@@ -82,7 +82,7 @@ export function hikesRouter(deps) {
   r.get('/:id/accuracy', handle((req) => {
     const hike = deps.repo.getHike(Number(req.params.id));
     if (!hike) throw new HttpError(404, 'Niet gevonden');
-    return { teams: deps.repo.listTeams(hike.id).map((t) => accuracyStats(t.id,
+    return { teams: deps.repo.actieveTeams(hike.id).map((t) => accuracyStats(t.id,
       deps.repo.listFixes({ hikeId: hike.id, teamId: t.id }).map((f) => f.accuracy))) };
   }));
   r.post('/:id/teams', handle((req) => svc.createTeam(req.params.id, req.body ?? {}, who(req))));

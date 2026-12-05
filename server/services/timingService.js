@@ -88,7 +88,7 @@ export function createTimingService({ repo, realtime, tracking, now = Date.now }
           repo.log(hike.id, by, 'clock.all.undo_stop', { applied, restored }, t);
           return;
         }
-        for (const team of repo.listTeams(hike.id)) {
+        for (const team of repo.actieveTeams(hike.id)) {
           const events = repo.listClockEvents(team.id);
           const status = clockState(events, t).status;
           if (!ALL_FROM[action].includes(status) || !canApply(events, action).ok) {

@@ -54,15 +54,20 @@ async function withServer(fn) {
   }
 }
 
-test('team login: unknown 401, concept 403, active 200 + cookie, me works', () => withServer(async ({ base, post, repo }) => {
+test('team login: unknown 401, concept 200 (aanmelden, wachten), active 200 + cookie, me works', () => withServer(async ({ base, post, repo }) => {
   const hikeId = repo.createHike({ name: 'Abcoude' });
   const teamId = repo.createTeam({ hikeId, name: 'Rood', color: 'rood', code: 'ABC234' });
   let r = await post('/api/auth/team', { code: 'ZZZZZZ' });
   assert.equal(r.status, 401); assert.deepEqual(await r.json(), { error: 'Onbekende teamcode' });
   r = await post('/api/auth/team', {});
   assert.equal(r.status, 401); assert.deepEqual(await r.json(), { error: 'Onbekende teamcode' });
+  // Ronde 2 Taak 9: aanmelden bij een concept-hike mag (claimt het team); /me zegt dan "wachten".
   r = await post('/api/auth/team', { code: 'ABC234', ...P });
-  assert.equal(r.status, 403); assert.deepEqual(await r.json(), { error: 'Deze hike is niet actief' });
+  assert.equal(r.status, 200);
+  assert.ok(repo.getTeam(teamId).claimedAt != null);
+  const wacht = await fetch(base + '/api/auth/me', { headers: { cookie: r.headers.get('set-cookie').split(';')[0] } });
+  assert.equal(wacht.status, 403); assert.deepEqual(await wacht.json(), { error: 'De hike is nog niet begonnen.', wachten: true,
+    team: { id: teamId, name: 'Rood', color: 'rood' }, hike: { name: 'Abcoude' } });
   repo.setHikeStatus(hikeId, 'active');
   r = await post('/api/auth/team', { code: ' abc234 ', ...P });
   assert.equal(r.status, 200);

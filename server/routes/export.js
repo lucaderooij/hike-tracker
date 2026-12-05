@@ -16,7 +16,7 @@ export function exportRouter({ repo, tracking, now = Date.now }) {
     const hike = hikeOf(hikeId);
     const checkpoints = repo.listCheckpoints(hike.id);
     const t = now();
-    const teams = repo.listTeams(hike.id).map((team) => ({
+    const teams = repo.actieveTeams(hike.id).map((team) => ({
       team, statuses: tracking.progressOf(team, checkpoints).statuses,
       statusTimeline: statusTimeline({ checkpointCount: checkpoints.length,
         hits: repo.listHits(team.id), overrides: repo.listOverrides(team.id) }),
@@ -35,7 +35,7 @@ export function exportRouter({ repo, tracking, now = Date.now }) {
     // Uitbreiding Taak 16: ?matched=1 → ook het spoor over de weg (zelfde, gecachete matching als de afstand);
     // null zonder wegennet of zonder bruikbare punten.
     const withMatched = req.query.matched === '1', t = now();
-    return { teams: repo.listTeams(hike.id).map((team) => {
+    return { teams: repo.actieveTeams(hike.id).map((team) => {
       const out = { id: team.id, name: team.name, color: team.color,
         fixes: decimateFixes(repo.listFixes({ hikeId: hike.id, teamId: team.id }).filter(usable), 5000).map((f) => [f.lat, f.lon, f.ts]) };
       if (withMatched) {
@@ -56,7 +56,7 @@ export function exportRouter({ repo, tracking, now = Date.now }) {
 
   r.get('/teams/:id/track.gpx', leiding, handle((req, res) => {
     const team = repo.getTeam(Number(req.params.id));
-    if (!team) throw new HttpError(404, 'Niet gevonden');
+    if (!team || team.disabledAt != null) throw new HttpError(404, 'Niet gevonden'); // uitgezet: niet in export (Taak 9)
     // Zelfde filter als /tracks: onnauwkeurige fixes weg, fixes zonder accuracy houden.
     const maxAcc = repo.getHike(team.hikeId)?.settings?.maxAccuracyM ?? 50;
     const fixes = repo.listFixes({ hikeId: team.hikeId, teamId: team.id })

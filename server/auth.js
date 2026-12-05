@@ -85,12 +85,19 @@ export function codeFingerprint(code, secret) {
   return createHmac('sha256', secret).update(`code:${code}`).digest('base64url').slice(0, 8);
 }
 
-/** Controleert een team-token tegen de actuele DB-stand. Levert {team, hike} of {status, error}. */
+// Ronde 2 Taak 9 (K6): melding bij inloggen met de code van een uitgezette patrouille.
+export const DISABLED_MSG = 'Deze patrouille doet niet mee. Vraag de leiding om hem aan te zetten.';
+// Ronde 2 Taak 9 (fix): aangemeld bij een concept-hike → patrouillescherm wacht (`wachten: true` in het 403-antwoord).
+export const WACHT_MSG = 'De hike is nog niet begonnen.';
+
+/** Controleert een team-token tegen de actuele DB-stand. Levert {team, hike} of {status, error[, wachten]}. */
 export function checkActiveTeam(repo, user, secret) {
   const team = user?.teamId != null ? repo.getTeam(user.teamId) : null;
   if (!team || team.hikeId !== user.hikeId || typeof user.cf !== 'string'
     || !safeEqual(user.cf, codeFingerprint(team.code, secret))) return { status: 401, error: 'Niet ingelogd' };
   const hike = repo.getHike(team.hikeId);
+  if (team.disabledAt != null) return { status: 403, error: DISABLED_MSG };
+  if (hike?.status === 'concept') return { status: 403, error: WACHT_MSG, wachten: true, team, hike };
   if (!hike || hike.status !== 'active') return { status: 403, error: 'Deze hike is niet actief' };
   return { team, hike };
 }
@@ -100,7 +107,11 @@ export function requireActiveTeam(req, res, next) {
   if (req.user?.role !== 'team') return next();
   const { repo, config } = req.app.locals.deps;
   const r = checkActiveTeam(repo, req.user, config.tokenSecret);
-  if (r.error) return res.status(r.status).json({ error: r.error });
+  if (r.error) {
+    // Wachten (concept): eigen teamnaam/kleur en hikenaam mee, zodat het wachtscherm die kan tonen.
+    return res.status(r.status).json(!r.wachten ? { error: r.error } : { error: r.error, wachten: true,
+      team: { id: r.team.id, name: r.team.name, color: r.team.color }, hike: { name: r.hike.name } });
+  }
   req.team = r.team; req.hike = r.hike;
   next();
 }

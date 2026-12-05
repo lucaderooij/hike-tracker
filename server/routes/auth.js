@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { signToken, safeEqual, setTokenCookie, requireRole, requireActiveTeam, codeFingerprint } from '../auth.js';
+import { signToken, safeEqual, setTokenCookie, requireRole, requireActiveTeam, codeFingerprint, DISABLED_MSG } from '../auth.js';
 import { normalizePhone } from '../logic/phone.js';
 
 /** Naam + telefoon uit de body; levert { name, phone } of { error }. */
@@ -11,7 +11,7 @@ function readContact(body) {
   return { name, phone };
 }
 
-export function authRouter({ repo, config, realtime }) {
+export function authRouter({ repo, config, realtime, now = Date.now }) {
   const r = Router();
 
   /** Slaat het contact op voor dit team / deze leiding; geeft het contact-id (token-claim `cid`). */
@@ -41,9 +41,12 @@ export function authRouter({ repo, config, realtime }) {
     const team = code ? repo.getTeamByCode(code) : null;
     if (!team) return res.status(401).json({ error: 'Onbekende teamcode' });
     const hike = repo.getHike(team.hikeId);
-    if (!hike || hike.status !== 'active') return res.status(403).json({ error: 'Deze hike is niet actief' });
+    // Ronde 2 Taak 9 (fix): aanmelden mag al bij een concept-hike (zo wordt een patrouille geclaimd vóór het starten).
+    if (!hike || (hike.status !== 'active' && hike.status !== 'concept')) return res.status(403).json({ error: 'Deze hike is niet actief' });
+    if (team.disabledAt != null) return res.status(403).json({ error: DISABLED_MSG });
     const contact = readContact(req.body);
     if (contact.error) return res.status(400).json({ error: contact.error });
+    repo.claimTeam(team.id, now()); // F14: eerste login = geclaimd
     const user = { role: 'team', teamId: team.id, hikeId: hike.id, cf: codeFingerprint(team.code, config.tokenSecret) };
     const token = issue(req, res, { ...user, cid: storeContact(user, contact) });
     res.json({ token, team: { id: team.id, name: team.name, color: team.color }, hike: { id: hike.id, name: hike.name } });
