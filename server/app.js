@@ -15,13 +15,14 @@ import { createTracking } from './services/tracking.js';
 import { createWalkGraph } from './services/walkGraph.js';
 import { createOsmData } from './services/osmData.js';
 import { navigateRouter } from './routes/navigate.js';
+import { osmRouter } from './routes/osm.js';
 import { verifyToken } from './auth.js';
 import { fileURLToPath } from 'node:url';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 const leafletDir = fileURLToPath(new URL('../node_modules/leaflet/dist', import.meta.url));
 
-export function createApp({ db, config, fetchOverpass, now = Date.now } = {}) {
+export function createApp({ db, config, fetchOverpass, osmLocal = null, now = Date.now } = {}) {
   const app = express();
   app.set('trust proxy', true); // Tailscale Funnel: X-Forwarded-Proto
   app.disable('x-powered-by');
@@ -36,15 +37,16 @@ export function createApp({ db, config, fetchOverpass, now = Date.now } = {}) {
   const httpServer = createServer(app);
   const io = new Server(httpServer);
   const realtime = createRealtime(io, { verifyToken, secret: config?.tokenSecret, repo });
-  const osmData = repo && fetchOverpass ? createOsmData({ repo, fetchOverpass, now }) : null;
+  const osmData = repo && fetchOverpass ? createOsmData({ repo, fetchOverpass, local: osmLocal, now }) : null;
   const walkGraph = repo ? createWalkGraph({ repo, fetchOverpass, osmData, now }) : null;
   const tracking = repo ? createTracking({ repo, realtime, now, walkGraph }) : null;
-  app.locals.deps = { db, repo, config, fetchOverpass, osmData, now, realtime, tracking, walkGraph };
+  app.locals.deps = { db, repo, config, fetchOverpass, osmData, osmLocal, now, realtime, tracking, walkGraph };
 
   app.use(express.static(publicDir));
   app.use('/vendor/leaflet', express.static(leafletDir));
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRouter(app.locals.deps));
+  if (osmLocal) app.use('/api/osm', osmRouter(app.locals.deps));
   if (repo) {
     app.use('/api/hikes', navigateRouter(app.locals.deps));
     app.use('/api/hikes', hikesRouter(app.locals.deps));

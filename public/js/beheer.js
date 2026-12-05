@@ -72,6 +72,7 @@ async function showList() {
     ul.append(el('li', {}, a));
     form.copyFrom.append(el('option', { value: h.id, textContent: `${h.name} (${h.date ?? '-'})` }));
   }
+  loadOsm();
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const body = { name: form.name.value, date: form.date.value };
@@ -433,6 +434,48 @@ function followCompute(job) {
   };
   computeTimer = setInterval(tick, 1000);
 }
+
+/* ---- Ronde 2 Taak 1c: lokale kaartdata (status en bijwerken) ---- */
+let osmTimer = null, osmMax = 0;
+const datum = (ms) => new Date(ms).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
+function showOsm(st) {
+  const l = st?.lokaal;
+  $('osm-status').textContent = l ? `Lokale kaartdata: ${l.regioNaam}, bijgewerkt op ${datum(l.bijgewerktOp ?? l.verwerktOp)}.`
+    : 'Geen lokale kaartdata — kaartdata komt van internet (Overpass).';
+  const job = st?.job, busy = job?.state === 'bezig';
+  $('btn-osm').disabled = busy;
+  $('osm-voortgang').hidden = !busy;
+  if (!busy) { osmMax = 0; return; }
+  osmMax = Math.max(osmMax, job.procent ?? 0);
+  $('osm-stap').textContent = job.message || 'Bezig…';
+  $('osm-procent').textContent = `${osmMax}%`;
+  $('osm-vul').style.width = `${osmMax}%`;
+}
+function followOsm() {
+  clearInterval(osmTimer);
+  osmTimer = setInterval(async () => {
+    const st = await api('/api/osm', {}, () => true);
+    if (!st) return;
+    showOsm(st);
+    if (st.job?.state === 'bezig') return;
+    clearInterval(osmTimer);
+    if (st.job?.state === 'klaar') say(st.job.message);
+    else if (st.job?.state === 'mislukt') say(st.job.message, true);
+  }, 1000);
+}
+async function loadOsm() {
+  const st = await api('/api/osm', {}, () => true);
+  if (!st) { $('osm-status').textContent = 'De status van de kaartdata is nu niet te zien.'; return; }
+  showOsm(st);
+  if (st.job?.state === 'bezig') followOsm();
+}
+$('btn-osm').addEventListener('click', async () => {
+  if (!confirm('De nieuwste kaartdata downloaden en verwerken? Dit duurt een paar minuten.')) return;
+  const r = await api('/api/osm/bijwerken', { method: 'POST' });
+  if (!r) return;
+  showOsm({ lokaal: null, ...(await api('/api/osm', {}, () => true)), job: r.job });
+  followOsm();
+});
 
 decorate();
 

@@ -100,6 +100,59 @@ docker run --rm --user root -v hike-tracker_hike-data:/data -v "%cd%:/backup" hi
 docker compose start
 ```
 
+## 4b. Lokale kaartdata (wegennet, Ronde 2 Taak 1c)
+
+De app zoekt wegen en paden (voor kruispunten en voor afstand/navigatie) eerst op in een eigen bestand met het wegennet van
+Nederland: `osm.db` in hetzelfde volume als de database (`/app/data/osm.db`, apart van `hike-tracker.db`). Valt het gebied van een
+route (route + 1500 m) niet helemaal binnen Nederland (de grens uit `netherlands.poly` van Geofabrik), dan gebruikt de app
+zoals vroeger Overpass via internet. Het bestand overleeft `docker compose up -d --build` (het staat in het volume, niet in het image).
+
+**Status**: Beheer → kaart "Kaartdata": *Lokale kaartdata: Nederland, bijgewerkt op …* (datum van de Geofabrik-gegevens) of
+*Geen lokale kaartdata — kaartdata komt van internet (Overpass)*. De server logt hetzelfde bij het starten.
+
+**Eerste import** (eenmalig, vanuit een al gedownload bestand; het gaat ook met de knop "Kaartdata bijwerken", zie hieronder).
+Download `netherlands-latest.osm.pbf` (± 1,4 GB) en `netherlands.poly` van https://download.geofabrik.de/europe/ (controleer het
+md5-getal uit `netherlands-latest.osm.pbf.md5`). Kopieer ze in het volume en importeer in de draaiende container (PowerShell, vanuit
+de map met de bestanden; de server blijft draaien en pakt `osm.db` bij de volgende opzoeking op):
+
+```
+docker cp netherlands-latest.osm.pbf hike-tracker-hike-tracker-1:/app/data/
+docker cp netherlands.poly hike-tracker-hike-tracker-1:/app/data/
+docker compose exec -u root hike-tracker chown node:node /app/data/netherlands-latest.osm.pbf /app/data/netherlands.poly
+docker compose exec hike-tracker node server/osm-import.js /app/data/netherlands-latest.osm.pbf /app/data/netherlands.poly
+docker compose exec hike-tracker rm /app/data/netherlands-latest.osm.pbf /app/data/netherlands.poly
+docker compose logs --tail 20
+```
+
+De import duurt ± 4 minuten (gemeten op deze pc) en toont de voortgang in procenten. Daarna moet Beheer "Lokale kaartdata:
+Nederland, bijgewerkt op …" tonen. Zonder Docker (ontwikkelen): `DATA_DIR=./data node server/osm-import.js <pbf> <poly>`.
+
+**Bijwerken**: Beheer → "Kaartdata bijwerken". De server downloadt `netherlands-latest.osm.pbf`, `.md5` en `netherlands.poly` van
+Geofabrik, controleert het md5-getal, verwerkt het bestand op de achtergrond (worker thread; een lopende hike merkt er niets van) naar
+`osm.db.nieuw` en wisselt pas daarna in één stap om. Mislukt iets, dan blijft de oude kaartdata gewoon werken en verschijnt een
+melding. Het PBF-bestand wordt na afloop verwijderd. Advies: elke paar weken bijwerken en niet vlak vóór een hike. Kruispunten van
+bestaande hikes veranderen niet door bijwerken; alleen een nieuwe berekening gebruikt de nieuwe kaart. Data van Overpass die in
+`osm_cache` staat, wordt niet meer gebruikt voor gebieden die lokaal gedekt zijn.
+
+**Ruimte en geheugen** (gemeten voor heel Nederland, december 2026):
+
+| | |
+|---|---|
+| Schijf in rust | `osm.db` ± 770 MB |
+| Schijf tijdens bijwerken | ± 3–4 GB piek: download 1,4 GB + tijdelijk bestand + nieuw `osm.db` naast het oude |
+| Geheugen | ± 0,6 GB extra tijdens het verwerken (daarna weer vrij); opzoeken per hike kost vrijwel niets |
+| Tijd | download (afhankelijk van de verbinding) + ± 4 minuten verwerken |
+
+Docker Desktop draait in WSL2: controleer dat WSL genoeg geheugen mag gebruiken (standaard de helft van het RAM; een eigen grens
+staat in `%UserProfile%\.wslconfig` onder `[wsl2]` als `memory=`; houd minstens 2 GB aan) en dat de schijf van WSL/Docker
+(`docker system df`) ± 4 GB vrije ruimte heeft vóór het bijwerken.
+
+**Back-up en terugzetten**: de back-up uit hoofdstuk 4 neemt `osm.db` mee (± 770 MB extra, maakt het archief groter). Dat hoeft niet:
+de kaartdata is altijd opnieuw te maken (hij is afgeleid van Geofabrik en bevat geen hikegegevens). Na terugzetten van een back-up zonder `osm.db` toont Beheer "Geen lokale kaartdata": klik "Kaartdata bijwerken"
+(of doe de eerste import opnieuw). Tot dan werkt de app met Overpass.
+
+**Terug naar alleen Overpass**: `docker compose exec hike-tracker rm /app/data/osm.db` (de app valt dan direct terug op Overpass).
+
 ## 5. Tailscale Funnel (al actief)
 
 Funnel is op 2026-12-02 aangezet en hoeft niet opnieuw. Zo is het ingesteld (ter referentie):

@@ -175,13 +175,14 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
   `null` als de bbox buiten de lokale data valt → dan Overpass als reserve (Taak 1).
 
 **Definition of Done:**
-- [ ] Test: een in de test gemaakt mini-PBF met wegen, een privéterrein en een niet-relevante node → alleen de wegen en het terrein
-      komen in de tabel; `query(bbox)` geeft precies wat in dat gebied ligt.
-- [ ] Kruispunten berekenen en het wegennet voor afstand/navigatie werken **met internet uit** (lokale controle: Overpass-URL naar een
+- [x] Test: een in de test gemaakt mini-PBF met wegen, een privéterrein en een niet-relevante node → alleen de wegen en het terrein
+      komen in de tabel; `query(bbox)` geeft precies wat in dat gebied ligt. *(test/osmLocal.test.js, test/pbf.test.js)*
+- [x] Kruispunten berekenen en het wegennet voor afstand/navigatie werken **met internet uit** (lokale controle: Overpass-URL naar een
       niet-bestaand adres) voor de Speeltuin-route; buiten het lokale gebied valt het terug op Overpass met de duidelijke melding uit Taak 1.
-- [ ] Beheer toont welke regio('s) lokaal zijn en van wanneer; "Kaartdata bijwerken" downloadt en verwerkt opnieuw met de laadindicatie
-      uit Taak 1, zonder dat een lopende hike hapert (verwerken op de achtergrond, in stukjes).
-- [ ] Docker: de lokale kaartdata staat in het bestaande volume (overleeft een herbouw van het image); eerste import beschreven in `docs/DEPLOY.md`.
+      *(OVERPASS_URL=http://127.0.0.1:9/, OVERPASS_ONLY=1: Speeltuin 91 kruispunten in 243 ms, navigate 200; Duitsland en Noordzee → "Geen verbinding met de kaartserver…")*
+- [x] Beheer toont welke regio('s) lokaal zijn en van wanneer; "Kaartdata bijwerken" downloadt en verwerkt opnieuw met de laadindicatie
+      uit Taak 1, zonder dat een lopende hike hapert (verwerken op de achtergrond, in stukjes). (Browsercontrole controller 2026-12-05, 375 px: status "Lokale kaartdata: Nederland, bijgewerkt op 4 december 2026", knop 48 px; bijwerken via nep-Geofabrik: balk "Kaartdata downloaden — 18 van 95 MB", knop uit, na herladen loopt de balk door, einde → "Kaartdata bijgewerkt (Nederland)", omschakeling op Windows werkt, PBF opgeruimd. Worker-import NL: event-loop p95 20 ms.)
+- [x] Docker: de lokale kaartdata staat in het bestaande volume (overleeft een herbouw van het image); eerste import beschreven in `docs/DEPLOY.md`. *(osm.db in DATA_DIR = volume; DEPLOY 4b; echte Docker-import in Taak 17)*
 
 ### Taak 2: Meldingen met sluitkruisje en automatisch weg na 30 s
 

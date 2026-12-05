@@ -1,3 +1,16 @@
+// Ronde 2 Taak 1c: regio's voor het lokale wegennet (Geofabrik). Standaard heel Nederland (één bestand, ook grensgebieden
+// tussen provincies). Nieuwe regio: id zoals in de Geofabrik-URL plus een Nederlandse naam.
+export const OSM_REGIONS = { netherlands: 'Nederland' };
+export const OSM_BASE_URL = 'https://download.geofabrik.de/europe';
+
+/** { id, naam, pbfUrl, md5Url, polyUrl } voor een regio-id. */
+export function osmRegion(id = 'netherlands', base = OSM_BASE_URL) {
+  if (!/^[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(id)) throw new Error(`Ongeldige OSM_REGION: ${id}`);
+  const b = base.replace(/\/$/, '');
+  return { id: id.split('/').at(-1), naam: OSM_REGIONS[id] ?? id, pbfUrl: `${b}/${id}-latest.osm.pbf`,
+    md5Url: `${b}/${id}-latest.osm.pbf.md5`, polyUrl: `${b}/${id}.poly` };
+}
+
 export function loadConfig(env = process.env) {
   if (!env.LEIDING_CODE) throw new Error('LEIDING_CODE ontbreekt');
   if (!env.TOKEN_SECRET) throw new Error('TOKEN_SECRET ontbreekt');
@@ -13,5 +26,7 @@ export function loadConfig(env = process.env) {
     overpassFile: env.OVERPASS_FILE || null,
     // Ronde 2 Taak 1, alleen dev/test: OVERPASS_ONLY=1 → alleen OVERPASS_URL, geen publieke reserveservers.
     overpassOnly: env.OVERPASS_ONLY === '1',
+    // Ronde 2 Taak 1c: lokaal wegennet in <dataDir>/osm.db; regio en downloadadres (alleen voor tests anders zetten).
+    osmRegion: osmRegion(env.OSM_REGION || 'netherlands', env.OSM_BASE_URL || OSM_BASE_URL),
   };
 }

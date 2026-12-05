@@ -37,6 +37,17 @@
       <div class="ht-kaart__kop"><span data-icon="archief"></span><h2 class="ht-kaart__titel">Hikes</h2></div>
       <ul id="hike-list" class="bh-hikes"></ul>
     </section>
+    <section class="ht-kaart">
+      <div class="ht-kaart__kop"><span data-icon="kaart"></span><h2 class="ht-kaart__titel">Kaartdata</h2></div>
+      <p id="osm-status" class="bh-hulp"></p>
+      <div class="bh-acties"><button type="button" id="btn-osm" class="ht-btn ht-btn--secundair">Kaartdata bijwerken</button></div>
+      <div id="osm-voortgang" class="ht-voortgang bh-voortgang" role="status" aria-live="polite" hidden>
+        <div class="ht-voortgang__rij"><span id="osm-stap"></span><span id="osm-procent"></span></div>
+        <div class="ht-voortgang__balk"><div id="osm-vul" class="ht-voortgang__vul" style="width:0%"></div></div>
+      </div>
+      <p class="ht-muted bh-hulp">Bijwerken haalt de nieuwste kaart van Nederland op (ongeveer 1,4 GB) en duurt een paar minuten.
+        De app blijft intussen gewoon werken.</p>
+    </section>
   </main>
 
   <main id="detail-view" class="bh-main" hidden>

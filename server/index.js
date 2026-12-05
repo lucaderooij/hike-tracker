@@ -5,6 +5,7 @@ import { openDb } from './db/index.js';
 import { createApp } from './app.js';
 import { createAlertLoop } from './services/alertLoop.js';
 import { fetchOverpassAny, OVERPASS_ENDPOINTS } from './geo/osm.js';
+import { createOsmLocal } from './services/osmLocal.js';
 
 const config = loadConfig(process.env);
 
@@ -21,7 +22,13 @@ async function fetchOverpass(query, opts) {
 mkdirSync(config.dataDir, { recursive: true });
 const db = openDb(join(config.dataDir, 'hike-tracker.db'));
 
-const { app, httpServer } = createApp({ db, config, fetchOverpass });
+// Ronde 2 Taak 1c: lokaal wegennet (apart bestand in dezelfde datamap/volume); Overpass blijft de reserve.
+const osmLocal = createOsmLocal({ dataDir: config.dataDir, region: config.osmRegion });
+const osmStatus = osmLocal.status().lokaal;
+console.info(osmStatus ? `Lokale kaartdata: ${osmStatus.regioNaam}, bijgewerkt op ${new Date(osmStatus.bijgewerktOp ?? osmStatus.verwerktOp).toISOString().slice(0, 10)}`
+  : 'Geen lokale kaartdata — kaartdata komt van Overpass');
+
+const { app, httpServer } = createApp({ db, config, fetchOverpass, osmLocal });
 // Loop draait altijd; tick() doet niets zolang er geen actieve hike is.
 const alertLoop = createAlertLoop(app.locals.deps);
 httpServer.listen(config.port, () => {
