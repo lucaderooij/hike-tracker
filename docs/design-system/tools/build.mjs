@@ -103,8 +103,8 @@ C.Menu = page('<!-- @dsCard group="Basis" height=420 subtitle="Eén menuknop in 
 </header>`, `.ht-balk span[data-logo] svg{width:34px;height:34px;display:block}`);
 
 C.Pil = page('<!-- @dsCard group="Basis" height=160 subtitle="Kleine pil bovenaan: een uitgestelde vraag weer openen (Wie ben jij?)" -->', `
-<div class="wrap"><button type="button" class="ht-pil" aria-label="Vul je naam en telefoonnummer in">${icon('persoon')}<span>Wie ben jij?</span></button>
-<div data-theme="nacht" style="padding:16px;background:var(--grond);border-radius:var(--radius-l)"><button type="button" class="ht-pil" aria-label="Vul je naam en telefoonnummer in">${icon('persoon')}<span>Wie ben jij?</span></button></div></div>`, `.wrap{padding:24px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}`);
+<div class="wrap"><button type="button" class="ht-pil" aria-label="Wie ben jij? Vul je naam en telefoonnummer in">${icon('persoon')}<span>Wie ben jij?</span></button>
+<div data-theme="nacht" style="padding:16px;background:var(--grond);border-radius:var(--radius-l)"><button type="button" class="ht-pil" aria-label="Wie ben jij? Vul je naam en telefoonnummer in">${icon('persoon')}<span>Wie ben jij?</span></button></div></div>`, `.wrap{padding:24px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}`);
 
 C.Info = page('<!-- @dsCard group="Basis" height=300 subtitle="Toelichting achter een ⓘ naast de veldtitel" -->', `
 <div class="wrap">

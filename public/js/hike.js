@@ -5,9 +5,10 @@ import { icon } from './shared/icons.js';
 import { decorate } from './shared/ui.js';
 import { maakMenu } from './shared/menu.js';
 import { toonMelding } from './shared/melding.js';
+import { describeAction, CP_LABELS, signed } from './hike/logTekst.js';
 import { spoorTot, stapVoor, padMetTijden, brugMetTijden, SNELHEDEN } from './hike/tijdlijn.js';
 import { allTeamsSvg, tooltipEl, WIT, legendControl, standIcon } from './leiding/map.js';
-import { isWedstrijd, checkpointStand, standTekst, pastBijNummer, kiesVormen } from './shared/stand.js';
+import { isWedstrijd, checkpointStand, standTekst, pastBijNummer, kiesVormen, weergaveNaam } from './shared/stand.js';
 import { sorteerTeams } from './leiding/volgorde.js';
 
 maakMenu(document.querySelector('.bh-balk'), { actief: 'archief' });
@@ -18,11 +19,6 @@ const STATUS = { concept: 'Concept', active: 'Actief', finished: 'Afgerond' };
 const STATUS_CHIP = { concept: 'ht-chip--let-op', active: 'ht-chip--goed ht-chip--dot', finished: 'ht-chip--info' };
 /** Celklasse per checkpointstatus (pending = lege cel). */
 const CEL = { hit: 'ht-cel--gehaald', skipped_approved: 'ht-cel--goedgekeurd', skipped_open: 'ht-cel--open', rejected: 'ht-cel--afgekeurd', pending: '' };
-const CP_LABELS = {
-  hit: 'Gehaald', skipped_approved: 'Overgeslagen (goedgekeurd)', skipped_open: 'Overgeslagen (open)',
-  rejected: 'Afgekeurd', pending: 'Gemist',
-};
-const CLOCK = { start: 'gestart', pause: 'gepauzeerd', resume: 'hervat', stop: 'gestopt' };
 const hexOf = (c) => TEAM_COLORS[c] ?? LEIDING_COLOR;
 const hikeId = Number(new URLSearchParams(location.search).get('id'));
 
@@ -41,8 +37,9 @@ const node = (tag, txt, cls) => {
 };
 // Ronde 2 Taak 16: wedstrijdmodus (settings.wedstrijd) — "Patrouille 12" zonder kleurschijf.
 let wedstrijd = false;
+const naamVanTeam = (t) => weergaveNaam(t, { settings: { wedstrijd } });
 function teamLabel(t) {
-  if (wedstrijd) return node('span', `Patrouille ${t.name}`, 'gs-team');
+  if (wedstrijd) return node('span', naamVanTeam(t), 'gs-team');
   const s = node('span', null, 'gs-team');
   const disc = node('span', TEAM_LETTER[t.color] ?? '?', `ht-schijf ht-team ht-team--${t.color}`); disc.setAttribute('aria-hidden', 'true');
   s.append(disc, document.createTextNode(t.name)); return s;
@@ -53,38 +50,6 @@ function formatDate(d) {
   return Number.isNaN(dt.getTime()) ? d : dt.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 const GAP_MS = 2 * 60 * 1000;
-const signed = (ms) => (ms >= 1000 ? '+' : '') + formatDuration(ms);
-
-/** Leesbare Nederlandse omschrijving van een actielog-regel. */
-function describeAction(entry, teamName) {
-  const d = entry.detail ?? {};
-  const tn = () => teamName(d.teamId) ?? 'onbekend team';
-  const a = entry.action;
-  if (a.startsWith('clock.all.')) return `Klok alle teams ${CLOCK[a.slice(10)] ?? a.slice(10)}`;
-  if (a.startsWith('clock.')) return `Klok ${tn()} ${CLOCK[a.slice(6)] ?? a.slice(6)}`;
-  switch (a) {
-    case 'hike.create': return `Hike aangemaakt${d.copyFrom ? ' (kopie)' : ''}`;
-    case 'hike.update': return 'Hike-gegevens gewijzigd';
-    case 'activate': return 'Hike geactiveerd';
-    case 'finish': return 'Hike afgerond';
-    case 'reopen': return 'Hike heropend';
-    case 'route.upload': return 'Route geüpload';
-    case 'checkpoints.compute': return `Checkpoints berekend (${d.count ?? '?'})`;
-    case 'checkpoint.add': return 'Checkpoint toegevoegd';
-    case 'checkpoint.move': return 'Checkpoint verplaatst';
-    case 'checkpoint.delete': return `Checkpoint ${d.seq != null ? `${d.seq + 1} ` : ''}verwijderd`;
-    case 'team.create': return `Team ${d.name ?? ''} aangemaakt`;
-    case 'team.update': return `Team hernoemd naar ${d.name ?? ''}`;
-    case 'team.delete': return `Team ${d.name ?? ''} verwijderd`;
-    case 'team.delete-all': return `Alle patrouilles verwijderd (${d.aantal ?? '?'}) bij omzetten van de wedstrijdmodus`;
-    case 'team.new-code': return `Nieuwe code voor ${tn()}`;
-    case 'correction.add': return `Correctie ${signed(d.deltaMs ?? 0)} voor ${tn()}${d.reason ? `: ${d.reason}` : ''}`;
-    case 'correction.delete': return `Correctie ${signed(d.deltaMs ?? 0)} voor ${tn()} verwijderd`;
-    case 'override.set': return `Checkpoint ${(d.seq ?? 0) + 1} voor ${tn()}: ${d.status ? CP_LABELS[d.status] ?? d.status : 'automatisch (override verwijderd)'}`;
-    case 'alert.dismiss': return `Melding van ${tn()} afgehandeld`;
-    default: return a;
-  }
-}
 
 /** Positie op tijdstip t (lineaire interpolatie); null vóór de eerste fix; stale na de laatste fix of in een gat > 2 min. */
 function positionAt(fixes, t) {
@@ -224,7 +189,7 @@ function buildMap(data, tracks) {
     if (!t.fixes.length) continue;
     const hex = wedstrijd ? (getComputedStyle(document.documentElement).getPropertyValue('--inkt-zacht').trim() || LEIDING_COLOR) : hexOf(t.color);
     const ll = t.fixes.map((f) => [f[0], f[1]]);
-    const tip = () => (wedstrijd ? `Patrouille ${t.name}` : tooltipEl(t.name, t.color));
+    const tip = () => (wedstrijd ? naamVanTeam(t) : tooltipEl(t.name, t.color));
     const r = wedstrijd ? { renderer: sporenCanvas } : {};
     lijn(t.fixes, { color: hex, weight: 2, opacity: 0.6, ...r }, raw, wedstrijd ? null : tip());
     const pts = wedstrijd ? [] : t.fixes.map((f) => ({ m: L.circleMarker([f[0], f[1]], { radius: 2.5, color: hex, weight: 1, fillColor: hex, fillOpacity: 0.9, interactive: false, renderer: puntenCanvas }), ts: f[2] }));
@@ -382,7 +347,7 @@ function renderLog(data) {
     const day = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
     return day === hikeDay ? formatTime(ts) : `${d.toLocaleDateString('nl-NL')} ${formatTime(ts)}`;
   };
-  const byId = new Map(data.teams.map((t) => [t.id, t.name]));
+  const byId = new Map(data.teams.map((t) => [t.id, weergaveNaam(t, data.hike)]));
   const teamName = (id) => byId.get(id);
   const alertText = (a) => {
     let s = a.kind === 'off_route'
@@ -434,7 +399,7 @@ async function load() {
   if (wedstrijd && data.teams.length) { // eindreview: zonder patrouilles geen lege keuzelijst (anders /api/teams//track.gpx)
     // fix 1: in de wedstrijdmodus één keuzelijst + één knop i.p.v. een knop per patrouille.
     const sel = node('select', null, 'ht-invoer gs-gpxkeuze'); sel.setAttribute('aria-label', 'Patrouille');
-    for (const t of sorteerTeams(data.teams, hike)) { const o = node('option', `Patrouille ${t.name}`); o.value = String(t.id); sel.append(o); }
+    for (const t of sorteerTeams(data.teams, hike)) { const o = node('option', weergaveNaam(t, hike)); o.value = String(t.id); sel.append(o); }
     const b = node('button', null, 'ht-btn ht-btn--secundair ht-btn--klein'); b.type = 'button';
     b.innerHTML = icon('export'); b.append('Download GPX');
     b.addEventListener('click', () => download(`/api/teams/${sel.value}/track.gpx`, 'team.gpx'));

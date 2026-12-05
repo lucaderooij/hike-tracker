@@ -415,3 +415,11 @@ en ook in `corrections.by` (bv. "Leiding Test" bij een handmatige bonus). Dat la
 - Na herladen opnieuw kopen → "Dit had je om 16:20 al gekocht: Ja, je loopt op de route"; sleutel gewist. Leiding-API `/api/hikes/1/live`: precies 1 correctie "Power-up: Zit ik goed?" (+5 min) en 1 aankoop.
 - Direct nog eens kopen → 409 "Even wachten…" en de sleutel is gewist (4xx).
 - Fix 1: nep-403 (na echte boeking) en daarna nep-200 met HTML-body: sleutel bleef beide keren bewaard (meldingen "Deze hike is niet actief" en "Er ging iets mis. Probeer het zo nog eens, je betaalt dan niet dubbel."); daarna gewoon kopen → "Dit had je om 16:24 al gekocht: …", alle 3 pogingen dezelfde sleutel, leiding-API: 1 correctie en 1 aankoop. `npm test` 557/557.
+
+### Taak 11 — kleine teksten en opruimwerk (G13)
+- `npm test`: 559/559 groen; `test/logTekst.test.js` faalt als `team.enable-all`/`team.bulk` geen tekst hebben (RED gecontroleerd).
+- Browser 375 px, eigen testserver (scratch-DATA_DIR), een gewone en een wedstrijdhike:
+  - Beheer gewone modus, actief, 2 uitgezet: "Alle aanzetten" zichtbaar (48 px), bevestiging, daarna alle teams weer aan.
+  - Checkpoint-pop-up wedstrijd: "1 van 9 gehaald", "Patrouille 1: gehaald"; gewone modus ongewijzigd.
+  - Archief-logboek: "Alle patrouilles aangezet (10)", "10 patrouilles toegevoegd vanaf nummer 1", "Hike geactiveerd (10 patrouilles niet aangemeld, uitgezet)", "Klok Patrouille 4 gestart".
+  - Pil "Wie ben jij?": aria-label "Wie ben jij? Vul je naam en telefoonnummer in".

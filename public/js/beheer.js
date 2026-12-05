@@ -1,7 +1,7 @@
 import { getToken } from './shared/api.js';
 import { TEAM_COLORS, TEAM_LETTER, TEAM_NAME, MAX_PATROUILLES, MAX_WEDSTRIJD } from './shared/colors.js';
 import { sorteerTeams } from './leiding/volgorde.js';
-import { pastBijNummer } from './shared/stand.js';
+import { pastBijNummer, weergaveNaam } from './shared/stand.js';
 import { decorate } from './shared/ui.js';
 import { maakMenu } from './shared/menu.js';
 import { toonMelding } from './shared/melding.js';
@@ -178,9 +178,9 @@ function render() {
   ul.classList.toggle('bh-teams--compact', wedstrijd);
   if (!teams.length) ul.append(el('li', { className: 'bh-leeg ht-muted', textContent: wedstrijd
     ? 'Nog geen patrouilles. Voeg ze hieronder in één keer toe.' : 'Nog geen teams. Voeg hieronder een team toe.' }));
-  // Ronde 2 eindreview (alleen wedstrijdmodus): "Alle aanzetten" en zoeken op nummer.
+  // Ronde 2 eindreview: zoeken op nummer (alleen wedstrijdmodus). Ronde 3 Taak 11 (G13.3): "Alle aanzetten" in beide modi.
   const aantalUit = teams.filter((t) => t.disabledAt != null).length;
-  $('alle-aan-rij').hidden = !(wedstrijd && st === 'active' && aantalUit > 0);
+  $('alle-aan-rij').hidden = !(st === 'active' && aantalUit > 0);
   $('btn-alle-aan').dataset.aantal = String(aantalUit);
   $('team-zoek-veld').hidden = !(wedstrijd && teams.length > 0);
   if (wedstrijd) {
@@ -242,9 +242,9 @@ function wedstrijdItem(t, st) {
     const knop = el('button', { type: 'button', className: `ht-btn ${uit ? 'ht-btn--primair' : 'ht-btn--secundair'} ht-btn--klein`,
       textContent: uit ? 'Aanzetten' : 'Uitzetten' });
     knop.addEventListener('click', async () => {
-      if (!uit && !confirm(`Patrouille ${t.name} uitzetten? De patrouille verdwijnt van de kaart en kan niet meer inloggen.`)) return;
+      if (!uit && !confirm(`${weergaveNaam(t, state.hike)} uitzetten? De patrouille verdwijnt van de kaart en kan niet meer inloggen.`)) return;
       if (await api(`/api/teams/${t.id}/${uit ? 'enable' : 'disable'}`, { method: 'POST' })) {
-        say(uit ? `Patrouille ${t.name} doet weer mee` : `Patrouille ${t.name} doet niet meer mee`);
+        say(`${weergaveNaam(t, state.hike)} ${uit ? 'doet weer mee' : 'doet niet meer mee'}`);
         await reload();
       }
     });
@@ -252,9 +252,9 @@ function wedstrijdItem(t, st) {
   }
   if (st === 'concept') {
     const del = el('button', { type: 'button', className: 'ht-btn ht-btn--gevaar ht-btn--klein', textContent: 'Verwijderen',
-      ariaLabel: `Patrouille ${t.name} verwijderen` });
+      ariaLabel: `${weergaveNaam(t, state.hike)} verwijderen` });
     del.addEventListener('click', async () => {
-      if (!confirm(`Patrouille ${t.name} verwijderen?`)) return;
+      if (!confirm(`${weergaveNaam(t, state.hike)} verwijderen?`)) return;
       if (await api(`/api/teams/${t.id}`, { method: 'DELETE' })) await reload();
     });
     acties.append(del);
@@ -482,8 +482,8 @@ function wireDetail() {
     const los = (d?.teams ?? state.teams).filter((t) => t.claimedAt == null);
     if (!los.length) return '';
     // Ronde 2 Taak 15: in de wedstrijdmodus "Patrouille 12"; bij meer dan 8 alleen de eerste 8 en "en nog N".
-    const wed = (d?.hike ?? state.hike).settings?.wedstrijd === true;
-    const namen = (wed ? sorteerTeams(los, { mode: 'wedstrijd' }) : los).map((t) => (wed ? `Patrouille ${t.name}` : t.name));
+    const h = d?.hike ?? state.hike;
+    const namen = sorteerTeams(los, h).map((t) => weergaveNaam(t, h));
     const lijst = namen.length > 8 ? `${namen.slice(0, 8).join(', ')} en nog ${namen.length - 8}` : namen.join(', ');
     return `${los.length === 1 ? '1 patrouille is' : `${los.length} patrouilles zijn`} nog niet aangemeld: `
       + `${lijst}. ${los.length === 1 ? 'Die doet' : 'Die doen'} dan niet mee. `

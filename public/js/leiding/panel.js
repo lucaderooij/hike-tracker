@@ -5,7 +5,7 @@ import { icon } from '../shared/icons.js';
 import { toonMelding, meldingDuur, zetMeldingDuur, DUUR_KEUZES } from '../shared/melding.js';
 import { formatAgo, formatDuration, formatTime, formatDistance } from '../shared/format.js';
 import { sorteerTeams, plaatsen } from './volgorde.js';
-import { isWedstrijd, pastBijNummer } from '../shared/stand.js';
+import { isWedstrijd, pastBijNummer, weergaveNaam } from '../shared/stand.js';
 import { groepeerMeldingen, meldingVolgorde, zetMeldingVolgorde, VOLGORDES, maakPiepRem } from '../shared/meldingVolgorde.js';
 
 // Ronde 2 Taak 12: namen van de power-ups (zelfde als server/logic/powerups.js).
@@ -117,7 +117,6 @@ export function createPanel(els, hub, api) {
 
   // Ronde 2 Taak 16: wedstrijdmodus (settings.wedstrijd) → compacte lijst met zoekveld; gewone modus ongewijzigd.
   const wd = () => isWedstrijd(hub.state?.hike);
-  const naamVan = (t) => (wd() ? `Patrouille ${t?.name ?? '?'}` : t?.name);
   /** Tekst alleen schrijven als die verandert (100+ rijen, elke seconde). */
   const zet = (n, txt) => { if (n.textContent !== txt) n.textContent = txt; };
   let zoekterm = '';
@@ -152,7 +151,7 @@ export function createPanel(els, hub, api) {
 
   // ---- Klok ----
   async function teamClock(t, action) {
-    if (action === 'stop' && !confirm(`Klok van ${naamVan(t)} stoppen?`)) return;
+    if (action === 'stop' && !confirm(`Klok van ${weergaveNaam(t, hub.state?.hike)} stoppen?`)) return;
     const r = await call(`/api/teams/${t.id}/clock`, { action });
     if (r?.clock) setUndo(false);
     if (r?.clock) { t.clock = r.clock; clockAt.set(t.id, Date.now()); renderAll(); }
@@ -163,7 +162,7 @@ export function createPanel(els, hub, api) {
     const r = await call(`/api/hikes/${st.hike.id}/clock`, { action });
     if (!r) { if (action === 'undo_stop') setUndo(false); return; }
     setUndo(action === 'stop' && r.applied?.length > 0);
-    say(allClockText(action, r, (id) => { const t = hub.state?.teams.get(id); return t ? naamVan(t) : `team ${id}`; }));
+    say(allClockText(action, r, (id) => { const t = hub.state?.teams.get(id); return t ? weergaveNaam(t, hub.state?.hike) : `team ${id}`; }));
   }
   let canUndo = false;
   function setUndo(v) { canUndo = !!v; undoBtn.hidden = !canUndo; }
@@ -385,7 +384,7 @@ export function createPanel(els, hub, api) {
       r.pos.replaceChildren(p ? `${p}e` : el('span', { 'aria-hidden': 'true', text: '–' }), el('span', { class: 'ht-visueel-verborgen', text: p ? ' plaats' : 'geen plaats' }));
       r.disc.className = `ht-schijf ht-schijf--s ${teamClass(t.color)}`; r.disc.textContent = TEAM_LETTER[t.color] ?? 'L';
       r.disc.hidden = wd(); // Taak 16: geen kleurschijf in de wedstrijdmodus
-      zet(r.name, naamVan(t));
+      zet(r.name, weergaveNaam(t, hub.state?.hike));
       r.root.hidden = !past(t);
       r.chip.className = `ht-chip ${CLOCK_CHIP[status] ?? 'ht-chip--rust'}`; r.chip.textContent = CLOCK_LABELS[status] ?? status;
       r.start.textContent = `Start: ${t.clock?.startedAt ? formatTime(t.clock.startedAt) : '—'} · Pauzeduur: `;
@@ -442,7 +441,7 @@ export function createPanel(els, hub, api) {
       o.start(); o.stop(audio.currentTime + 0.6);
     } catch { /* geen geluid */ }
   }
-  const alertText = (a) => `${wd() ? `Patrouille ${a.teamName}` : a.teamName}: ${a.minutes} min ${a.kind === 'off_route' ? 'buiten de route' : 'geen checkpoint'}`;
+  const alertText = (a) => `${weergaveNaam({ name: a.teamName }, hub.state?.hike)}: ${a.minutes} min ${a.kind === 'off_route' ? 'buiten de route' : 'geen checkpoint'}`;
   // Toast per melding: kruisje sluit alleen de toast; de melding blijft in het tabblad Meldingen (K3).
   // "Gezien" handelt de melding af (zoals voorheen).
   const toasts = new Map();
@@ -476,7 +475,7 @@ export function createPanel(els, hub, api) {
   volgordeSelect.addEventListener('change', () => { zetMeldingVolgorde(volgordeSelect.value); renderAlerts(); });
   const volgordeKeuze = el('label', { class: 'ht-veld melding-keuze', for: 'melding-volgorde' },
     el('span', { class: 'ht-veld__label', text: 'Sorteren:' }), volgordeSelect);
-  const groepKop = (g) => `${wd() ? `Patrouille ${g.team.name ?? '?'}` : (g.team.name ?? '')} · ${g.meldingen.length} ${g.meldingen.length === 1 ? 'melding' : 'meldingen'}`;
+  const groepKop = (g) => `${weergaveNaam(g.team, hub.state?.hike)} · ${g.meldingen.length} ${g.meldingen.length === 1 ? 'melding' : 'meldingen'}`;
 
   // Een stroom meldingen (wedstrijdmodus, 100+ tegelijk) bouwt de lijst één keer op i.p.v. per melding.
   let alertTimer = null;
@@ -611,7 +610,8 @@ export function createPanel(els, hub, api) {
   function updateRij(t, now) {
     const r = rijen.get(t.id); if (!r) return;
     zet(r.nr, String(t.name));
-    if (r.nr.getAttribute('aria-label') !== `Patrouille ${t.name} op de kaart`) r.nr.setAttribute('aria-label', `Patrouille ${t.name} op de kaart`);
+    const label = `${weergaveNaam(t, hub.state?.hike)} op de kaart`;
+    if (r.nr.getAttribute('aria-label') !== label) r.nr.setAttribute('aria-label', label);
     const status = t.clock?.status ?? 'not_started';
     const cls = `ht-chip ${CLOCK_CHIP[status] ?? 'ht-chip--rust'}`;
     if (r.chip.className !== cls) r.chip.className = cls;

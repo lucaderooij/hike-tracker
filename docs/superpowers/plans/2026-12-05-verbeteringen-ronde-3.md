@@ -195,7 +195,7 @@ Volgorde: Taak 1 t/m 13.
 - [x] "Later" vervangt de kaart door een pil op dezelfde plek bovenaan de pagina, met de tekst "Wie ben jij?" en een klein persoon-icoon. De pil bedekt geen knoppen van de kopbalk of de kaart. — ✔ browser 375 px leiding en patrouille: pil in de paginastroom op de plek van de kaart, onder de kopbalk, bedekt niets; icoon `persoon`
 - [x] Tik op de pil → de volledige vraag opent weer, met de al ingevulde waarden en de focus in het eerste lege veld. — ✔ leiding: naam "Test" bleef staan, focus op leeg Telefoonnummer; patrouille: focus op leeg Naam
 - [x] Na Opslaan verdwijnt de pil. Na herladen zonder ingevulde gegevens verschijnt eerst weer de volledige vraag, en na "Later" weer de pil. — ✔ Opslaan → `#contact-prompt` hidden; herladen met contact → niets; herladen zonder → eerst volledige vraag, na Later weer pil (beide schermen)
-- [x] De pil is ≥ 48 px hoog, leesbaar in het Dag-thema (leiding) en het Nacht-thema (patrouille), en heeft een toegankelijke naam ("Vul je naam en telefoonnummer in"). — ✔ gemeten hoogte 48 px; Dag: inkt op vlak met den-rand; Nacht: #eeeada op #16241b; aria-label "Vul je naam en telefoonnummer in"
+- [x] De pil is ≥ 48 px hoog, leesbaar in het Dag-thema (leiding) en het Nacht-thema (patrouille), en heeft een toegankelijke naam ("Vul je naam en telefoonnummer in"). — ✔ gemeten hoogte 48 px; Dag: inkt op vlak met den-rand; Nacht: #eeeada op #16241b; aria-label "Vul je naam en telefoonnummer in" · Ronde 3 Taak 11: aria-label is nu "Wie ben jij? Vul je naam en telefoonnummer in" (WCAG 2.5.3, zichtbare tekst in de naam)
 - [x] Browsercontrole 375 px op het leidingscherm en het patrouillescherm (L6), met en zonder ingevulde gegevens. — ✔ gedaan op 375 px, leiding en patrouille, met en zonder gegevens (eigen testserver, tokens zonder contact)
 
 ### Taak 8: Meldingen in de wedstrijdmodus alleen in het meldingenscherm, met sorteren (G9, G10, L7, L8)
@@ -257,12 +257,12 @@ Volgorde: Taak 1 t/m 13.
 **Files:** `public/js/beheer.js` (Alle aanzetten), `public/js/leiding/map.js` en `panel.js` (namen), `public/js/hike.js` (logteksten), `public/js/shared/stand.js` (`weergaveNaam`), test voor de logteksten.
 
 **Definition of Done:**
-- [ ] "Alle aanzetten" verschijnt ook in de gewone modus bij een actieve hike met ≥ 1 uitgezet team. Het gebruikt hetzelfde endpoint en dezelfde bevestiging als in de wedstrijdmodus (punt 3).
-- [ ] De pop-uplijst van een checkpoint in de wedstrijdmodus toont "Patrouille 12: gehaald" (status in kleine letters, via `weergaveNaam`) (punt 4).
-- [ ] Het actielogboek in het archief toont voor elke logactie een Nederlandse tekst, bijvoorbeeld `team.enable-all` → "Alle patrouilles aangezet (12)" (punt 5).
-- [ ] Test: alle actienamen die de server logt (`repo.log(…, '<actie>'`) hebben een tekst in `hike.js`, zodat een nieuwe actie zonder tekst de test laat falen.
-- [ ] `naamVan` (panel.js) en `titel` (map.js) zijn vervangen door `weergaveNaam` uit `shared/stand.js`; geen dubbele naamhulp meer (grep-bewijs) (punt 6).
-- [ ] Browsercontrole 375 px in beide modi: teams-lijst, pop-up checkpoint, archief-logboek.
+- [x] "Alle aanzetten" verschijnt ook in de gewone modus bij een actieve hike met ≥ 1 uitgezet team. Het gebruikt hetzelfde endpoint en dezelfde bevestiging als in de wedstrijdmodus (punt 3). — ✔ beheer.js: voorwaarde zonder `wedstrijd`; browser 375 px gewone hike met 2 uitgezet: knop zichtbaar (48 px), bevestiging "2 patrouilles weer aanzetten? …", daarna knop weg en geen "Doet niet mee" meer
+- [x] De pop-uplijst van een checkpoint in de wedstrijdmodus toont "Patrouille 12: gehaald" (status in kleine letters, via `weergaveNaam`) (punt 4). — ✔ browser 375 px wedstrijdhike: "1 van 9 gehaald", "Patrouille 1: gehaald", "Patrouille 3: nog niet"; gewone modus ongewijzigd ("Team rood: Nog niet")
+- [x] Het actielogboek in het archief toont voor elke logactie een Nederlandse tekst, bijvoorbeeld `team.enable-all` → "Alle patrouilles aangezet (12)" (punt 5). — ✔ teksten in `public/js/hike/logTekst.js` (nieuw: team.bulk, team.enable/disable, team.enable-all, checkpoint.technique, clock.all.undo_stop, activate met aantal); browser: "Alle patrouilles aangezet (10)", "Klok Patrouille 4 gestart"
+- [x] Test: alle actienamen die de server logt (`repo.log(…, '<actie>'`) hebben een tekst in `hike.js`, zodat een nieuwe actie zonder tekst de test laat falen. — ✔ `test/logTekst.test.js` (2 tests; templates `clock.${…}`/`clock.all.${…}` uitgeklapt uit TEAM_ACTIONS/ALL_ACTIONS/record(); RED: zonder team.enable-all/team.bulk faalt hij)
+- [x] `naamVan` (panel.js) en `titel` (map.js) zijn vervangen door `weergaveNaam` uit `shared/stand.js`; geen dubbele naamhulp meer (grep-bewijs) (punt 6). — ✔ `grep -rn "naamVan\|const titel" public/js` → alleen een niet-verwante veldlabel-variabele in beheer.js; ook de inline kopieën in panel.js (meldingtekst, groepkop) en de archieflog gebruiken nu `weergaveNaam`
+- [x] Browsercontrole 375 px in beide modi: teams-lijst, pop-up checkpoint, archief-logboek. — ✔ teams-lijst (beheer + leiding Teams), checkpoint-pop-up en archief-logboek in een gewone en een wedstrijdhike; scrollWidth 375
 
 ### Taak 12: teksten van de geavanceerde instellingen verduidelijken (goedgekeurd 2026-12-05)
 **Waarom:** het label "Hoe ver van de route nog 'op de route' is" zegt iets anders dan wat de instelling doet. Het is de marge voor

@@ -2,7 +2,7 @@ import { TEAM_COLORS, TEAM_ON, TEAM_LETTER, TEAM_NAME, LEIDING_COLOR, KLEUR_VOLG
 import { closeOnOutside } from '../shared/closeOnOutside.js';
 import { formatAgo, formatPhone, formatDistance } from '../shared/format.js';
 import { icon } from '../shared/icons.js';
-import { checkpointStand, standTekst, kiesVormen } from '../shared/stand.js';
+import { checkpointStand, standTekst, kiesVormen, weergaveNaam } from '../shared/stand.js';
 import { sorteerTeams } from './volgorde.js';
 
 const L = globalThis.L;
@@ -202,7 +202,7 @@ export function createMap(container) {
   // Ronde 2 Taak 16: wedstrijdmodus (settings.wedstrijd). Alles hieronder dat ervan afhangt, valt in de gewone modus weg.
   let wedstrijd = false;
   let sporenCanvas = null; // één canvas voor alle sporen in de wedstrijdmodus (100+ lijnen)
-  const titel = (team) => (wedstrijd ? `Patrouille ${team?.name ?? ''}` : (team?.name ?? ''));
+  const modus = () => ({ settings: { wedstrijd } }); // voor weergaveNaam/sorteerTeams
   /** Wedstrijdmodus aan/uit; vóór setCheckpoints/updateTeam aanroepen (main.js doet dat bij elke load). */
   function setWedstrijd(on) {
     on = !!on;
@@ -239,14 +239,14 @@ export function createMap(container) {
     const ul = document.createElement('ul');
     if (wedstrijd) {
       // Taak 16: stand bovenaan, daarna per patrouille (op nummer) de status en de handmatige keuze.
-      const lijst = sorteerTeams(teamList(), { settings: { wedstrijd: true } });
+      const lijst = sorteerTeams(teamList(), modus());
       const p = document.createElement('p'); p.className = 'cp-popup__stand';
       p.textContent = `${standTekst(checkpointStand(lijst, (id) => teams.get(id)?.statuses?.[cp.seq]))} gehaald`;
       box.append(p);
       for (const team of lijst) {
         const st = teams.get(team.id)?.statuses?.[cp.seq] ?? 'pending';
         const li = document.createElement('li');
-        const txt = document.createElement('span'); txt.textContent = `${team.name}: ${STATUS_LABELS[st] ?? st}`;
+        const txt = document.createElement('span'); txt.textContent = `${weergaveNaam(team, modus())}: ${(STATUS_LABELS[st] ?? st).toLowerCase()}`;
         li.append(txt);
         if (overrideHandler) li.append(overrideSelect(team.id, cp.seq, st));
         ul.append(li);
@@ -419,7 +419,7 @@ export function createMap(container) {
     const hex = hexOf(t.team.color);
     if (!t.marker && wedstrijd) {
       // Taak 16: één neutrale nummerstip per team; daarna alleen setLatLng (niets opnieuw bouwen per update).
-      t.marker = L.marker([fix.lat, fix.lon], { pane: 'dots', icon: nrStipIcon(t.team.name), keyboard: true, title: titel(t.team) }).addTo(dotLayer);
+      t.marker = L.marker([fix.lat, fix.lon], { pane: 'dots', icon: nrStipIcon(t.team.name), keyboard: true, title: weergaveNaam(t.team, modus()) }).addTo(dotLayer);
       t.marker.nrStip = true; t.marker.nrNaam = t.team.name;
       makeClickable(t.marker, 'team', teamId);
     } else if (!t.marker) {
@@ -487,7 +487,7 @@ export function createMap(container) {
     const p = kind === 'team' ? teams.get(id) : leiding.get(id);
     const box = document.createElement('div'); box.className = 'person-popup'; box.dataset.kind = kind;
     const head = document.createElement('div'); head.className = 'person-popup__kop';
-    const h = document.createElement('h3'); h.textContent = kind === 'team' ? titel(p.team) : id;
+    const h = document.createElement('h3'); h.textContent = kind === 'team' ? weergaveNaam(p.team, modus()) : id;
     const x = document.createElement('button'); x.type = 'button'; x.className = 'ht-icoonknop person-popup__sluit';
     x.setAttribute('aria-label', 'Sluiten'); x.textContent = '×';
     x.addEventListener('click', () => closePersonPopup());

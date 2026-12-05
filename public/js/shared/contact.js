@@ -48,7 +48,7 @@ export async function promptContactIfMissing(host) {
         <button type="submit" class="ht-btn ht-btn--primair">Opslaan</button>
       </div>
     </form>
-    <button type="button" class="ht-pil contact-pil" aria-label="Vul je naam en telefoonnummer in" hidden>${icon('persoon')}<span>Wie ben jij?</span></button>`;
+    <button type="button" class="ht-pil contact-pil" aria-label="Wie ben jij? Vul je naam en telefoonnummer in" hidden>${icon('persoon')}<span>Wie ben jij?</span></button>`;
   host.hidden = false;
   const form = host.querySelector('form');
   const err = form.querySelector('.contact-kaart__fout');
