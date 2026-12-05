@@ -171,8 +171,9 @@ Het design system "Bospad" (`DESIGN.md`, `docs/design-system/`) is in 8 taken op
 - Repository: https://github.com/lucaderooij/hike-tracker (privé), branch `main`.
 
 ## Zo start je de development-sessie
-**Ronde 2 is af en uitgerold (2026-12-05).** Een volgende ronde: eerst plannen in een aparte sessie (brainstorm → plan met DoD),
-daarna een development-sessie met een startprompt zoals `docs/superpowers/plans/2026-12-05-startprompt-ronde-2.md`.
+**Actueel (ronde 3, plan `docs/superpowers/plans/2026-12-05-verbeteringen-ronde-3.md`, goedgekeurd 2026-12-05):**
+open een nieuwe sessie in deze map en plak de prompt uit `docs/superpowers/plans/2026-12-05-startprompt-ronde-3.md`.
+Ronde 2 is af en uitgerold (2026-12-05).
 
 Eerdere rondes werden gestart met:
 

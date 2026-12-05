@@ -5,11 +5,13 @@ worden per patrouille afgestreept, patrouilletijden worden gemeten en hikes gear
 
 **Stand:** bouwplan (Task 1–25), Bospad-design, uitbreidingen na de eerste hike (E1–E17) en ronde 2 (F1–F23, taken 1–17,
 plan 2026-12-05) zijn af; ronde 2 is op 2026-12-05 uitgerold (incl. herbouw `teams` K1 en lokale kaartdata Nederland in `osm.db`).
-De app draait in productie en is op 2026-12-03 voor het eerst echt gebruikt. Volgende ronde in concept (keuzes goedgekeurd behalve L3,
-geen development gestart): `docs/superpowers/plans/2026-12-05-verbeteringen-ronde-3.md` (G1–G13, keuzes L1–L9, taken 1–13).
+De app draait in productie en is op 2026-12-03 voor het eerst echt gebruikt. Volgende ronde gepland en goedgekeurd (2026-12-05):
+`docs/superpowers/plans/2026-12-05-verbeteringen-ronde-3.md` (G1–G13, keuzes L1–L9, taken 1–13); development nog niet gestart —
+startprompt in `docs/superpowers/plans/2026-12-05-startprompt-ronde-3.md`.
 
 ## Bronnen van waarheid
 - Ontwerp: `docs/superpowers/specs/2026-12-02-hike-tracker-design.md`
+- **Actief plan**: `docs/superpowers/plans/2026-12-05-verbeteringen-ronde-3.md` (taken 1–13; eisen G1–G13; keuzes L1–L9 goedgekeurd)
 - Afgeronde plannen: `docs/superpowers/plans/2026-12-05-uitbreidingen-ronde-2.md` (taken 1, 1b, 1c, 2–17; eisen F1–F23; keuzes K1–K10),
   `docs/superpowers/plans/2026-12-02-hike-tracker.md` (Task 1–25), `docs/superpowers/plans/2026-12-02-bospad-toepassen.md`,
   `docs/superpowers/plans/2026-12-04-uitbreidingen-na-eerste-hike.md` (taken 1–17, eisen E1–E17)

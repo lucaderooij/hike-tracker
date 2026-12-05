@@ -1,4 +1,4 @@
-# Verbeteringen ronde 3 — Plan (concept)
+# Verbeteringen ronde 3 — Implementatieplan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -15,10 +15,9 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-02-hike-tracker-design.md` + eisen G1–G13 hieronder + keuzes L1–L9.
 
-**Status:** ⏳ **concept, bijna goedgekeurd.**
-- Goedgekeurd door de gebruiker op 2026-12-05: L1 (15 per A4 als standaard, plus een keuze per blad), de tekst "7 tot en met 150" (G5), L2, L4–L9 en Taak 12.
-- Nog open: L3 (uitleg gegeven, wacht op antwoord).
-- Nog geen development gestart.
+**Status:** ✅ **goedgekeurd door de gebruiker op 2026-12-05**, inclusief alle keuzes L1–L9, de eisen G1–G13 en Taak 12.
+Uitvoering: subagent-driven, in een nieuwe sessie (startprompt: `docs/superpowers/plans/2026-12-05-startprompt-ronde-3.md`).
+Volgorde: Taak 1 t/m 13.
 
 ## Eisen (wensen van de gebruiker, 2026-12-05)
 | # | Eis | Taak |
@@ -60,12 +59,12 @@
   - Na "Hike afronden" weigert de server alles voor patrouilles (403 "Deze hike is niet actief").
   - Routeren over het wegennet bestaat al voor leiding (`server/routes/navigate.js`, `shortestPath`) en voor "Breng mij terug".
 
-## Keuzes
+## Keuzes (alle goedgekeurd 2026-12-05)
 | # | Keuze | Voorstel | Alternatief | Status |
 |---|---|---|---|---|
 | L1 | QR-codes per A4 | **Standaard 15** (3 × 5). Keuze op het QR-blad: **8, 12, 15 of 20 per A4**. Bij elke keuze is de QR ≥ 30 mm (8 en 12: ± 45 mm; 15 en 20: ± 33 mm). Meer dan 20 maakt de QR kleiner dan 30 mm en valt af. De keuze wordt per apparaat onthouden. | — | ✅ goedgekeurd |
 | L2 | Geldt het nieuwe blad ook voor de gewone modus (max. 6 teams met naam)? | **Ja, zelfde blad en zelfde keuze**; teamnamen tot 2 regels passen in het vak | Gewone modus houdt 8 per A4 | ✅ goedgekeurd |
-| L3 | Wedstrijdmodus omzetten met patrouilles | **Alleen in een concept, beide kanten op** (aan én uit), na bevestiging. Alle patrouilles van de hike worden verwijderd (ook hun aanmelding en contactgegevens); daarna voeg je ze opnieuw toe. | Alleen aanzetten met patrouilles; uitzetten pas als de lijst leeg is | open (uitleg gegeven 2026-12-05) |
+| L3 | Wedstrijdmodus omzetten met patrouilles | **Alleen in een concept, beide kanten op** (aan én uit), na bevestiging. Alle patrouilles van de hike worden verwijderd (ook hun aanmelding en contactgegevens); daarna voeg je ze opnieuw toe. | Alleen aanzetten met patrouilles; uitzetten pas als de lijst leeg is | ✅ goedgekeurd |
 | L4 | Tekst kaartdata | **"Kaartgegevens van 4 december 2026 (Geofabrik). Opgehaald op 5 december 2026 om 12:46."** Na bijwerken met hetzelfde bestand: "Dit was al de nieuwste kaartdata." | Alleen de ophaaldatum tonen | ✅ goedgekeurd |
 | L5 | Geluid nog niet actief | **Menuknop blijft neutraal**. In het menu staat bij Geluid "Tik ergens op de pagina om geluid aan te zetten". Geluid wordt al vrijgegeven bij de eerste aanraking (ook slepen of zoomen op de kaart). | Klein stipje op de menuknop | ✅ goedgekeurd |
 | L6 | Pil "Wie ben jij?" | **Leiding én patrouille** (één gedeeld onderdeel). De pil blijft staan tot de gegevens zijn ingevuld, ook na herladen. | Alleen op het leidingscherm | ✅ goedgekeurd |
@@ -102,6 +101,13 @@
 - Geen schemawijziging; verwijderen van teams gebruikt de bestaande `ON DELETE CASCADE`.
 - Validatie zelf: `npm test`, `PORT=3001 node server/index.js`, `scripts/simulate.js`, ingebouwde browser op 375 px; niet in Docker. Productiedata alleen op een kopie.
 - Eén commit per taak, push naar `origin main`; DoD-punten afvinken met bewijs.
+
+## Review Focus
+- **Taak 4:** teams verwijderen bij het omzetten gebeurt in één transactie, alleen voor die ene hike, alleen in een concept. Tokens van verwijderde teams werken daarna niet meer.
+- **Taak 9:** na een handmatige stop worden er geen checkpoints, start of finish meer gezet. Het bestaande gedrag (hervatten, automatische finish, terugval-start) blijft gelijk. De route-endpoint geeft alleen het eigen team en geen gegevens van andere teams.
+- **Taak 10:** een aankoop geeft nooit dubbele straftijd, ook niet bij een 5xx, time-out of herladen.
+- **Taak 1:** PDF-controle per keuze (8, 12, 15, 20), niet alleen op het scherm.
+- **Algemeen:** B1-teksten, 375 px, tikdoelen ≥ 48 px, design system alleen via de export, cacheversie van de service worker verhoogd als shellbestanden veranderen.
 
 ---
 
