@@ -79,7 +79,7 @@
     <section class="ht-kaart">
       <div class="ht-kaart__kop"><span class="bh-stap" aria-hidden="true">3</span><h2 class="ht-kaart__titel">Instellingen</h2></div>
       <form id="settings-form" class="bh-instellingen">
-        <div class="bh-schakelrij"><label class="ht-schakel"><input type="checkbox" name="wedstrijd" id="set-wedstrijd"><span class="ht-schakel__baan"></span>Wedstrijdmodus (veel patrouilles)</label><span data-info="Voor een wedstrijd met veel patrouilles, tot 150. Patrouilles hebben dan geen kleur maar een nummer. Je zet dit alleen aan of uit zolang de hike een concept is zonder patrouilles." data-titel="Wedstrijdmodus"></span></div>
+        <div class="bh-schakelrij"><label class="ht-schakel"><input type="checkbox" name="wedstrijd" id="set-wedstrijd"><span class="ht-schakel__baan"></span>Wedstrijdmodus (7 tot en met 150 patrouilles)</label><span data-info="Voor een wedstrijd met veel patrouilles, tot 150. Patrouilles hebben dan geen kleur maar een nummer. Omzetten kan alleen in een concept; patrouilles die er al zijn worden dan verwijderd." data-titel="Wedstrijdmodus"></span></div>
         <p id="wedstrijd-slot" class="ht-muted bh-hulp" tabindex="-1" hidden></p>
         <div class="ht-veld"><div class="ht-veld__kop"><label class="ht-veld__label" for="set-radiusM">Afstreepstraal (m)</label><span data-info="Zo dichtbij moet een patrouille bij een kruispunt komen om het af te strepen. Te klein: kruispunten worden gemist; te groot: ook kruispunten naast de route tellen mee. Kies bijvoorbeeld 15 m, of iets meer als de telefoons in de tabel hieronder minder precies waren."></span></div><input class="ht-invoer ht-num" id="set-radiusM" name="radiusM" type="number" min="5" max="50" step="1" required></div>
         <div class="bh-tabelwrap"><table class="ht-tabel bh-acc"><caption id="acc-caption">Gemeten nauwkeurigheid</caption>
@@ -134,6 +134,16 @@
       <p id="teams-wedstrijd-hint" class="ht-muted bh-hulp bh-wedhint" tabindex="-1" hidden>Meer dan 6 patrouilles? Zet dan de wedstrijdmodus aan. <a id="naar-wedstrijd" class="bh-wedhint__link" href="#set-wedstrijd">Naar wedstrijdmodus</a></p>
     </section>
   </main>
+  <!-- Ronde 3 Taak 4 (L3): bevestiging voor omzetten van de wedstrijdmodus als er al patrouilles zijn. -->
+  <dialog id="wedstrijd-dialoog" class="bh-dialoog" aria-labelledby="wedstrijd-dialoog-tekst">
+    <form method="dialog">
+      <p id="wedstrijd-dialoog-tekst"></p>
+      <div class="bh-dialoog__knoppen">
+        <button type="submit" value="annuleer" class="ht-btn ht-btn--secundair">Annuleren</button>
+        <button type="submit" value="ja" class="ht-btn ht-btn--gevaar">Ja, verwijder en zet om</button>
+      </div>
+    </form>
+  </dialog>
 
   <script src="/vendor/leaflet/leaflet.js"></script>
   <script type="module" src="/js/beheer.js"></script>

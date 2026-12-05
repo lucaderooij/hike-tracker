@@ -104,3 +104,8 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
 .bh-oplicht { animation: bh-oplicht 1.6s ease-out; border-radius: 8px; }
 @keyframes bh-oplicht { 0%, 40% { background: var(--blad-zacht); box-shadow: 0 0 0 4px var(--blad); } 100% { background: transparent; box-shadow: 0 0 0 4px transparent; } }
 @media (prefers-reduced-motion: reduce) { .bh-oplicht { animation: none; outline: 3px solid var(--blad); } }
+
+/* Ronde 3 Taak 4: bevestiging wedstrijdmodus omzetten (zelfde opzet als .stop-dialoog op de live kaart). */
+.bh-dialoog { max-width: min(92vw, 420px); border: 1px solid var(--lijn); border-radius: var(--radius-m); padding: var(--ruimte-4); background: var(--vlak); color: var(--inkt); box-shadow: var(--schaduw-zwevend); }
+.bh-dialoog::backdrop { background: rgb(0 0 0 / .4); }
+.bh-dialoog__knoppen { display: flex; flex-wrap: wrap; gap: var(--ruimte-2); justify-content: flex-end; }

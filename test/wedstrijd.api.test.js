@@ -30,7 +30,7 @@ async function withApp(fn) {
     if (wedstrijd) assert.equal((await call('PATCH', `/api/hikes/${id}`, { settings: { wedstrijd: true } })).status, 200);
     return id;
   };
-  try { await fn({ call, repo, clock, tokens, nieuweHike }); } finally {
+  try { await fn({ call, repo, clock, tokens, nieuweHike, db }); } finally {
     io.close(); await new Promise((r) => httpServer.close(() => r()));
   }
 }
@@ -89,8 +89,9 @@ test('wedstrijd omzetten met teams of in een actieve hike wordt geweigerd', () =
   assert.equal((await call('POST', `/api/hikes/${id}/teams/bulk`, { aantal: 2, vanNummer: 1 })).status, 200);
   const r = await call('PATCH', `/api/hikes/${id}`, { settings: { wedstrijd: false } });
   assert.equal(r.status, 409);
-  assert.match(r.body.error, /concept zonder patrouilles/);
+  assert.match(r.body.error, /patrouilles worden verwijderd/);
   assert.equal(repo.getHike(id).settings.wedstrijd, true);
+  assert.equal(repo.listTeams(id).length, 2);
   // Gelijke waarde meesturen is geen wijziging.
   assert.equal((await call('PATCH', `/api/hikes/${id}`, { settings: { wedstrijd: true, radiusM: 20 } })).status, 200);
   // Actieve hike (gewone modus): omzetten geweigerd.
@@ -99,6 +100,79 @@ test('wedstrijd omzetten met teams of in een actieve hike wordt geweigerd', () =
   await call('POST', '/api/auth/team', { code: 'AAAAAA', name: 'Piet', phone: '0611111111' }, 'geen');
   assert.equal((await call('POST', `/api/hikes/${g}/activate`)).status, 200);
   assert.equal((await call('PATCH', `/api/hikes/${g}`, { settings: { wedstrijd: true } })).status, 409);
+  // Ronde 3 Taak 4: ook met bevestiging blijft een actieve hike 409, en er wordt niets verwijderd.
+  assert.equal((await call('PATCH', `/api/hikes/${g}`, { settings: { wedstrijd: true }, verwijderPatrouilles: 1 })).status, 409);
+  assert.equal(repo.listTeams(g).length, 1);
+  assert.equal((await call('POST', `/api/hikes/${g}/finish`)).status, 200);
+  assert.equal((await call('PATCH', `/api/hikes/${g}`, { settings: { wedstrijd: true }, verwijderPatrouilles: 1 })).status, 409);
+  assert.equal(repo.listTeams(g).length, 1);
+}));
+
+test('Ronde 3 Taak 4 (L3): concept met patrouilles omzetten met verwijderPatrouilles — teams, contacten en tokens weg; andere hike onaangeroerd', () => withApp(async ({ call, repo, tokens, nieuweHike }) => {
+  // Gewone modus → aan: 2 teams met aanmelding.
+  const g = await nieuweHike(false);
+  const ander = await nieuweHike(false);
+  for (const [name, color] of [['Rood', 'rood'], ['Blauw', 'blauw']]) assert.equal((await call('POST', `/api/hikes/${g}/teams`, { name, color })).status, 200);
+  assert.equal((await call('POST', `/api/hikes/${ander}/teams`, { name: 'Groen', color: 'groen' })).status, 200);
+  const [t1] = repo.listTeams(g);
+  const login = await call('POST', '/api/auth/team', { code: t1.code, name: 'Piet', phone: '0611111111' }, 'geen');
+  assert.equal(login.status, 200);
+  tokens.team = login.body.token;
+  assert.equal((await call('GET', '/api/patrol/status', undefined, 'team')).status, 403); // concept: wachten, wel ingelogd
+  assert.equal(repo.contactsForTeam(t1.id).length, 1);
+  const andereCode = repo.listTeams(ander)[0].code;
+  await call('POST', '/api/auth/team', { code: andereCode, name: 'Jan', phone: '0622222222' }, 'geen');
+  // Zonder bevestiging: 409, niets veranderd.
+  const r0 = await call('PATCH', `/api/hikes/${g}`, { settings: { wedstrijd: true } });
+  assert.equal(r0.status, 409);
+  assert.match(r0.body.error, /2 patrouilles worden verwijderd/);
+  assert.equal(repo.listTeams(g).length, 2);
+  // Met bevestiging.
+  // Ander aantal dan nu (bv. intussen een team toegevoegd) of alleen `true`: 409, niets verwijderd.
+  for (const v of [1, 3, true]) {
+    const rx = await call('PATCH', `/api/hikes/${g}`, { settings: { wedstrijd: true }, verwijderPatrouilles: v });
+    assert.equal(rx.status, 409);
+    assert.match(rx.body.error, /Het aantal patrouilles is veranderd\. Laad de pagina opnieuw\./);
+  }
+  assert.equal(repo.listTeams(g).length, 2);
+  const r = await call('PATCH', `/api/hikes/${g}`, { settings: { wedstrijd: true }, verwijderPatrouilles: 2 });
+  assert.equal(r.status, 200);
+  assert.equal(repo.listTeams(g).length, 0);
+  assert.equal(repo.contactsForTeam(t1.id).length, 0);
+  assert.equal(repo.getTeam(t1.id) ?? null, null);
+  assert.equal(repo.getHike(g).settings.wedstrijd, true);
+  assert.equal(repo.getHike(g).settings.afstandOverWeg, false);
+  assert.equal((await call('GET', '/api/patrol/status', undefined, 'team')).status, 401);
+  const regels = repo.listLog(g).filter((l) => l.action === 'team.delete-all');
+  assert.equal(regels.length, 1);
+  assert.equal(regels[0].detail.aantal, 2);
+  // Andere hike onaangeroerd.
+  assert.equal(repo.listTeams(ander).length, 1);
+  assert.equal(repo.contactsForTeam(repo.listTeams(ander)[0].id).length, 1);
+  // Uitzetten met nummerpatrouilles werkt ook.
+  assert.equal((await call('POST', `/api/hikes/${g}/teams/bulk`, { aantal: 12, vanNummer: 1 })).status, 200);
+  const r2 = await call('PATCH', `/api/hikes/${g}`, { settings: { wedstrijd: false }, verwijderPatrouilles: 12 });
+  assert.equal(r2.status, 200);
+  assert.equal(repo.listTeams(g).length, 0);
+  assert.equal(repo.getHike(g).settings.wedstrijd, false);
+  assert.equal(repo.listLog(g).filter((l) => l.action === 'team.delete-all').at(-1).detail.aantal, 12);
+  // Zonder patrouilles: geen bevestiging nodig en geen logregel.
+  assert.equal((await call('PATCH', `/api/hikes/${g}`, { settings: { wedstrijd: true } })).status, 200);
+  assert.equal(repo.listLog(g).filter((l) => l.action === 'team.delete-all').length, 2);
+}));
+
+test('Ronde 3 Taak 4: alles in één transactie — bij een fout wordt niets verwijderd', (t) => withApp(async ({ call, repo, nieuweHike, db }) => {
+  const id = await nieuweHike();
+  assert.equal((await call('POST', `/api/hikes/${id}/teams/bulk`, { aantal: 3, vanNummer: 1 })).status, 200);
+  // De instelling opslaan faalt (na het verwijderen van de teams in dezelfde transactie).
+  db.exec("CREATE TRIGGER boem BEFORE UPDATE ON hikes BEGIN SELECT RAISE(ABORT, 'boem'); END");
+  const fout = t.mock.method(console, 'error', () => {});
+  const r = await call('PATCH', `/api/hikes/${id}`, { settings: { wedstrijd: false }, verwijderPatrouilles: 3 });
+  assert.equal(r.status, 500);
+  assert.equal(fout.mock.callCount(), 1);
+  db.exec('DROP TRIGGER boem');
+  assert.equal(repo.listTeams(id).length, 3);
+  assert.equal(repo.getHike(id).settings.wedstrijd, true);
 }));
 
 test('gewone POST in wedstrijdmodus 400; bulk buiten wedstrijdmodus 400; kleur blijft verplicht buiten wedstrijdmodus', () => withApp(async ({ call, repo, nieuweHike }) => {

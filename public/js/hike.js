@@ -76,6 +76,7 @@ function describeAction(entry, teamName) {
     case 'team.create': return `Team ${d.name ?? ''} aangemaakt`;
     case 'team.update': return `Team hernoemd naar ${d.name ?? ''}`;
     case 'team.delete': return `Team ${d.name ?? ''} verwijderd`;
+    case 'team.delete-all': return `Alle patrouilles verwijderd (${d.aantal ?? '?'}) bij omzetten van de wedstrijdmodus`;
     case 'team.new-code': return `Nieuwe code voor ${tn()}`;
     case 'correction.add': return `Correctie ${signed(d.deltaMs ?? 0)} voor ${tn()}${d.reason ? `: ${d.reason}` : ''}`;
     case 'correction.delete': return `Correctie ${signed(d.deltaMs ?? 0)} voor ${tn()} verwijderd`;

@@ -140,7 +140,7 @@ Volgorde: Taak 1 t/m 13.
 
 **Definition of Done:**
 - [x] In een concept in de gewone modus staat bij Teams: "Meer dan 6 patrouilles? Zet dan de wedstrijdmodus aan." met de link "Naar wedstrijdmodus". (375 px: concept met 0 en 5 teams → zichtbaar, tekst klopt.)
-- [x] De link scrolt naar de schakelaar Wedstrijdmodus in Instellingen, zet de focus erop en laat hem kort oplichten. Het is een gewone link (`href="#set-wedstrijd"`), dus hij werkt ook met toetsenbord en schermlezer. (375 px: echte Enter op de link → focus `#set-wedstrijd`, rij krijgt `bh-oplicht` (achtergrond `--blad-zacht`), rij in beeld; schermafdruk bekeken. Is de schakelaar vergrendeld (concept met teams, tot Taak 4), dan focus op de uitleg `#wedstrijd-slot`.)
+- [x] De link scrolt naar de schakelaar Wedstrijdmodus in Instellingen, zet de focus erop en laat hem kort oplichten. Het is een gewone link (`href="#set-wedstrijd"`), dus hij werkt ook met toetsenbord en schermlezer. (375 px: echte Enter op de link → focus `#set-wedstrijd`, rij krijgt `bh-oplicht` (achtergrond `--blad-zacht`), rij in beeld; schermafdruk bekeken. Sinds Taak 4 is de schakelaar in een concept nooit vergrendeld; de terugval naar `#wedstrijd-slot` is weg.)
 - [x] De aanwijzing staat er niet in de wedstrijdmodus, niet bij een actieve hike en niet in het archief. (wedstrijd-concept 0/150 → verborgen; actieve hike → verborgen; afgeronde hike → doorgestuurd naar `/hike.html`, geen aanwijzing.)
 - [x] Bij 6/6 teams staat de aanwijzing direct onder de lijst (het formulier is dan weg). (zichtbare volgorde: … `team-list`, `teams-wedstrijd-hint`.)
 - [x] Het tikdoel van de link is ≥ 48 px hoog; browsercontrole 375 px. (link 48 px hoog gemeten; pagina 375 px breed, geen horizontale scroll.)
@@ -149,21 +149,21 @@ Volgorde: Taak 1 t/m 13.
 **Files:** `server/services/hikeService.js` (wijzigen wedstrijdmodus), `public/beheer.html`, `public/js/beheer.js`, test `test/wedstrijd.api.test.js`.
 
 **Definition of Done:**
-- [ ] Het label is "Wedstrijdmodus (7 tot en met 150 patrouilles)". De zin "Dit kan alleen zolang er nog geen patrouilles zijn." en de bijbehorende zin in de info-pop-up zijn weg.
-- [ ] Servertest: concept met patrouilles, wedstrijdmodus omzetten met `verwijderPatrouilles: true`.
+- [x] Het label is "Wedstrijdmodus (7 tot en met 150 patrouilles)". De zin "Dit kan alleen zolang er nog geen patrouilles zijn." en de bijbehorende zin in de info-pop-up zijn weg. (beheer.html; info-tekst nu "Omzetten kan alleen in een concept; patrouilles die er al zijn worden dan verwijderd."; `test/ui` toelichtingen-test groen)
+- [x] Servertest: concept met patrouilles, wedstrijdmodus omzetten met `verwijderPatrouilles: true`. (`Ronde 3 Taak 4 (L3): concept met patrouilles omzetten …`: teams + contacten weg, `/api/patrol/status` 401, logregel `team.delete-all {aantal: 2}`, zonder bevestiging 409 "…2 patrouilles worden verwijderd…")
   - Alle teams van die hike zijn weg, ook hun contacten en aanmelding.
   - Hun tokens werken niet meer (401).
   - De instelling is omgezet en er is één logregel met het aantal.
   - Zonder die bevestiging volgt 409 met een duidelijke melding.
-- [ ] Servertest: omzetten bij een actieve of afgeronde hike blijft 409. Teams van andere hikes blijven onaangeroerd. Alles gebeurt in één transactie: bij een fout wordt niets verwijderd.
-- [ ] Servertest: aanzetten zet "afstand over de weg" uit zoals nu. Uitzetten met nummerpatrouilles werkt ook (L3).
-- [ ] Beheer: de schakelaar omzetten terwijl er patrouilles zijn geeft de vraag "Weet je het zeker? Alle 12 patrouilles die je nu hebt ingevuld worden verwijderd." (met het echte aantal), met de knoppen "Ja, verwijder en zet om" en "Annuleren". Annuleren zet de schakelaar terug en verandert niets.
-- [ ] Na omzetten:
+- [x] Servertest: omzetten bij een actieve of afgeronde hike blijft 409. Teams van andere hikes blijven onaangeroerd. Alles gebeurt in één transactie: bij een fout wordt niets verwijderd. (actief én afgerond 409 ook met `verwijderPatrouilles`, teams blijven; andere hike + contact onaangeroerd; `Ronde 3 Taak 4: alles in één transactie` — SQLite-trigger laat de hike-update falen → 500, 3 teams blijven, wedstrijd blijft aan)
+- [x] Servertest: aanzetten zet "afstand over de weg" uit zoals nu. Uitzetten met nummerpatrouilles werkt ook (L3). (afstandOverWeg false na aanzetten; uit met 12 nummerpatrouilles → 200, 0 teams, logregel aantal 12)
+- [x] Beheer: de schakelaar omzetten terwijl er patrouilles zijn geeft de vraag "Weet je het zeker? Alle 12 patrouilles die je nu hebt ingevuld worden verwijderd." (met het echte aantal), met de knoppen "Ja, verwijder en zet om" en "Annuleren". Annuleren zet de schakelaar terug en verandert niets. (375 px, echte klikken: "Weet je het zeker? Alle 2/12 patrouilles …"; `<dialog>` met knoppen 48 px; Annuleren → schakelaar terug, focus op schakelaar, 2/6 blijft)
+- [x] Na omzetten: (aan: 0/150, bulkformulier, "Wedstrijdmodus staat aan. De patrouilles zijn verwijderd. Afstand over de weg staat nu uit."; uit: 0/6, teamformulier, "Wedstrijdmodus staat uit. De patrouilles zijn verwijderd. …")
   - de lijst is leeg en het juiste formulier is zichtbaar (in één keer toevoegen of één voor één);
   - de teller klopt (0/150 of 0/6);
   - er verschijnt een melding, bijvoorbeeld "Wedstrijdmodus staat aan. De patrouilles zijn verwijderd."
-- [ ] Zonder patrouilles werkt omzetten zoals nu, zonder vraag.
-- [ ] Browsercontrole 375 px, beide richtingen; `docs/DECISIONS.md` bijgewerkt (K9 uit ronde 2 aangepast).
+- [x] Zonder patrouilles werkt omzetten zoals nu, zonder vraag. (375 px: geen dialoog, direct 0/150; link in de aanwijzing focust nu altijd `#set-wedstrijd`)
+- [x] Browsercontrole 375 px, beide richtingen; `docs/DECISIONS.md` bijgewerkt (K9 uit ronde 2 aangepast). (beide richtingen; DECISIONS-regel Ronde 3 Taak 4, K9 aangepast)
 
 ### Taak 5: Kaartdata — duidelijke datum (G6, L4)
 **Files:** `server/services/osmLocal.js` (status), `public/js/beheer.js`, test bij de bestaande `osmLocal`-tests.

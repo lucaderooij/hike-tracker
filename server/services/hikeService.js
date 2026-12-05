@@ -41,7 +41,11 @@ export const wedstrijdNummer = (v) => {
   if (!/^\d{1,4}$/.test(s)) return null;
   return Number(s);
 };
-export const WEDSTRIJD_LOCKED_MSG = 'De wedstrijdmodus kan alleen worden gewijzigd in een concept zonder patrouilles.';
+export const WEDSTRIJD_LOCKED_MSG = 'De wedstrijdmodus kan alleen worden gewijzigd in een concept.';
+/** Ronde 3 Taak 4 (L3): omzetten met patrouilles vraagt een bevestiging (`verwijderPatrouilles: <aantal dat de leiding zag>`). */
+export const AANTAL_VERANDERD_MSG = 'Het aantal patrouilles is veranderd. Laad de pagina opnieuw.';
+export const wedstrijdBevestigMsg = (n) =>
+  `Bij omzetten van de wedstrijdmodus ${n === 1 ? 'wordt 1 patrouille' : `${n} patrouilles worden`} verwijderd. Bevestig dit eerst.`;
 
 // Ronde 2 Taak 11: { opRoute|welkKruispunt|terugNaarLaatste: { aan?: boolean, strafMin?: geheel 0–60 } } (gedeeltelijk mag).
 const isObj = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
@@ -151,10 +155,17 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
       if (body.name !== undefined) patch.name = cleanName(body.name, 'Naam is verplicht');
       if (body.date !== undefined) patch.date = typeof body.date === 'string' && body.date.trim() ? body.date.trim() : null;
       if (body.settings !== undefined) patch.settings = validateSettings(body.settings);
-      // Ronde 2 Taak 15 (K9): wedstrijdmodus alleen wijzigen in een concept zonder teams; aanzetten zet afstand over de weg uit.
+      // Ronde 2 Taak 15 (K9), aangepast in ronde 3 Taak 4 (L3): wedstrijdmodus alleen wijzigen in een concept, beide kanten op.
+      // Zijn er patrouilles, dan alleen met `verwijderPatrouilles` = het huidige aantal (wat de leiding in de vraag zag);
+      // die worden in dezelfde transactie verwijderd. Ander aantal (intussen gewijzigd) of `true` → 409, niets verwijderd.
+      // Aanzetten zet afstand over de weg uit.
       const wasWedstrijd = hike.settings?.wedstrijd === true;
+      let teVerwijderen = [];
       if (patch.settings && 'wedstrijd' in patch.settings && patch.settings.wedstrijd !== wasWedstrijd) {
-        if (hike.status !== 'concept' || repo.listTeams(hike.id).length) fail(409, WEDSTRIJD_LOCKED_MSG);
+        if (hike.status !== 'concept') fail(409, WEDSTRIJD_LOCKED_MSG);
+        teVerwijderen = repo.listTeams(hike.id);
+        if (teVerwijderen.length && body.verwijderPatrouilles === undefined) fail(409, wedstrijdBevestigMsg(teVerwijderen.length));
+        if (teVerwijderen.length && body.verwijderPatrouilles !== teVerwijderen.length) fail(409, AANTAL_VERANDERD_MSG);
         if (patch.settings.wedstrijd && !('afstandOverWeg' in patch.settings)) patch.settings.afstandOverWeg = false;
       }
       // Ronde 2 Taak 11: per power-up samenvoegen, zodat een gedeeltelijke wijziging de andere waarden houdt.
@@ -163,6 +174,11 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
         patch.settings.powerups = Object.fromEntries(Object.entries(cur).map(([k, v]) => [k, { ...v, ...(patch.settings.powerups[k] ?? {}) }]));
       }
       repo.transaction(() => {
+        if (teVerwijderen.length) {
+          // Contacten, aanmelding, fixes enz. gaan mee via ON DELETE CASCADE; tokens werken daarna niet meer (team bestaat niet).
+          for (const t of teVerwijderen) repo.deleteTeam(t.id);
+          repo.log(hike.id, actor, 'team.delete-all', { aantal: teVerwijderen.length }, now());
+        }
         repo.updateHike(hike.id, patch);
         repo.log(hike.id, actor, 'hike.update', patch, now());
       });

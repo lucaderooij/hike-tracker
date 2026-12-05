@@ -365,3 +365,11 @@ en ook in `corrections.by` (bv. "Leiding Test" bij een handmatige bonus). Dat la
   - Link 48 px hoog; pagina 375 px breed.
   - Concept zonder teams: echte Enter op de link → focus `#set-wedstrijd`, rij licht op, in beeld. Concept met teams (schakelaar nog vergrendeld): focus op `#wedstrijd-slot`.
   - Wedstrijd-concept, actieve hike: aanwijzing verborgen; afgeronde hike: doorgestuurd naar het archief, geen aanwijzing.
+
+### Taak 4 — wedstrijdmodus omzetten met patrouilles (G5, L3)
+- `node --test test/wedstrijd.api.test.js`: 11/11 groen (nieuw: omzetten met `verwijderPatrouilles` in beide richtingen, 401 voor oud token, contacten weg, andere hike onaangeroerd, logregel met aantal, transactie-rollback via SQLite-trigger, actief/afgerond 409). `npm test`: 539/539.
+- Eigen testserver (poort 3001, data in scratchpad, daarna opgeruimd), 375 px, echte klikken:
+  - Gewone modus met 2 teams → schakelaar → dialoog "Weet je het zeker? Alle 2 patrouilles …"; Annuleren → schakelaar terug, 2/6, focus op schakelaar.
+  - Ja → 0/150, bulkformulier zichtbaar, melding "Wedstrijdmodus staat aan. De patrouilles zijn verwijderd. …".
+  - 12 nummerpatrouilles → uit → dialoog met 12 → Ja → 0/6, teamformulier, melding "Wedstrijdmodus staat uit. De patrouilles zijn verwijderd. …".
+  - Zonder patrouilles: geen dialoog, direct omgezet. Link "Naar wedstrijdmodus" → focus `#set-wedstrijd`.

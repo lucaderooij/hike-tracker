@@ -162,9 +162,9 @@ function render() {
     }
   }
   for (const i of sf.elements) if (!i.closest('.ht-info, .ht-info__pop')) i.disabled = finished;
-  // Ronde 2 Taak 15 (K9): wedstrijdmodus alleen wijzigen in een concept zonder patrouilles.
+  // Ronde 2 Taak 15 (K9), ronde 3 Taak 4 (L3): wedstrijdmodus alleen wijzigen in een concept (met patrouilles: na een vraag).
   const wedstrijd = hike.settings?.wedstrijd === true;
-  const slot = st !== 'concept' ? 'Dit kan alleen in een concept.' : teams.length ? 'Dit kan alleen zolang er nog geen patrouilles zijn.' : '';
+  const slot = st !== 'concept' ? 'Dit kan alleen in een concept.' : '';
   sf.wedstrijd.checked = wedstrijd;
   sf.wedstrijd.disabled = finished || !!slot;
   $('wedstrijd-slot').textContent = slot;
@@ -546,13 +546,36 @@ function wireDetail() {
   // blijven staan: alleen de schakelaars die de server mee verandert (wedstrijd, afstandOverWeg) worden bijgewerkt.
   let andereWijziging = false; // onopgeslagen wijziging in een ander veld dan de wedstrijdschakelaar
   $('settings-form').addEventListener('input', (ev) => { if (ev.target.name !== 'wedstrijd') andereWijziging = true; });
+  // Ronde 3 Taak 4 (L3): zijn er al patrouilles, dan eerst een vraag; ja → de server verwijdert ze in dezelfde stap.
+  const wedDialoog = $('wedstrijd-dialoog');
+  const vraagVerwijderen = (n) => new Promise((resolve) => {
+    $('wedstrijd-dialoog-tekst').textContent =
+      `Weet je het zeker? ${n === 1 ? 'De patrouille die je nu hebt ingevuld wordt' : `Alle ${n} patrouilles die je nu hebt ingevuld worden`} verwijderd.`;
+    // Op submit (knop) en cancel (Esc) reageren i.p.v. op 'close': dat laatste kwam in de ingebouwde browser niet altijd door.
+    const form = wedDialoog.querySelector('form');
+    const klaar = (ja) => { form.removeEventListener('submit', opSubmit); wedDialoog.removeEventListener('cancel', opCancel); resolve(ja); };
+    const opSubmit = (ev) => klaar(ev.submitter?.value === 'ja');
+    const opCancel = () => klaar(false);
+    form.addEventListener('submit', opSubmit);
+    wedDialoog.addEventListener('cancel', opCancel);
+    wedDialoog.showModal();
+  });
   $('settings-form').wedstrijd.addEventListener('change', async (ev) => {
     const sf = $('settings-form');
     const aan = ev.target.checked;
-    const r = await api(`/api/hikes/${hikeId}`, { method: 'PATCH', body: { settings: { wedstrijd: aan } } });
+    const n = state.teams.length;
+    if (n && !(await vraagVerwijderen(n))) {
+      ev.target.checked = !aan; // Annuleren: schakelaar terug, niets veranderd.
+      if (!andereWijziging) dirty.delete(sf);
+      ev.target.focus();
+      return;
+    }
+    const body = { settings: { wedstrijd: aan }, ...(n ? { verwijderPatrouilles: n } : {}) };
+    const r = await api(`/api/hikes/${hikeId}`, { method: 'PATCH', body });
     if (r) {
-      say(aan ? 'Wedstrijdmodus staat aan. Afstand over de weg staat nu uit.'
-        : 'Wedstrijdmodus staat uit. Afstand over de weg blijft uit. Wil je die weer gebruiken? Zet hem dan zelf aan.');
+      const weg = n ? ' De patrouilles zijn verwijderd.' : '';
+      say(aan ? `Wedstrijdmodus staat aan.${weg} Afstand over de weg staat nu uit.`
+        : `Wedstrijdmodus staat uit.${weg} Afstand over de weg blijft uit. Wil je die weer gebruiken? Zet hem dan zelf aan.`);
     }
     // Het klikken op de schakelaar zelf maakt het formulier "dirty"; tel alleen andere velden.
     if (!andereWijziging) dirty.delete(sf);
@@ -580,8 +603,7 @@ function wireDetail() {
     const rij = sw.closest('.bh-schakelrij') ?? sw;
     const rustig = matchMedia('(prefers-reduced-motion: reduce)').matches;
     rij.scrollIntoView({ behavior: rustig ? 'auto' : 'smooth', block: 'center' });
-    // Is de schakelaar (nog) vergrendeld, dan de focus op de uitleg eronder (een uitgeschakeld veld krijgt geen focus).
-    (sw.disabled && !$('wedstrijd-slot').hidden ? $('wedstrijd-slot') : sw).focus({ preventScroll: true });
+    sw.focus({ preventScroll: true }); // Ronde 3 Taak 4: in een concept is de schakelaar altijd te gebruiken.
     // Met een timer weghalen: bij reduced motion is er geen animatie en dus geen animationend.
     clearTimeout(oplichtTimer);
     rij.classList.remove('bh-oplicht'); void rij.offsetWidth; rij.classList.add('bh-oplicht');
