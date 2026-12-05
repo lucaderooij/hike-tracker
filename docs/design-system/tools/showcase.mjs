@@ -83,7 +83,6 @@ const scrInloggen = telefoon('Inloggen · Dag', 'dag', `
     <div class="ht-boskaart__kaart">
       <span class="ht-chip">Welkom</span>
       <h3 class="ht-serif" style="font-size:32px;line-height:36px;margin:12px 0 6px">Klaar voor de hike?</h3>
-      <p class="ht-muted" style="margin:0 0 20px">Log in met de code van je patrouille.</p>
       <div class="ht-segment" role="tablist" style="margin-bottom:20px"><button class="ht-segment__tab" role="tab" aria-selected="true">Patrouille</button><button class="ht-segment__tab" role="tab" aria-selected="false">Leiding</button></div>
       <div class="ht-veld"><label class="ht-veld__label" for="s-tc">Teamcode</label><input id="s-tc" class="ht-invoer ht-invoer--code" value="VOS7K2"></div>
       <button class="ht-btn ht-btn--primair ht-btn--blok" style="margin-top:20px">Inloggen</button>

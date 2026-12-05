@@ -663,8 +663,10 @@ function followCompute(job) {
 let osmTimer = null, osmMax = 0;
 function showOsm(st) {
   const l = st?.lokaal;
-  $('osm-status').textContent = l ? `Lokale kaartdata: ${l.regioNaam}. ${l.tekst}`
-    : 'Geen lokale kaartdata — kaartdata komt van internet (Overpass).';
+  const regels = l ? (l.regels ?? [`Lokale kaartdata: ${l.regioNaam}. ${l.tekst}`])
+    : ['Geen lokale kaartdata — kaartdata komt van internet (Overpass).'];
+  // na ronde 3: elke zin op een eigen regel (DOM-elementen, geen innerHTML met data)
+  $('osm-status').replaceChildren(...regels.map((r) => Object.assign(document.createElement('span'), { className: 'bh-osm-regel', textContent: r })));
   const job = st?.job, busy = job?.state === 'bezig';
   $('btn-osm').disabled = busy;
   $('osm-voortgang').hidden = !busy;

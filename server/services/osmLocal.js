@@ -298,6 +298,12 @@ export function kaartdataTekst({ bijgewerktOp, verwerktOp }) {
   const opgehaald = `Opgehaald op ${datumNl(verwerktOp)} om ${tijdNl(verwerktOp)}.`;
   return bijgewerktOp ? `Kaartgegevens van ${datumNl(bijgewerktOp)} (Geofabrik). ${opgehaald}` : opgehaald;
 }
+/** Na ronde 3: dezelfde gegevens als losse regels voor beheer (regio, gegevensdatum, ophaaldatum; zonder gegevensdatum twee regels) */
+export function kaartdataRegels({ regioNaam, bijgewerktOp, verwerktOp }) {
+  return [`Lokale kaartdata: ${regioNaam}.`,
+    ...(bijgewerktOp ? [`Kaartgegevens van ${datumNl(bijgewerktOp)} (Geofabrik).`] : []),
+    `Opgehaald op ${datumNl(verwerktOp)} om ${tijdNl(verwerktOp)}.`];
+}
 
 // ---------- service ----------
 export const OSM_STEPS = ['downloaden', 'verwerken', 'omschakelen'];
@@ -337,7 +343,7 @@ export function createOsmLocal({ dataDir, region, fetchImpl = globalThis.fetch, 
   function lokaalVan(meta) {
     const l = { regio: meta.region, regioNaam: meta.regionName,
       bijgewerktOp: meta.replicationTimestamp ? meta.replicationTimestamp * 1000 : null, verwerktOp: meta.importedAt };
-    return { ...l, tekst: kaartdataTekst(l) };
+    return { ...l, tekst: kaartdataTekst(l), regels: kaartdataRegels(l) };
   }
 
   function status() {

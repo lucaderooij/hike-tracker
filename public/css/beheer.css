@@ -54,6 +54,10 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
 .bh-tabelwrap { overflow-x: auto; margin: var(--ruimte-3) 0; }
 .bh-acc caption { text-align: left; font-weight: 700; padding-bottom: var(--ruimte-2); }
 .bh-acc td:not(:first-child), .bh-acc th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.bh-groep { border-top: 1px solid var(--lijn); padding-top: var(--ruimte-3); margin-top: var(--ruimte-2); }
+.bh-groep:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+.bh-groep__kop { margin: 0; font-size: 17px; line-height: 24px; font-weight: 700; color: var(--den); }
+.bh-osm-regel { display: block; }
 .bh-details { margin-top: var(--ruimte-3); border-top: 1px solid var(--lijn); padding-top: var(--ruimte-2); }
 .bh-details summary { min-height: var(--raak); display: flex; align-items: center; font-weight: 700; color: var(--den); cursor: pointer; }
 .bh-instellingen > .ht-btn { justify-self: start; margin-top: var(--ruimte-3); }
@@ -83,7 +87,7 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
 .bh-voortgang .ht-voortgang__vul { transition: width .4s ease; }
 
 /* Ronde 2 Taak 12: power-ups */
-.bh-powerups { border: 0; border-top: 1px solid var(--lijn); margin: var(--ruimte-3) 0 0; padding: var(--ruimte-2) 0 0; }
+.bh-powerups { border: 0; border-top: 1px solid var(--lijn); margin: var(--ruimte-2) 0 0; padding: var(--ruimte-3) 0 0; min-width: 0; }
 .bh-powerups legend { display: flex; align-items: center; gap: 2px; padding: 0; }
 .bh-powerup { display: grid; gap: var(--ruimte-2); padding-bottom: var(--ruimte-2); }
 .bh-powerup .ht-veld { margin: 0; }

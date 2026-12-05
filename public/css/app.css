@@ -50,11 +50,31 @@ body.ht { background: var(--grond); }
 .inloggen__maan { position: absolute; width: 34px; height: 34px; right: 18%; top: 22px; border-radius: 50%; background: var(--maan); }
 .inloggen__titel { font-size: 34px; line-height: 38px; margin: 12px 0 20px; }
 .inloggen .ht-segment { margin-bottom: 16px; }
-.inloggen__uitleg { margin: 0 0 16px; }
 .inloggen__form { display: grid; gap: 16px; }
 .inloggen label { margin: 0; }
 .inloggen__fout { margin: 0; padding: 10px 12px; border-radius: var(--radius-m); background: var(--fout-zacht); }
 .inloggen__hint { margin: 0; font-size: 14px; text-align: center; }
+/* Na ronde 3: op korte schermen (bv. 375 × 667, 360 × 640) staat de inlogknop zonder scrollen in beeld. */
+@media (max-height: 760px) {
+  .inloggen { padding-top: max(12px, env(safe-area-inset-top)); }
+  .inloggen__kop { padding: 0 0 10px; }
+  .inloggen .ht-boskaart { padding-top: 48px; }
+  .inloggen .ht-boskaart__bos { height: 100px; }
+  .inloggen .ht-boskaart__kaart { padding-top: 20px; }
+  .inloggen .ht-boskaart__kaart > .ht-chip { display: none; }
+  .inloggen__titel { font-size: 28px; line-height: 32px; margin: 0 0 14px; }
+  .inloggen .ht-segment { margin-bottom: 12px; }
+  .inloggen__form { gap: 12px; }
+}
+/* Heel korte schermen (bv. 320 × 568): nog iets compacter. */
+@media (max-height: 600px) {
+  .inloggen__kop { padding-bottom: 6px; }
+  .inloggen .ht-boskaart { padding-top: 24px; }
+  .inloggen .ht-boskaart__bos { height: 72px; }
+  .inloggen .ht-boskaart__kaart { padding-top: 16px; }
+  .inloggen__titel { font-size: 24px; line-height: 28px; margin-bottom: 10px; }
+  .inloggen__form { gap: 8px; }
+}
 
 /* Patrouillescherm (Bospad, altijd Nacht) */
 .patrouille [data-icon] { display: inline-flex; flex: none; }

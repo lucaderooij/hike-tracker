@@ -518,3 +518,16 @@ Na een frame (schermafbeelding) werkte alles. Op een zichtbaar scherm speelt dit
 - Decoderen: met één poging (OpenCV QRCodeDetector, 300 dpi + 150 dpi) bleven per PDF 0–13 symbolen over; met extra schalen (0,35/0,7/1,5) en de Aruco-detector werden alle symbolen gedecodeerd. Echte telefoons zijn hier beter in, maar test het (zie HANDOVER).
 - Fixronde 1 (logo als `<g transform>`, CSS `.qb-qr > svg`): opnieuw PDF's (schaal 1 en 0,93 alle keuzes, wedstrijd 150 + gewoon 6) en productie-URL-PDF; `scan3.py` vergelijkt nu de gedecodeerde tekst met de verwachte URL per team: overal alle symbolen juist, 0 fout, elke verwachte code gevonden. Minimale maten gelijk aan de tabel.
 - Productie-URL (`https://homebound.duiker-fahrenheit.ts.net/?code=…`, 55 tekens, 6 codes) op 36,9 / 34,3 / 33,4 / 31,0 mm (vak met witrand): 24/24 gedecodeerd. Visueel gecontroleerd (PNG van de SVG en een blad met 20 per A4): logo netjes in het midden met witte rand.
+
+### Na ronde 3: loginscherm, kaartdata-regels, instellingen ordenen (2026-12-05)
+
+- `npm test`: 567/567 (nieuw: `kaartdataRegels` drie/twee regels; servicestatus bevat `regels`).
+- Login (ingebouwde browser, eigen testserver op 3001, service worker en cache gewist): `.inloggen__uitleg` komt 0 keer voor.
+  Onderkant inlogknop (`getBoundingClientRect().bottom`), scrollY 0:
+  - 375 × 667: patrouille 569, leiding 563, terug naar patrouille 569 (≤ 667). Vóór de CSS-aanpassing: 693/753 (buiten beeld).
+  - 360 × 640: patrouille 569, leiding 563, terug naar patrouille 569 (≤ 640).
+  - 320 × 568 (fixronde 1, extra `@media (max-height: 600px)`): patrouille 517, leiding 511, terug 517 (≤ 568; was 601/595). 375 × 667 en 360 × 640 opnieuw gemeten na de fix: ongewijzigd (569/563/569).
+  - Gemeten na `document.fonts.ready`; de eerdere 595 op 375 × 667 was een meting vóór het laden van de lettertypen.
+- Fixronde 1: legend "Power-ups" heeft dezelfde stijl als de groepskoppen (17px / 700 / dezelfde kleur, gemeten met getComputedStyle). Design-system-preview Inloggen zonder de uitlegzin (build.mjs, showcase.mjs, export-app.mjs opnieuw gedraaid).
+- Kaartdata (beheer-overzicht, 375 px): zonder lokale data één regel "Geen lokale kaartdata …"; met een status met `regels` drie `<span class="bh-osm-regel">` onder elkaar (top 727 / 751 / 799 px, de tweede loopt op 375 px over twee regels).
+- Instellingen (concept-hike, 375 × 812 en desktop): koppen Soort hike / Checkpoints / Wat patrouilles zien / Meldingen voor de leiding / Tijd en afstand / (Power-ups) / Geavanceerd: GPS en voortgang. Alle 22 invoervelden zichtbaar (Geavanceerd open), tabel staat in Geavanceerd. Opslaan van radiusM 17, patrolMap uit, alertMinutes 7, startRadiusM 40, afstandOverWeg uit, power-up "Zit ik goed?" aan met 3 min, maxAccuracyM 60 → precies zo terug van `GET /api/hikes/1`. Wedstrijdmodus aan → opgeslagen `true` + melding "Afstand over de weg staat nu uit"; uit → `false` + melding zoals voorheen.

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { importPbf, openOsmDb, parsePoly, bboxInPoly, wayKind, relSelected, createOsmLocal, kaartdataTekst } from '../server/services/osmLocal.js';
+import { importPbf, openOsmDb, parsePoly, bboxInPoly, wayKind, relSelected, createOsmLocal, kaartdataTekst, kaartdataRegels } from '../server/services/osmLocal.js';
 import { createOsmData } from '../server/services/osmData.js';
 import { buildOverpassQuery, buildGraph, privateAreas } from '../server/geo/osm.js';
 import { openDb } from '../server/db/index.js';
@@ -166,7 +166,10 @@ test('service: zonder osm.db geen lokale data; importFile (worker) → status en
   assert.ok(steps.at(-1) === 100);
   const s = local.status();
   assert.deepEqual(s.lokaal, { regio: 'testland', regioNaam: 'Testland', bijgewerktOp: 1764892800000, verwerktOp: s.lokaal.verwerktOp,
-    tekst: kaartdataTekst({ bijgewerktOp: 1764892800000, verwerktOp: s.lokaal.verwerktOp }) });
+    tekst: kaartdataTekst({ bijgewerktOp: 1764892800000, verwerktOp: s.lokaal.verwerktOp }),
+    regels: kaartdataRegels({ regioNaam: 'Testland', bijgewerktOp: 1764892800000, verwerktOp: s.lokaal.verwerktOp }) });
+  assert.equal(s.lokaal.regels.length, 3);
+  assert.equal(s.lokaal.regels[0], 'Lokale kaartdata: Testland.');
   assert.ok(Math.abs(s.lokaal.verwerktOp - Date.now()) < 60000, 'ophaaldatum = moment van importeren');
   assert.match(s.lokaal.tekst, /^Kaartgegevens van 5 december 2025 \(Geofabrik\)\. Opgehaald op \d+ \w+ \d{4} om \d{2}:\d{2}\.$/);
   assert.equal(local.query(AREA).elements.length, 5);
@@ -203,7 +206,17 @@ test('service: osm.db zonder gegevensdatum → status toont alleen "Opgehaald op
   const l = local.status().lokaal;
   assert.equal(l.bijgewerktOp, null);
   assert.match(l.tekst, /^Opgehaald op \d+ \w+ \d{4} om \d{2}:\d{2}\.$/);
+  assert.equal(l.regels.length, 2);
+  assert.equal(l.regels[1], l.tekst);
   local.close();
+});
+
+test('kaartdataRegels: regio, gegevensdatum en ophaaldatum elk op een eigen regel (na ronde 3)', () => {
+  const data = Date.UTC(2026, 11, 4, 21, 21), opgehaald = Date.UTC(2026, 11, 5, 11, 46);
+  assert.deepEqual(kaartdataRegels({ regioNaam: 'Nederland', bijgewerktOp: data, verwerktOp: opgehaald }),
+    ['Lokale kaartdata: Nederland.', 'Kaartgegevens van 4 december 2026 (Geofabrik).', 'Opgehaald op 5 december 2026 om 12:46.']);
+  assert.deepEqual(kaartdataRegels({ regioNaam: 'Nederland', bijgewerktOp: null, verwerktOp: opgehaald }),
+    ['Lokale kaartdata: Nederland.', 'Opgehaald op 5 december 2026 om 12:46.']);
 });
 
 function fakeGeofabrik(files) {
