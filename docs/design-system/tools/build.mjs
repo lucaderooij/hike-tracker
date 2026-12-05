@@ -166,11 +166,13 @@ C.Hikekaart = page('<!-- @dsCard group="Inhoud" height=220 subtitle="Geschiedeni
 </div>`, `.wrap{padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:16px}`);
 
 /* ---------------- Signalen ---------------- */
-C.Melding = page('<!-- @dsCard group="Signalen" height=360 subtitle="Toasts boven de kaart, banners in de pagina" -->', `
+C.Melding = page('<!-- @dsCard group="Signalen" height=480 subtitle="Toasts met kruisje, sluiten vanzelf na 30 s" -->', `
 <div class="wrap">
   <div class="col">
     <div class="ht-toast ht-team ht-team--geel"><span class="ht-schijf">G</span><div class="ht-toast__tekst">De Uilen: 5 min geen checkpoint<small>Laatst CP 11 om 21:09</small></div><button class="ht-toast__sluit" aria-label="Sluiten">${icon('sluit')}</button></div>
     <div class="ht-toast ht-team ht-team--rood"><span class="ht-schijf">R</span><div class="ht-toast__tekst">De Vossen is gefinisht<small>Gemeten tijd <span class="ht-num">1:24:51</span></small></div><button class="ht-toast__sluit" aria-label="Sluiten">${icon('sluit')}</button></div>
+    <div class="ht-toast ht-toast--fout"><span class="ht-toast__icoon">${icon('waarschuwing')}</span><div class="ht-toast__tekst">De kaartserver is overbelast. Probeer het over een paar minuten opnieuw.</div><button class="ht-toast__sluit" aria-label="Sluiten">${icon('sluit')}</button></div>
+    <div class="ht-toast ht-toast--succes"><span class="ht-toast__icoon">${icon('vink')}</span><div class="ht-toast__tekst">42 kruispunten berekend</div><button class="ht-toast__sluit" aria-label="Sluiten">${icon('sluit')}</button></div>
   </div>
   <div class="col">
     <p class="ht-banner ht-banner--let-op">${icon('scherm')}<span>Scherm is uit geweest — tracking was onderbroken</span></p>

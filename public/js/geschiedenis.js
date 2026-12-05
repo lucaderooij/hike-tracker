@@ -1,6 +1,7 @@
 import { apiFetch, getToken } from './shared/api.js';
 import { formatDuration } from './shared/format.js';
 import { decorate } from './shared/ui.js';
+import { toonMelding } from './shared/melding.js';
 
 const $ = (id) => document.getElementById(id);
 export const STATUS = { concept: 'Concept', active: 'Actief', finished: 'Afgerond' };
@@ -23,7 +24,7 @@ async function load() {
   let hikes;
   try { hikes = await apiFetch('/api/hikes'); } catch (e) {
     if (e.status === 401 || e.status === 403) return toLogin();
-    $('msg').textContent = e.message; $('msg').hidden = false; return;
+    toonMelding({ tekst: e.message, soort: 'fout' }); return;
   }
   // Nieuwste eerst (datum, dan id); server sorteert al zo, hier nogmaals voor de zekerheid.
   hikes.sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')) || b.id - a.id);

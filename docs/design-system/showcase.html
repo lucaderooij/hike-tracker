@@ -176,6 +176,18 @@
 .ht-toast__tekst small { display: block; font-weight: 400; color: var(--inkt-zacht); font-size: 14px; }
 .ht-toast__sluit { display: grid; place-items: center; width: var(--raak); height: var(--raak); border: 0; border-radius: 50%; background: transparent; color: var(--inkt-zacht); cursor: pointer; flex: none; }
 .ht-toast__sluit:hover { background: var(--vlak-diep); }
+.ht-toast__icoon { display: grid; place-items: center; flex: none; color: var(--inkt-zacht); }
+.ht-toast__icoon svg { width: 22px; height: 22px; }
+.ht-toast--fout { border-left: 6px solid var(--fout); }
+.ht-toast--fout .ht-toast__icoon { color: var(--fout); }
+.ht-toast--succes { border-left: 6px solid var(--goed); }
+.ht-toast--succes .ht-toast__icoon { color: var(--goed); }
+.ht-toast--info { border-left: 6px solid var(--let-op); }
+.ht-toast__actie { flex: none; }
+.ht-toast__sluit:focus-visible, .ht-toast__actie:focus-visible { outline: 3px solid var(--den); outline-offset: 2px; }
+/* Meldingengebied: zwevend bovenaan, aria-live (shared/melding.js). */
+.ht-meldingen { pointer-events: none; position: fixed; top: var(--ruimte-2); left: 50%; transform: translateX(-50%); z-index: 2000; display: grid; gap: var(--ruimte-2); width: min(calc(100vw - 24px), 420px); }
+.ht-meldingen .ht-toast { pointer-events: auto; }
 .ht-toast__sluit svg { width: 20px; height: 20px; }
 @media (prefers-reduced-motion: no-preference) { .ht-toast--nieuw { animation: ht-toast-in .28s cubic-bezier(.2,.8,.2,1) both; } }
 @keyframes ht-toast-in { from { opacity: 0; transform: translateY(-12px); } }

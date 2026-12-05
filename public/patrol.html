@@ -25,19 +25,7 @@
   </header>
   <main class="patrouille__main">
     <div id="contact-prompt" hidden></div>
-    <p id="started-banner" class="ht-banner ht-banner--goed patrouille__banner" role="alert" hidden><span data-icon="vlag"></span><span>Jullie tijd is gestart!</span></p>
-    <p id="technique-banner" class="ht-banner ht-banner--goed patrouille__banner" role="alert" hidden>
-      <span data-icon="vlag"></span>
-      <span id="technique-text" class="patrouille__bannertekst"></span>
-      <button type="button" id="dismiss-technique" class="patrouille__sluit" aria-label="Sluiten"><span data-icon="sluit"></span></button>
-    </p>
-    <p id="screen-warning" class="ht-banner ht-banner--let-op patrouille__banner" role="alert" hidden>
-      <span data-icon="scherm"></span>
-      <span class="patrouille__bannertekst">Scherm is uit geweest — tracking was onderbroken</span>
-      <button type="button" id="dismiss-warning" class="patrouille__sluit" aria-label="Sluiten"><span data-icon="sluit"></span></button>
-    </p>
-    <p id="fatal" class="ht-banner ht-banner--fout patrouille__banner" role="alert" hidden></p>
-    <p id="wake-warning" class="ht-banner ht-banner--let-op patrouille__banner" role="status" hidden><span data-icon="waarschuwing"></span><span>Scherm-aan-slot werkt niet — houd het scherm zelf aan</span></p>
+    <p id="fatal-tekst" class="ht-veld__fout patrouille__fataal" hidden></p>
 
     <nav id="patrol-tabs" class="ht-segment patrouille__tabs" role="tablist" aria-label="Weergave">
       <button type="button" class="ht-segment__tab" role="tab" data-view="status" aria-selected="true" aria-controls="view-status"><span data-icon="klok"></span>Status</button>
@@ -58,7 +46,6 @@
         <li><span data-icon="signaal"></span><span class="ht-status__label">Verbinding</span><strong id="st-conn" class="ht-status__waarde">–</strong></li>
         <li><span data-icon="wachtrij"></span><span class="ht-status__label">Nog te versturen</span><strong id="st-queued" class="ht-status__waarde ht-num">0</strong></li>
       </ul>
-      <p id="st-error" class="ht-banner ht-banner--fout patrouille__banner" hidden></p>
       <button type="button" id="relogin" class="ht-btn ht-btn--secundair ht-btn--blok patrouille__relogin" hidden>Opnieuw inloggen</button>
     </section>
 
@@ -69,7 +56,6 @@
 
     <div id="view-kaart" class="patrouillekaart" role="tabpanel" hidden>
       <div id="patrol-map" class="patrouillekaart__kaart"></div>
-      <p id="map-error" class="ht-banner ht-banner--let-op patrouille__banner" role="status" hidden>Kaart kan nu niet laden — tracking loopt gewoon door.</p>
     </div>
   </main>
   <script src="/socket.io/socket.io.js"></script>

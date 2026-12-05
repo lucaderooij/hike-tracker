@@ -2,6 +2,7 @@ import { apiFetch, getToken, setToken, connectSocket } from './shared/api.js';
 import { formatDuration, formatAgo, formatTime } from './shared/format.js';
 import { TEAM_COLORS, TEAM_ON, TEAM_LETTER } from './shared/colors.js';
 import { decorate } from './shared/ui.js';
+import { toonMelding, maakHerhaalFilter } from './shared/melding.js';
 import { keepAwake } from './shared/wakeLock.js';
 import { startSending } from './shared/geoSender.js';
 import { promptContactIfMissing } from './shared/contact.js';
@@ -79,7 +80,21 @@ function backToLogin(msg) {
   location.replace('/index.html');
 }
 
-function fatal(msg) { $('fatal').textContent = msg; $('fatal').hidden = !msg; }
+/** Patrouillemeldingen: altijd 30 s (F23), kruisje; dezelfde soort melding vervangt de vorige (sleutel). */
+const PATROL_DUUR_MS = 30000;
+const openMeldingen = new Map(); // sleutel -> handle
+const herhaal = maakHerhaalFilter(); // zelfde tekst pas opnieuw als de toestand voorbij is (ook na kruisje)
+function meld(sleutel, tekst, soort = 'info') {
+  if (!herhaal.moetTonen(sleutel, tekst)) { if (!tekst) { openMeldingen.get(sleutel)?.sluit(); openMeldingen.delete(sleutel); } return; }
+  openMeldingen.get(sleutel)?.sluit();
+  openMeldingen.set(sleutel, toonMelding({ tekst, soort, duurMs: PATROL_DUUR_MS }));
+}
+let lastWakeWarn = false, lastErr = '';
+/** Fatale toestand: toast (30 s) én een blijvende regel op de pagina tot het weer werkt. */
+function fatal(msg) {
+  meld('fatal', msg, 'fout');
+  $('fatal-tekst').textContent = msg; $('fatal-tekst').hidden = !msg;
+}
 
 function applyTeam(team, hike) {
   teamId = team.id;
@@ -104,9 +119,8 @@ function applyClock(c, serverNow) {
   base = { elapsed: c.elapsedMs, at: serverNow };
   if (c.status === 'running' && prev !== 'running' && !getFlag('started_seen')) {
     setFlag('started_seen');
-    $('started-banner').hidden = false;
+    meld('gestart', 'Jullie tijd is gestart!', 'succes');
     try { navigator.vibrate?.(300); } catch { /* negeren */ }
-    setTimeout(() => { $('started-banner').hidden = true; }, 30000);
   }
   renderClock();
 }
@@ -174,11 +188,13 @@ async function sync() {
   }
 }
 
+
 function renderStatus() {
   const wakeOk = !!wake?.active();
   setText($('st-track'), !tracking ? 'niet actief' : lastStatus?.authRequired ? 'gepauzeerd' : 'actief');
   setState($('st-track'), !tracking ? '' : lastStatus?.authRequired ? 'let-op' : 'goed');
-  $('wake-warning').hidden = !wake || wakeOk || document.visibilityState !== 'visible';
+  const wakeWarn = !!wake && !wakeOk && document.visibilityState === 'visible';
+  if (wakeWarn !== lastWakeWarn) { lastWakeWarn = wakeWarn; meld('wake', !wakeWarn ? '' : 'Scherm-aan-slot werkt niet. Houd het scherm zelf aan.'); }
   const needTap = tracking && !wakeOk && (!wake || wake.supported());
   $('start').hidden = tracking && !needTap;
   $('start').textContent = tracking ? 'Scherm aan houden' : 'Start tracking';
@@ -208,8 +224,7 @@ function renderStatus() {
   $('st-queued').textContent = String(s.queued);
   setState($('st-queued'), s.queued > 0 ? 'let-op' : '');
   const err = s.authRequired ? '' : (s.error || '');
-  $('st-error').textContent = err;
-  $('st-error').hidden = !err;
+  if (err !== lastErr) { lastErr = err; meld('fout', err, 'fout'); }
   $('relogin').hidden = !s.authRequired;
 }
 
@@ -289,8 +304,7 @@ function addTechnique(t) {
 function showTechniqueBanner(t) {
   if (!t?.label || getFlag(`tech_seen_${t.seq}`)) return;
   setFlag(`tech_seen_${t.seq}`);
-  $('technique-text').textContent = `${t.label} afgerond!`;
-  $('technique-banner').hidden = false;
+  meld(`tech${t.seq}`, `${t.label} afgerond!`, 'succes');
   try { navigator.vibrate?.(300); } catch { /* negeren */ }
 }
 
@@ -314,8 +328,7 @@ function loadAsset(tag, attrs) {
 
 /** Leaflet + kaartmodule lui laden; fouten blijven binnen de kaarttab. */
 async function openMap() {
-  const errEl = $('map-error');
-  if (patrolMap) { errEl.hidden = true; patrolMap.invalidate(); return; }
+  if (patrolMap) { patrolMap.invalidate(); return; }
   try {
     mapLoading ??= (async () => {
       if (!window.L) {
@@ -333,13 +346,13 @@ async function openMap() {
       return m;
     })();
     patrolMap = await mapLoading;
-    errEl.hidden = true;
+    meld('kaart', '');
     patrolMap.invalidate();
     for (const t of techniques.values()) addTechnique(t);
     if (lastStatus) { lastFixTs = null; feedMap(lastStatus); }
   } catch {
     mapLoading = null;
-    errEl.hidden = false;
+    meld('kaart', 'Kaart kan nu niet laden. Tracking loopt gewoon door.');
   }
 }
 
@@ -354,11 +367,10 @@ decorate();
 for (const b of document.querySelectorAll('#patrol-tabs [data-view]')) b.addEventListener('click', () => showView(b.dataset.view));
 $('start').addEventListener('click', () => startTracking(true));
 $('relogin').addEventListener('click', () => backToLogin('Log opnieuw in met jullie teamcode.'));
-$('dismiss-technique').addEventListener('click', () => { $('technique-banner').hidden = true; });
-$('dismiss-warning').addEventListener('click', () => { $('screen-warning').hidden = true; });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
-  if (tracking) $('screen-warning').hidden = false;
+  herhaal.vergeet('scherm');
+  if (tracking) meld('scherm', 'Het scherm is uit geweest. Tracking was even onderbroken.');
   sync();
 });
 window.addEventListener('online', () => { renderStatus(); sync(); });

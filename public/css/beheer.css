@@ -11,7 +11,6 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
   .bh-nav .ht-btn { padding: 0; width: var(--raak); justify-content: center; }
   .bh-nav__tekst { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-.bh-msg { position: sticky; top: 61px; z-index: 1050; margin: var(--ruimte-3) auto 0; max-width: 960px; width: calc(100% - 2 * var(--ruimte-3)); box-shadow: var(--schaduw-zwevend); }
 .bh-main { max-width: 960px; margin: 0 auto; padding: var(--ruimte-3) var(--ruimte-3) var(--ruimte-6); display: grid; gap: var(--ruimte-4); }
 .bh-main > .ht-kaart { min-width: 0; padding: var(--ruimte-4); }
 @media (min-width: 600px) { .bh-main > .ht-kaart { padding: var(--ruimte-5); } }

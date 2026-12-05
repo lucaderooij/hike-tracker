@@ -138,7 +138,7 @@ expliciet toestemming gegeven) en de aanvullingen F21–F23. Uitvoering: subagen
       tijdens het wachten tussen pogingen een aftelling ("Nieuwe poging over 25 s"). De knop is dan uitgeschakeld; bij klaar verschijnen
       de kruispunten zonder herladen en verdwijnt de balk. Na herladen of op een tweede apparaat is een lopende berekening ook te zien. (browsercontrole controller 2026-12-05, 375 px: balk direct, stap + poging, aftelling, procent oplopend, knop uit, tweede tabblad pakt lopende berekening op, klaar → balk weg en kruispunten zonder herladen)
 - [x] Test: de voortgang doorloopt de stappen in volgorde, `procent` daalt nooit, en bij mislukken staat `state: 'mislukt'` met de oorzaak. (test/checkpoints.api.test.js)
-- [ ] Bij mislukken een begrijpelijke melding met de oorzaak, bv. "De kaartserver is overbelast. Probeer het over een paar minuten opnieuw." of "De kaartservers hebben een storing. Probeer het later opnieuw of zet de kruispunten met de hand." (meldingtekst getest in checkpoints.api.test.js; weergave in beheer nog browsercontrole)
+- [x] Bij mislukken een begrijpelijke melding met de oorzaak, bv. "De kaartserver is overbelast. Probeer het over een paar minuten opnieuw." of "De kaartservers hebben een storing. Probeer het later opnieuw of zet de kruispunten met de hand." (meldingtekst getest in checkpoints.api.test.js; weergave in beheer nog browsercontrole) (browsercontrole controller 2026-12-05, 375 px: hike buiten NL, nep-Overpass altijd 502 → toast "De kaartserver is overbelast. Probeer het over een paar minuten opnieuw." met kruisje, weg na 30 s)
 - [x] Lokale controle met `OVERPASS_URL` naar een nep-server die eerst 502 en dan geldige data geeft: kruispunten verschijnen (DoD-bewijs in commitbeschrijving). (nep-server: 502 → na 10 s 105 kruispunten, zie commit)
 
 ### Taak 1b: Onderzoek — wegennet lokaal, onafhankelijk van Overpass (spike)
@@ -196,14 +196,14 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
 - Produces: `meldingDuur() → ms | null` (`null` = niet automatisch sluiten) uit `localStorage['ht_melding_duur']`, standaard 30000; keuzes 10 s, 30 s, 1 min, 2 min, 5 min, "Niet automatisch".
 
 **Definition of Done:**
-- [ ] Inventaris in `docs/DECISIONS.md`: lijst van álle meldingen/banners per pagina met "kruisje ✔ / 30 s ✔" of de uitzondering uit K3.
-- [ ] Elke melding uit die lijst heeft een kruisje en verdwijnt na 30 s (browsercontrole op 375 px: leiding, beheer, archief, patrouille, inloggen), ook de Overpass-foutmelding in beheer.
-- [ ] Uitzonderingen volgens K3 blijven staan (keuzevraag, veldfout); meldingen "geen checkpoint" blijven in het tabblad Meldingen staan nadat de toast weg is.
-- [ ] Test: na 30 s weg; kruisje sluit direct; timer pauzeert bij hover/focus.
-- [ ] F23: in het tabblad Meldingen van het leidingscherm (bovenaan) een keuze "Meldingen verdwijnen na: 30 s" met de keuzes uit
+- [x] Inventaris in `docs/DECISIONS.md`: lijst van álle meldingen/banners per pagina met "kruisje ✔ / 30 s ✔" of de uitzondering uit K3.
+- [x] Elke melding uit die lijst heeft een kruisje en verdwijnt na 30 s (browsercontrole op 375 px: leiding, beheer, archief, patrouille, inloggen), ook de Overpass-foutmelding in beheer. (browsercontrole controller 2026-12-05, 375 px: beheer Overpass-fout weg na 30 s, kruisje 48×48; patrouille "Jullie tijd is gestart!" weg na ~30 s; inloggen-toast met kruisje; hike-detail onbekend id → toast + vaste tekst; leidingmeldingen weg na ingestelde tijd)
+- [x] Uitzonderingen volgens K3 blijven staan (keuzevraag, veldfout); meldingen "geen checkpoint" blijven in het tabblad Meldingen staan nadat de toast weg is. (browsercontrole controller 2026-12-05, 375 px: "geen checkpoint"-meldingen van Rode Rakkers en Blauwe Bevers bleven in het tabblad Meldingen na sluiten van de toast; confirm() en veldfouten ongewijzigd)
+- [x] Test: na 30 s weg; kruisje sluit direct; timer pauzeert bij hover/focus. (`test/ui.melding.test.js`)
+- [x] F23: in het tabblad Meldingen van het leidingscherm (bovenaan) een keuze "Meldingen verdwijnen na: 30 s" met de keuzes uit
       `meldingDuur`; geldt per leiding (per apparaat bewaard), standaard 30 s, direct van kracht voor nieuwe meldingen en blijft na herladen.
-      Patrouilles houden altijd 30 s. Test: opgeslagen keuze wordt gebruikt; "Niet automatisch" sluit alleen met het kruisje.
-- [ ] Schermlezer: meldingen in een `aria-live`-gebied, het kruisje is met het toetsenbord bereikbaar.
+      Patrouilles houden altijd 30 s. Test: opgeslagen keuze wordt gebruikt; "Niet automatisch" sluit alleen met het kruisje. (browsercontrole controller 2026-12-05, 375 px: keuzelijst 10 s/30 s/1 min/2 min/5 min/Niet automatisch bovenaan, 10 s gekozen → na herladen nog 10 s; echte simulatormelding verdween na 10,0 s)
+- [x] Schermlezer: meldingen in een `aria-live`-gebied, het kruisje is met het toetsenbord bereikbaar. (browsercontrole controller 2026-12-05, 375 px: #ht-meldingen aria-live=polite bestaat vóór de eerste melding (fixronde 2), kruisje is een <button aria-label="Sluiten">)
 
 ### Taak 3: Eén menuknop op alle leidingpagina's + "Geschiedenis" wordt "Archief"
 

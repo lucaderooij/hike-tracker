@@ -2,6 +2,7 @@ import { apiFetch, connectSocket, getToken } from '../shared/api.js';
 import { TEAM_COLORS, TEAM_ON, TEAM_NAME } from '../shared/colors.js';
 import { startSending } from '../shared/geoSender.js';
 import { decorate } from '../shared/ui.js';
+import { toonMelding } from '../shared/melding.js';
 import { closeOnOutside } from '../shared/closeOnOutside.js';
 import { promptContactIfMissing } from '../shared/contact.js';
 import { createMap } from './map.js';
@@ -49,10 +50,10 @@ let filter = null;
 // ---- Paneel (Task 21) ----
 mapApi.setOverrideHandler(async (teamId, seq, status) => {
   try { await apiFetch(`/api/teams/${teamId}/checkpoints/${seq}`, { method: 'PUT', body: { status } }); }
-  catch (e) { alert(e.message); }
+  catch (e) { toonMelding({ tekst: e.message, soort: 'fout' }); }
 });
 createPanel({
-  teams: $('teams-section'), alerts: $('alerts-section'), toasts: $('toasts'), soundBtn: $('sound-btn'),
+  teams: $('teams-section'), alerts: $('alerts-section'), soundBtn: $('sound-btn'),
   onAlertCount: (n) => { const b = $('alert-count'); b.hidden = !n; b.textContent = String(n); },
 }, hub, apiFetch);
 const mainEl = $('leiding-main');
@@ -142,13 +143,11 @@ function startNavigation(teamId) {
 }
 mapApi.setNavigateHandler(startNavigation);
 
-/** Korte melding bovenaan (zelfde toast-stijl als meldingen, verdwijnt vanzelf). */
+/** Korte melding bovenaan; vervangt de vorige notitie (Taak 2: kruisje + gekozen duur). */
+let lastNotice = null;
 function notice(text) {
-  $('toasts').querySelector('.notice-toast')?.remove();
-  const box = document.createElement('div'); box.className = 'ht-toast ht-toast--nieuw toast notice-toast'; box.setAttribute('role', 'status');
-  const t = document.createElement('div'); t.className = 'ht-toast__tekst'; t.textContent = text;
-  box.append(t); $('toasts').append(box);
-  setTimeout(() => box.remove(), 4000);
+  lastNotice?.sluit();
+  lastNotice = toonMelding({ tekst: text, soort: 'info' });
 }
 
 function showNoHike(on) {
@@ -294,7 +293,10 @@ function setSharing(on) {
   });
   sender = me;
 }
-function denied() { setSharing(false); $('share-status').textContent = 'Locatietoegang geweigerd'; }
+function denied() {
+  setSharing(false); $('share-status').textContent = 'Locatietoegang geweigerd';
+  toonMelding({ tekst: 'Locatietoegang geweigerd. Zet locatie aan in de instellingen van je browser.', soort: 'fout' });
+}
 // Toestemming ingetrokken terwijl de pagina open is (alleen waar de Permissions API bestaat).
 navigator.permissions?.query?.({ name: 'geolocation' }).then((p) => {
   p.addEventListener('change', () => { if (p.state === 'denied' && sender) denied(); });

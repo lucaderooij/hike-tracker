@@ -1,6 +1,7 @@
 import { apiFetch, setToken, getToken } from './shared/api.js';
 import { decorate } from './shared/ui.js';
 import { loadContact, saveContact } from './shared/contact.js';
+import { toonMelding } from './shared/melding.js';
 
 decorate();
 
@@ -27,14 +28,21 @@ tabList.forEach((t, i) => t.addEventListener('keydown', (ev) => {
   tabList[to].focus();
 }));
 
+/** Veldfout (K3-uitzondering): blijft staan tot er in het formulier iets verandert. */
 function showError(el, msg) { el.textContent = msg; el.hidden = !msg; }
+for (const id of ['form-patrouille', 'form-leiding']) {
+  const f = document.getElementById(id);
+  f?.addEventListener('input', () => { const e = f.querySelector('.ht-veld__fout'); if (e) showError(e, ''); });
+}
 
 async function submit(form, errEl, run) {
   const btn = form.querySelector('button[type="submit"]');
   showError(errEl, '');
   btn.disabled = true;
   try { await run(); } catch (e) {
-    showError(errEl, e.status ? e.message : 'Geen verbinding met de server');
+    // Fout over wat je invulde → bij het veld; geen verbinding → melding met kruisje (30 s).
+    if (e.status) showError(errEl, e.message);
+    else toonMelding({ tekst: 'Geen verbinding met de server', soort: 'fout', duurMs: 30000 });
   } finally { btn.disabled = false; }
 }
 
@@ -106,5 +114,5 @@ resume();
 // Melding van het patrouillescherm (bijv. token ingetrokken).
 try {
   const msg = sessionStorage.getItem('ht_login_msg');
-  if (msg) { sessionStorage.removeItem('ht_login_msg'); showError(teamErr, msg); }
+  if (msg) { sessionStorage.removeItem('ht_login_msg'); toonMelding({ tekst: msg, soort: 'info', duurMs: 30000 }); }
 } catch { /* negeren */ }

@@ -1,6 +1,7 @@
 import { getToken } from './shared/api.js';
 import { TEAM_COLORS, TEAM_LETTER, TEAM_NAME } from './shared/colors.js';
 import { decorate } from './shared/ui.js';
+import { toonMelding } from './shared/melding.js';
 
 const $ = (id) => document.getElementById(id);
 const STATUS = { concept: 'Concept', active: 'Actief', finished: 'Afgerond' };
@@ -18,13 +19,9 @@ function toLogin(msg) {
 }
 if (!getToken()) toLogin('Log in als leiding.');
 
-let msgTimer;
+/** Melding met kruisje, sluit vanzelf (Taak 2, F6). */
 function say(text, isError = false) {
-  const el = $('msg');
-  el.textContent = text; el.hidden = !text;
-  el.classList.toggle('ht-banner--fout', isError); el.classList.toggle('ht-banner--goed', !isError);
-  clearTimeout(msgTimer);
-  if (text && !isError) msgTimer = setTimeout(() => { el.hidden = true; }, 4000);
+  if (text) toonMelding({ tekst: text, soort: isError ? 'fout' : 'succes' });
 }
 /** API-aanroep; fouten tonen (Nederlandse servermelding) en null teruggeven. */
 async function request(path, { method = 'GET', body, type } = {}) {
@@ -423,7 +420,12 @@ function followCompute(job) {
   clearInterval(computeTimer);
   let last = job;
   showCompute(job);
+  let bezig = false; // ticks niet laten overlappen (dubbele melding/reload)
   const tick = async () => {
+    if (bezig) return; bezig = true;
+    try { await computeTick(); } finally { bezig = false; }
+  };
+  const computeTick = async () => {
     const j = await api(`/api/hikes/${hikeId}/checkpoints/compute`, {}, () => true);
     if (j) last = j;
     showCompute(last);
@@ -453,7 +455,12 @@ function showOsm(st) {
 }
 function followOsm() {
   clearInterval(osmTimer);
-  osmTimer = setInterval(async () => {
+  let bezig = false; // ticks niet laten overlappen
+  const timer = osmTimer = setInterval(async () => {
+    if (bezig || osmTimer !== timer) return; bezig = true;
+    try { await osmTick(); } finally { bezig = false; }
+  }, 1000);
+  const osmTick = async () => {
     const st = await api('/api/osm', {}, () => true);
     if (!st) return;
     showOsm(st);
@@ -461,7 +468,7 @@ function followOsm() {
     clearInterval(osmTimer);
     if (st.job?.state === 'klaar') say(st.job.message);
     else if (st.job?.state === 'mislukt') say(st.job.message, true);
-  }, 1000);
+  };
 }
 async function loadOsm() {
   const st = await api('/api/osm', {}, () => true);

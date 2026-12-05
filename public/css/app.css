@@ -72,13 +72,6 @@ body.ht { background: var(--grond); }
 .patrouille__hike { margin: var(--ruimte-1) 0 0; overflow-wrap: anywhere; }
 .patrouille__main { max-width: var(--kaart-max); margin: 0 auto; padding: 0 var(--ruimte-4) max(24px, env(safe-area-inset-bottom)); }
 .patrouille__banner { margin: var(--ruimte-4) 0 0; overflow-wrap: anywhere; }
-.patrouille__banner[role="alert"]:first-child { margin-top: var(--ruimte-3); }
-.patrouille__bannertekst { flex: 1; min-width: 0; }
-.patrouille__sluit {
-  display: inline-grid; place-items: center; flex: none; min-width: var(--raak); min-height: var(--raak);
-  margin: -12px -12px -12px 0; border: 0; border-radius: var(--radius-s); background: transparent; color: inherit; cursor: pointer;
-}
-.patrouille__sluit svg { margin: 0; }
 .patrouille__klok { margin: var(--ruimte-5) 0 var(--ruimte-5); }
 .patrouille__klok .ht-klok__tijd.is-klein { font-size: clamp(32px, 10vw, 44px); line-height: 1.2; white-space: normal; letter-spacing: 0; color: var(--inkt-zacht); }
 .patrouille__klokpre { display: block; font: 700 18px/24px var(--font-tekst); letter-spacing: 0; color: var(--inkt-zacht); margin-bottom: var(--ruimte-1); }

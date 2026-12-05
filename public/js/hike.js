@@ -3,6 +3,7 @@ import { formatDuration, formatTime, formatDistance } from './shared/format.js';
 import { TEAM_COLORS, TEAM_LETTER, LEIDING_COLOR } from './shared/colors.js';
 import { icon } from './shared/icons.js';
 import { decorate } from './shared/ui.js';
+import { toonMelding } from './shared/melding.js';
 import { allTeamsSvg, tooltipEl, WIT } from './leiding/map.js';
 
 const L = globalThis.L;
@@ -23,7 +24,9 @@ function toLogin() {
   try { sessionStorage.setItem('ht_login_msg', 'Log in als leiding.'); } catch { /* negeren */ }
   location.href = '/';
 }
-function say(text) { const m = $('msg'); m.textContent = text; m.hidden = !text; }
+function say(text) { if (text) toonMelding({ tekst: text, soort: 'fout' }); }
+/** Laden mislukt: toast én blijvende tekst op de pagina (geen leeg scherm). */
+function laadFout(text) { say(text); $('hike-fout').textContent = text; $('hike-fout').hidden = false; }
 const node = (tag, txt, cls) => {
   const n = document.createElement(tag);
   if (txt != null) n.textContent = txt;
@@ -313,13 +316,13 @@ function renderLog(data) {
 }
 
 async function load() {
-  if (!Number.isInteger(hikeId) || hikeId <= 0) return say('Geen geldige hike gekozen.');
+  if (!Number.isInteger(hikeId) || hikeId <= 0) return laadFout('Geen geldige hike gekozen.');
   let data; let tracks;
   try {
     [data, tracks] = await Promise.all([apiFetch(`/api/hikes/${hikeId}/results`), apiFetch(`/api/hikes/${hikeId}/tracks?matched=1`)]);
   } catch (e) {
     if (e.status === 401 || e.status === 403) return toLogin();
-    return say(e.status === 404 ? 'Deze hike bestaat niet.' : e.message);
+    return laadFout(e.status === 404 ? 'Deze hike bestaat niet.' : e.message);
   }
   const { hike } = data;
   document.title = `Hike Tracker - ${hike.name}`;

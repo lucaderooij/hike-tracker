@@ -1,5 +1,6 @@
 // Naam + telefoon op dit toestel (Uitbreiding Taak 8): onthouden voor de login en aanvullen voor oude sessies.
 import { apiFetch, setToken } from './api.js';
+import { toonMelding } from './melding.js';
 
 const KEY = 'ht_contact';
 
@@ -51,6 +52,7 @@ export async function promptContactIfMissing(host) {
   form.querySelector('.contact-kaart__later').addEventListener('click', () => {
     host.innerHTML = ''; host.hidden = true;
   });
+  form.addEventListener('input', () => { err.hidden = true; });
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const btn = form.querySelector('button[type="submit"]');
@@ -63,8 +65,9 @@ export async function promptContactIfMissing(host) {
       saveContact({ name, phone });
       host.innerHTML = ''; host.hidden = true;
     } catch (e) {
-      err.textContent = e.status ? e.message : 'Geen verbinding met de server';
-      err.hidden = false;
+      // Veldfout blijft tot er iets verandert (K3); geen verbinding → melding met kruisje.
+      if (e.status) { err.textContent = e.message; err.hidden = false; }
+      else toonMelding({ tekst: 'Geen verbinding met de server', soort: 'fout', duurMs: 30000 });
     } finally { btn.disabled = false; }
   });
   return true;

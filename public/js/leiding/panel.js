@@ -2,6 +2,7 @@
 // Alle door gebruikers ingevoerde tekst (teamnamen, redenen) via textContent.
 import { TEAM_LETTER } from '../shared/colors.js';
 import { icon } from '../shared/icons.js';
+import { toonMelding, meldingDuur, zetMeldingDuur, DUUR_KEUZES } from '../shared/melding.js';
 import { formatAgo, formatDuration, formatTime, formatDistance } from '../shared/format.js';
 
 const CLOCK_LABELS = { not_started: 'Nog niet gestart', running: 'Loopt', paused: 'Gepauzeerd', finished: 'Gefinisht' };
@@ -80,7 +81,7 @@ export function parseMmSs(str) {
 const SOUND_KEY = 'ht_geluid'; // voorkeur geluidsknop: 'aan' | 'uit'
 
 /**
- * @param {{teams: HTMLElement, alerts: HTMLElement, toasts: HTMLElement, soundBtn: HTMLElement}} els
+ * @param {{teams: HTMLElement, alerts: HTMLElement, soundBtn: HTMLElement}} els
  * @param hub  event-hub uit main.js
  * @param api  apiFetch
  */
@@ -93,7 +94,6 @@ export function createPanel(els, hub, api) {
   let alerts = [];           // open meldingen {id, teamId, teamName, color, kind, minutes, createdAt}
   let audio = null;
   let soundOn = (() => { try { return localStorage.getItem(SOUND_KEY) === 'aan'; } catch { return false; } })();
-  const msg = el('p', { class: 'panel-msg', 'aria-live': 'polite' });
 
   const teamsOf = () => {
     const st = hub.state;
@@ -107,9 +107,9 @@ export function createPanel(els, hub, api) {
   const corrSum = (t) => (t.corrections ?? []).reduce((s, c) => s + c.deltaMs, 0);
   const finalMs = (t, now) => elapsed(t, now) + corrSum(t);
 
+  /** Melding met kruisje en de gekozen duur (Taak 2, F6/F23). */
   function say(text, isError = false) {
-    msg.textContent = text; msg.classList.toggle('error', isError);
-    clearTimeout(say.t); say.t = setTimeout(() => { msg.textContent = ''; }, 6000);
+    if (text) toonMelding({ tekst: text, soort: isError ? 'fout' : 'succes' });
   }
 
   async function call(path, body, method = 'POST') {
@@ -253,14 +253,25 @@ export function createPanel(els, hub, api) {
     const sign = el('select', { class: 'ht-invoer corr-teken', 'aria-label': 'Teken' }, el('option', { value: '+', text: '+' }), el('option', { value: '-', text: '−' }));
     const time = el('input', { type: 'text', class: 'ht-invoer ht-num corr-tijd', inputmode: 'numeric', placeholder: 'mm:ss', size: '5', 'aria-label': 'Tijd (mm:ss)' });
     const reason = el('input', { type: 'text', class: 'ht-invoer corr-reden', placeholder: 'reden', 'aria-label': 'Reden' });
-    f = el('form', { class: 'corr-form' }, el('span', { class: 'corr-label', text: 'Correctie' }), sign, time, reason, el('button', { type: 'submit', class: 'ht-btn ht-btn--secundair ht-btn--klein', text: 'Toevoegen' }));
+    // Veldfout (K3-uitzondering): blijft staan tot de velden kloppen.
+    const fout = el('p', { class: 'ht-veld__fout corr-fout', role: 'alert', hidden: '' });
+    const check = () => {
+      const p = parseMmSs(time.value);
+      if (p?.secs == null || p.secs === 0) return 'Correctie moet een tijd hebben (mm:ss)';
+      if (!reason.value.trim()) return 'Reden is verplicht';
+      return '';
+    };
+    const toonFout = (t) => { fout.textContent = t; fout.hidden = !t; };
+    for (const inp of [time, reason]) inp.addEventListener('input', () => { if (!fout.hidden) toonFout(check()); });
+    f = el('form', { class: 'corr-form' }, el('span', { class: 'corr-label', text: 'Correctie' }), sign, time, reason, el('button', { type: 'submit', class: 'ht-btn ht-btn--secundair ht-btn--klein', text: 'Toevoegen' }), fout);
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
       const p = parseMmSs(time.value);
       const secs = p?.secs;
       if (p && p.sign != null) sign.value = p.sign > 0 ? '+' : '-';
-      if (secs == null || secs === 0) { say('Correctie moet een tijd hebben (mm:ss)', true); return; }
-      if (!reason.value.trim()) { say('Reden is verplicht', true); return; }
+      const probleem = check();
+      toonFout(probleem);
+      if (probleem) return;
       await guarded(`corr${t.id}`, f.querySelector('button'), async () => {
         const r = await call(`/api/teams/${t.id}/corrections`, { deltaSeconds: sign.value === '-' ? -secs : secs, reason: reason.value.trim() });
         if (r) { time.value = ''; reason.value = ''; sign.value = '+'; say('Correctie opgeslagen.'); }
@@ -330,25 +341,34 @@ export function createPanel(els, hub, api) {
     } catch { /* geen geluid */ }
   }
   const alertText = (a) => `${a.teamName}: ${a.minutes} min ${a.kind === 'off_route' ? 'buiten de route' : 'geen checkpoint'}`;
+  // Toast per melding: kruisje sluit alleen de toast; de melding blijft in het tabblad Meldingen (K3).
+  // "Gezien" handelt de melding af (zoals voorheen).
+  const toasts = new Map();
   function toast(a) {
-    const sluit = el('button', { type: 'button', class: 'ht-toast__sluit', 'aria-label': `Gezien: ${a.teamName}`, title: 'Gezien', onclick: (e) => dismiss(a.id, e.currentTarget) });
-    sluit.innerHTML = icon('vink');
-    const box = el('div', { class: `ht-toast ht-toast--nieuw toast ${teamClass(a.color)}`, role: 'alert' }, disc(a.color),
-      el('div', { class: 'ht-toast__tekst' }, el('span', { text: alertText(a) }), a.createdAt ? el('small', { text: `Melding om ${formatTime(a.createdAt)}` }) : null),
-      sluit);
-    box.dataset.alertId = String(a.id);
-    els.toasts.append(box);
+    toasts.set(a.id, toonMelding({
+      tekst: alertText(a), soort: 'team', team: { color: a.color, letter: TEAM_LETTER[a.color] ?? 'L' },
+      detail: a.createdAt ? `Melding om ${formatTime(a.createdAt)}` : undefined,
+      actie: { label: 'Gezien', onClick: (e) => dismiss(a.id, e.currentTarget) },
+    }));
   }
   function dismiss(id, btn) {
     return guarded(`alert${id}`, btn, async () => { if (await call(`/api/alerts/${id}/dismiss`, {})) removeAlert(id); });
   }
   function removeAlert(id) {
     alerts = alerts.filter((a) => a.id !== id);
-    for (const t of els.toasts.querySelectorAll(`[data-alert-id="${id}"]`)) t.remove();
+    toasts.get(id)?.sluit(); toasts.delete(id);
     renderAlerts();
   }
+  // F23: per leiding (per apparaat) kiezen hoe lang meldingen blijven staan; geldt direct voor nieuwe meldingen.
+  const duurSelect = el('select', { class: 'ht-invoer melding-duur__keuze', id: 'melding-duur' },
+    ...DUUR_KEUZES.map((k) => el('option', { value: k.ms == null ? 'uit' : String(k.ms), text: k.label })));
+  duurSelect.value = meldingDuur() == null ? 'uit' : String(meldingDuur());
+  duurSelect.addEventListener('change', () => zetMeldingDuur(duurSelect.value === 'uit' ? null : Number(duurSelect.value)));
+  const duurKeuze = el('label', { class: 'ht-veld melding-duur', for: 'melding-duur' },
+    el('span', { class: 'ht-veld__label', text: 'Meldingen verdwijnen na:' }), duurSelect);
+
   function renderAlerts() {
-    els.alerts.replaceChildren(el('h2', { class: 'panel-kop', text: 'Meldingen' }));
+    els.alerts.replaceChildren(el('h2', { class: 'panel-kop', text: 'Meldingen' }), duurKeuze);
     if (!alerts.length) { els.alerts.append(el('p', { class: 'ht-muted', text: 'Geen open meldingen' })); }
     const ul = el('ul', { class: 'alert-list' });
     for (const a of [...alerts].reverse()) {
@@ -406,7 +426,7 @@ export function createPanel(els, hub, api) {
     { hidden: '', onclick: (e) => guarded('undoStop', e.currentTarget, () => hikeClock('undo_stop')) });
   const cardBox = el('div', { class: 'cards' });
   const rankingBox = el('div', { class: 'ranking' });
-  els.teams.replaceChildren(el('h2', { class: 'panel-kop', text: 'Teams' }), allRow, undoBtn, msg, stopDialog, cardBox, el('h2', { class: 'panel-kop', text: 'Klassement' }), rankingBox);
+  els.teams.replaceChildren(el('h2', { class: 'panel-kop', text: 'Teams' }), allRow, undoBtn, stopDialog, cardBox, el('h2', { class: 'panel-kop', text: 'Klassement' }), rankingBox);
 
   function renderAll() {
     const now = Date.now();

@@ -69,8 +69,8 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 .stop-dialoog { max-width: min(92vw, 420px); border: 1px solid var(--lijn); border-radius: var(--radius-m); padding: var(--ruimte-4); background: var(--vlak); color: var(--inkt); box-shadow: var(--schaduw-zwevend); }
 .stop-dialoog::backdrop { background: rgb(0 0 0 / .4); }
 .stop-dialoog__knoppen { justify-content: flex-end; }
-.panel-msg { min-height: 20px; margin: var(--ruimte-2) 0; font-size: 14px; color: var(--inkt-zacht); }
-.panel-msg.error { color: var(--fout); font-weight: 700; }
+.melding-duur { margin-bottom: var(--ruimte-3); }
+.melding-duur .ht-invoer { min-height: var(--raak); }
 
 /* ---- Teamkaarten ---- */
 .cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ruimte-3); }
@@ -96,6 +96,7 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 .corr-reden-tekst { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .link-btn.ht-btn { color: var(--fout); padding: 0 10px; }
 .corr-form { display: flex; flex-wrap: wrap; gap: var(--ruimte-2); align-items: center; }
+.corr-form .corr-fout { flex-basis: 100%; margin: 0; }
 .corr-label { width: 100%; font: 700 13px/16px var(--font-tekst); color: var(--inkt-zacht); }
 .corr-form .ht-invoer { width: auto; min-height: var(--raak); padding: 0 10px; font-size: 16px; }
 .corr-form .corr-teken { width: 56px; }
@@ -103,8 +104,6 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 .corr-form .corr-reden { flex: 1 1 8rem; min-width: 6rem; }
 
 /* ---- Meldingen ---- */
-.toasts { position: fixed; top: var(--ruimte-2); left: 50%; transform: translateX(-50%); z-index: 2000; display: grid; gap: var(--ruimte-2); width: min(calc(100vw - 24px), 420px); }
-.toasts:empty { display: none; }
 .alert-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ruimte-2); }
 .alert-list li { display: flex; align-items: center; gap: var(--ruimte-3); padding: 10px 10px 10px 14px; border-radius: var(--radius-m); background: var(--vlak); border: 1px solid var(--lijn); box-shadow: var(--schaduw-kaart); }
 .alert-text { flex: 1; min-width: 0; font-weight: 700; line-height: 20px; overflow-wrap: anywhere; }
