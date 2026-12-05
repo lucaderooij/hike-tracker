@@ -247,11 +247,11 @@ Volgorde: Taak 1 t/m 13.
 **Files:** `public/js/patrol.js` (sleutels), `server/routes/powerups.js` en `server/logic/powerups.js` (herhaald antwoord), `test/powerups*.test.js`.
 
 **Definition of Done:**
-- [ ] De bewaarde sleutel wordt alleen gewist bij een antwoord met status 2xx of 4xx. Bij 5xx, een time-out of geen verbinding blijft hij bewaard en gebruikt de volgende poging dezelfde sleutel (punt 1). Test of browsercontrole met een nagebootste 502.
-- [ ] Sleutels staan in `sessionStorage` per team en soort. Herladen tijdens of na een mislukte aankoop en daarna opnieuw kopen geeft geen tweede straf (punt 2).
-- [ ] Servertest: een herhaalde aankoop met dezelfde sleutel geeft het opgeslagen antwoord met `herhaald: true` en het oorspronkelijke tijdstip, zonder nieuwe correctie.
-- [ ] Het patrouillescherm toont een herhaald antwoord als "Dit had je om 12:03 al gekocht: …", niet als een nieuw antwoord (punt 2).
-- [ ] Bestaande power-up-tests blijven groen. Browsercontrole 375 px met een trage of uitgevallen verbinding (devtools offline of een nep-502).
+- [x] De bewaarde sleutel wordt alleen gewist bij een antwoord met status 2xx of 4xx. Bij 5xx, een time-out of geen verbinding blijft hij bewaard en gebruikt de volgende poging dezelfde sleutel (punt 1). Test of browsercontrole met een nagebootste 502. — bewijs: browser 375 px, nep-502 (verzoek bereikt de server, pagina krijgt 502) 2× en daarna offline 1×: alle 3 pogingen met dezelfde sleutel, sleutel blijft in sessionStorage; 409 "Even wachten" wist hem wel. Fix 1: bewust afwijkend van "2xx of 4xx": ook 401/403 bewaren de sleutel (zie DECISIONS); een 2xx zonder geldig antwoord bewaart hem ook — browser: nep-403 en nep-200 met HTML na echte boeking, daarna gewoon kopen → herhaald antwoord, 1 correctie.
+- [x] Sleutels staan in `sessionStorage` per team en soort. Herladen tijdens of na een mislukte aankoop en daarna opnieuw kopen geeft geen tweede straf (punt 2). — bewijs: sleutel `ht_pusleutel_<team>_<soort>` stond er na herladen nog; opnieuw kopen → leiding-API `/api/hikes/1/live`: 1 correctie (+5 min) en 1 aankoop na 4 pogingen.
+- [x] Servertest: een herhaalde aankoop met dezelfde sleutel geeft het opgeslagen antwoord met `herhaald: true` en het oorspronkelijke tijdstip, zonder nieuwe correctie. — bewijs: `test/powerups.api.test.js` "Taak 10 (G12): herhaalde aankoop … geen nieuwe correctie" (later en elders gekocht: zelfde antwoord, `at` = eerste tijdstip, 1 correctie).
+- [x] Het patrouillescherm toont een herhaald antwoord als "Dit had je om 12:03 al gekocht: …", niet als een nieuw antwoord (punt 2). — bewijs: na herladen toonde het scherm "Dit had je om 16:20 al gekocht: Ja, je loopt op de route" (tijd via `Europe/Amsterdam`).
+- [x] Bestaande power-up-tests blijven groen. Browsercontrole 375 px met een trage of uitgevallen verbinding (devtools offline of een nep-502). — bewijs: `npm test` 557/557 groen; browsercontrole 375 px met nep-502 en offline (zie hierboven).
 
 ### Taak 11: Kleine teksten en opruimwerk uit de eindreview (G13)
 **Files:** `public/js/beheer.js` (Alle aanzetten), `public/js/leiding/map.js` en `panel.js` (namen), `public/js/hike.js` (logteksten), `public/js/shared/stand.js` (`weergaveNaam`), test voor de logteksten.

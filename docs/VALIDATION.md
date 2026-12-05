@@ -408,3 +408,10 @@ en ook in `corrections.by` (bv. "Leiding Test" bij een handmatige bonus). Dat la
 - "Stop alle" → beide gestopt (`applied [1,2]`); browser toonde route 0,4 s na de stop (socket); geel: `naarFinish: true`, route 200 over de weg (1860 m, 22 min). 45 s later geen extra hits voor beide (56 / 62).
 - "Hike afronden" → binnen 30 s "De hike is afgerond. Volg de route naar de finish.", route en eigen stip blijven, stip beweegt lokaal mee; daarna 0 netwerkaanvragen. Na herladen: zelfde beeld (route uit localStorage). Tabs 48 px.
 - Meldingen voor gestopte patrouilles: ongewijzigd uit (`alertLoop.js` r. 29, `finished`).
+
+### Taak 10 — power-up-aankoopsleutel robuust (G12)
+- `npm test`: 557/557 groen; nieuwe test in `test/powerups.api.test.js` (herhaalde sleutel → `herhaald: true`, oorspronkelijk `at`, geen tweede correctie); privacytest kent de nieuwe velden `at`/`herhaald`.
+- Browser 375 px (eigen testserver op :3001, simulator met 1 patrouille): fetch in de pagina onderschept zodat het verzoek de server wel bereikt maar de pagina een 502 krijgt. 2× kopen met 502 → melding "Er ging iets mis op de server. Probeer het zo nog eens, je betaalt dan niet dubbel."; daarna offline (fetch gooit) → "Geen verbinding. …". Alle drie de pogingen gebruikten dezelfde sleutel, die in `sessionStorage` bleef staan, ook na herladen.
+- Na herladen opnieuw kopen → "Dit had je om 16:20 al gekocht: Ja, je loopt op de route"; sleutel gewist. Leiding-API `/api/hikes/1/live`: precies 1 correctie "Power-up: Zit ik goed?" (+5 min) en 1 aankoop.
+- Direct nog eens kopen → 409 "Even wachten…" en de sleutel is gewist (4xx).
+- Fix 1: nep-403 (na echte boeking) en daarna nep-200 met HTML-body: sleutel bleef beide keren bewaard (meldingen "Deze hike is niet actief" en "Er ging iets mis. Probeer het zo nog eens, je betaalt dan niet dubbel."); daarna gewoon kopen → "Dit had je om 16:24 al gekocht: …", alle 3 pogingen dezelfde sleutel, leiding-API: 1 correctie en 1 aankoop. `npm test` 557/557.

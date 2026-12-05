@@ -585,18 +585,24 @@ function hikeAfgerond() {
 let powerups = [];
 let puKeuze = null; // power-up waarvoor de bevestiging open staat
 let puBezig = false;
-const puSleutels = new Map(); // soort -> { key, at } van een aankoop zonder antwoord (netwerkfout of time-out)
-// Eindreview: de sleutel blijft bewaard tot de server antwoordt (succes of weigering); hij vervalt niet meer op tijd.
-// Zo kost een nieuwe poging na een verloren antwoord nooit dubbel. Een antwoord dat dan terugkomt is het antwoord op DIE
-// eerdere aankoop (de server bewaart sleutels per team). `at` = moment van de laatste mislukte poging (alleen ter info).
+// Taak 10 (G12): sleutel per team en soort in sessionStorage, zodat hij herladen overleeft. Hij wordt alleen gewist bij
+// een antwoord met status 2xx of 4xx (dan is zeker wat de server deed). Bij 5xx, time-out of geen verbinding blijft hij
+// bewaard en gebruikt de volgende poging (ook na herladen) dezelfde sleutel: de server rekent dan nooit dubbel.
+// Een antwoord dat dan terugkomt is het antwoord op DIE eerdere aankoop (`herhaald: true`).
 const PU_TIMEOUT_MS = 20_000;
+const puSleutelKey = (soort) => `ht_pusleutel_${teamId}_${soort}`;
 function sleutelVoor(soort) {
-  const s = puSleutels.get(soort);
-  if (s) return s.key;
-  const n = { key: nieuweSleutel(), at: Date.now() };
-  puSleutels.set(soort, n);
-  return n.key;
+  try { const s = sessionStorage.getItem(puSleutelKey(soort)); if (s) return s; } catch { /* negeren */ }
+  const n = nieuweSleutel();
+  try { sessionStorage.setItem(puSleutelKey(soort), n); } catch { /* negeren: dan alleen deze poging */ }
+  return n;
 }
+function wisSleutel(soort) { try { sessionStorage.removeItem(puSleutelKey(soort)); } catch { /* negeren */ } }
+/** Alleen bij 2xx of 4xx staat vast wat de server deed; bij 5xx/time-out/geen verbinding de sleutel bewaren.
+ * Uitzondering 401/403 (fix): die komen van de auth-controle vóór de sleutelcontrole van de server, dus een eerdere
+ * poging kan al geboekt zijn → sleutel bewaren, anders kost een nieuwe poging na herinloggen/heractiveren dubbel. */
+function moetSleutelWissen(status) { return status != null && status >= 200 && status < 500 && status !== 401 && status !== 403; }
+const puTijd = (ts) => new Intl.DateTimeFormat('nl-NL', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' }).format(new Date(ts));
 let laatsteTerug = null; // { a, tekst } van de laatste "Breng mij terug" (opnieuw tonen zonder nieuwe aankoop)
 let velOpener = null;
 let velMap = null;
@@ -667,14 +673,16 @@ async function koop() {
   const key = sleutelVoor(soort);
   try {
     const r = await apiFetch(`/api/patrol/powerups/${soort}`, { method: 'POST', body: {}, headers: { 'Idempotency-Key': key }, timeoutMs: PU_TIMEOUT_MS });
-    puSleutels.delete(soort);
+    // Fix: alleen een geldig antwoord wist de sleutel; anders als mislukte poging behandelen (sleutel blijft).
+    if (!r || typeof r.antwoord !== 'object' || r.antwoord === null) { const f = new Error('Ongeldig antwoord'); f.ongeldig = true; throw f; }
+    wisSleutel(soort);
     sluitBevestiging();
-    toonAntwoord(soort, r.antwoord);
+    toonAntwoord(soort, r.antwoord, r.herhaald ? r.at : null);
   } catch (e) {
-    if (e.status) { puSleutels.delete(soort); sluitBevestiging(); } // de server heeft geantwoord: geen straf gerekend
-    else { const s = puSleutels.get(soort); if (s) s.at = Date.now(); } // geen antwoord: sleutel blijft voor de volgende poging
+    if (moetSleutelWissen(e.status)) { wisSleutel(soort); sluitBevestiging(); } // 4xx (niet 401/403): de server weigerde, geen straf gerekend
     if (e.status === 401) { backToLogin('Je sessie is verlopen of de teamcode is gewijzigd. Log opnieuw in.'); return; }
-    meld('powerup', e.status ? e.message : 'Geen verbinding. Probeer het zo nog eens, je betaalt dan niet dubbel.', 'fout');
+    const opnieuw = 'Probeer het zo nog eens, je betaalt dan niet dubbel.';
+    meld('powerup', e.ongeldig ? `Er ging iets mis. ${opnieuw}` : !e.status ? `Geen verbinding. ${opnieuw}` : e.status >= 500 ? `Er ging iets mis op de server. ${opnieuw}` : e.message, 'fout');
   } finally { zetBezig(false); }
 }
 
@@ -685,9 +693,11 @@ function antwoordTekst(soort, a) {
   return a.bijbenadering ? `${doel} (rechte lijn, ongeveer)` : doel;
 }
 
-function toonAntwoord(soort, a) {
+function toonAntwoord(soort, a, herhaaldAt = null) {
   meld('powerup', '');
-  const tekst = antwoordTekst(soort, a);
+  const basis = antwoordTekst(soort, a);
+  // Taak 10: een herhaald antwoord (sleutel van een eerdere aankoop) niet als nieuw tonen.
+  const tekst = herhaaldAt != null ? `Dit had je om ${puTijd(herhaaldAt)} al gekocht: ${basis}` : basis;
   $('pu-antwoord-tekst').textContent = tekst;
   $('pu-antwoord').hidden = false;
   if (soort === 'terugNaarLaatste') laatsteTerug = { a, tekst };

@@ -64,9 +64,30 @@ test('kopen: antwoord + precies één correctie "Power-up: …"; zelfde sleutel 
     assert.equal(corr[0].deltaMs, 5 * 60_000);
     assert.equal(corr[0].reason, 'Power-up: Zit ik goed?');
     const again = await buy('opRoute', undefined, 'sleutel-1');
-    assert.equal(again.status, 200); assert.deepEqual(again.body, r.body);
+    assert.equal(again.status, 200);
+    assert.deepEqual(again.body.antwoord, r.body.antwoord);
+    assert.equal(again.body.strafMin, 5);
     corr = repo.listCorrections(teamA);
     assert.equal(corr.length, 1);
+  }));
+
+test('Taak 10 (G12): herhaalde aankoop met dezelfde sleutel → opgeslagen antwoord, herhaald: true, oorspronkelijk tijdstip, geen nieuwe correctie', () =>
+  withHike(async ({ repo, teamA, fix, buy, clock }) => {
+    fix(teamA, pts[5]);
+    const t0 = clock.t;
+    const r = await buy('opRoute', undefined, 'sleutel-h');
+    assert.equal(r.status, 200);
+    assert.equal(r.body.herhaald, false);
+    assert.equal(r.body.at, t0);
+    clock.t += 5 * 60_000; fix(teamA, pts[20]); // later en elders: het antwoord blijft het opgeslagen antwoord
+    const again = await buy('opRoute', undefined, 'sleutel-h');
+    assert.equal(again.status, 200);
+    assert.equal(again.body.herhaald, true);
+    assert.equal(again.body.at, t0);
+    assert.deepEqual(again.body.antwoord, r.body.antwoord);
+    assert.equal(again.body.strafMin, 5);
+    assert.equal(repo.listCorrections(teamA).length, 1);
+    assert.equal(repo.listPowerupPurchases(teamA).length, 1);
   }));
 
 test('tweede aankoop binnen 2 min → 409 "Even wachten"; daarna weer mogelijk; andere power-up mag wel', () =>
@@ -168,7 +189,7 @@ test('privacy: antwoord en events bevatten nooit gegevens van andere teams; leid
     assert.notEqual(r.body.antwoord.nummer, 5);
     const eind = r.body.antwoord.pad.at(-1);
     assert.ok(Math.abs(eind[0] - cps[4].lat) > 1e-4 || Math.abs(eind[1] - cps[4].lon) > 1e-4, 'pad eindigt niet bij checkpoint van team B');
-    assert.deepEqual(Object.keys(r.body).sort(), ['antwoord', 'strafMin']);
+    assert.deepEqual(Object.keys(r.body).sort(), ['antwoord', 'at', 'herhaald', 'strafMin']);
     for (let i = 0; i < 50 && !got.l.length; i++) await new Promise((x) => setTimeout(x, 10));
     await new Promise((x) => setTimeout(x, 50));
     assert.deepEqual(got.l, [{ teamId: teamA, soort: 'terugNaarLaatste', strafMin: 10, at: clock.t }]);

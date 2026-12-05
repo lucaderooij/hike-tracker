@@ -28,7 +28,8 @@ export function powerupsRouter(deps) {
     if (key.length > 200) fail(400, 'Idempotency-Key is te lang (max. 200 tekens)');
     const eerder = repo.getPowerupPurchase(team.id, key);
     if (eerder && eerder.soort !== soort) fail(409, 'Deze Idempotency-Key is al gebruikt voor een andere power-up');
-    if (eerder) return { antwoord: eerder.antwoord, strafMin: eerder.strafMin };
+    // Taak 10 (G12): herhaling → opgeslagen antwoord met het oorspronkelijke tijdstip; geen nieuwe correctie.
+    if (eerder) return { antwoord: eerder.antwoord, strafMin: eerder.strafMin, herhaald: true, at: eerder.at };
 
     const instelling = powerupSettings(hike.settings)[soort];
     if (!instelling.aan) fail(409, 'Deze power-up staat uit');
@@ -69,7 +70,7 @@ export function powerupsRouter(deps) {
         repo.insertPowerupPurchase({ teamId: team.id, soort, key, strafMin: instelling.strafMin, antwoord, correctionId, at: tx });
       });
     deps.realtime?.emitPowerup?.(hike.id, { teamId: team.id, soort, strafMin: instelling.strafMin, at });
-    return { antwoord, strafMin: instelling.strafMin };
+    return { antwoord, strafMin: instelling.strafMin, herhaald: false, at };
   }));
   return r;
 }
