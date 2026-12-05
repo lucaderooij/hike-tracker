@@ -79,3 +79,20 @@ export function runningMsBetween(events, from, to) {
 export function totalWithCorrections(elapsedMs, corrections) {
   return elapsedMs + corrections.reduce((t, c) => t + c.deltaMs, 0);
 }
+
+/**
+ * Ronde 3 Taak 9 (G11, L9): is de klok op moment `at` gestopt door leiding (stop met by ≠ 'auto', ook "Stop alle")?
+ * Dan telt er niets meer (geen afstrepen, geen automatische start/finish) en krijgt de patrouille een route naar de finish.
+ * Events zonder `by` (oud) tellen als handmatig. Alleen events tot en met `at` tellen mee.
+ */
+export function stoppedByLeiding(events, at) {
+  let status = 'not_started', by = null;
+  for (const e of sorted(events)) {
+    if (e.at > at) break;
+    if (transitionError(status, e.type)) continue;
+    if (e.type === 'stop') { status = 'finished'; by = e.by ?? null; }
+    else if (e.type === 'start' || e.type === 'resume') status = 'running';
+    else if (e.type === 'pause') status = 'paused';
+  }
+  return status === 'finished' && by !== 'auto';
+}

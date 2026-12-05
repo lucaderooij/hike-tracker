@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireRole, requireActiveTeam } from '../auth.js';
-import { clockState } from '../logic/clock.js';
+import { clockState, stoppedByLeiding } from '../logic/clock.js';
+import { naarFinish } from '../logic/naarFinish.js';
 import { SOORTEN, POWERUP_NAMEN, powerupSettings } from '../logic/powerups.js';
 import { MAX_FIXES } from '../services/tracking.js';
 
@@ -26,10 +27,26 @@ export function locationsRouter(deps) {
   r.get('/patrol/status', requireRole('team'), requireActiveTeam, (req, res) => {
     const t = deps.now();
     const { team, hike } = req;
+    const events = deps.repo.listClockEvents(team.id);
     res.json({ team: { id: team.id, name: team.name, color: team.color }, hike: { name: hike.name },
-      clock: clockState(deps.repo.listClockEvents(team.id), t), serverNow: t,
+      clock: clockState(events, t), serverNow: t,
       techniques: deps.tracking.techniquesOf(team, hike, deps.repo.listCheckpoints(hike.id)),
-      patrolMap: patrolMapOn(hike), powerups: aangezettePowerups(hike) });
+      patrolMap: patrolMapOn(hike), powerups: aangezettePowerups(hike),
+      // Ronde 3 Taak 9 (L9): gestopt door leiding → patrouillescherm toont de kaart met een route naar de finish.
+      naarFinish: stoppedByLeiding(events, t) });
+  });
+  // Ronde 3 Taak 9 (G11, L9): route van de opgegeven eigen positie naar de finish; alleen het eigen team (token), alleen
+  // na een stop door leiding. Het antwoord bevat geen gegevens van andere teams. Na "Hike afronden" 403 (requireActiveTeam).
+  r.get('/patrol/naar-finish', requireRole('team'), requireActiveTeam, (req, res) => {
+    const m = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(String(req.query.from ?? ''));
+    const pos = m && { lat: Number(m[1]), lon: Number(m[2]) };
+    if (!pos || Math.abs(pos.lat) > 90 || Math.abs(pos.lon) > 180) return res.status(400).json({ error: 'Ongeldige positie' });
+    if (!stoppedByLeiding(deps.repo.listClockEvents(req.team.id), deps.now())) return res.status(409).json({ error: 'Jullie tijd loopt nog' });
+    const graph = deps.walkGraph?.get(req.hike.id) ?? null;
+    if (!graph) deps.walkGraph?.ensure(req.hike.id)?.catch?.(() => {}); // op de achtergrond ophalen; nu een rechte lijn
+    const out = naarFinish({ route: req.hike.route, graph, pos });
+    if (!out) return res.status(404).json({ error: 'Deze hike heeft geen route' });
+    res.json(out);
   });
   // Uitbreiding Taak 11: eigen gelopen spoor voor de patrouillekaart (uitsluitend fixes van het eigen team).
   r.get('/patrol/track', requireRole('team'), requireActiveTeam, (req, res) => {

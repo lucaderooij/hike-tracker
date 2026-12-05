@@ -179,6 +179,7 @@ function renderClock() {
 }
 
 async function sync() {
+  if (nfAfgerond) return; // Ronde 3 Taak 9: hike afgerond met route naar de finish → niets meer versturen of ophalen
   lastSync = Date.now();
   const seq = ++syncSeq;
   try {
@@ -192,6 +193,7 @@ async function sync() {
     // Ook als de socket weg was bij het behalen: banner voor nog niet geziene markeringen (vlag voorkomt herhaling).
     for (const t of data.techniques || []) { addTechnique(t); showTechniqueBanner(t); }
     applyPatrolMap(data.patrolMap !== false);
+    applyNaarFinish(data.naarFinish === true);
     applyPowerups(data.powerups || []);
     laadBerichten();
     connectSocketWhenReady();
@@ -204,6 +206,7 @@ async function sync() {
       if (e.data.team) applyTeam(e.data.team, e.data.hike);
       stopTracking(); fatal(''); setWachten(true);
     } // poll elke 10 s (syncOk = false)
+    else if (e.status === 403 && hikeAfgerond()) { stopTracking(); fatal(''); }
     else if (e.status === 403) { setWachten(false); stopTracking(); fatal(e.message || 'Deze hike is niet actief'); }
     else fatal('Geen verbinding met de server');
   }
@@ -383,6 +386,9 @@ function showTechniqueBanner(t) {
 /** Nieuwe eigen positie uit de zender direct op de kaart (alleen als die al open is geweest). */
 function feedMap(s) {
   const p = s?.lastPosition;
+  // Ronde 3 Taak 9: eerste positie, of > 25 m naast de getekende lijn → route naar de finish direct verversen.
+  // Onnauwkeurige GPS (> 25 m) telt niet als afwijking: dan alleen de 30-s-verversing (scheelt last bij Stop alle).
+  if (naarFinishAan && p && (!nfRoute || (!(s.lastAccuracy > NF_AFWIJKING_M) && afstandTotLijnM(p, nfRoute.pad) > NF_AFWIJKING_M))) vernieuwNaarFinish();
   if (velMap && p && !$('pu-kaartvel').hidden) { try { velMap.addFix({ lat: p.lat, lon: p.lon, accuracy: s.lastAccuracy, ts: p.ts }); } catch { /* kaartfout */ } }
   if (!patrolMap || !p || p.ts === lastFixTs) return;
   lastFixTs = p.ts;
@@ -402,6 +408,7 @@ function loadAsset(tag, attrs) {
 // Ronde 2 Taak 10-review: kaart zonder spoor gebouwd (offline of kaart net uitgezet) → bij volgende opening opnieuw proberen.
 let trackLoaded = false;
 async function loadTrackLater() {
+  if (nfAfgerond) return;
   try {
     const track = await apiFetch('/api/patrol/track');
     trackLoaded = true;
@@ -428,7 +435,7 @@ async function openMap() {
     mapLoading ??= (async () => {
       const createPatrolMap = await loadMapModule();
       let track = null;
-      try { track = await apiFetch('/api/patrol/track'); trackLoaded = true; } catch { /* offline of kaart net uit: later opnieuw */ }
+      if (!nfAfgerond) try { track = await apiFetch('/api/patrol/track'); trackLoaded = true; } catch { /* offline of kaart net uit: later opnieuw */ }
       // Instelling van de hike (Taak 11-review): zelfde nauwkeurigheidsgrens voor live fixes als op de server.
       const m = createPatrolMap($('patrol-map'), { color: teamColor || undefined, maxAccuracyM: track?.maxAccuracyM });
       if (track) m.setTrack(track.fixes);
@@ -439,6 +446,7 @@ async function openMap() {
     patrolMap.invalidate();
     for (const t of techniques.values()) addTechnique(t);
     if (lastStatus) { lastFixTs = null; feedMap(lastStatus); }
+    tekenNaarFinish();
   } catch {
     mapLoading = null;
     meld('kaart', 'Kaart kan nu niet laden. Tracking loopt gewoon door.');
@@ -448,7 +456,10 @@ async function openMap() {
 /** Ronde 2 Taak 10: leiding zet de live kaart aan/uit. Uit → tabblad Kaart weg (en terug naar Status als die open stond).
  *  De kaartmodule blijft laadbaar: Taak 12 ("Breng mij terug") kan de eigen positie + één route tonen, ook als dit uit staat. */
 let kaartAan = true;
-function applyPatrolMap(aan) {
+let leidingKaartAan = true; // instelling van leiding; Ronde 3 Taak 9: na een stop door leiding is de kaart er altijd
+function applyPatrolMap(leidingAan) {
+  leidingKaartAan = leidingAan;
+  const aan = leidingAan || naarFinishAan || nfAfgerond;
   kaartAan = aan;
   const tab = document.querySelector('#patrol-tabs [data-view="kaart"]');
   if (tab) tab.hidden = !aan;
@@ -466,6 +477,106 @@ function showView(view) {
   $('view-berichten').hidden = view !== 'berichten';
   if (view === 'kaart') openMap();
   if (view === 'berichten') zetOngelezen(0);
+}
+
+// ---- Ronde 3 Taak 9 (G11, L9): route naar de finish na een stop door leiding ----
+// Vlag uit /api/patrol/status (socket 'clock' → sync, anders de poll). Kaart altijd zichtbaar zolang de klok gestopt is;
+// route elke 30 s en direct bij > 25 m afwijking vernieuwen. Na "Hike afronden" (403) blijven de laatste route en de eigen
+// stip lokaal staan; er gaat dan niets meer naar de server.
+const NF_VERVERS_MS = 30_000, NF_AFWIJKING_M = 25, NF_MIN_GAP_MS = 5_000;
+let naarFinishAan = false;
+let nfAfgerond = false;
+let nfRoute = null; // { pad, afstandM, loopMin, bijbenadering, finish }
+let nfBezig = false, nfLaatst = 0, nfGefit = false, lokaleWatch = null;
+const nfKey = () => `ht_naarfinish_${teamId}`;
+
+/** Afstand (m) van punt p tot de polyline pad [[lat, lon], …] (lokale vlakke benadering). */
+function afstandTotLijnM(p, pad) {
+  if (!pad?.length) return Infinity;
+  const ky = 111_320, kx = Math.cos((p.lat * Math.PI) / 180) * 111_320;
+  const xy = ([lat, lon]) => [(lon - p.lon) * kx, (lat - p.lat) * ky];
+  if (pad.length === 1) return Math.hypot(...xy(pad[0]));
+  let best = Infinity;
+  for (let i = 0; i < pad.length - 1; i++) {
+    const [ax, ay] = xy(pad[i]), [bx, by] = xy(pad[i + 1]);
+    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    const t = l2 ? Math.min(1, Math.max(0, -(ax * dx + ay * dy) / l2)) : 0;
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
+}
+
+function nfTekst() {
+  if (nfAfgerond) return 'De hike is afgerond. Volg de route naar de finish.';
+  if (!nfRoute) return 'De leiding heeft jullie tijd gestopt. Loop naar de finish. De route komt zodra we jullie positie weten.';
+  const ongeveer = nfRoute.bijbenadering ? ' Rechte lijn, ongeveer.' : '';
+  return `De leiding heeft jullie tijd gestopt. Loop naar de finish: ${afstand(nfRoute.afstandM)}, ± ${nfRoute.loopMin} min.${ongeveer}`;
+}
+function renderNaarFinish() {
+  $('nf-balk').hidden = !(naarFinishAan || nfAfgerond);
+  setText($('nf-tekst'), nfTekst());
+}
+
+function tekenNaarFinish() {
+  if (!patrolMap || !nfRoute || !(naarFinishAan || nfAfgerond)) return;
+  try { patrolMap.showFinishRoute(nfRoute.pad, { fit: !nfGefit }); nfGefit = true; } catch { /* kaartfout */ }
+}
+
+function applyNaarFinish(aan) {
+  if (nfAfgerond) return;
+  const was = naarFinishAan;
+  naarFinishAan = aan;
+  applyPatrolMap(leidingKaartAan);
+  if (aan && !was) { nfGefit = false; nfLaatst = 0; showView('kaart'); vernieuwNaarFinish(true); }
+  // Altijd opruimen als de vlag uit is (ook na herladen + Hervat): anders toont "Hike afronden" later een oude route.
+  if (!aan) {
+    nfRoute = null;
+    if (was) patrolMap?.clearFinishRoute();
+    try { localStorage.removeItem(nfKey()); } catch { /* negeren */ }
+  }
+  renderNaarFinish();
+}
+
+async function vernieuwNaarFinish(force = false) {
+  if (!naarFinishAan || nfAfgerond || nfBezig) return;
+  const p = lastStatus?.lastPosition;
+  if (!p) { renderNaarFinish(); return; }
+  if (!force && Date.now() - nfLaatst < NF_MIN_GAP_MS) return;
+  nfBezig = true; nfLaatst = Date.now();
+  try {
+    const r = await apiFetch(`/api/patrol/naar-finish?from=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`);
+    if (!naarFinishAan || nfAfgerond) return;
+    nfRoute = r;
+    try { localStorage.setItem(nfKey(), JSON.stringify(r)); } catch { /* privemodus */ }
+    tekenNaarFinish();
+  } catch (e) {
+    if (e.status === 401) backToLogin('Je sessie is verlopen of de teamcode is gewijzigd. Log opnieuw in.');
+    else if (e.status === 403 || e.status === 409) sync(); // hike afgerond of klok loopt weer: status bepaalt de rest
+  } finally { nfBezig = false; renderNaarFinish(); }
+}
+
+/** Hike afgerond (403). Was de patrouille op weg naar de finish, dan blijven route en eigen stip lokaal staan. */
+function hikeAfgerond() {
+  if (nfAfgerond) return true;
+  let route = nfRoute;
+  if (!route) { try { route = JSON.parse(localStorage.getItem(nfKey()) || 'null'); } catch { route = null; } }
+  if (!route?.pad?.length) return false;
+  nfAfgerond = true; nfRoute = route; naarFinishAan = false; nfGefit = false;
+  setWachten(false);
+  applyPatrolMap(leidingKaartAan);
+  showView('kaart');
+  tekenNaarFinish();
+  renderNaarFinish();
+  // Eigen stip blijft meebewegen: GPS alleen lokaal, er wordt niets verstuurd.
+  const geo = window.__geoProvider || navigator.geolocation;
+  if (lokaleWatch == null && geo?.watchPosition) {
+    try {
+      lokaleWatch = geo.watchPosition((pos) => {
+        try { patrolMap?.addFix({ lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy, ts: pos.timestamp }); } catch { /* kaartfout */ }
+      }, () => {}, { enableHighAccuracy: true, maximumAge: 0 });
+    } catch { /* geen GPS */ }
+  }
+  return true;
 }
 
 // ---- Ronde 2 Taak 12: power-ups (F13, K7) ----
@@ -663,6 +774,7 @@ setInterval(() => {
   renderClock();
   renderStatus();
   if (Date.now() - lastSync >= (syncOk ? 25000 : 10000)) sync();
+  if (naarFinishAan && Date.now() - nfLaatst >= NF_VERVERS_MS) vernieuwNaarFinish(true);
 }, 1000);
 resumeIfNeeded();
 renderStatus();

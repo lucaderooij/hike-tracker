@@ -18,6 +18,7 @@ export function createPatrolMap(container, { color = '#c8553d', maxAccuracyM = 5
   const trail = L.polyline([], { color, weight: 5, opacity: 0.85 }).addTo(map);
   const techLayer = L.layerGroup().addTo(map);
   const terugLayer = L.layerGroup().addTo(map);
+  const finishLayer = L.layerGroup().addTo(map); // Ronde 3 Taak 9: route naar de finish na een stop door leiding
   let dot = null, circle = null, follow = true, centered = false, lastTs = -Infinity;
 
   // "Volg mij": de kaart volgt de stip tot de gebruiker zelf schuift.
@@ -80,6 +81,22 @@ export function createPatrolMap(container, { color = '#c8553d', maxAccuracyM = 5
       map.invalidateSize();
       map.fitBounds(L.latLngBounds([...pad, dot.getLatLng()]), { padding: [40, 40], maxZoom: 18 });
     },
+    /** Ronde 3 Taak 9: route naar de finish (ververst elke 30 s); alleen met fit past de kaart erop (eerste keer). */
+    showFinishRoute(pad, { fit = false } = {}) {
+      finishLayer.clearLayers();
+      if (!pad?.length) return;
+      L.polyline(pad, { color: '#fff', weight: 9, opacity: 0.9 }).addTo(finishLayer);
+      L.polyline(pad, { color: '#1f5fbf', weight: 5, opacity: 1, dashArray: '10 8' }).addTo(finishLayer);
+      L.circleMarker(pad.at(-1), { radius: 10, color: '#fff', weight: 3, fillColor: '#1f5fbf', fillOpacity: 1 }).addTo(finishLayer)
+        .bindTooltip(alsTekst('Finish'), { permanent: true, direction: 'top', offset: [0, -10] });
+      if (!dot) showDot(pad[0][0], pad[0][1], 0);
+      if (fit) {
+        follow = false; btn.hidden = false; centered = true;
+        map.invalidateSize();
+        map.fitBounds(L.latLngBounds([...pad, dot.getLatLng()]), { padding: [40, 40], maxZoom: 18 });
+      }
+    },
+    clearFinishRoute() { finishLayer.clearLayers(); },
     invalidate() { map.invalidateSize(); },
   };
 }

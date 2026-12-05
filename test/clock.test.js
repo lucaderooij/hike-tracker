@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clockState, canApply, runningMsBetween, totalWithCorrections } from '../server/logic/clock.js';
+import { clockState, canApply, runningMsBetween, totalWithCorrections, stoppedByLeiding } from '../server/logic/clock.js';
 
 const S = 1000;
 const ev = (type, s) => ({ type, at: s * S });
@@ -112,4 +112,19 @@ test('R8: meerdere cycli stop/hervat vanuit pauze en running', () => {
   assert.equal(s.status, 'running');
   assert.equal(s.elapsedMs, 60000);
   assert.equal(s.pausedMs, 40000);
+});
+
+// Ronde 3 Taak 9 (G11, L9): "naar de finish" alleen na een stop door leiding (by ≠ 'auto').
+test('stoppedByLeiding: alleen na een stop door leiding, niet na auto-finish of hervatten', () => {
+  const by = (type, s, b) => ({ type, at: s * S, by: b });
+  assert.equal(stoppedByLeiding([], 10 * S), false);
+  assert.equal(stoppedByLeiding([by('start', 0, 'auto')], 10 * S), false);
+  assert.equal(stoppedByLeiding([by('start', 0, 'auto'), by('stop', 5, 'auto')], 10 * S), false);
+  const hand = [by('start', 0, 'auto'), by('stop', 5, 'Anna')];
+  assert.equal(stoppedByLeiding(hand, 10 * S), true);
+  assert.equal(stoppedByLeiding(hand, 4 * S), false, 'vóór het stopmoment telt de stop niet');
+  assert.equal(stoppedByLeiding([...hand, by('resume', 8, 'Anna')], 10 * S), false);
+  assert.equal(stoppedByLeiding([...hand, by('resume', 8, 'Anna')], 6 * S), true);
+  assert.equal(stoppedByLeiding([...hand, by('resume', 8, 'Anna'), by('stop', 9, 'auto')], 10 * S), false);
+  assert.equal(stoppedByLeiding([by('start', 0, null), by('stop', 5, null)], 10 * S), true, 'oude events zonder by tellen als handmatig');
 });

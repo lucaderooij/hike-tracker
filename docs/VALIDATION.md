@@ -398,3 +398,13 @@ en ook in `corrections.by` (bv. "Leiding Test" bij een handmatige bonus). Dat la
 - Scrollen: bovenste zichtbare melding blijft staan bij 100 nieuwe meldingen (115 → 114 px); zonder anker sprong hij 236 → 684 px (eerste meting, daarna gerepareerd).
 - "Per patrouille": koppen "Patrouille 1 · 2 meldingen", volgorde 1, 2, 3 …; keuze blijft na herladen. "Meest recent": nieuwste boven. Selects 50,7 px, Gezien 48 px, geen horizontale scroll op 375 px.
 - Fix na review: geen pop-up/piep voor meldingen die binnenkomen vóór de eerste `live`-stand (modus nog onbekend); de 30-s-piepgrens wordt pas verbruikt als de audio vrij is (eerste echte piep gaat niet verloren). Browsercontrole: zie het rapport van Taak 8.
+
+### Taak 9 — Live route naar de finish na een handmatige stop
+- `npm test`: 556/556 groen (na fixronde 1). Nieuw: `test/naar-finish.api.test.js` (3), 5 tests in `test/tracking.test.js` (geen afstrepen/start/finish na stop; na Hervat weer afstrepen + auto-finish; wachtrij-fixes vóór de stop tellen; auto-finish blokkeert niets, handstop wel; "Stop alle" + ongedaan via timingService), `stoppedByLeiding` in `test/clock.test.js`.
+- Eigen testserver (3001, scratch-DATA_DIR, `OVERPASS_FILE=test/fixtures/demo-overpass.json` als wegennet, demoroute Abcoude), `scripts/simulate.js --setup --teams 2`, daarna `--speed 10` met beide codes; `patrolMap` uit gezet.
+- Rood halverwege gestopt (leiding-API, 55 hits): 60 s later nog 55 hits, laatste fix verplaatst (leiding ziet hem bewegen); geel liep door (55 → 58, klok running).
+- Browser 375 px (patrouille rood, nep-GPS via `__geoProvider`): tab Kaart verschijnt en staat open terwijl `patrolMap` uit staat; tekst "De leiding heeft jullie tijd gestopt. Loop naar de finish: 1,9 km, ± 22 min.", gestreepte route met "Finish". Positie 100 m verzet → binnen 4 s nieuwe aanvraag, "1,3 km, ± 16 min."; stilstaan → 1 aanvraag per 30 s.
+- Hervat → binnen 3 s balk weg, geen gestreepte lijn, tab Kaart weg (instelling leiding), klok loopt.
+- "Stop alle" → beide gestopt (`applied [1,2]`); browser toonde route 0,4 s na de stop (socket); geel: `naarFinish: true`, route 200 over de weg (1860 m, 22 min). 45 s later geen extra hits voor beide (56 / 62).
+- "Hike afronden" → binnen 30 s "De hike is afgerond. Volg de route naar de finish.", route en eigen stip blijven, stip beweegt lokaal mee; daarna 0 netwerkaanvragen. Na herladen: zelfde beeld (route uit localStorage). Tabs 48 px.
+- Meldingen voor gestopte patrouilles: ongewijzigd uit (`alertLoop.js` r. 29, `finished`).

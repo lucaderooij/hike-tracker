@@ -173,7 +173,7 @@ test('POST /api/locations accepts team fixes and returns clock; status + live sn
     assert.equal(r.status, 200); assert.equal(r.body.accepted, 2); assert.equal(r.body.clock.status, 'running');
     const st = await get('/api/patrol/status', team);
     assert.equal(st.status, 200);
-    assert.deepEqual(Object.keys(st.body).sort(), ['clock', 'hike', 'patrolMap', 'powerups', 'serverNow', 'team', 'techniques']);
+    assert.deepEqual(Object.keys(st.body).sort(), ['clock', 'hike', 'naarFinish', 'patrolMap', 'powerups', 'serverNow', 'team', 'techniques']);
     assert.deepEqual(st.body.team, { id: teamId, name: 'Rood', color: 'rood' });
     assert.deepEqual(st.body.hike, { name: 'Abcoude' });
     assert.equal((await get('/api/patrol/status', leiding)).status, 403);
@@ -831,4 +831,70 @@ test('Ronde 2 Taak 16: /live (maxAgeMs) hergebruikt ook de GPS-afstand ≤ 25 s 
   s.repo.listFixes = orig;
   // Zonder maxAgeMs (archief, push) altijd exact.
   assert.equal(tr.distanceInfo(team(), hike(), 9_027_000).distanceM, live(9_027_000).distanceM);
+});
+
+// Ronde 3 Taak 9 (G11, L9): na een stop door leiding geen afstrepen, geen auto-start/-finish meer; Hervat zet het terug.
+test('Ronde 3 Taak 9: na een stop door leiding geen checkpoints, start of finish meer; na Hervat weer wel', () => {
+  const s = straight();
+  s.tracking.ingest(s.team, walk(0, 3, 9_000_000)); // start + cp0 (i=2)
+  assert.deepEqual(statuses(s), ['hit', 'pending', 'pending']);
+  assert.equal(clockOf(s).status, 'running');
+  s.repo.insertClockEvent({ teamId: s.teamId, type: 'stop', at: 9_200_000, by: 'Anna' });
+  const nClock = s.repo.listClockEvents(s.teamId).length;
+  s.tracking.ingest(s.team, walk(4, 10, 9_300_000)); // langs cp1, cp2 tot in de finishcirkel
+  assert.deepEqual(statuses(s), ['hit', 'pending', 'pending']);
+  assert.equal(s.repo.listClockEvents(s.teamId).length, nClock, 'geen auto-start of -finish');
+  assert.equal(clockOf(s).finishedAt, 9_200_000);
+  assert.equal(s.repo.listFixes({ hikeId: s.hikeId, teamId: s.teamId }).length, 11, 'fixes worden wel bewaard');
+});
+
+test('Ronde 3 Taak 9: na Hervat werkt afstrepen en automatische finish weer', () => {
+  const s = straight();
+  s.tracking.ingest(s.team, walk(0, 4, 9_000_000));
+  s.repo.insertClockEvent({ teamId: s.teamId, type: 'stop', at: 9_250_000, by: 'Anna' });
+  s.tracking.ingest(s.team, [fix(at(4), 9_300_000), fix(at(4), 9_400_000)]); // blijft staan
+  s.repo.insertClockEvent({ teamId: s.teamId, type: 'resume', at: 9_500_000, by: 'Anna' });
+  s.tracking.ingest(s.team, walk(5, 10, 9_510_000));
+  assert.deepEqual(statuses(s), ['hit', 'hit', 'hit']);
+  assert.equal(clockOf(s).status, 'finished');
+  assert.ok(clockOf(s).finishedAt > 9_510_000);
+});
+
+test('Ronde 3 Taak 9: fixes van vóór de stop (wachtrij) strepen nog af', () => {
+  const s = straight();
+  s.tracking.ingest(s.team, walk(0, 1, 9_000_000));
+  s.repo.insertClockEvent({ teamId: s.teamId, type: 'stop', at: 9_200_000, by: 'Anna' });
+  s.tracking.ingest(s.team, walk(2, 6, 9_120_000)); // i=2 op 9_120_000 (vóór stop), i=5 op 9_300_000 (na stop)
+  assert.deepEqual(statuses(s), ['hit', 'pending', 'pending']);
+});
+
+test('Ronde 3 Taak 9: na een automatische finish (by = auto) blokkeert de regel niets; na een handstop wel', () => {
+  for (const by of ['auto', 'Anna']) {
+    const s = straight();
+    s.repo.insertClockEvent({ teamId: s.teamId, type: 'start', at: 8_000_000, by: 'auto' });
+    s.repo.insertClockEvent({ teamId: s.teamId, type: 'stop', at: 8_500_000, by });
+    s.tracking.ingest(s.team, walk(0, 10, 9_000_000));
+    // Zoals vóór deze taak: na een automatische finish strepen latere fixes nog af (geen nieuwe klokevents).
+    assert.deepEqual(statuses(s), by === 'auto' ? ['hit', 'hit', 'hit'] : ['pending', 'pending', 'pending'], by);
+    assert.equal(s.repo.listClockEvents(s.teamId).length, 2, by);
+  }
+});
+
+test('Ronde 3 Taak 9: "Stop alle" (timingService.hikeClock) stopt afstrepen; ongedaan maken zet het terug', async () => {
+  const { createTimingService } = await import('../server/services/timingService.js');
+  const s = straight();
+  const timing = createTimingService({ repo: s.repo, realtime: s.realtime, tracking: s.tracking, now: () => s.clock.t });
+  s.clock.t = 9_200_000;
+  s.tracking.ingest(s.team, walk(0, 3, 9_000_000)); // start + cp0
+  s.clock.t = 9_250_000;
+  assert.deepEqual(timing.hikeClock(s.hikeId, 'stop', 'Anna').applied, [s.teamId]);
+  s.clock.t = 9_500_000;
+  s.tracking.ingest(s.team, walk(4, 6, 9_300_000)); // langs cp1 tijdens de stop
+  assert.deepEqual(statuses(s), ['hit', 'pending', 'pending']);
+  s.clock.t = 9_600_000;
+  timing.hikeClock(s.hikeId, 'undo_stop', 'Anna');
+  s.clock.t = 9_900_000;
+  s.tracking.ingest(s.team, walk(7, 10, 9_610_000));
+  assert.equal(statuses(s)[2], 'hit', 'na ongedaan maken weer afstrepen');
+  assert.equal(statuses(s)[1], 'skipped_open', 'cp1 tijdens de stop gepasseerd wordt niet alsnog afgestreept (DECISIONS)');
 });

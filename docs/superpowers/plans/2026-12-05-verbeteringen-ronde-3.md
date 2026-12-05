@@ -221,27 +221,27 @@ Volgorde: Taak 1 t/m 13.
 - tests: `test/tracking*.test.js` en een nieuwe `test/naar-finish.api.test.js`.
 
 **Definition of Done:**
-- [ ] Servertest: na een stop door leiding (één patrouille of "Stop alle") worden er bij nieuwe locaties **geen checkpoints meer afgestreept** en geen automatische start of finish meer gezet. Na "Hervat" werkt afstrepen weer zoals nu. Bestaande tests blijven groen.
-- [ ] Servertest: de patrouille-route naar de finish:
+- [x] Servertest: na een stop door leiding (één patrouille of "Stop alle") worden er bij nieuwe locaties **geen checkpoints meer afgestreept** en geen automatische start of finish meer gezet. Na "Hervat" werkt afstrepen weer zoals nu. Bestaande tests blijven groen. — `test/tracking.test.js` "Ronde 3 Taak 9" (5 tests, waaronder "Stop alle" via timingService en auto- vs handstop) + `stoppedByLeiding` in `test/clock.test.js`; "Stop alle" via `test/naar-finish.api.test.js`; `npm test` 556/556
+- [x] Servertest: de patrouille-route naar de finish: — `test/naar-finish.api.test.js` (2 tests: wegennet, buiten kaartgebied, zonder wegennet, 409, tokB 409 / leiding 403 / geen of kapotte token 401)
   - geeft bij een gestopte patrouille een pad over het wegennet van de opgegeven positie naar het laatste punt van de route, met afstand en loopminuten;
   - zonder wegennet of buiten het kaartgebied: een rechte lijn met "bij benadering";
   - een lopende patrouille krijgt 409;
   - het werkt alleen voor het eigen team; een ander token krijgt 401 of 403.
-- [ ] Servertest: `/api/patrol/status` meldt "naar de finish" alleen na een stop door leiding (`by` ≠ `auto`), niet na een automatische finish.
-- [ ] Patrouillescherm, na een stop door leiding:
+- [x] Servertest: `/api/patrol/status` meldt "naar de finish" alleen na een stop door leiding (`by` ≠ `auto`), niet na een automatische finish. — `test/naar-finish.api.test.js` "/api/patrol/status: naarFinish …" (ook Stop alle en ongedaan maken)
+- [x] Patrouillescherm, na een stop door leiding: — browser 375 px: met `patrolMap` uit verscheen Kaart met route en tekst "… 1,9 km, ± 22 min." 0,4 s na de stop (socket)
   - het tabblad Kaart verschijnt en opent vanzelf, ook als leiding de live kaart voor patrouilles uit had staan;
   - de kaart toont de eigen positie, de route naar de finish en de tekst "De leiding heeft jullie tijd gestopt. Loop naar de finish: 1,2 km, ± 15 min.";
   - dit gebeurt binnen ± 15 s na de stop (via de live verbinding of de statuscheck), zonder herladen.
-- [ ] De route ververst elke 30 s, en direct als de patrouille > 25 m van de getekende lijn loopt. De afstand en minuten lopen mee.
-- [ ] "Hervat" door leiding → de route verdwijnt, de kaart volgt weer de instelling van leiding en de klok loopt weer.
-- [ ] Na "Hike afronden" houdt het patrouillescherm de laatste route en de eigen stip (alleen lokaal, er wordt niets verstuurd), met de tekst "De hike is afgerond. Volg de route naar de finish." (L9).
-- [ ] De leiding blijft gestopte patrouilles op de live kaart zien bewegen tot de hike is afgerond, en ze geven geen meldingen.
-- [ ] Simulator plus browser op 375 px:
+- [x] De route ververst elke 30 s, en direct als de patrouille > 25 m van de getekende lijn loopt. De afstand en minuten lopen mee. — browser: 100 m verzet → binnen 4 s nieuwe route (1,3 km, ± 16 min); stilstaan → 1 aanvraag per 30 s
+- [x] "Hervat" door leiding → de route verdwijnt, de kaart volgt weer de instelling van leiding en de klok loopt weer. — browser: binnen 3 s balk en route weg, tab Kaart weg (instelling uit), klok loopt
+- [x] Na "Hike afronden" houdt het patrouillescherm de laatste route en de eigen stip (alleen lokaal, er wordt niets verstuurd), met de tekst "De hike is afgerond. Volg de route naar de finish." (L9). — browser: tekst getoond, route en lokaal bewegende stip, 0 aanvragen daarna; ook na herladen
+- [x] De leiding blijft gestopte patrouilles op de live kaart zien bewegen tot de hike is afgerond, en ze geven geen meldingen. — simulator: gestopte rood bleef nieuwe fixes sturen (positie op /live verandert), hits bevroren; `alertLoop.js` slaat `finished` over
+- [x] Simulator plus browser op 375 px: — VALIDATION.md Ronde 3 Taak 9
   - 2 patrouilles, één gestopt halverwege;
   - de gestopte patrouille ziet de route naar de finish en streept onderweg niets af;
   - de andere patrouille merkt niets;
   - daarna "Stop alle": beide zien hun route.
-- [ ] `docs/DECISIONS.md`: niet afstrepen na een stop is vastgelegd.
+- [x] `docs/DECISIONS.md`: niet afstrepen na een stop is vastgelegd. — DECISIONS.md Ronde 3 Taak 9
 
 ### Taak 10: Power-up-aankoopsleutel robuust (G12)
 **Files:** `public/js/patrol.js` (sleutels), `server/routes/powerups.js` en `server/logic/powerups.js` (herhaald antwoord), `test/powerups*.test.js`.

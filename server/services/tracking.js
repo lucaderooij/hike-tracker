@@ -1,7 +1,7 @@
 // Locaties verwerken (spec §6, §6b): opslaan, afstrepen, automatisch starten/finishen, realtime pushen.
 import { haversineM } from '../geo/geo.js';
 import { statusesFrom, detectHits } from '../logic/progress.js';
-import { clockState } from '../logic/clock.js';
+import { clockState, stoppedByLeiding } from '../logic/clock.js';
 import { techniqueCompletions } from '../logic/technique.js';
 import { walkedDistanceM, teamWindow } from '../logic/distance.js';
 import { matchTrack, PARAMS } from '../geo/mapmatch.js';
@@ -209,6 +209,13 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
         repo.log(hike.id, 'auto', `clock.${type}`, { teamId: team.id, type, at, ...extra }, t);
       };
       for (const curr of accepted) {
+        // Ronde 3 Taak 9 (L9): na een stop door leiding telt er niets meer (geen afstrepen, geen automatische start of
+        // finish); de fix is wel opgeslagen, zodat leiding ziet waar de patrouille loopt. Hervat zet dit terug.
+        if (stoppedByLeiding(events, curr.ts)) {
+          prev = curr;
+          if (isGood(curr)) prevGood = curr;
+          continue;
+        }
         // Afstrepen ook vóór klokstart (patrouille kan het startpunt missen) — zie DECISIONS.
         if (firstGood == null && isGood(curr)) firstGood = curr.ts;
         const refAt = clockState(events, curr.ts).startedAt ?? firstGood;
