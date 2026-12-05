@@ -1,6 +1,51 @@
 # Overdracht — Hike Tracker
 
-Datum: 2026-12-05 (ronde 2; eerder 2026-12-04 uitbreidingen na eerste hike, 2026-12-03 Bospad, 2026-12-02 bouwplan) · Fase: **ronde 2 (F1–F23) af en uitgerold, klaar voor test met echte telefoons**
+Datum: 2026-12-05 (ronde 3; eerder ronde 2 op dezelfde dag, 2026-12-04 uitbreidingen na eerste hike, 2026-12-03 Bospad, 2026-12-02 bouwplan) · Fase: **ronde 3 (G1–G13) af en uitgerold, klaar voor test met echte telefoons**
+
+## Ronde 3 (2026-12-05, autonoom, subagent-driven)
+Plan: `docs/superpowers/plans/2026-12-05-verbeteringen-ronde-3.md` (taken 1–13; eisen G1–G13; keuzes L1–L9), alle DoD afgevinkt.
+Elke taak: implementer (opus/low) → review (opus/high) → fixrondes met herreview → één commit, gepusht. Daarna eindreview over alles + één fixgolf (`81707c8`).
+
+| Fase | Status |
+|---|---|
+| Tests | ✅ `npm test`: 560 tests, 560 geslaagd |
+| Simulator | ✅ `--scenario grondig` met 4 teams zonder fouten; wedstrijdrun 100 patrouilles met meldingen, 5 losse stops + "Stop alle": gestopte patrouilles strepen niets meer af; burst van 100 telefoons `/status` p95 229 ms, `/naar-finish` p95 284 ms; event-loop p95 ≤ 44 ms, geen blokkade > 1 s |
+| Validatie | ✅ G1–G13 op 375 px in de browser — `docs/VALIDATION.md` → "Ronde 3 (2026-12-05)"; QR-blad als PDF voor 8/12/15/20 per A4 (19/13/10/8 pagina's bij 150 patrouilles) |
+| Eindreview | ✅ "with fixes": 0 kritiek, 1 belangrijk (alleen documentatie, zie bekende punten), kleine punten in één fixgolf opgelost, herreview schoon |
+| Uitrol | ✅ back-up `hike-backup-20261205-1731-voor-ronde3.tgz` (repo-map, git-ignored, 321 MB incl. `osm.db`), image herbouwd, `docker compose up -d`, healthy; `/api/health` via de Funnel → `{"ok":true}`; service worker `ht-shell-v44` |
+| Productiedatabase | ✅ geen schemawijziging; aantallen op een `docker cp`-kopie vóór = na (hikes 4, teams 61, checkpoints 353, fixes 7831, hits 199, klokevents 20, correcties 3, meldingen 4, action_log 137). Lokale kaartdata (`osm.db`) is blijven staan, niet opnieuw geïmporteerd |
+
+**Status per taak:** 1 QR-blad in vaste A4-pagina's, standaard 15, keuze 8/12/15/20 · 2 focus terug op Naam · 3 aanwijzing "Meer dan 6
+patrouilles?" met link · 4 wedstrijdmodus omzetten met patrouilles (alleen concept, na vraag met het aantal) · 5 kaartdata met gegevens- én
+ophaaldatum · 6 menuknop neutraal, geluid vrij bij eerste aanraking · 7 "Wie ben jij?"-pil · 8 meldingen in de wedstrijdmodus alleen in het
+meldingenscherm, sorteren · 9 na stop door leiding niets meer afstrepen + live route naar de finish · 10 power-up-sleutel robuust ·
+11 "Alle aanzetten" ook gewone modus, logteksten, één naamhulp · 12 uitleg geavanceerde instellingen · 13 eindvalidatie en uitrol — **allemaal ✅**.
+
+**Let op in productie:** hike 4 "Test 2" staat nog op **actief** (6 uitgezette teams, geen locaties) en hike 3 is een concept met 50
+patrouilles. Rond "Test 2" af als je hem niet meer nodig hebt; zolang hij actief is kun je geen andere hike activeren.
+
+**Testen op echte telefoons (ronde 3, kon niet in de ingebouwde browser):**
+- QR-blad printen op een echte printer met **elke keuze (8, 12, 15, 20 per A4)**, zowel "Werkelijke grootte" als "Aanpassen aan pagina";
+  knippen en scannen met een telefooncamera, ook een code in een hoek. Let op: bij "Aanpassen aan pagina" wordt de QR bij 15/20 per A4
+  ± 28,5 mm (net onder de 30 mm uit L1); print bij voorkeur op werkelijke grootte. Probeer ook één keer Safari of Firefox.
+- Route naar de finish **buiten met echte GPS**: patrouille stoppen (los en "Stop alle"), kaart opent vanzelf, afstand/minuten lopen mee,
+  route ververst als je afwijkt, "Hervat" haalt de route weg, na "Hike afronden" blijft de laatste route staan. Ook met de live kaart uit.
+- "Wie ben jij?"-pil op **iPhone en Android** (leiding en patrouille): Later → pil, tik → vraag terug, opslaan → pil weg.
+- Geluid: menuknop blijft neutraal; na de eerste aanraking (ook slepen van de kaart) staat er "Geluid aan" en klinkt een melding (iOS en Android).
+- Wedstrijdmodus met veel telefoons: geen pop-ups voor meldingen en aankopen, hoogstens één piep per 30 s, sorteren "Per patrouille".
+- Power-up met een slechte verbinding: twee keer tikken / opnieuw proberen / herladen geeft één straf; herhaald antwoord "Dit had je om … al gekocht".
+- Teams invoeren met alleen het toetsenbord op een telefoon (naam, Enter, volgende naam).
+
+**Bekende punten ronde 3 (bewust open; details in `docs/DECISIONS.md`):**
+- **Stop per ongeluk:** checkpoints die een patrouille passeert tussen een stop en "Hervat" of "Stop alle ongedaan maken" tellen niet
+  mee (ze komen op "overgeslagen"). Na "Hervat" is dat de bedoeling (L9), na ongedaan maken van een vergissing niet. Zet zo'n checkpoint
+  dan in het teampaneel met de hand op gehaald.
+- Na "Hike afronden" ziet een patrouille dat binnen ± 30 s (geen live bericht naar teams). Is de hike afgerond voordat de telefoon ooit
+  een route ophaalde, dan ziet ze "Deze hike is niet actief" in plaats van een route (alternatief "route tot 3 uur na afronden" niet gekozen).
+- De server accepteert twee teams met dezelfde naam (gewone modus).
+- Na omzetten van de wedstrijdmodus zien andere open beheerschermen de lege lijst pas na herladen.
+- "Kaartdata bijwerken" is in de browser niet echt geklikt (± 1,4 GB); de meldingen zijn getest met een nagebootste Geofabrik-server.
+- Archief in de wedstrijdmodus: "Team 12 verwijderd" i.p.v. "Patrouille 12"; correcties staan live en in het archief in iets andere notatie.
 
 ## Ronde 2 (2026-12-05, autonoom, subagent-driven)
 Plan: `docs/superpowers/plans/2026-12-05-uitbreidingen-ronde-2.md` (taken 1, 1b, 1c, 2–17; eisen F1–F23; keuzes K1–K10), alle DoD afgevinkt.
@@ -31,15 +76,13 @@ afspeelsnelheid · 8 archief alleen-lezen + persoonsgegevens wissen bij afronden
 - QR-blad printen op een echte printer (standaard 15 per A4, ook 8, 12 en 20 proberen; knippen, scannen; printdialoog "Aanpassen aan pagina" en "Werkelijke grootte").
 - 6 kleuren buiten in de zon (oranje/rood, paars/blauw uit elkaar te houden) en de kleine vakjes bij 5–6 patrouilles.
 - ✅ getest op een echte telefoon (2026-12-05) — "Deel mijn locatie", meldingen die na 30 s verdwijnen, info-pop-ups, scrollen bij correcties op een iPhone.
-- Service worker: geen registratiefout, offline herladen werkt (cache `ht-shell-v32`).
+- Service worker: geen registratiefout, offline herladen werkt (cache nu `ht-shell-v44`, na ronde 3).
 - Wedstrijdmodus met 100+ echte telefoons (of zoveel als je hebt): kaart, Teams-lijst, zoeken op nummer.
 - Teampop-up op de leidingkaart past volledig in beeld.
 
 **Bekende punten (bewust open; details in `docs/DECISIONS.md`):**
-- Power-up: bij een serverfout (5xx, bv. time-out van de proxy) wordt de bewaarde sleutel gewist; opnieuw kopen kan dan zelden een tweede
-  straf geven (leiding ziet elke aankoop en kan een correctie verwijderen). De sleutel overleeft herladen niet.
-- "Alle aanzetten" in beheer alleen in de wedstrijdmodus; pop-uplijst in de wedstrijdmodus toont "12: Gehaald"; het actielogboek toont
-  de ruwe tekst `team.enable-all`.
+- ~~Power-up-sleutel gewist bij 5xx / overleeft herladen niet~~ — opgelost in ronde 3 (Taak 10).
+- ~~"Alle aanzetten" alleen in de wedstrijdmodus; "12: Gehaald"; ruwe tekst `team.enable-all`~~ — opgelost in ronde 3 (Taak 11).
 - Leidingnamen blijven na afronden in de logboekvelden (wie deed welke correctie of klokactie); telefoonnummers, contacten en chat worden gewist.
 - `/live` met 100 patrouilles: p95 ± 0,5 s (doel gehaald, weinig marge op deze pc).
 
@@ -171,8 +214,9 @@ Het design system "Bospad" (`DESIGN.md`, `docs/design-system/`) is in 8 taken op
 - Repository: https://github.com/lucaderooij/hike-tracker (privé), branch `main`.
 
 ## Zo start je de development-sessie
-**Actueel (ronde 3, plan `docs/superpowers/plans/2026-12-05-verbeteringen-ronde-3.md`, goedgekeurd 2026-12-05):**
-open een nieuwe sessie in deze map en plak de prompt uit `docs/superpowers/plans/2026-12-05-startprompt-ronde-3.md`.
+**Actueel:** ronde 3 (plan `docs/superpowers/plans/2026-12-05-verbeteringen-ronde-3.md`) is af en uitgerold op 2026-12-05. Er is nog geen
+volgende ronde gepland; open punten staan onder "Openstaande punten die nog niet in een plan staan" in dat plan en bij de bekende punten hierboven.
+Ronde 3 is gestart met de prompt uit `docs/superpowers/plans/2026-12-05-startprompt-ronde-3.md`.
 Ronde 2 is af en uitgerold (2026-12-05).
 
 Eerdere rondes werden gestart met:

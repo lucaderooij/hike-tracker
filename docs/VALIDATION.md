@@ -427,3 +427,60 @@ en ook in `corrections.by` (bv. "Leiding Test" bij een handmatige bonus). Dat la
 ### Taak 12 — teksten geavanceerde instellingen
 - Labels/ⓘ-teksten van afstreepstraal, afstand buiten de route, marge voor kruispunten en voortgang (was "Hoe ver van de route nog op de route is"), hoogste loopsnelheid, extra afstand en ruimte vóór/achter de patrouille herschreven, elk met een voorbeeld; gecontroleerd tegen `junctions.js`, `tracking.js` (2 × matchToleranceM), `progress.js`, `offRoute.js`. Geen gedragswijziging.
 - `npm test`: 560/560 groen. Browser 375×812 (eigen testserver): alle 6 pop-ups volledig in beeld. sw-cache v42 → v43.
+
+### Eindvalidatie (Taak 13)
+Datum 2026-12-05, code op commit `81707c8`. Alles lokaal met eigen testservers (eigen leidingcode en TOKEN_SECRET, lege `DATA_DIR` in de scratchpad, daarna verwijderd), niet in Docker, geen productiedata.
+
+**Tests:** `npm test` → **560 tests, 560 geslaagd, 0 mislukt** (~28 s).
+
+**Simulator `--scenario grondig`** (demoroute Abcoude, `OVERPASS_FILE=test/fixtures/demo-overpass.json`, `--setup --scenario grondig --speed 20 --settings '{"alertMinutes":1}'`, 4 teams):
+**exitcode 0, geen fouten** in server- en simulatorlog, 105 checkpoints. rood 105 gehaald; geel 102 + 3 overgeslagen (13–15, goedgekeurd);
+blauw 102 + 3 overgeslagen (23–25; slechte GPS, stilstand → melding); groen 103 + 1 overgeslagen (16) + 1 afgekeurd (14). Alle klokken automatisch gefinisht. Gelijk aan ronde 2.
+
+**Wedstrijdrun 100 patrouilles** (server met `HT_PERF=1 HT_PERF_MS=5000`; `simulate.js --setup --setup-only --teams 100 --speed 6 --settings '{"alertMinutes":1}'`,
+daarna `--codes-file … --speed 6 --interval-ms 3000 --stagger-s 30 --max-s 720 --stall 1:600 … --stall 15:600`; tegelijk `live-meting.js` 700 s en een
+eigen orkestratiescript in de scratchpad):
+- 23 461 fixes, 0 uploadfouten, simulator exitcode 0. Meldingen: **15 open meldingen** (de 15 stilstaande patrouilles, drempel 1 min) vóór "Stop alle".
+- **Handmatig gestopt** (t = 4 min): 5 lopende patrouilles (41–45) met de leiding-API. 60 s later: hits gelijk (35/35/36/36/35 → idem), laatste fix 2 s oud
+  (telefoon stuurt door, leiding ziet ze bewegen), `/api/patrol/status` → `naarFinish: true`, `/api/patrol/naar-finish` → **200** (983–1007 m).
+- **"Stop alle"** (t = 9 min): 200 in 19 ms, 95 teams gestopt. Direct daarna een burst van alle 100 telefoons tegelijk: `/patrol/status` + `/patrol/naar-finish`
+  (200 verzoeken, burst 551 ms): status p50 204 / **p95 229** / max 231 ms; naar-finish p50 189 / **p95 284** / max 289 ms; **100× 200**.
+- 60 s na "Stop alle": **0 teams met extra hits**, wel nieuwe fixes van alle 100 teams; alle 100 klokken `finished`.
+- Event-loop (HT_PERF, per 5 s, 147 intervallen): p95 per interval **20,2–44,1 ms** (mediaan 24,7); grootste losse blokkade per interval 236–740 ms;
+  in de intervallen rond "Stop alle" + burst max 340–470 ms. Cumulatief eind: p50 16,7, **p95 25,6**, p99 220 ms, **max 930,6 ms** (één losse uitschieter,
+  niet aan "Stop alle" te koppelen: geen interval rond de stop kwam boven 470 ms). Geen blokkade > 1 s.
+- `/live` (elke 3 s): **n=233, p50 164, p95 385, max 495 ms**, 0 fouten.
+- Kanttekening: alles (server, 100 gesimuleerde telefoons, meting) op één pc.
+
+**Browsercontrole G1–G13 (ingebouwde browser, 375 × 812)** — leiding op `localhost`, patrouille op `127.0.0.1`; gewone hike (2 teams, simulator met stilstand rood)
+en de wedstrijdhike hierboven.
+
+| Eis | Wat gedaan / gezien | Resultaat |
+|---|---|---|
+| G1 QR-blad niet afgekapt | PDF-bewijs uit Taak 1 (alle keuzes, ook scale 0,93 en 12,7 mm marges); op het scherm: 2 vakken heel, geen horizontale scroll | ✅ (printer: telefoon/printtest) |
+| G2 15 per A4 + keuze | Standaard 15; keuzes 8/12/15/20; select 48 px; "2 patrouilles · 1 blad A4 (15 per blad)" | ✅ |
+| G3 Cursor terug in Naam | Concept: "Bevers" getypt + Enter → team toegevoegd, focus op leeg veld Naam | ✅ |
+| G4 Aanwijzing wedstrijdmodus | "Meer dan 6 patrouilles? Zet dan de wedstrijdmodus aan." + link (48 px) → focus op `#set-wedstrijd` | ✅ |
+| G5 Omzetten met patrouilles | Label "Wedstrijdmodus (7 tot en met 150 patrouilles)"; oude tekst weg; schakelaar met 1 team → dialoog "Weet je het zeker? De patrouille die je hebt ingevuld wordt verwijderd." → Ja → 0/150, melding "Wedstrijdmodus staat aan. De patrouilles zijn verwijderd. …" | ✅ |
+| G6 Kaartdata-datum | Deze testserver had geen `osm.db` ("Geen lokale kaartdata …"); tekst gecontroleerd in Taak 5 (mini-osm.db, test 15/15) | ⚠️ alleen via Taak 5 |
+| G7 Menuknop niet oranje | `ht_geluid=aan`, Beheer → Menu → Live kaart: menuknop transparant, groene tekst, grijsgroene rand (geen oranje) | ✅ |
+| G8 "Wie ben jij?"-pil | Token zonder contact: vraag → Later → pil "Wie ben jij?" bovenaan (48 px, focus); Enter op pil → formulier terug, focus op Telefoonnummer | ✅ |
+| G9 Wedstrijd: geen pop-ups | Live: power-up-aankoop (200, +5 min) → **geen pop-up** op het leidingscherm; chatbericht aan mij → **wel** pop-up "Bericht van Ander: …". Gewone modus: melding "Patrouille rood: 1 min geen checkpoint" → **wel** pop-up met "Gezien"; chat ook pop-up. Massaal (800 meldingen) in Taak 8 | ✅ |
+| G10 Sorteren meldingen | Keuze "Meest recent"/"Per patrouille"; per patrouille: kop "Patrouille rood · 3 meldingen", nieuwste boven | ✅ |
+| G11 Route naar finish na stop | Wedstrijdrun: 100× naar-finish 200 na "Stop alle", 0 extra hits; patrouillescherm (patrouille 2, kaart stond niet aan): tab Kaart open, "De leiding heeft jullie tijd gestopt. Loop naar de finish. De route komt zodra we jullie positie weten." (geen GPS in de pane; route met nep-GPS: Taak 9) | ✅ |
+| G12 Power-up-sleutel | Taak 10 (502/offline/herladen in de browser); hier: aankoop met nieuwe sleutel → `herhaald: false` | ✅ (Taak 10) |
+| G13 Teksten/opruimwerk | "Alle aanzetten" ook in gewone modus aanwezig in beheer; pop-uplijst/logteksten in Taak 11 | ✅ (Taak 11) |
+| "Stop alle"-dialoog (panel.js) | Annuleren → dialoog dicht, rood blijft `running`; opnieuw → "Stop alle" → beide `finished`, knop "Stop alle ongedaan maken" verschijnt, `canUndoStop: true` | ✅ (zie opmerking) |
+
+**Opmerking (geen appfout):** in de ingebouwde browser, terwijl het venster niet tekent (verborgen pane, geen `requestAnimationFrame`), vuurt `<dialog>` zijn
+`close`-event pas bij het volgende frame; "Stop alle" bleef dan uitgeschakeld tot er weer getekend werd. Ook een losse test-`<dialog>` gaf 0 `close`-events zonder frames.
+Na een frame (schermafbeelding) werkte alles. Op een zichtbaar scherm speelt dit niet.
+
+**Open fouten:** geen gevonden.
+
+### Uitrol (Taak 13, 2026-12-05 17:31)
+- Back-up `hike-backup-20261205-1731-voor-ronde3.tgz` (DEPLOY §4; bevat `hike-tracker.db` + WAL + `osm.db`), image herbouwd, `docker compose up -d` → healthy.
+- Startlog: "Lokale kaartdata: Nederland. Kaartgegevens van 4 december 2026 (Geofabrik). Opgehaald op 5 december 2026 om 12:46."
+- Funnel: `/api/health` → `{"ok":true}`; `/sw.js` → `ht-shell-v44`.
+- Aantallen per tabel op een `docker cp`-kopie vóór en na: gelijk (hikes 4, teams 61, checkpoints 353, fixes 7831, hits 199, clock_events 20,
+  corrections 3, alerts 4, action_log 137, hike_graph 3, overige 0). Geen migratie; `osm.db` niet opnieuw geïmporteerd.

@@ -15,7 +15,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-02-hike-tracker-design.md` + eisen G1–G13 hieronder + keuzes L1–L9.
 
-**Status:** ✅ **goedgekeurd door de gebruiker op 2026-12-05**, inclusief alle keuzes L1–L9, de eisen G1–G13 en Taak 12.
+**Status:** ✅ **goedgekeurd door de gebruiker op 2026-12-05**, inclusief alle keuzes L1–L9, de eisen G1–G13 en Taak 12. ✅ **Uitgevoerd en uitgerold op 2026-12-05** (taken 1–13, alle DoD afgevinkt).
 Uitvoering: subagent-driven, in een nieuwe sessie (startprompt: `docs/superpowers/plans/2026-12-05-startprompt-ronde-3.md`).
 Volgorde: Taak 1 t/m 13.
 
@@ -276,12 +276,12 @@ het vinden van kruispunten en voor het bijhouden van de voortgang (2 × de waard
 
 ### Taak 13: Eindvalidatie en uitrol
 **Definition of Done:**
-- [ ] `npm test` volledig groen (aantal in de commit).
-- [ ] Simulator `--scenario grondig` met 4 teams zonder fouten, en een wedstrijdrun met 100 patrouilles (meldingen, stoppen, route naar de finish).
-- [ ] Browsercontrole van G1–G13 op 375 px in `docs/VALIDATION.md` (sectie "Ronde 3").
-- [ ] Eindreview (reviewer-subagent, opus/high) over alle taken; bevindingen opgelost of als bekend punt vastgelegd.
-- [ ] Back-up van het productievolume, image herbouwd, `docker compose up -d`, `/api/health` via de Funnel → `{"ok":true}`; aantallen vóór/na gelijk.
-- [ ] `docs/HANDOVER.md` en de "Stand" in `CLAUDE.md` bijgewerkt, met wat er op echte telefoons getest moet worden (minstens: QR-blad printen met elke keuze, route naar de finish buiten met echte GPS, "Wie ben jij?"-pil op iPhone en Android).
+- [x] `npm test` volledig groen (aantal in de commit). — 560/560 groen (~28 s), zie VALIDATION "Ronde 3 → Eindvalidatie".
+- [x] Simulator `--scenario grondig` met 4 teams zonder fouten, en een wedstrijdrun met 100 patrouilles (meldingen, stoppen, route naar de finish). — grondig exit 0 (rood 105, geel 102+3, blauw 102+3, groen 103+1+1 afgekeurd); wedstrijd 100 teams: 15 meldingen, 5 handmatig gestopt + "Stop alle" (95), 0 extra hits na stop, naar-finish 100× 200, event-loop p95 20–44 ms per 5 s.
+- [x] Browsercontrole van G1–G13 op 375 px in `docs/VALIDATION.md` (sectie "Ronde 3"). — tabel "Eindvalidatie"; live: wedstrijd power-up geen pop-up, chat wel, gewone melding pop-up met Gezien, "Stop alle" annuleren + bevestigen.
+- [x] Eindreview (reviewer-subagent, opus/high) over alle taken; bevindingen opgelost of als bekend punt vastgelegd. — "With fixes", 0 Critical; 1 Important (stopvenster, alleen documentatie → bekend punt in HANDOVER); kleine punten in fixgolf `81707c8` (403 "uitgezet" ≠ afgerond, foutmeldingen = labels, DECISIONS-kolommen), herreview schoon.
+- [x] Back-up van het productievolume, image herbouwd, `docker compose up -d`, `/api/health` via de Funnel → `{"ok":true}`; aantallen vóór/na gelijk. — back-up `hike-backup-20261205-1731-voor-ronde3.tgz` (321 MB, git-ignored; bevat db + WAL + osm.db); image herbouwd, container healthy, startlog noemt beide kaartdatums; Funnel `/api/health` → `{"ok":true}`, `sw.js` → `ht-shell-v44`. Aantallen op `docker cp`-kopie vóór = na (hikes 4, teams 61, checkpoints 353, fixes 7831, hits 199, clock_events 20, corrections 3, alerts 4, action_log 137, overige 0/3). Geen migratie nodig.
+- [x] `docs/HANDOVER.md` en de "Stand" in `CLAUDE.md` bijgewerkt, met wat er op echte telefoons getest moet worden (minstens: QR-blad printen met elke keuze, route naar de finish buiten met echte GPS, "Wie ben jij?"-pil op iPhone en Android).
 
 ---
 
