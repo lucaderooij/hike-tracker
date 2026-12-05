@@ -571,3 +571,31 @@ Na een frame (schermafbeelding) werkte alles. Op een zichtbaar scherm speelt dit
 
 - Nieuwe test: één afgeronde hike met 2 patrouilles → `{ leeg: false, teWeinig: true, n: 2, percentielen null, banden [], cumul [], hikes zonder cijfers }`; hoofdtest en lege test hebben `teWeinig: false`. `npm test`: 570/570.
 - Ingebouwde browser 375 × 667 (testserver 3004): "met 30 m gooi je tot 2% van de metingen weg…", straal 40 bij p90 18: "dat is groot: dan telt ook een pad vlak naast het kruispunt. Meestal is 18 m genoeg.", marge 30: "ruim genoeg" + waarschuwing; ongewijzigde adviesregel blijft hetzelfde DOM-element; scrollWidth 375; `role="list"` één keer gezet.
+
+### Na ronde 3: afstrepen aangepast aan de GPS (2026-12-05)
+
+- Nieuw `test/adaptief.test.js` (pure formules): uit/ontbrekende a = vaste waarden; a = 0, 10, 20, 25, 45; rMax 30 en 2·radiusM (radiusM 10 → 20), nooit < radiusM; monotonie 0–60 m; routematch 24/32/36 m; van de route (60, a 30) → nee.
+- `test/progress.test.js`: a = 25 op 20 m → hit (uit: niet), a = 5 op 20 m → niet, a = 45 op 29 m → hit, op 32 m → niet, a 60 → nooit; segment met de grootste accuracy; extra bovenop `hitRadiusM`; buiten het voortgangsvenster geen hit.
+- `test/offRoute.test.js`: a = 30 op 60 m → geen melding (uit: wel); a = 5 op 60 m → wel.
+- `test/adaptief.tracking.test.js`: **uit = exact oud gedrag**: 3 ruisige runs over de demoroute (wisselende accuracy 4–40 m, 5 % 60 m) geven dezelfde SHA-256-vingerafdruk van hits + klokacties als vastgelegd met de code van vóór de wijziging (a7e1706), zonder instelling én met `gpsAdaptief: false`. Aan: zie de review-sectie hieronder (de eerdere claim "hoogstens 1 hit minder" gold alleen voor seeds 1–3 en is vervangen). Ingest: a = 25 op 20 m → hit (uit: niet), a = 5 → niet; a = 45 op 33 m → niet; checkpoint ver vooruit → geen hit.
+- `test/checkpoints.api.test.js`: `gpsAdaptief` ontbreekt bij een nieuwe hike, 'ja' → 400, true/false → 200, ook bij een actieve hike.
+- `npm test`: 585/585.
+- `scripts/replay-hike.js` op een nep-DB (demoroute, patrouille A a ≈ 3–7 m, B a ≈ 15–35 m): zonder instelling A 105 / B 101 hits, met `--settings '{"gpsAdaptief":true}'` A 105 (identieke tijden) / B 105; geen fouten.
+- Ingebouwde browser, testserver 3001 met eigen database: schakelaar "Afstrepen aanpassen aan de GPS" in de groep GPS-nauwkeurigheid, 375 × 812 tikdoel 48 px hoog, geen horizontale scroll; aanzetten + "Instellingen opslaan" → server `gpsAdaptief: true`, na herladen aangevinkt; op desktop (1024 px) uit + opslaan → `false`.
+
+### Na ronde 3: afstrepen aangepast aan de GPS, review ronde 1 (2026-12-05)
+
+- Nieuwe/aangepaste tests: niet gematchte fix (a = 37, 110 m vóór het checkpoint, binnen de tijdpoort) → geen hit, uit en aan (faalt zonder de fix); detectHits zonder venster → geen extra; segment met geïnterpoleerde accuracy (midden a 15 → hit op 19 m; dichtste punt bij de nauwkeurige prev → geen hit); rMax 25 (a 45: 24 m hit, 27 m niet; radiusM 25/40 → geen extra); `routeStatus` op/van/onzeker; offRoute: onzekere fix tussen zekere fixes zet de teller niet terug, en start hem niet; terugval-start: hit alleen door adaptief start de klok niet, starttijd gelijk aan uit (faalt zonder de fix).
+- Statistische eis (vervangt "hoogstens 1 minder"): 20 vaste seeds, ruismodel van de test (a 4–40 m, 5 % 60 m, σ = a/1,5): uit goed 1959, te vroeg 85, te laat 0; aan goed 2012, te vroeg 66, te laat 0. Zonder I1-fix was aan 1983 / 90 (de test faalt dan).
+- Uit = exact oud gedrag: vingerafdrukken van a7e1706 ongewijzigd groen.
+- `npm test`: 595/595 (inclusief de tests van de vergelijkingsopdracht die in dezelfde checkout staan).
+- Replay nep-DB: uit A 105 / B 101, aan A 105 (identiek) / B 105; klokstart B in beide 10:01:28.
+- Ingebouwde browser 375 × 812, testserver 3001: info-venster "Afstrepen aanpassen aan de GPS" opent en past binnen de breedte (tekst: tot 25 m of de eigen afstreepstraal, rotonde hoogstens 10 m extra); schakelaar 48 px, geen horizontale scroll; aan + opslaan → `gpsAdaptief: true`.
+
+### Na ronde 3: afstrepen aangepast aan de GPS, review ronde 2 (2026-12-05)
+
+- N1: `telt(seq)` weggehaald (terugval-start als bb44873). Test vervangen: 20 vaste seeds, telefoon pas op 300 m aan → klok start altijd, aan nooit > 8 s later dan uit; gemeten verschil aan − uit: 18 × 0 s, 1 × −4 s, 1 × −140 s. De eerdere VALIDATION-regel "starttijd gelijk aan uit" gold alleen voor één testgeval.
+- N3: test `offRoute`: 6 min onzeker na de laatste zekere fix (= 2 × 3) → melding loopt door (n 2); 7 min → reeks voorbij; zonder nieuwe fixes blijft sinceAt staan.
+- N2: info-tekst aangepast (beheer.ids-test groen).
+- Uit = oud gedrag: vingerafdrukken a7e1706 groen. 20-runs-telling ongewijzigd (uit 1959/85/0, aan 2012/66/0).
+- `npm test`: 596/596.

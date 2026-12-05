@@ -51,3 +51,35 @@ test('geen (nauwkeurige) fixes of geen route -> niets', () => {
   assert.equal(offRouteDue({ ...base, fixes: [off(0, 300), off(9, 300)], now: T0 + 10 * M }).due, false);
   assert.equal(offRouteDue({ ...base, routeIndex: routeIndex(null), fixes: [off(0), off(9)], now: T0 + 10 * M }).due, false);
 });
+
+test('gpsAdaptief: a = 30 op 60 m telt niet als van de route (uit: wel)', () => {
+  const op60 = (min, acc) => ({ lat: 52.001 + min / 10000, lon: 4.900876, accuracy: acc, ts: T0 + min * M }); // ≈ 60 m
+  const fixes = [on(0), op60(1, 30), op60(2, 30), op60(3, 30), op60(4, 30)];
+  assert.equal(offRouteDue({ ...base, fixes, now: T0 + 4 * M }).due, true);
+  assert.equal(offRouteDue({ ...base, fixes, now: T0 + 4 * M, gpsAdaptief: true }).due, false);
+  const goed = [on(0), op60(1, 5), op60(2, 5), op60(3, 5), op60(4, 5)];
+  assert.equal(offRouteDue({ ...base, fixes: goed, now: T0 + 4 * M, gpsAdaptief: true }).due, true);
+});
+
+test('gpsAdaptief: een onzekere fix (afstand > offRouteM, afstand − a ≤ offRouteM) zet de teller niet terug en start hem niet', () => {
+  const op60 = (min, acc) => ({ lat: 52.001 + min / 10000, lon: 4.900876, accuracy: acc, ts: T0 + min * M }); // ≈ 60 m
+  // zeker van de route, dan één onzekere fix, dan weer zeker: reeks loopt door vanaf minuut 1
+  const f = [on(0), off(1), off(2), op60(3, 30), off(4)];
+  assert.deepEqual(offRouteDue({ ...base, fixes: f, now: T0 + 4 * M, gpsAdaptief: true }), { due: true, sinceAt: T0 + M, n: 1 });
+  // alleen onzekere fixes na een fix op de route: geen reeks
+  const g2 = [on(0), op60(1, 30), op60(2, 30), op60(3, 30), op60(4, 30)];
+  assert.equal(offRouteDue({ ...base, fixes: g2, now: T0 + 4 * M, gpsAdaptief: true }).sinceAt, null);
+  // onzekere fix vóór de eerste zekere telt niet als begin
+  const g3 = [on(0), op60(1, 30), off(2), off(3), off(4), off(5)];
+  assert.deepEqual(offRouteDue({ ...base, fixes: g3, now: T0 + 5 * M, gpsAdaptief: true }), { due: true, sinceAt: T0 + 2 * M, n: 1 });
+});
+
+test('gpsAdaptief: alleen onzekere fixes langer dan 2 × offRouteMinutes na de laatste zekere "van"-fix → reeks voorbij', () => {
+  const op60 = (min, acc) => ({ lat: 52.001 + min / 10000, lon: 4.900876, accuracy: acc, ts: T0 + min * M }); // ≈ 60 m
+  const kort = [on(0), off(1), off(2), op60(3, 30), op60(6, 30), op60(8, 30)]; // 6 min onzeker = precies 2 × 3: nog niet voorbij
+  assert.deepEqual(offRouteDue({ ...base, fixes: kort, now: T0 + 8 * M, gpsAdaptief: true }), { due: true, sinceAt: T0 + M, n: 2 });
+  const lang = [...kort, op60(9, 30)]; // 7 min onzeker > 6 min
+  assert.deepEqual(offRouteDue({ ...base, fixes: lang, now: T0 + 9 * M, gpsAdaptief: true }), { due: false, sinceAt: null, n: 0 });
+  // zonder nieuwe fixes (telefoon stil) blijft de reeks staan, zoals uit
+  assert.equal(offRouteDue({ ...base, fixes: [on(0), off(1), off(2)], now: T0 + 30 * M, gpsAdaptief: true }).sinceAt, T0 + M);
+});

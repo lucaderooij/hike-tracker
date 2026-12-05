@@ -154,6 +154,7 @@ function render() {
     sf.techniqueMarkers.checked = !!hike.settings?.techniqueMarkers;
     sf.patrolMap.checked = hike.settings?.patrolMap !== false; // Ronde 2 Taak 10: standaard aan
     sf.afstandOverWeg.checked = hike.settings?.afstandOverWeg !== false; // Ronde 2 Taak 15: ontbreekt → aan
+    sf.gpsAdaptief.checked = hike.settings?.gpsAdaptief === true; // Na ronde 3: ontbreekt → uit
     renderAdvies(); // review M3: advies volgt het opnieuw gevulde formulier
     // Ronde 2 Taak 12: power-ups aan/uit + straftijd; zonder instelling uit met de standaard uit K7.
     for (const [k, d] of Object.entries(PU_DEFAULTS)) {
@@ -619,6 +620,7 @@ function wireDetail() {
     settings.techniqueMarkers = ev.target.techniqueMarkers.checked;
     settings.patrolMap = ev.target.patrolMap.checked;
     settings.afstandOverWeg = ev.target.afstandOverWeg.checked;
+    settings.gpsAdaptief = ev.target.gpsAdaptief.checked;
     settings.powerups = Object.fromEntries(Object.entries(PU_DEFAULTS).map(([k, d]) => {
       const v = ev.target[`pu_${k}_straf`].value;
       return [k, { aan: ev.target[`pu_${k}_aan`].checked, strafMin: v === '' ? d : Number(v) }];

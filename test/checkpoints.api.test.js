@@ -302,3 +302,14 @@ test('Uitbreiding Taak 12 (fix): label wordt gewist als renumber het checkpoint 
   const [only] = repo.listCheckpoints(id);
   assert.equal(only.seq, 0); assert.equal(only.techniqueLabel, null);
 }));
+
+test('Na ronde 3: instelling gpsAdaptief — ontbreekt (uit), alleen boolean, aan en weer uit, ook bij een actieve hike', () => withServer(async ({ call, repo }) => {
+  const id = await newHike(call);
+  assert.equal(repo.getHike(id).settings.gpsAdaptief, undefined);
+  assert.equal((await call('PATCH', `/api/hikes/${id}`, { settings: { gpsAdaptief: 'ja' } })).status, 400);
+  assert.equal((await call('PATCH', `/api/hikes/${id}`, { settings: { gpsAdaptief: true } })).status, 200);
+  assert.equal(repo.getHike(id).settings.gpsAdaptief, true);
+  repo.setHikeStatus(id, 'active');
+  assert.equal((await call('PATCH', `/api/hikes/${id}`, { settings: { gpsAdaptief: false } })).status, 200);
+  assert.equal(repo.getHike(id).settings.gpsAdaptief, false);
+}));

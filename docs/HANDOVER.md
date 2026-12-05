@@ -42,8 +42,15 @@ patrouilles. Rond "Test 2" af als je hem niet meer nodig hebt; zolang hij actief
 - Wedstrijdmodus met veel telefoons: geen pop-ups voor meldingen en aankopen, hoogstens één piep per 30 s, sorteren "Per patrouille".
 - Power-up met een slechte verbinding: twee keer tikken / opnieuw proberen / herladen geeft één straf; herhaald antwoord "Dit had je om … al gekocht".
 - Teams invoeren met alleen het toetsenbord op een telefoon (naam, Enter, volgende naam).
+- **Na ronde 3, niet uitgerold:** schakelaar "Afstrepen aanpassen aan de GPS" (`gpsAdaptief`, standaard uit). Eerst de vergelijking op echte
+  hikes (opdracht E); daarna buiten testen met een slechte en een goede telefoon naast elkaar: geen extra hits op paden naast het kruispunt.
 
 **Bekende punten ronde 3 (bewust open; details in `docs/DECISIONS.md`):**
+- **Adaptief afstrepen (`gpsAdaptief`, standaard uit) — gebouwd en getest, NIET uitgerold; wacht op een besluit van de gebruiker.**
+  Vergelijkingstest: `scripts/vergelijk-adaptief.js` (± 46 min), uitkomst in `docs/VALIDATION.md`. Open punten vóór een eventuele uitrol:
+  (1) een "van de route"-reeks die door de tijdgrens voor onzekere fixes is beëindigd, komt terug na één zekere fix buiten de route
+  (`server/logic/offRoute.js`, sinceAt valt dan terug op de oude fix; geen echte schade, wel een te hoge minutenteller);
+  (2) bijstellen volgens de test: routematch niet adaptief, of k 0,5 (minder vals afstrepen); (3) klokstart als cp 0 net buiten de startcirkel ligt.
 - **GPS-overzicht, heel slechte GPS:** is de p90 boven ± 50 m, dan adviseert beheer een marge boven 25 m en waarschuwt het daar meteen
   tegen (kruispunten naast de route). Komt bij de echte metingen (p90 ± 18 m) niet voor. De grens van 3 patrouilles telt teams per hike;
   drie kleine hikes met steeds dezelfde ene patrouille tellen dus als 3.

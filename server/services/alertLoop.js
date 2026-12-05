@@ -3,6 +3,7 @@
 import { alertDue } from '../logic/alerts.js';
 import { clockState } from '../logic/clock.js';
 import { offRouteDue } from '../logic/offRoute.js';
+import { routeStatus } from '../logic/adaptief.js';
 import { routeIndex, distToRouteM } from '../geo/route.js';
 import { DEFAULT_SETTINGS } from '../db/repo.js';
 
@@ -54,16 +55,19 @@ export function createAlertLoop({ repo, realtime, tracking, now = Date.now, inte
   function checkOffRoute(hike, team, t, index = indexFor(hike)) {
     if (!index || index.pts.length < 2) return;
     const offRouteM = setting(hike, 'offRouteM'), maxAccuracyM = setting(hike, 'maxAccuracyM');
+    const gpsAdaptief = hike.settings?.gpsAdaptief === true;
     const c = opRoute.get(team.id);
-    const geldig = c && c.index === index && c.offRouteM === offRouteM && c.maxAccuracyM === maxAccuracyM;
+    const geldig = c && c.index === index && c.offRouteM === offRouteM && c.maxAccuracyM === maxAccuracyM && c.gpsAdaptief === gpsAdaptief;
     const fixes = repo.listFixes({ hikeId: hike.id, teamId: team.id, ...(geldig && { since: c.ts }) }).filter((f) => f.ts <= t);
     for (let i = fixes.length - 1; i >= 0; i--) {
       const f = fixes[i];
       if (f.accuracy != null && f.accuracy > maxAccuracyM) continue;
-      if (distToRouteM(index, f) <= offRouteM) { opRoute.set(team.id, { index, offRouteM, maxAccuracyM, ts: f.ts }); break; }
+      if (routeStatus(distToRouteM(index, f), f.accuracy, { offRouteM, gpsAdaptief }) === 'op') {
+        opRoute.set(team.id, { index, offRouteM, maxAccuracyM, gpsAdaptief, ts: f.ts }); break;
+      }
     }
     const args = { fixes, routeIndex: index, now: t,
-      offRouteM, offRouteMinutes: setting(hike, 'offRouteMinutes'), maxAccuracyM };
+      offRouteM, offRouteMinutes: setting(hike, 'offRouteMinutes'), maxAccuracyM, gpsAdaptief };
     const pre = offRouteDue({ ...args, alreadySent: 0 });
     if (!pre.due) return;
     let alert = null;

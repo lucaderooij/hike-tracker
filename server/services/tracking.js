@@ -7,6 +7,7 @@ import { walkedDistanceM, teamWindow } from '../logic/distance.js';
 import { matchTrack, PARAMS } from '../geo/mapmatch.js';
 import { DEFAULT_SETTINGS } from '../db/repo.js';
 import { routeIndex, distToRouteM, matchDetail } from '../geo/route.js';
+import { extraStraal, matchTolVoor } from '../logic/adaptief.js';
 
 export const MAX_FIXES = 500;
 const FUTURE_SLACK_MS = 60_000;
@@ -225,7 +226,8 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
           && (!start || haversineM(curr, start) > LATE_START_M);
         lastMatchTs ??= refAt;
         // Matchen alleen met fixes ≤ 2×matchToleranceM nauwkeurig; sprong vooruit begrensd op maxSpeedMps.
-        const tol = 2 * set('matchToleranceM');
+        // Na ronde 3 (gpsAdaptief aan): toelating en maxDistM = clamp(a + tol, 2·tol, 3·tol) — zie adaptief.js.
+        const tol = matchTolVoor(curr.accuracy, { matchToleranceM: set('matchToleranceM'), gpsAdaptief: s.gpsAdaptief });
         const md = isGood(curr) && curr.accuracy <= tol
           ? matchDetail(prep.index, curr, P, { maxDistM: tol, backM: 20,
             maxAheadM: initial ? Infinity : set('maxSpeedMps') * Math.max(0, curr.ts - (lastMatchTs ?? curr.ts)) / 1000 + MAX_JUMP_SLACK_M })
@@ -237,14 +239,16 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
         const leaving = !!(start && prevGood && isGood(curr)
           && haversineM(prevGood, start) <= startR && haversineM(curr, start) > startR);
         // Gematcht: vensterregel (geen tijdpoort). Niet gematcht: R15-tijdpoort als terugval.
-        for (const seq of outlier ? [] : detectHits({ prev, curr, checkpoints: prep.cps, lastHit, radiusM: s.radiusM,
+        const dh = { prev, curr, checkpoints: prep.cps, lastHit, radiusM: s.radiusM,
           lookahead: s.lookahead, maxAccuracyM: s.maxAccuracyM,
           progressPrev: P, progressCurr: matched, progressWindowM: set('progressWindowM'),
           // Vooruitkijkvenster schuift mee met de gematchte voortgang (laat aangezette telefoon, grote afsnijding).
           lookaheadBase: prep.cps.reduce((b, c) => (c.routeDistanceM != null
             && c.routeDistanceM < Math.min(P, matched ?? P) - set('progressWindowM') ? Math.max(b, c.seq) : b), lastHit),
           lastHitDistanceM: anchorM(), lastHitAt, refAt,
-          maxSpeedMps: set('maxSpeedMps'), progressSlackM: set('progressSlackM') })) {
+          maxSpeedMps: set('maxSpeedMps'), progressSlackM: set('progressSlackM'),
+          straalExtra: s.gpsAdaptief === true ? (a) => extraStraal(a, s) : null };
+        for (const seq of outlier ? [] : detectHits(dh)) {
           repo.insertHit({ teamId: team.id, checkpointSeq: seq, at: curr.ts });
           lastHit = seq; lastHitAt = curr.ts; hitsChanged = true;
           // Terugval-start: eerste automatische hit terwijl de klok nog niet loopt (startcirkel nooit geraakt,

@@ -33,6 +33,8 @@ const SETTING_RULES = {
   // Ronde 2 Taak 15 (K9).
   wedstrijd: { boolean: true, msg: 'Ongeldige waarde voor wedstrijdmodus' },
   afstandOverWeg: { boolean: true, msg: 'Ongeldige waarde voor afstand over de weg' },
+  // Na ronde 3: afstrepen per locatie aanpassen aan de GPS-nauwkeurigheid (server/logic/adaptief.js). Ontbreekt → uit.
+  gpsAdaptief: { boolean: true, msg: 'Ongeldige waarde voor afstrepen aanpassen aan de GPS' },
 };
 export const MAX_WEDSTRIJD = 150;
 /** Wedstrijdnummer: geheel getal 0–9999 als tekst ("07" → 7), anders null. */

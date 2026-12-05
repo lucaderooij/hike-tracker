@@ -120,3 +120,41 @@ test('statusesFrom: hits gesorteerd op at,id + overrides', () => {
   assert.deepEqual(statusesFrom({ count: 2, hits: [{ id: 1, checkpointSeq: 0, at: 1 }], overrides: [{ checkpointSeq: 1, status: 'rejected', at: 5 }] }),
     ['hit', 'rejected']);
 });
+
+// Na ronde 3 (opdracht D): gpsAdaptief — straalExtra(a) bovenop radiusM / hitRadiusM.
+import { extraStraal } from '../server/logic/adaptief.js';
+const AD = { radiusM: 15, gpsAdaptief: true };
+const ex = (a) => extraStraal(a, AD);
+// De extra straal geldt alleen voor gematchte fixes (vensterregel); M = gematcht, rond routemeter 0.
+const M = { progressPrev: 0, progressCurr: 0, progressWindowM: 40 };
+test('gpsAdaptief: a = 25 op 20 m strepen af (uit: niet); a = 5 op 20 m niet; nooit verder dan rMax (25 m)', () => {
+  const c = [{ ...cp(0, 0, 0), routeDistanceM: 0 }];
+  assert.deepEqual(detectHits({ ...base, ...M, prev: null, curr: at(0, 20, 25), checkpoints: c, lastHit: -1, straalExtra: ex }), [0]);
+  assert.deepEqual(detectHits({ ...base, ...M, prev: null, curr: at(0, 20, 25), checkpoints: c, lastHit: -1 }), []);
+  assert.deepEqual(detectHits({ ...base, ...M, prev: null, curr: at(0, 20, 5), checkpoints: c, lastHit: -1, straalExtra: ex }), []);
+  assert.deepEqual(detectHits({ ...base, ...M, prev: null, curr: at(0, 24, 45), checkpoints: c, lastHit: -1, straalExtra: ex }), [0]);
+  assert.deepEqual(detectHits({ ...base, ...M, prev: null, curr: at(0, 27, 45), checkpoints: c, lastHit: -1, straalExtra: ex }), []);
+  // a boven maxAccuracyM telt nooit
+  assert.deepEqual(detectHits({ ...base, ...M, prev: null, curr: at(0, 1, 60), checkpoints: c, lastHit: -1, straalExtra: ex }), []);
+});
+test('gpsAdaptief: niet gematchte fix (tijdpoort-terugval) krijgt géén extra straal', () => {
+  const c = [cp(0, 0, 0)];
+  assert.deepEqual(detectHits({ ...base, prev: null, curr: at(0, 20, 25), checkpoints: c, lastHit: -1, straalExtra: ex }), []);
+  assert.deepEqual(detectHits({ ...base, prev: null, curr: at(0, 14, 25), checkpoints: c, lastHit: -1, straalExtra: ex }), [0]);
+});
+test('gpsAdaptief: segment — nauwkeurigheid op het punt van het segment dat het dichtst bij het checkpoint ligt (geïnterpoleerd)', () => {
+  const c = [{ ...cp(0, 0, 0), routeDistanceM: 0 }];
+  // segment op 19 m langs het checkpoint; midden: a = (5 + 25) / 2 = 15 → straal 20 → hit
+  assert.deepEqual(detectHits({ ...base, ...M, prev: at(-30, 19, 5), curr: at(30, 19, 25), checkpoints: c, lastHit: -1, straalExtra: ex }), [0]);
+  // dichtste punt vlak bij de nauwkeurige prev (a ≈ 5): geen extra → geen hit (met "grootste a" wel)
+  assert.deepEqual(detectHits({ ...base, ...M, prev: at(0, 20, 5), curr: at(60, 20, 25), checkpoints: c, lastHit: -1, straalExtra: ex }), []);
+  assert.deepEqual(detectHits({ ...base, ...M, prev: at(-30, 20, 5), curr: at(30, 20, 5), checkpoints: c, lastHit: -1, straalExtra: ex }), []);
+});
+test('gpsAdaptief: extra komt bovenop een eigen hitRadiusM; vensterregel blijft gelden', () => {
+  const c = [{ ...cp(0, 0, 0), hitRadiusM: 20, routeDistanceM: 0 }];
+  assert.deepEqual(detectHits({ ...base, ...M, prev: null, curr: at(0, 28, 20), checkpoints: c, lastHit: -1, straalExtra: ex }), [0]);
+  assert.deepEqual(detectHits({ ...base, ...M, prev: null, curr: at(0, 28, 20), checkpoints: c, lastHit: -1 }), []);
+  const w = [{ ...cp(0, 0, 0), routeDistanceM: 500 }];
+  assert.deepEqual(detectHits({ ...base, prev: null, curr: at(0, 20, 25), checkpoints: w, lastHit: -1, straalExtra: ex,
+    progressPrev: 100, progressCurr: 120, progressWindowM: 40 }), []);
+});

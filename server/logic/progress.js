@@ -62,20 +62,26 @@ export function inProgressWindow(cp, { progressPrev, progressCurr, progressWindo
  * - progressCurr (gematchte routevoortgang van curr, R17) → vensterregel, geen tijdpoort;
  *   progressCurr null/undefined (geen routematch) → tijdpoort R15 als terugval.
  * - cp.hitRadiusM overschrijft radiusM per checkpoint (rotondes).
+ * - straalExtra(a) (na ronde 3, gpsAdaptief): extra straal bovenop radiusM/hitRadiusM, ALLEEN voor een gematchte fix
+ *   (vensterregel); de tijdpoort-terugval houdt de vaste straal. Bij een segment prev→curr de nauwkeurigheid geïnterpoleerd
+ *   op het punt van het segment dat het dichtst bij het checkpoint ligt. Standaard null (exact het oude gedrag).
  */
 export function detectHits({ prev, curr, checkpoints, lastHit, radiusM, lookahead, maxAccuracyM,
   lastHitDistanceM, lastHitAt, refAt, maxSpeedMps, progressSlackM, progressPrev, progressCurr, progressWindowM,
-  lookaheadBase = lastHit }) {
+  lookaheadBase = lastHit, straalExtra = null }) {
   if (!curr || curr.accuracy > maxAccuracyM) return [];
   const win = progressCurr != null ? { progressPrev, progressCurr, progressWindowM } : null;
   const gate = { lastHitDistanceM, lastHitAt, refAt, lastHit, ts: curr.ts, maxSpeedMps, progressSlackM };
   const usePrev = prev != null && !(prev.accuracy > maxAccuracyM);
+  const extraOp = straalExtra && win ? straalExtra : null;
   const inRange = new Set();
   for (const cp of checkpoints) {
     if (cp.seq <= lastHit || cp.seq > Math.max(lastHit, lookaheadBase) + lookahead) continue;
     if (win ? !inProgressWindow(cp, win) : !progressAllowed(cp, gate)) continue;
-    const d = usePrev ? distPointSegmentM(cp, prev, curr).dist : haversineM(cp, curr);
-    if (d <= (cp.hitRadiusM ?? radiusM)) inRange.add(cp.seq);
+    const seg = usePrev ? distPointSegmentM(cp, prev, curr) : null;
+    const d = seg ? seg.dist : haversineM(cp, curr);
+    const extra = extraOp ? extraOp(seg ? (1 - seg.t) * (prev.accuracy ?? curr.accuracy) + seg.t * curr.accuracy : curr.accuracy) : 0;
+    if (d <= (cp.hitRadiusM ?? radiusM) + extra) inRange.add(cp.seq);
   }
   if (inRange.size === 0) return [];
   const out = [];
