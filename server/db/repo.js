@@ -4,6 +4,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   maxSpeedMps: 3, progressSlackM: 75, progressWindowM: 40, startRadiusM: 30, offRouteM: 50, offRouteMinutes: 3,
   techniqueMarkers: false,
   patrolMap: true, // Ronde 2 Taak 10: live kaart voor patrouilles (ontbreekt bij oude hikes → telt als aan)
+  // Ronde 2 Taak 11 (K7): power-ups, standaard uit (ontbreekt bij oude hikes → telt ook als uit).
+  powerups: { opRoute: { aan: false, strafMin: 5 }, welkKruispunt: { aan: false, strafMin: 5 }, terugNaarLaatste: { aan: false, strafMin: 10 } },
 });
 
 const parse = (s) => (s == null ? null : JSON.parse(s));
@@ -190,6 +192,16 @@ export function createRepo(db) {
     deleteCorrection: (id) => { db.prepare('DELETE FROM corrections WHERE id = ?').run(id); },
     listCorrections: (teamId) =>
       all('SELECT * FROM corrections WHERE team_id = ? ORDER BY at, id', teamId).map(corrRow),
+
+    // Ronde 2 Taak 11: power-up-aankopen (uniek per team + Idempotency-Key).
+    getPowerupPurchase: (teamId, key) => {
+      const r = one('SELECT * FROM powerup_purchases WHERE team_id = ? AND idem_key = ?', teamId, key);
+      return r && { id: r.id, teamId: r.team_id, soort: r.soort, strafMin: r.straf_min, antwoord: parse(r.antwoord_json), at: r.at };
+    },
+    lastPowerupAt: (teamId, soort) => one('SELECT MAX(at) AS at FROM powerup_purchases WHERE team_id = ? AND soort = ?', teamId, soort)?.at ?? null,
+    insertPowerupPurchase: ({ teamId, soort, key, strafMin, antwoord, correctionId = null, at }) =>
+      ins(`INSERT INTO powerup_purchases (team_id, soort, idem_key, straf_min, antwoord_json, correction_id, at)
+        VALUES (?,?,?,?,?,?,?)`, teamId, soort, key, strafMin, JSON.stringify(antwoord), correctionId, at),
 
     // alerts
     insertAlert: ({ teamId, refAt, n, createdAt, kind = 'no_checkpoint' }) =>

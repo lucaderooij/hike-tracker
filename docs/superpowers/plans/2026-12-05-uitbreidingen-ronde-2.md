@@ -343,10 +343,10 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
 - Produces: socket-event `powerup` `{ teamId, soort, strafMin, at }` alleen naar `hike:<id>`.
 
 **Definition of Done:**
-- [ ] Test: elk van de drie antwoorden klopt op de demoroute (op route / 120 m ernaast; dichtstbijzijnde kruispuntnummer; pad over het wegennet naar het laatst afgestreepte kruispunt, zonder wegennet een rechte lijn met `bijbenadering: true`).
-- [ ] Test: kopen voegt precies één correctie "+N min, Power-up: <naam>" toe; dezelfde `Idempotency-Key` of een tweede aankoop binnen 2 min geeft geen tweede correctie (409 met "Even wachten").
-- [ ] Test: uitgezette power-up, klok niet lopend, of afgeronde hike → 409 (endpoint toegevoegd aan `test/archive.readonly.test.js`); antwoorden bevatten nooit gegevens van andere teams.
-- [ ] Leiding krijgt het `powerup`-event; een patrouille-socket nooit (privacytest zoals ronde 1).
+- [x] Test: elk van de drie antwoorden klopt op de demoroute (op route / 120 m ernaast; dichtstbijzijnde kruispuntnummer; pad over het wegennet naar het laatst afgestreepte kruispunt, zonder wegennet een rechte lijn met `bijbenadering: true`). — `test/powerups.test.js` (6 tests groen)
+- [x] Test: kopen voegt precies één correctie "+N min, Power-up: <naam>" toe; dezelfde `Idempotency-Key` of een tweede aankoop binnen 2 min geeft geen tweede correctie (409 met "Even wachten"). — `test/powerups.api.test.js`; zelfde sleutel geeft het opgeslagen antwoord (200) zonder tweede correctie, zie DECISIONS
+- [x] Test: uitgezette power-up, klok niet lopend, of afgeronde hike → 409 (endpoint toegevoegd aan `test/archive.readonly.test.js`); antwoorden bevatten nooit gegevens van andere teams. — uit/klok → 409 in `powerups.api.test.js`; afgerond met teamtoken → 403 (checkActiveTeam, zie DECISIONS), snapshot bewijst: geen correctie
+- [x] Leiding krijgt het `powerup`-event; een patrouille-socket nooit (privacytest zoals ronde 1). — privacytest in `powerups.api.test.js`
 
 ### Taak 12: Power-ups — patrouille- en leidingscherm, beheer
 

@@ -55,6 +55,19 @@ const MIGRATIONS = [
   addColumn('teams', 'disabled_at', 'INTEGER NULL'),
   // Ronde 2 Taak 8 (F19): contacten (en later chatberichten) van al afgeronde hikes wissen. Draait bij elke start; idempotent.
   wisPersoonsgegevensAfgerond,
+  // Ronde 2 Taak 11 (F13, K7): gekochte power-ups; uniek per team + Idempotency-Key (dubbel tikken = één aankoop).
+  (db) => db.exec(`CREATE TABLE IF NOT EXISTS powerup_purchases (
+    id INTEGER PRIMARY KEY,
+    team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    soort TEXT NOT NULL,
+    idem_key TEXT NOT NULL,
+    straf_min INTEGER NOT NULL,
+    antwoord_json TEXT NOT NULL,
+    correction_id INTEGER NULL,
+    at INTEGER NOT NULL,
+    UNIQUE (team_id, idem_key)
+  );
+  CREATE INDEX IF NOT EXISTS powerup_purchases_team ON powerup_purchases(team_id, soort, at);`),
 ];
 
 /** Brengt een (bestaande) database idempotent op het actuele schema. */

@@ -42,6 +42,9 @@ export const WIJZIGENDE_ENDPOINTS = [
   // Schrijfroutes met een teamtoken: de hike is niet meer actief → 403.
   ['locaties (team)', 'POST', () => '/api/locations', { fixes: [{ lat: 52.2, lon: 4.9, accuracy: 5, ts: 1_000_000 }] }, 403, 'team'],
   ['contact (team)', 'POST', () => '/api/auth/contact', { name: 'Piet', phone: '0611111111' }, 403, 'team'],
+  // Ronde 2 Taak 11: power-up kopen. checkActiveTeam weigert een teamtoken op een niet-actieve hike al met 403 (zie DECISIONS);
+  // waar het om gaat: er komt geen correctie bij (snapshot hieronder).
+  ['power-up (team)', 'POST', () => '/api/patrol/powerups/opRoute', {}, 403, 'team'],
   ['inloggen (team)', 'POST', () => '/api/auth/team', { code: 'AAAAAA', name: 'Piet', phone: '0611111111' }, 403, 'team'],
 ];
 

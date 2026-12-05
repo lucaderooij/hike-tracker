@@ -1,5 +1,6 @@
 import { generateTeamCode } from '../auth.js';
 import { clockState, totalWithCorrections } from '../logic/clock.js';
+import { SOORTEN, powerupSettings } from '../logic/powerups.js';
 
 export const TEAM_COLORS = ['rood', 'geel', 'blauw', 'groen'];
 export const MAX_TEAMS = 4;
@@ -31,11 +32,30 @@ const SETTING_RULES = {
   patrolMap: { boolean: true, msg: 'Ongeldige waarde voor live kaart voor patrouilles' },
 };
 
+// Ronde 2 Taak 11: { opRoute|welkKruispunt|terugNaarLaatste: { aan?: boolean, strafMin?: geheel 0–60 } } (gedeeltelijk mag).
+const isObj = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
+function validatePowerups(v) {
+  if (!isObj(v)) fail(400, 'Ongeldige instelling voor power-ups');
+  const out = {};
+  for (const [soort, p] of Object.entries(v)) {
+    if (!SOORTEN.includes(soort) || !isObj(p)) fail(400, 'Ongeldige instelling voor power-ups');
+    const o = {};
+    if (p.aan !== undefined) { if (typeof p.aan !== 'boolean') fail(400, 'Ongeldige waarde voor power-up aan/uit'); o.aan = p.aan; }
+    if (p.strafMin !== undefined) {
+      if (!Number.isInteger(p.strafMin) || p.strafMin < 0 || p.strafMin > 60) fail(400, 'Straftijd moet een geheel aantal minuten tussen 0 en 60 zijn');
+      o.strafMin = p.strafMin;
+    }
+    out[soort] = o;
+  }
+  return out;
+}
+
 export function validateSettings(settings) {
   if (settings == null || typeof settings !== 'object' || Array.isArray(settings)) fail(400, 'Ongeldige instellingen');
   const out = {};
   for (const [k, v] of Object.entries(settings)) {
     const rule = SETTING_RULES[k];
+    if (k === 'powerups') { out[k] = validatePowerups(v); continue; }
     if (!rule) continue; // onbekende sleutels negeren
     if (rule.boolean) { if (typeof v !== 'boolean') fail(400, rule.msg); out[k] = v; continue; }
     if (typeof v !== 'number' || !Number.isFinite(v) || v < rule.min || v > rule.max
@@ -119,6 +139,11 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
       if (body.name !== undefined) patch.name = cleanName(body.name, 'Naam is verplicht');
       if (body.date !== undefined) patch.date = typeof body.date === 'string' && body.date.trim() ? body.date.trim() : null;
       if (body.settings !== undefined) patch.settings = validateSettings(body.settings);
+      // Ronde 2 Taak 11: per power-up samenvoegen, zodat een gedeeltelijke wijziging de andere waarden houdt.
+      if (patch.settings?.powerups) {
+        const cur = powerupSettings(hike.settings);
+        patch.settings.powerups = Object.fromEntries(Object.entries(cur).map(([k, v]) => [k, { ...v, ...(patch.settings.powerups[k] ?? {}) }]));
+      }
       repo.transaction(() => {
         repo.updateHike(hike.id, patch);
         repo.log(hike.id, actor, 'hike.update', patch, now());

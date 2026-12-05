@@ -132,6 +132,28 @@ export function createTimingService({ repo, realtime, tracking, now = Date.now }
       return { id, teamId: team.id, deltaMs, reason, by, at: t };
     },
 
+    /**
+     * Ronde 2 Taak 11: straftijd van een power-up als gewone correctie (leiding kan hem verwijderen), samen met
+     * `insertExtra(correctionId)` (de aankoop) in één transactie. strafMin 0 = geen correctie.
+     */
+    addPowerupPenalty(team, { strafMin, naam, by }, insertExtra) {
+      const hike = hikeOf(team);
+      requireStarted(hike);
+      const t = now();
+      let result;
+      repo.transaction(() => {
+        let id = null;
+        if (strafMin > 0) {
+          const deltaMs = strafMin * 60_000, reason = `Power-up: ${naam}`;
+          id = repo.insertCorrection({ teamId: team.id, deltaMs, reason, by, at: t });
+          repo.log(hike.id, by, 'correction.add', { teamId: team.id, correctionId: id, deltaMs, reason }, t);
+        }
+        result = insertExtra(id, t);
+      });
+      if (strafMin > 0) emitClock(hike.id, team.id, t);
+      return { at: t, result };
+    },
+
     deleteCorrection(id, by) {
       const c = repo.getCorrection(Number(id)) ?? fail(404, 'Niet gevonden');
       const team = teamOf(c.teamId);
