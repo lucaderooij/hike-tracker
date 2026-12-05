@@ -26,8 +26,9 @@ patrouilles. Rond "Test 2" af als je hem niet meer nodig hebt; zolang hij actief
 
 **Testen op echte telefoons (ronde 3, kon niet in de ingebouwde browser):**
 - QR-blad printen op een echte printer met **elke keuze (8, 12, 15, 20 per A4)**, zowel "Werkelijke grootte" als "Aanpassen aan pagina";
-  knippen en scannen met een telefooncamera, ook een code in een hoek. Let op: bij "Aanpassen aan pagina" wordt de QR bij 15/20 per A4
-  ± 28,5 mm (net onder de 30 mm uit L1); print bij voorkeur op werkelijke grootte. Probeer ook één keer Safari of Firefox.
+  knippen en scannen met een telefooncamera, ook een code in een hoek. Sinds de fix na ronde 3 is het QR-symbool bij elke keuze
+  ≥ 33 mm op werkelijke grootte en nog ≥ 31 mm bij "Aanpassen aan pagina" (getest met 93 %; A4 op Letter is ± 94 %, met een brede printerrand ± 90 %); pas onder
+  ± 90 % schaal zakt hij onder 30 mm. Controleer dit toch één keer op een echte printer. Probeer ook één keer Safari of Firefox.
 - Route naar de finish **buiten met echte GPS**: patrouille stoppen (los en "Stop alle"), kaart opent vanzelf, afstand/minuten lopen mee,
   route ververst als je afwijkt, "Hervat" haalt de route weg, na "Hike afronden" blijft de laatste route staan. Ook met de live kaart uit.
 - "Wie ben jij?"-pil op **iPhone en Android** (leiding en patrouille): Later → pil, tik → vraag terug, opslaan → pil weg.

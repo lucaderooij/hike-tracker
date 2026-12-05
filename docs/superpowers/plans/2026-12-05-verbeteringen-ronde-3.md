@@ -62,7 +62,7 @@ Volgorde: Taak 1 t/m 13.
 ## Keuzes (alle goedgekeurd 2026-12-05)
 | # | Keuze | Voorstel | Alternatief | Status |
 |---|---|---|---|---|
-| L1 | QR-codes per A4 | **Standaard 15** (3 × 5). Keuze op het QR-blad: **8, 12, 15 of 20 per A4**. Bij elke keuze is de QR ≥ 30 mm (8 en 12: ± 45 mm; 15 en 20: ± 33 mm). Meer dan 20 maakt de QR kleiner dan 30 mm en valt af. De keuze wordt per apparaat onthouden. | — | ✅ goedgekeurd |
+| L1 | QR-codes per A4 | **Standaard 15** (3 × 5). Keuze op het QR-blad: **8, 12, 15 of 20 per A4**. Bij elke keuze is de QR ≥ 30 mm (8 en 12: ± 45 mm; 15 en 20: ± 33 mm). Meer dan 20 maakt de QR kleiner dan 30 mm en valt af. De keuze wordt per apparaat onthouden. *(Noot na ronde 3: QR-vak bij 15/20 vergroot naar 38 mm, zodat het symbool ook bij "Aanpassen aan pagina" ≥ 30 mm blijft; zie DECISIONS.)* | — | ✅ goedgekeurd |
 | L2 | Geldt het nieuwe blad ook voor de gewone modus (max. 6 teams met naam)? | **Ja, zelfde blad en zelfde keuze**; teamnamen tot 2 regels passen in het vak | Gewone modus houdt 8 per A4 | ✅ goedgekeurd |
 | L3 | Wedstrijdmodus omzetten met patrouilles | **Alleen in een concept, beide kanten op** (aan én uit), na bevestiging. Alle patrouilles van de hike worden verwijderd (ook hun aanmelding en contactgegevens); daarna voeg je ze opnieuw toe. | Alleen aanzetten met patrouilles; uitzetten pas als de lijst leeg is | ✅ goedgekeurd |
 | L4 | Tekst kaartdata | **"Kaartgegevens van 4 december 2026 (Geofabrik). Opgehaald op 5 december 2026 om 12:46."** Na bijwerken met hetzelfde bestand: "Dit was al de nieuwste kaartdata." | Alleen de ophaaldatum tonen | ✅ goedgekeurd |

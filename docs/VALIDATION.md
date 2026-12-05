@@ -484,3 +484,19 @@ Na een frame (schermafbeelding) werkte alles. Op een zichtbaar scherm speelt dit
 - Funnel: `/api/health` → `{"ok":true}`; `/sw.js` → `ht-shell-v44`.
 - Aantallen per tabel op een `docker cp`-kopie vóór en na: gelijk (hikes 4, teams 61, checkpoints 353, fixes 7831, hits 199, clock_events 20,
   corrections 3, alerts 4, action_log 137, hike_graph 3, overige 0). Geen migratie; `osm.db` niet opnieuw geïmporteerd.
+
+### Na ronde 3: QR-maat (2026-12-05)
+- Wens: QR-codes ook groot genoeg als leiding bij het printen "Aanpassen aan pagina" laat staan (schaal ± 0,93).
+- Wijziging: QR-vak bij 15/20 per A4 38 mm met −1 mm marge (witrand over de gap), naam 13/12 px, code 12 px. Zie DECISIONS.
+- Headless Edge → PDF per keuze (wedstrijdhike 150 nummers, gewone hike met lange namen), schaal 1 en schaal 0,93; symbolen per stuk gescand met OpenCV:
+
+| Keuze | Pagina's | Symbool schaal 1 | Symbool schaal 0,93 |
+|---|---|---|---|
+| 8 | 19 | 36,9 mm | 34,3 mm |
+| 12 | 13 | 36,9 mm | 34,3 mm |
+| 15 | 10 | 33,4 mm | 31,0 mm |
+| 20 | 8 | 33,4 mm | 31,0 mm |
+
+- Elke PDF: 150/150 symbolen gevonden (ook w-8 bij 0,93). Alle gedecodeerd, behalve bij 300 dpi één symbool op pagina 1 van w-12 en van w-20; diezelfde symbolen decoderen wel bij 150/200/250/400 dpi (eigenaardigheid van OpenCV, niet van de opmaak). Codetekst onder elke QR klopt met de QR-inhoud; geen tekst buiten de pagina. Gewone hike: 6/6 codes, namen tot 2 regels los van de QR (PNG bekeken bij 15 en 20).
+- Niet echt getest: 12,7 mm marge (de CSS-marge `@page` 10 mm wint van de marge van het printscript; die PDF's zijn gelijk aan schaal 1).
+- `npm test` 560/560.

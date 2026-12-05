@@ -13,7 +13,9 @@
     .qb-status { padding: 0 var(--ruimte-4); }
     .qb-keuze { display: flex; align-items: center; gap: var(--ruimte-2); }
     .qb-keuze select { min-height: 48px; font-size: 16px; }
-    /* Ronde 3 Taak 1 (G1/L1): QR-vak 42 mm (8, 12) of 35 mm (15, 20); de SVG heeft 2 modules witrand, dus het symbool zelf is ≥ 30 mm.
+    /* Ronde 3 Taak 1 (G1/L1) en na ronde 3 (QR-maat bij "Aanpassen aan pagina"): de SVG heeft 2 modules witrand (server ongemoeid).
+       Het QR-vak is 42 mm (8, 12) of 38 mm (15, 20); bij 15/20 valt de witrand met negatieve marge (--qb-qrm, −1 mm) over de gap van 1 mm
+       (wit op wit); de hele witrand van 2 modules (± 2,3 mm) blijft wit, tekst staat ≥ ± 2 mm van het symbool. Symbool ≥ 33 mm bij schaal 1, dus ≥ 30 mm als de printer schaalt (0,93).
        Elke A4 is een eigen blok met vaste maat; de paginascheiding zit tússen de blokken.
        A4 = 210 × 297 mm, marge 10 mm → 190 × 277 mm; het blok is 270 mm hoog: 7 mm speling voor browsers met grotere standaardmarges (Safari, Letter). */
     .qb-blad { display: flex; flex-direction: column; align-items: safe center; gap: var(--ruimte-4); padding: var(--ruimte-4); overflow-x: auto; }
@@ -21,14 +23,14 @@
       grid-template-columns: repeat(var(--qb-kol), minmax(0, 1fr)); grid-template-rows: repeat(var(--qb-rij), minmax(0, 1fr)); }
     .qb-pagina[data-per="8"]  { --qb-kol: 2; --qb-rij: 4; --qb-qr: 42mm; --qb-naam: 20px; --qb-codepx: 18px; }
     .qb-pagina[data-per="12"] { --qb-kol: 3; --qb-rij: 4; --qb-qr: 42mm; --qb-naam: 20px; --qb-codepx: 16px; }
-    .qb-pagina[data-per="15"] { --qb-kol: 3; --qb-rij: 5; --qb-qr: 35mm; --qb-naam: 15px; --qb-codepx: 14px; }
-    .qb-pagina[data-per="20"] { --qb-kol: 4; --qb-rij: 5; --qb-qr: 35mm; --qb-naam: 14px; --qb-codepx: 12px; }
+    .qb-pagina[data-per="15"] { --qb-kol: 3; --qb-rij: 5; --qb-qr: 38mm; --qb-qrm: -1mm; --qb-naam: 13px; --qb-codepx: 12px; }
+    .qb-pagina[data-per="20"] { --qb-kol: 4; --qb-rij: 5; --qb-qr: 38mm; --qb-qrm: -1mm; --qb-naam: 12px; --qb-codepx: 12px; }
     .qb-vak { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1mm; overflow: hidden;
       border: 1px dashed #7a8870; padding: 1.5mm; min-width: 0; min-height: 0; box-sizing: border-box; color: #1b2a20; }
     .qb-naam { font: 700 var(--qb-naam)/1.25 var(--font-tekst, sans-serif); text-align: center; overflow-wrap: anywhere; max-width: 100%; flex: none;
       display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
     .qb-naam--nummer { font-family: var(--font-cijfer, monospace); }
-    .qb-qr { width: var(--qb-qr); height: var(--qb-qr); flex: none; }
+    .qb-qr { width: var(--qb-qr); height: var(--qb-qr); flex: none; margin: var(--qb-qrm, 0) 0; }
     .qb-qr svg { width: 100%; height: 100%; display: block; }
     .qb-code { flex: none; font: 700 var(--qb-codepx)/1 var(--font-cijfer, monospace); letter-spacing: .15em; text-transform: uppercase; }
     .qb-fout { color: #a5302a; font-size: 14px; text-align: center; }
