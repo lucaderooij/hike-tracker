@@ -79,6 +79,8 @@
     <section class="ht-kaart">
       <div class="ht-kaart__kop"><span class="bh-stap" aria-hidden="true">3</span><h2 class="ht-kaart__titel">Instellingen</h2></div>
       <form id="settings-form" class="bh-instellingen">
+        <div class="bh-schakelrij"><label class="ht-schakel"><input type="checkbox" name="wedstrijd" id="set-wedstrijd"><span class="ht-schakel__baan"></span>Wedstrijdmodus (veel patrouilles)</label><span data-info="Voor een wedstrijd met veel patrouilles, tot 150. Patrouilles hebben dan geen kleur maar een nummer. Je zet dit alleen aan of uit zolang de hike een concept is zonder patrouilles." data-titel="Wedstrijdmodus"></span></div>
+        <p id="wedstrijd-slot" class="ht-muted bh-hulp" hidden></p>
         <div class="ht-veld"><div class="ht-veld__kop"><label class="ht-veld__label" for="set-radiusM">Afstreepstraal (m)</label><span data-info="Zo dichtbij moet een patrouille bij een kruispunt komen om het af te strepen. Te klein: kruispunten worden gemist; te groot: ook kruispunten naast de route tellen mee. Kies bijvoorbeeld 15 m, of iets meer als de telefoons in de tabel hieronder minder precies waren."></span></div><input class="ht-invoer ht-num" id="set-radiusM" name="radiusM" type="number" min="5" max="50" step="1" required></div>
         <div class="bh-tabelwrap"><table class="ht-tabel bh-acc"><caption id="acc-caption">Gemeten nauwkeurigheid</caption>
           <thead><tr><th>Team</th><th>Mediaan</th><th>p90</th><th>Metingen</th></tr></thead>
@@ -86,6 +88,7 @@
         <div class="ht-veld"><div class="ht-veld__kop"><label class="ht-veld__label" for="set-alertMinutes">Melding na stilstand (min)</label><span data-info="Haalt een patrouille zo lang geen nieuw kruispunt, dan krijgt de leiding een melding. Bijvoorbeeld 5 min."></span></div><input class="ht-invoer ht-num" id="set-alertMinutes" name="alertMinutes" type="number" min="1" max="60" step="1" required></div>
         <div class="ht-veld"><div class="ht-veld__kop"><label class="ht-veld__label" for="set-lookahead">Checkpoints vooruit (aantal)</label><span data-info="Zo veel checkpoints verder mag een patrouille afstrepen, als ze een stuk afsnijdt of een kruispunt mist. Bijvoorbeeld 8: na checkpoint 5 tellen checkpoint 6 tot en met 13 mee."></span></div><input class="ht-invoer ht-num" id="set-lookahead" name="lookahead" type="number" min="1" max="50" step="1" required></div>
         <div class="ht-veld"><div class="ht-veld__kop"><label class="ht-veld__label" for="set-mergeM">Kruispunten samenvoegen binnen (m)</label><span data-info="Liggen twee kruispunten dichter dan dit bij elkaar, dan worden ze bij het berekenen één kruispunt. Bijvoorbeeld 5 m."></span></div><input class="ht-invoer ht-num" id="set-mergeM" name="mergeM" type="number" min="0" max="50" step="1" required></div>
+        <div class="bh-schakelrij"><label class="ht-schakel"><input type="checkbox" name="afstandOverWeg"><span class="ht-schakel__baan"></span>Afstand over de weg berekenen</label><span data-info="Staat dit aan, dan legt de app het gelopen spoor over de wegen en paden van de kaart. Zo klopt de afstand beter. Bij veel patrouilles kost dat veel rekenwerk; staat het uit, dan telt de app gewoon de afstand tussen de gemeten punten." data-titel="Afstand over de weg"></span></div>
         <div class="bh-schakelrij"><label class="ht-schakel"><input type="checkbox" name="patrolMap"><span class="ht-schakel__baan"></span>Live kaart voor patrouilles</label><span data-info="Staat dit aan, dan heeft een patrouille op haar telefoon een tabblad Kaart. Daarop ziet ze alleen waar ze zelf is en wat ze gelopen heeft. Zet je dit uit, dan verdwijnt het tabblad meteen, ook tijdens de hike." data-titel="Live kaart voor patrouilles"></span></div>
         <div class="bh-schakelrij"><label class="ht-schakel"><input type="checkbox" name="techniqueMarkers"><span class="ht-schakel__baan"></span>Toon afgeronde routetechniek aan patrouilles</label><span data-info="Heeft een patrouille een routetechniek (bijvoorbeeld een kompasroute) goed gelopen, dan ziet ze een vaste markering op haar kaart. Die staat bij het laatste kruispunt van de techniek. Dat kruispunt kies je per checkpoint op de kaart hierboven: &quot;Einde routetechniek&quot;." data-titel="Afgeronde routetechniek"></span></div>
         <fieldset class="bh-powerups">
@@ -114,7 +117,13 @@
 
     <section class="ht-kaart">
       <div class="ht-kaart__kop"><span class="bh-stap" aria-hidden="true">4</span><h2 class="ht-kaart__titel">Teams</h2><span id="team-count" class="ht-chip ht-chip--rust"></span></div>
+      <p class="bh-acties bh-qrlink"><a id="qr-blad-link" class="ht-btn ht-btn--secundair" href="/qr-blad.html">QR-codes afdrukken</a></p>
       <ul id="team-list" class="bh-teams"></ul>
+      <form id="bulk-form" class="bh-form" hidden>
+        <label class="ht-veld"><span class="ht-veld__label">Aantal</span><input class="ht-invoer ht-num" name="aantal" type="number" min="1" max="150" step="1" required></label>
+        <label class="ht-veld"><span class="ht-veld__label">Eerste nummer</span><input class="ht-invoer ht-num" name="vanNummer" type="number" min="0" max="9999" step="1" required></label>
+        <button type="submit" class="ht-btn ht-btn--primair">Patrouilles toevoegen</button>
+      </form>
       <form id="team-form" class="bh-form">
         <label class="ht-veld"><span class="ht-veld__label">Naam</span><input class="ht-invoer" name="name" required maxlength="40"></label>
         <label class="ht-veld"><span class="ht-veld__label">Kleur</span><select class="ht-invoer" name="color" required></select></label>

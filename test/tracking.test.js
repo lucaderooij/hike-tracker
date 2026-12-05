@@ -726,6 +726,28 @@ test('Uitbreiding Taak 16: distance-push en distanceInfo met wegennet = weg, zon
   assert.deepEqual(failing.distanceInfo(team, hike, s.clock.t), gps);
 });
 
+test('Ronde 2 Taak 15: afstandOverWeg uit → GPS-afstand, geen matching en geen ophalen van het wegennet', () => {
+  const s = straight();
+  s.clock.t = 9_000_000;
+  const fixes = Array.from({ length: 40 }, (_, i) => fix({ lat: 52.3 + (i * 3) / 111_195, lon: LON }, 8_880_000 + i * 3000));
+  s.tracking.ingest(s.team, fixes);
+  s.repo.updateHike(s.hikeId, { settings: { afstandOverWeg: false } });
+  const team = s.repo.getTeam(s.teamId), hike = s.repo.getHike(s.hikeId);
+  const nodes = Array.from({ length: 12 }, (_, i) => [52.3 + i * 0.001, LON]);
+  const graph = { nodes, edges: nodes.slice(1).map((_, i) => [i, i + 1, 111.2]) };
+  let ensured = 0;
+  const tr = createTracking({ repo: s.repo, realtime: s.realtime, now: () => s.clock.t,
+    walkGraph: { get: () => graph, ensure: async () => { ensured++; return graph; } } });
+  const m = tr.matchedOf(team, hike, s.clock.t);
+  assert.equal(m.match, null);
+  assert.equal(m.distance.distanceSource, 'gps');
+  assert.equal(m.distance.distanceM, teamDistanceM(s.repo.listFixes({ hikeId: s.hikeId, teamId: s.teamId }), s.repo.listClockEvents(s.teamId), hike.settings, s.clock.t));
+  assert.equal(ensured, 0);
+  // Weer aan → over de weg.
+  s.repo.updateHike(s.hikeId, { settings: { afstandOverWeg: true } });
+  assert.equal(tr.distanceInfo(team, s.repo.getHike(s.hikeId), s.clock.t).distanceSource, 'weg');
+});
+
 test('Uitbreiding Taak 16: matchedOf cachet de hele matching; /live (maxAgeMs) hergebruikt ≤ 25 s bij alleen nieuwe fixes', () => {
   const s = straight();
   const nodes = Array.from({ length: 12 }, (_, i) => [52.3 + i * 0.001, LON]);

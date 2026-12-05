@@ -25,6 +25,7 @@ export const WIJZIGENDE_ENDPOINTS = [
   ['techniek-label', 'PATCH', (i) => `/api/checkpoints/${i.cpId}`, { techniqueLabel: 'Kompas' }],
   ['checkpoint verwijderen', 'DELETE', (i) => `/api/checkpoints/${i.cpId}`],
   ['team toevoegen', 'POST', (i) => `/api/hikes/${i.hikeId}/teams`, { name: 'Geel', color: 'geel' }],
+  ['patrouilles toevoegen (wedstrijd)', 'POST', (i) => `/api/hikes/${i.hikeId}/teams/bulk`, { aantal: 2, vanNummer: 1 }],
   ['team hernoemen', 'PATCH', (i) => `/api/teams/${i.teamId}`, { name: 'Anders' }],
   ['team verwijderen', 'DELETE', (i) => `/api/teams/${i.teamId}`],
   ['nieuwe teamcode', 'POST', (i) => `/api/teams/${i.teamId}/new-code`],

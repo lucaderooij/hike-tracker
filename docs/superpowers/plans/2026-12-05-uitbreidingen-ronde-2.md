@@ -407,11 +407,11 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
 - Produces: `POST /api/hikes/:id/teams/bulk { aantal, vanNummer }` → teams met naam = nummer (`"1"`…), kleur `geen`, eigen code.
 
 **Definition of Done:**
-- [ ] Beheer: schakelaar "Wedstrijdmodus (veel patrouilles)" met ⓘ-uitleg; alleen te wijzigen in een concept zonder teams (K9).
-- [ ] Wedstrijdmodus aan: "Patrouilles toevoegen" vraagt aantal + eerste nummer en maakt ze in één keer aan; geen kleurkeuze; maximaal 150; dubbele nummers geweigerd.
-- [ ] QR-blad: alle patrouilles met nummer en QR-code, 8 per A4, netjes afdrukbaar (print-voorbeeld in de browser gecontroleerd).
-- [ ] Test: 64 patrouilles aanmaken → 64 unieke codes, namen "1"–"64"; in wedstrijdmodus geen kleur nodig; buiten wedstrijdmodus blijft kleur verplicht.
-- [ ] Afstand "over de weg" staat in wedstrijdmodus standaard uit (K9); GPS-afstand blijft.
+- [x] Beheer: schakelaar "Wedstrijdmodus (veel patrouilles)" met ⓘ-uitleg; alleen te wijzigen in een concept zonder teams (K9). — `set-wedstrijd` in instellingen, 409 bij teams/niet-concept (test/wedstrijd.api.test.js), browser 375 px: na bulk uitgeschakeld met uitleg
+- [x] Wedstrijdmodus aan: "Patrouilles toevoegen" vraagt aantal + eerste nummer en maakt ze in één keer aan; geen kleurkeuze; maximaal 150; dubbele nummers geweigerd. — bulk-formulier "Aantal"/"Eerste nummer", 64 in één keer in browser (teller 64/150, lijst 1,2,…,10 numeriek); >150 en dubbel 400 zonder halve aanmaak (test)
+- [x] QR-blad: alle patrouilles met nummer en QR-code, 8 per A4, netjes afdrukbaar (print-voorbeeld in de browser gecontroleerd). — 64 vakken, 64 inline SVG's (6 tegelijk), PDF-controle via headless Edge (`--print-to-pdf`, kopie van het blad met vaste SVG's): 16 vakken → 2 A4-pagina's met elk 8 (2×4), zichtbare ruimte tussen inhoud en stippellijn (fixronde 1)
+- [x] Test: 64 patrouilles aanmaken → 64 unieke codes, namen "1"–"64"; in wedstrijdmodus geen kleur nodig; buiten wedstrijdmodus blijft kleur verplicht. — test/wedstrijd.api.test.js (64 unieke codes, namen 1–64, kleur geen; kleur `geen` buiten wedstrijdmodus 400)
+- [x] Afstand "over de weg" staat in wedstrijdmodus standaard uit (K9); GPS-afstand blijft. — aanzetten zet afstandOverWeg=false (test); uit → GPS-afstand zonder matching (test/tracking.test.js)
 
 ### Taak 16: Wedstrijdmodus — live kaart, teams en archief voor 100+ patrouilles
 

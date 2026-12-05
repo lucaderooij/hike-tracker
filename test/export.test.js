@@ -144,6 +144,10 @@ test('Taak 16: /tracks?matched=1 geeft het spoor over de weg (of null zonder weg
   assert.deepEqual(m.bridges, []);
   assert.ok(m.distanceM >= 480 && m.distanceM <= 510);
   assert.ok(b.teams.find((t) => t.id === t4).fixes.length > 0); // ruwe punten blijven voor de schakelaar "GPS-punten"
+  // Ronde 2 Taak 15: afstand over de weg uit → geen spoor over de weg, ook al is er een wegennet.
+  repo.updateHike(hikeId, { settings: { afstandOverWeg: false } });
+  const uit = await (await get(`/api/hikes/${hikeId}/tracks?matched=1`)).json();
+  assert.equal(uit.teams.find((t) => t.id === t4).matched, null);
 }));
 
 test('tracks decimated', () => withServer(async ({ get, hikeId, t1 }) => {

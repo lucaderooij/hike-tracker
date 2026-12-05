@@ -40,4 +40,8 @@ test('kleurvolgorde en maximum gelijk aan de server', async () => {
   const { MAX_PATROUILLES } = await import('../public/js/shared/colors.js');
   assert.deepEqual(TEAM_COLORS, KLEUR_VOLGORDE);
   assert.equal(MAX_TEAMS, MAX_PATROUILLES);
+  // Ronde 2 Taak 15: maximum in de wedstrijdmodus.
+  const server = await import('../server/services/hikeService.js');
+  const client = await import('../public/js/shared/colors.js');
+  assert.equal(server.MAX_WEDSTRIJD, client.MAX_WEDSTRIJD);
 });

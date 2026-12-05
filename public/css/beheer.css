@@ -87,3 +87,14 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
 .bh-powerups legend { display: flex; align-items: center; gap: 2px; padding: 0; }
 .bh-powerup { display: grid; gap: var(--ruimte-2); padding-bottom: var(--ruimte-2); }
 .bh-powerup .ht-veld { margin: 0; }
+
+/* Ronde 2 Taak 15: wedstrijdmodus — compacte rijen (64+ patrouilles op 375 px), tikdoelen ≥ 48 px. */
+.bh-teams--compact { display: block; border-top: 1px solid var(--lijn, rgba(0,0,0,.12)); }
+.bh-rij { display: flex; align-items: center; gap: var(--ruimte-3); min-height: var(--raak); padding: 4px 0;
+  border-bottom: 1px solid var(--lijn, rgba(0,0,0,.12)); }
+.bh-rij__nr { font-family: var(--font-cijfer); font-weight: 700; font-size: 20px; min-width: 3.5ch; text-align: right; }
+.bh-rij__code { font-family: var(--font-cijfer); letter-spacing: .12em; text-transform: uppercase; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bh-rij__acties { display: flex; gap: var(--ruimte-2); margin-left: auto; }
+.bh-rij.bh-team--uit { background: var(--vlak-diep); }
+.bh-qrlink { margin-top: 0; margin-bottom: var(--ruimte-3); }
+.bh-qrlink[hidden] { display: none; }

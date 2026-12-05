@@ -11,7 +11,7 @@ import { KLEUR_VOLGORDE } from '../shared/colors.js';
  * Wedstrijdmodus (Taak 16 vult `hike.mode` in): numeriek op naam (= wedstrijdnummer), daarna id.
  */
 export function vergelijkTeams(hike) {
-  if (hike?.mode === 'wedstrijd') {
+  if (hike?.mode === 'wedstrijd' || hike?.settings?.wedstrijd === true) {
     return (a, b) => (Number(a.name) - Number(b.name)) || String(a.name).localeCompare(String(b.name)) || a.id - b.id;
   }
   const pos = (c) => { const i = KLEUR_VOLGORDE.indexOf(c); return i < 0 ? KLEUR_VOLGORDE.length : i; };

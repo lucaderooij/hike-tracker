@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="nl" data-theme="dag">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hike Tracker - QR-codes afdrukken</title>
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/css/bospad.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    .qb-kop { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ruimte-3); padding: var(--ruimte-4); }
+    .qb-kop h1 { font-size: 22px; margin: 0; flex: 1 1 12rem; }
+    .qb-status { padding: 0 var(--ruimte-4); }
+    .qb-blad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; padding: var(--ruimte-4); }
+    .qb-vak { break-inside: avoid; page-break-inside: avoid; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 4px; border: 1px dashed #7a8870; padding: 4mm; min-width: 0; background: #fff; color: #1b2a20; }
+    .qb-naam { font: 700 28px/1.1 var(--font-cijfer, monospace); text-align: center; overflow-wrap: anywhere; }
+    .qb-qr { width: 100%; max-width: 44mm; aspect-ratio: 1; }
+    .qb-qr svg { width: 100%; height: 100%; display: block; }
+    .qb-code { font: 700 18px/1 var(--font-cijfer, monospace); letter-spacing: .2em; text-transform: uppercase; }
+    .qb-fout { color: #a5302a; font-size: 14px; text-align: center; }
+    @page { size: A4; margin: 10mm; }
+    @media print {
+      html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      .qb-scherm { display: none !important; }
+      .qb-blad { padding: 0; }
+      /* A4 = 297 mm − 2×10 mm marge = 277 mm; 4 rijen van 68 mm = 272 mm, met speling. */
+      .qb-vak { height: 68mm; box-sizing: border-box; }
+      .qb-vak:nth-child(8n) { break-after: page; page-break-after: always; }
+      .qb-vak:last-child { break-after: auto; page-break-after: auto; }
+    }
+  </style>
+</head>
+<body class="ht">
+  <header class="qb-kop qb-scherm">
+    <h1 id="qb-titel">QR-codes afdrukken</h1>
+    <a id="qb-terug" class="ht-btn ht-btn--stil" href="/beheer.html">Terug naar beheer</a>
+    <button type="button" id="qb-print" class="ht-btn ht-btn--primair" disabled>Afdrukken</button>
+  </header>
+  <p id="qb-status" class="qb-status qb-scherm ht-muted" role="status" aria-live="polite">QR-codes laden…</p>
+  <main id="qb-blad" class="qb-blad"></main>
+  <script type="module" src="/js/qr-blad.js"></script>
+</body>
+</html>

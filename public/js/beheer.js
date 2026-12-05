@@ -1,5 +1,6 @@
 import { getToken } from './shared/api.js';
-import { TEAM_COLORS, TEAM_LETTER, TEAM_NAME, MAX_PATROUILLES } from './shared/colors.js';
+import { TEAM_COLORS, TEAM_LETTER, TEAM_NAME, MAX_PATROUILLES, MAX_WEDSTRIJD } from './shared/colors.js';
+import { sorteerTeams } from './leiding/volgorde.js';
 import { decorate } from './shared/ui.js';
 import { maakMenu } from './shared/menu.js';
 import { toonMelding } from './shared/melding.js';
@@ -149,6 +150,7 @@ function render() {
     for (const k of SETTINGS) if (sf[k]) sf[k].value = hike.settings?.[k] ?? DEFAULTS[k] ?? '';
     sf.techniqueMarkers.checked = !!hike.settings?.techniqueMarkers;
     sf.patrolMap.checked = hike.settings?.patrolMap !== false; // Ronde 2 Taak 10: standaard aan
+    sf.afstandOverWeg.checked = hike.settings?.afstandOverWeg !== false; // Ronde 2 Taak 15: ontbreekt → aan
     // Ronde 2 Taak 12: power-ups aan/uit + straftijd; zonder instelling uit met de standaard uit K7.
     for (const [k, d] of Object.entries(PU_DEFAULTS)) {
       const p = hike.settings?.powerups?.[k];
@@ -157,11 +159,35 @@ function render() {
     }
   }
   for (const i of sf.elements) if (!i.closest('.ht-info, .ht-info__pop')) i.disabled = finished;
+  // Ronde 2 Taak 15 (K9): wedstrijdmodus alleen wijzigen in een concept zonder patrouilles.
+  const wedstrijd = hike.settings?.wedstrijd === true;
+  const slot = st !== 'concept' ? 'Dit kan alleen in een concept.' : teams.length ? 'Dit kan alleen zolang er nog geen patrouilles zijn.' : '';
+  sf.wedstrijd.checked = wedstrijd;
+  sf.wedstrijd.disabled = finished || !!slot;
+  $('wedstrijd-slot').textContent = slot;
+  $('wedstrijd-slot').hidden = !slot;
 
   // teams
-  $('team-count').textContent = `${teams.length}/${MAX_PATROUILLES}`;
+  $('team-count').textContent = `${teams.length}/${wedstrijd ? MAX_WEDSTRIJD : MAX_PATROUILLES}`;
+  $('qr-blad-link').href = `/qr-blad.html?hike=${hike.id}`;
+  $('qr-blad-link').parentElement.hidden = !teams.length;
   const ul = $('team-list'); ul.replaceChildren();
-  if (!teams.length) ul.append(el('li', { className: 'bh-leeg ht-muted', textContent: 'Nog geen teams. Voeg hieronder een team toe.' }));
+  ul.classList.toggle('bh-teams--compact', wedstrijd);
+  if (!teams.length) ul.append(el('li', { className: 'bh-leeg ht-muted', textContent: wedstrijd
+    ? 'Nog geen patrouilles. Voeg ze hieronder in één keer toe.' : 'Nog geen teams. Voeg hieronder een team toe.' }));
+  if (wedstrijd) {
+    for (const t of sorteerTeams(teams, hike)) ul.append(wedstrijdItem(t, st));
+    $('team-form').hidden = true;
+    const bf = $('bulk-form');
+    bf.hidden = st !== 'concept' || teams.length >= MAX_WEDSTRIJD;
+    if (!dirty.has(bf)) {
+      const hoogste = teams.reduce((m, t) => Math.max(m, Number.parseInt(t.name, 10) || 0), 0);
+      bf.vanNummer.value = teams.length ? hoogste + 1 : 1;
+    }
+    bf.aantal.max = String(MAX_WEDSTRIJD - teams.length);
+    return;
+  }
+  $('bulk-form').hidden = true;
   for (const t of teams) ul.append(teamItem(t, st));
   const used = new Set(teams.map((t) => t.color));
   const sel = $('team-form').color; sel.replaceChildren();
@@ -188,6 +214,38 @@ async function loadQr(t, img) {
   } catch (e) {
     img.replaceWith(el('span', { className: 'bh-qr bh-qr--fout', textContent: `QR laden mislukt (${e.message})` }));
   }
+}
+
+/** Ronde 2 Taak 15: compacte rij voor de wedstrijdmodus (geen QR hier; die staan op het QR-blad). */
+function wedstrijdItem(t, st) {
+  const uit = st === 'active' && t.disabledAt != null;
+  const acties = el('div', { className: 'bh-rij__acties' });
+  if (st === 'active') {
+    const knop = el('button', { type: 'button', className: `ht-btn ${uit ? 'ht-btn--primair' : 'ht-btn--secundair'} ht-btn--klein`,
+      textContent: uit ? 'Aanzetten' : 'Uitzetten' });
+    knop.addEventListener('click', async () => {
+      if (!uit && !confirm(`Patrouille ${t.name} uitzetten? De patrouille verdwijnt van de kaart en kan niet meer inloggen.`)) return;
+      if (await api(`/api/teams/${t.id}/${uit ? 'enable' : 'disable'}`, { method: 'POST' })) {
+        say(uit ? `Patrouille ${t.name} doet weer mee` : `Patrouille ${t.name} doet niet meer mee`);
+        await reload();
+      }
+    });
+    acties.append(knop);
+  }
+  if (st === 'concept') {
+    const del = el('button', { type: 'button', className: 'ht-btn ht-btn--gevaar ht-btn--klein', textContent: 'Verwijderen',
+      ariaLabel: `Patrouille ${t.name} verwijderen` });
+    del.addEventListener('click', async () => {
+      if (!confirm(`Patrouille ${t.name} verwijderen?`)) return;
+      if (await api(`/api/teams/${t.id}`, { method: 'DELETE' })) await reload();
+    });
+    acties.append(del);
+  }
+  return el('li', { className: `bh-rij${uit ? ' bh-team--uit' : ''}` },
+    el('span', { className: 'bh-rij__nr', textContent: t.name }),
+    el('code', { className: 'bh-rij__code', textContent: t.code }),
+    uit ? el('span', { className: 'bh-team__uit', textContent: 'Doet niet mee' }) : '',
+    acties);
 }
 
 function teamItem(t, st) {
@@ -403,8 +461,12 @@ function wireDetail() {
     const d = await api(`/api/hikes/${hikeId}`);
     const los = (d?.teams ?? state.teams).filter((t) => t.claimedAt == null);
     if (!los.length) return '';
+    // Ronde 2 Taak 15: in de wedstrijdmodus "Patrouille 12"; bij meer dan 8 alleen de eerste 8 en "en nog N".
+    const wed = (d?.hike ?? state.hike).settings?.wedstrijd === true;
+    const namen = (wed ? sorteerTeams(los, { mode: 'wedstrijd' }) : los).map((t) => (wed ? `Patrouille ${t.name}` : t.name));
+    const lijst = namen.length > 8 ? `${namen.slice(0, 8).join(', ')} en nog ${namen.length - 8}` : namen.join(', ');
     return `${los.length === 1 ? '1 patrouille is' : `${los.length} patrouilles zijn`} nog niet aangemeld: `
-      + `${los.map((t) => t.name).join(', ')}. ${los.length === 1 ? 'Die doet' : 'Die doen'} dan niet mee. `
+      + `${lijst}. ${los.length === 1 ? 'Die doet' : 'Die doen'} dan niet mee. `
       + 'Je kunt ze later weer aanzetten. Toch starten?';
   });
   lifecycle('btn-finish', '/finish', () => 'Na afronden gaat de hike naar het archief en kun je niets meer wijzigen.',
@@ -440,13 +502,45 @@ function wireDetail() {
     for (const k of SETTINGS) { const v = ev.target[k]?.value; if (v !== '' && v != null) settings[k] = Number(v); }
     settings.techniqueMarkers = ev.target.techniqueMarkers.checked;
     settings.patrolMap = ev.target.patrolMap.checked;
+    settings.afstandOverWeg = ev.target.afstandOverWeg.checked;
     settings.powerups = Object.fromEntries(Object.entries(PU_DEFAULTS).map(([k, d]) => {
       const v = ev.target[`pu_${k}_straf`].value;
       return [k, { aan: ev.target[`pu_${k}_aan`].checked, strafMin: v === '' ? d : Number(v) }];
     }));
     if (await api(`/api/hikes/${hikeId}`, { method: 'PATCH', body: { settings } })) {
-      say('Instellingen opgeslagen'); dirty.delete(ev.target); await reload();
+      say('Instellingen opgeslagen'); dirty.delete(ev.target); andereWijziging = false; await reload();
     }
+  });
+
+  // Ronde 2 Taak 15: wedstrijdmodus direct opslaan (los van "Instellingen opslaan"); de server zet dan ook afstand over de weg uit.
+  // Ronde 2 Taak 15: wedstrijdmodus direct opslaan (los van "Instellingen opslaan"). Andere, nog niet opgeslagen velden
+  // blijven staan: alleen de schakelaars die de server mee verandert (wedstrijd, afstandOverWeg) worden bijgewerkt.
+  let andereWijziging = false; // onopgeslagen wijziging in een ander veld dan de wedstrijdschakelaar
+  $('settings-form').addEventListener('input', (ev) => { if (ev.target.name !== 'wedstrijd') andereWijziging = true; });
+  $('settings-form').wedstrijd.addEventListener('change', async (ev) => {
+    const sf = $('settings-form');
+    const aan = ev.target.checked;
+    const r = await api(`/api/hikes/${hikeId}`, { method: 'PATCH', body: { settings: { wedstrijd: aan } } });
+    if (r) {
+      say(aan ? 'Wedstrijdmodus staat aan. Afstand over de weg staat nu uit.'
+        : 'Wedstrijdmodus staat uit. Afstand over de weg blijft uit. Wil je die weer gebruiken? Zet hem dan zelf aan.');
+    }
+    // Het klikken op de schakelaar zelf maakt het formulier "dirty"; tel alleen andere velden.
+    if (!andereWijziging) dirty.delete(sf);
+    const wasDirty = dirty.has(sf);
+    await reload(); // vult het formulier alleen opnieuw als er niets onopgeslagen was
+    if (wasDirty) {
+      sf.wedstrijd.checked = state.hike.settings?.wedstrijd === true;
+      if (aan && r) sf.afstandOverWeg.checked = state.hike.settings?.afstandOverWeg !== false;
+    }
+  });
+  $('bulk-form').addEventListener('input', (ev) => dirty.add(ev.currentTarget));
+  $('bulk-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const f = ev.target;
+    const body = { aantal: Number(f.aantal.value), vanNummer: Number(f.vanNummer.value) };
+    const r = await api(`/api/hikes/${hikeId}/teams/bulk`, { method: 'POST', body });
+    if (r) { say(`${r.teams.length} patrouilles toegevoegd`); f.aantal.value = ''; dirty.delete(f); await reload(); }
   });
 
   $('team-form').addEventListener('submit', async (ev) => {

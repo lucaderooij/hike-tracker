@@ -9,6 +9,8 @@ export const TEAM_NAME = { rood: 'Rood', geel: 'Geel', blauw: 'Blauw', groen: 'G
 export const KLEUR_VOLGORDE = ['rood', 'geel', 'blauw', 'groen', 'oranje', 'paars'];
 /** Maximaal aantal patrouilles in de gewone modus (gelijk aan MAX_TEAMS op de server; bewaakt door test/vakjes.test.js). */
 export const MAX_PATROUILLES = 6;
+/** Maximaal aantal patrouilles in de wedstrijdmodus (gelijk aan MAX_WEDSTRIJD op de server; bewaakt door test/vakjes.test.js). */
+export const MAX_WEDSTRIJD = 150;
 
 /**
  * Vakjes van een checkpoint (K10): één gelijk vak per meedoend team, in KLEUR_VOLGORDE,

@@ -30,7 +30,18 @@ const SETTING_RULES = {
   techniqueMarkers: { boolean: true, msg: 'Ongeldige waarde voor routetechniek tonen' },
   // Ronde 2 Taak 10: live kaart voor patrouilles aan/uit (F12).
   patrolMap: { boolean: true, msg: 'Ongeldige waarde voor live kaart voor patrouilles' },
+  // Ronde 2 Taak 15 (K9).
+  wedstrijd: { boolean: true, msg: 'Ongeldige waarde voor wedstrijdmodus' },
+  afstandOverWeg: { boolean: true, msg: 'Ongeldige waarde voor afstand over de weg' },
 };
+export const MAX_WEDSTRIJD = 150;
+/** Wedstrijdnummer: geheel getal 0–9999 als tekst ("07" → 7), anders null. */
+export const wedstrijdNummer = (v) => {
+  const s = typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '';
+  if (!/^\d{1,4}$/.test(s)) return null;
+  return Number(s);
+};
+export const WEDSTRIJD_LOCKED_MSG = 'De wedstrijdmodus kan alleen worden gewijzigd in een concept zonder patrouilles.';
 
 // Ronde 2 Taak 11: { opRoute|welkKruispunt|terugNaarLaatste: { aan?: boolean, strafMin?: geheel 0–60 } } (gedeeltelijk mag).
 const isObj = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
@@ -118,7 +129,8 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
         if (src) {
           if (src.route) repo.setRoute(id, src.route, src.routeLengthM);
           repo.replaceCheckpoints(id, repo.listCheckpoints(src.id));
-          for (const t of repo.listTeams(src.id)) {
+          // Ronde 2 Taak 15: een wedstrijd-hike kopieert de instellingen, niet de (genummerde) patrouilles.
+          if (src.settings?.wedstrijd !== true) for (const t of repo.listTeams(src.id)) {
             repo.createTeam({ hikeId: id, name: t.name, color: t.color, code: uniqueCode() });
           }
         }
@@ -139,6 +151,12 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
       if (body.name !== undefined) patch.name = cleanName(body.name, 'Naam is verplicht');
       if (body.date !== undefined) patch.date = typeof body.date === 'string' && body.date.trim() ? body.date.trim() : null;
       if (body.settings !== undefined) patch.settings = validateSettings(body.settings);
+      // Ronde 2 Taak 15 (K9): wedstrijdmodus alleen wijzigen in een concept zonder teams; aanzetten zet afstand over de weg uit.
+      const wasWedstrijd = hike.settings?.wedstrijd === true;
+      if (patch.settings && 'wedstrijd' in patch.settings && patch.settings.wedstrijd !== wasWedstrijd) {
+        if (hike.status !== 'concept' || repo.listTeams(hike.id).length) fail(409, WEDSTRIJD_LOCKED_MSG);
+        if (patch.settings.wedstrijd && !('afstandOverWeg' in patch.settings)) patch.settings.afstandOverWeg = false;
+      }
       // Ronde 2 Taak 11: per power-up samenvoegen, zodat een gedeeltelijke wijziging de andere waarden houdt.
       if (patch.settings?.powerups) {
         const cur = powerupSettings(hike.settings);
@@ -201,6 +219,7 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
     createTeam(hikeId, { name, color } = {}, actor) {
       const hike = getHike(hikeId);
       if (hike.status !== 'concept') fail(409, 'Teams kunnen alleen in concept worden aangepast');
+      if (hike.settings?.wedstrijd === true) fail(400, "Gebruik 'Patrouilles toevoegen' in de wedstrijdmodus");
       const n = cleanName(name, 'Teamnaam is verplicht (max. 40 tekens)', 40);
       const teams = repo.listTeams(hike.id);
       if (teams.length >= MAX_TEAMS) fail(400, 'Maximaal 6 patrouilles');
@@ -216,10 +235,44 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
       });
     },
 
+    /** Ronde 2 Taak 15 (K9): in wedstrijdmodus `aantal` patrouilles vanaf `vanNummer`, naam = nummer, kleur 'geen'. Alles of niets. */
+    createTeamsBulk(hikeId, { aantal, vanNummer } = {}, actor) {
+      const hike = getHike(hikeId);
+      if (hike.status !== 'concept') fail(409, hike.status === 'finished' ? ARCHIVED_MSG : 'Teams kunnen alleen in concept worden aangepast');
+      if (hike.settings?.wedstrijd !== true) fail(400, 'Patrouilles in één keer toevoegen kan alleen in de wedstrijdmodus');
+      if (!Number.isInteger(aantal) || aantal < 1 || aantal > MAX_WEDSTRIJD) fail(400, `Aantal moet een geheel getal van 1 tot ${MAX_WEDSTRIJD} zijn`);
+      if (!Number.isInteger(vanNummer) || vanNummer < 0 || vanNummer > 9999) fail(400, 'Eerste nummer moet een geheel getal van 0 tot 9999 zijn');
+      if (vanNummer + aantal - 1 > 9999) fail(400, 'Het hoogste nummer mag niet boven 9999 komen');
+      const teams = repo.listTeams(hike.id);
+      if (teams.length + aantal > MAX_WEDSTRIJD) fail(400, `Maximaal ${MAX_WEDSTRIJD} patrouilles (er zijn er nu ${teams.length})`);
+      const bestaand = new Set(teams.map((t) => wedstrijdNummer(t.name)).filter((n) => n != null));
+      for (let i = 0; i < aantal; i++) {
+        if (bestaand.has(vanNummer + i)) fail(400, `Nummer ${vanNummer + i} bestaat al`);
+      }
+      return repo.transaction(() => {
+        const out = [];
+        for (let i = 0; i < aantal; i++) {
+          const name = String(vanNummer + i);
+          const code = uniqueCode();
+          out.push({ id: repo.createTeam({ hikeId: hike.id, name, color: 'geen', code }), name, code });
+        }
+        repo.log(hike.id, actor, 'team.bulk', { aantal, vanNummer }, now());
+        return { teams: out };
+      });
+    },
+
     updateTeam(id, { name } = {}, actor) {
       const team = getTeam(id);
-      if (getHike(team.hikeId).status === 'finished') fail(409, ARCHIVED_MSG);
-      const n = cleanName(name, 'Teamnaam is verplicht (max. 40 tekens)', 40);
+      const hike = getHike(team.hikeId);
+      if (hike.status === 'finished') fail(409, ARCHIVED_MSG);
+      let n = cleanName(name, 'Teamnaam is verplicht (max. 40 tekens)', 40);
+      // Ronde 2 Taak 15: in de wedstrijdmodus is de naam een uniek nummer (0–9999), genormaliseerd opgeslagen.
+      if (hike.settings?.wedstrijd === true) {
+        const nr = wedstrijdNummer(n);
+        if (nr == null) fail(400, 'In de wedstrijdmodus is de naam een nummer van 0 tot 9999');
+        if (repo.listTeams(hike.id).some((t) => t.id !== team.id && wedstrijdNummer(t.name) === nr)) fail(400, `Nummer ${nr} bestaat al`);
+        n = String(nr);
+      }
       repo.transaction(() => {
         repo.updateTeam(team.id, { name: n });
         repo.log(team.hikeId, actor, 'team.update', { teamId: team.id, name: n }, now());

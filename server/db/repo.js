@@ -5,6 +5,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   techniqueMarkers: false,
   patrolMap: true, // Ronde 2 Taak 10: live kaart voor patrouilles (ontbreekt bij oude hikes → telt als aan)
   // Ronde 2 Taak 11 (K7): power-ups, standaard uit (ontbreekt bij oude hikes → telt ook als uit).
+  // Ronde 2 Taak 15 (K9): wedstrijdmodus (ontbreekt → uit) en afstand over de weg (ontbreekt → aan).
+  wedstrijd: false, afstandOverWeg: true,
   powerups: { opRoute: { aan: false, strafMin: 5 }, welkKruispunt: { aan: false, strafMin: 5 }, terugNaarLaatste: { aan: false, strafMin: 10 } },
 });
 

@@ -109,8 +109,10 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
   function matchedOf(team, hike, t, { maxAgeMs = 0 } = {}) {
     const fixes = repo.listFixes({ hikeId: hike.id, teamId: team.id });
     const opts = teamWindow(fixes, repo.listClockEvents(team.id), hike.settings, t);
-    const graph = walkGraph?.get(hike.id) ?? null;
-    if (!graph) walkGraph?.ensure(hike.id)?.catch?.(() => {}); // ophalen op de achtergrond; fouten → terugval
+    // Ronde 2 Taak 15: afstandOverWeg uit → geen map-matching (alleen GPS-afstand, ook geen spoor over de weg in het archief).
+    const overWeg = hike.settings?.afstandOverWeg !== false;
+    const graph = overWeg ? (walkGraph?.get(hike.id) ?? null) : null;
+    if (!graph && overWeg) walkGraph?.ensure(hike.id)?.catch?.(() => {}); // ophalen op de achtergrond; fouten → terugval
     const win = `${opts.fromTs}:${opts.toTs}:${opts.maxAccuracyM}`;
     const key = `${fixes.length}:${fixes.at(-1)?.ts}:${win}`;
     const hit = matchCache.get(team.id);
