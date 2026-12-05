@@ -6,7 +6,7 @@ import { decorate } from './shared/ui.js';
 import { maakMenu } from './shared/menu.js';
 import { toonMelding } from './shared/melding.js';
 import { spoorTot, stapVoor, padMetTijden, brugMetTijden, SNELHEDEN } from './hike/tijdlijn.js';
-import { allTeamsSvg, tooltipEl, WIT } from './leiding/map.js';
+import { allTeamsSvg, tooltipEl, WIT, legendControl } from './leiding/map.js';
 
 maakMenu(document.querySelector('.bh-balk'), { actief: 'archief' });
 
@@ -111,6 +111,7 @@ function buildMap(data, tracks) {
   const pdok = L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg', {
     maxZoom: 19, attribution: 'Luchtfoto &copy; <a href="https://www.pdok.nl">PDOK</a>' });
   L.control.layers({ 'Kaart (OSM)': osm, 'Luchtfoto (PDOK)': pdok }).addTo(map);
+  legendControl(() => data.teams, { filter: false }).addTo(map);
   const bounds = L.latLngBounds([]);
   const route = (data.hike.route ?? []).map((p) => (Array.isArray(p) ? [p[0], p[1]] : [p.lat, p.lon]));
   if (route.length) { L.polyline(route, { color: getComputedStyle(document.documentElement).getPropertyValue('--den').trim(), weight: 4, opacity: 0.9 }).addTo(map); bounds.extend(route); }

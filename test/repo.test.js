@@ -34,7 +34,7 @@ test('second team with same color in same hike throws', () => {
   const { repo, hikeId } = setup();
   repo.createTeam({ hikeId, name: 'A', color: 'rood', code: 'AAAAAA' });
   assert.throws(() => repo.createTeam({ hikeId, name: 'B', color: 'rood', code: 'BBBBBB' }));
-  assert.throws(() => repo.createTeam({ hikeId, name: 'C', color: 'paars', code: 'CCCCCC' }));
+  assert.throws(() => repo.createTeam({ hikeId, name: 'C', color: 'roze', code: 'CCCCCC' }));
   assert.equal(repo.getTeamByCode('AAAAAA').name, 'A');
 });
 

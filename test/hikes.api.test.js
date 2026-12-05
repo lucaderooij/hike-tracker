@@ -101,17 +101,25 @@ test('copyFrom copies route, checkpoints, settings, teams with new codes', () =>
   assert.equal((await call('POST', '/api/hikes', { name: 'K', date: 'x', copyFrom: 999 })).status, 404);
 }));
 
-test('teams: max 4, unique color, validation, edits, new code, qr', () => withServer(async ({ call, repo }) => {
+test('teams: max 6, unique color, validation, edits, new code, qr', () => withServer(async ({ call, repo }) => {
   const { hikeId, teamId } = await readyHike(call, repo);
   let r = await call('POST', `/api/hikes/${hikeId}/teams`, { name: 'Twee', color: 'rood' });
   assert.equal(r.status, 409); assert.deepEqual(r.body, { error: 'Kleur is al in gebruik' });
   assert.equal((await call('POST', `/api/hikes/${hikeId}/teams`, { name: '  ', color: 'geel' })).status, 400);
-  assert.equal((await call('POST', `/api/hikes/${hikeId}/teams`, { name: 'X', color: 'paars' })).status, 400);
-  for (const color of ['geel', 'blauw', 'groen']) {
+  assert.equal((await call('POST', `/api/hikes/${hikeId}/teams`, { name: 'X', color: 'roze' })).status, 400);
+  assert.equal((await call('POST', `/api/hikes/${hikeId}/teams`, { name: 'X', color: 'geen' })).status, 400);
+  for (const color of ['geel', 'blauw', 'paars']) {
     assert.equal((await call('POST', `/api/hikes/${hikeId}/teams`, { name: color, color })).status, 200);
   }
-  r = await call('POST', `/api/hikes/${hikeId}/teams`, { name: 'Vijf', color: 'rood' });
-  assert.equal(r.status, 400); assert.deepEqual(r.body, { error: 'Maximaal 4 teams' });
+  // Zonder kleur: eerste vrije in de vaste volgorde (K10) → groen, daarna oranje.
+  for (const verwacht of ['groen', 'oranje']) {
+    r = await call('POST', `/api/hikes/${hikeId}/teams`, { name: verwacht });
+    assert.equal(r.status, 200); assert.equal(repo.getTeam(r.body.id).color, verwacht);
+  }
+  r = await call('POST', `/api/hikes/${hikeId}/teams`, { name: 'Zeven', color: 'rood' });
+  assert.equal(r.status, 400); assert.deepEqual(r.body, { error: 'Maximaal 6 patrouilles' });
+  r = await call('POST', `/api/hikes/${hikeId}/teams`, { name: 'Zeven' });
+  assert.equal(r.status, 400); assert.deepEqual(r.body, { error: 'Maximaal 6 patrouilles' });
   const old = repo.getTeam(teamId).code;
   r = await call('POST', `/api/teams/${teamId}/new-code`);
   assert.notEqual(r.body.code, old); assert.equal(repo.getTeam(teamId).code, r.body.code);
@@ -123,7 +131,7 @@ test('teams: max 4, unique color, validation, edits, new code, qr', () => withSe
   assert.ok(q.text.includes(`https://localhost:`));
   assert.ok(q.text.includes(`/?code=${r.body.code}`)); assert.ok(!q.text.includes(`patrol.html`));
   assert.equal((await call('DELETE', `/api/teams/${teamId}`)).status, 200);
-  assert.equal(repo.listTeams(hikeId).length, 3);
+  assert.equal(repo.listTeams(hikeId).length, 5);
   assert.equal((await call('GET', '/api/teams/9999/qr.svg')).status, 404);
   assert.ok(repo.listLog(hikeId).some((l) => l.action === 'team.delete'));
 }));

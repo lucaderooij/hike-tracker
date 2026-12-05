@@ -163,16 +163,9 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 /* Checkpointmarkers */
 .cp-icon { background: none; border: 0; }
 .cp-icon .ht-cp { filter: drop-shadow(0 1px 1px rgba(27, 42, 32, .25)); }
-.ht-cp--legenda { width: 28px; height: 28px; flex: none; }
 
 .stale { opacity: .45; }
 
-.legend { background: var(--vlak); color: var(--inkt); border-radius: var(--radius-l); box-shadow: var(--schaduw-zwevend); font: 14px/18px var(--font-tekst); max-width: 260px; }
-.legend summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; padding: 0 16px; color: var(--den); }
-.legend summary:focus-visible { outline: 3px solid var(--den); outline-offset: 2px; border-radius: var(--radius-l); }
-.legend ul { list-style: none; margin: 0; padding: 0 12px 12px; display: grid; gap: 6px; }
-.legend li { display: flex; align-items: center; gap: 10px; }
-.legend .legend__noot { display: block; color: var(--inkt-zacht); font-size: 13px; padding-top: 4px; }
 
 .cp-popup h3 { margin: 0 32px 8px 0; font: 400 19px/24px var(--font-display); color: var(--inkt); }
 .cp-popup ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }

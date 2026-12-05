@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Locatiesimulator (ontwikkeltool, Task 17). Laat 1–4 patrouilles een GPX-route lopen tegen een draaiende server.
+// Locatiesimulator (ontwikkeltool, Task 17). Laat 1–6 patrouilles een GPX-route lopen tegen een draaiende server.
 //
 // Gebruik:
 //   node scripts/simulate.js --url http://localhost:3001 --codes ABC123,DEF456 --gpx test/fixtures/demo-route.gpx
 //        [--speed 10] [--noise 3] [--scenario grondig] [--skip team:a-b] [--stall team:s]
 //        [--bad-gps team:from-to] [--offline team:from-to]
 //        [--setup --leiding-code test [--settings '{"alertMinutes":1}']]
-//   `team` = teamkleur (rood/geel/blauw/groen); de kleur komt uit het login-antwoord van elke code.
+//        [--teams N]  (alleen met --setup: 1–6 patrouilles, standaard 4; Ronde 2 Taak 14)
+//   `team` = teamkleur (rood/geel/blauw/groen/oranje/paars); de kleur komt uit het login-antwoord van elke code.
 //   Opties mogen herhaald worden (bv. twee --skip voor hetzelfde team).
 //
 // Tijdmodel:
@@ -43,11 +44,11 @@ import { haversineM, makeProjector, polylineLengths } from '../server/geo/geo.js
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WALK_MS = 5 / 3.6;
-const COLORS = ['rood', 'geel', 'blauw', 'groen'];
+const COLORS = ['rood', 'geel', 'blauw', 'groen', 'oranje', 'paars'];
 
 // ---------- argumenten ----------
 function parseArgs(argv) {
-  const o = { speed: 10, noise: null, skip: [], stall: [], badGps: [], offline: [] };
+  const o = { teams: 4, speed: 10, noise: null, skip: [], stall: [], badGps: [], offline: [] };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     const v = () => argv[++i];
@@ -69,12 +70,14 @@ function parseArgs(argv) {
       case '--leiding-code': o.leidingCode = v(); break;
       case '--settings': o.settings = JSON.parse(v()); break;
       case '--overpass': o.overpass = v(); break;
+      case '--teams': o.teams = Number(v()); break;
       default: throw new Error(`Onbekende optie ${k}`);
     }
   }
   if (!o.url || !o.gpx) throw new Error('--url en --gpx zijn verplicht');
   if (!o.setup && !o.codes?.length) throw new Error('--codes of --setup is verplicht');
   if ((o.setup || o.setSpeedSetting) && !o.leidingCode) throw new Error('--leiding-code is verplicht bij --setup/--set-speed-setting');
+  if (!(Number.isInteger(o.teams) && o.teams >= 1 && o.teams <= 6)) throw new Error('--teams moet 1–6 zijn');
   if (!(o.speed > 0)) throw new Error('--speed moet > 0 zijn');
   o.noise ??= o.scenario === 'grondig' ? 3 : 5;
   o.overpass ??= join(ROOT, 'test/fixtures/demo-overpass.json');
@@ -122,7 +125,7 @@ async function setupHike(o, gpxXml, fallbackCps) {
     }
   }
   const codes = [];
-  for (const color of COLORS) {
+  for (const color of COLORS.slice(0, o.teams)) {
     const t = await api(o.url, 'POST', `/api/hikes/${id}/teams`, { token, body: { name: `Patrouille ${color}`, color } });
     codes.push(t.code);
   }

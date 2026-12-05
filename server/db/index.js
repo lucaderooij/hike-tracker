@@ -84,13 +84,70 @@ const MIGRATIONS = [
   CREATE INDEX IF NOT EXISTS powerup_purchases_team ON powerup_purchases(team_id, soort, at);`),
 ];
 
-/** Brengt een (bestaande) database idempotent op het actuele schema. */
-export function migrate(db) {
+const NIEUWE_KLEUREN = "CHECK (color IN ('rood','geel','blauw','groen','oranje','paars','geen'))";
+
+/**
+ * Ronde 2 Taak 14 (K1): eenmalige herbouw van `teams` voor de nieuwe kleur-CHECK (oranje, paars, geen).
+ * SQLite kan een CHECK-regel niet aanpassen; daarom de procedure "other kinds of table schema changes":
+ * foreign_keys uit (buiten de transactie), nieuwe tabel, rijen 1-op-1 kopiëren (alle kolommen, zelfde id's),
+ * UNIQUE (hike_id, color) → gedeeltelijke unieke index zonder 'geen', oude weg, nieuwe hernoemen, indexen/triggers terug, foreign_key_check leeg en aantallen gelijk, anders ROLLBACK.
+ * Idempotent: staat 'oranje' al in de CHECK, dan gebeurt er niets.
+ */
+export function herbouwTeams(db, { naKopie } = {}) {
+  const rij = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'teams'").get();
+  if (!rij || rij.sql.includes("'oranje'")) return false;
+  const oudeCheck = /CHECK\s*\(\s*color\s+IN\s*\([^)]*\)\s*\)/i;
+  if (!oudeCheck.test(rij.sql)) throw new Error('herbouw teams: kleur-CHECK niet gevonden');
+  // UNIQUE (hike_id, color) wordt een gedeeltelijke unieke index zonder 'geen' (wedstrijdmodus: vele teams zonder kleur).
+  const nieuwSql = rij.sql.replace(oudeCheck, NIEUWE_KLEUREN).replace(/,\s*UNIQUE\s*\(\s*hike_id\s*,\s*color\s*\)/i, '').replace(/^CREATE TABLE\s+("?teams"?)/i, 'CREATE TABLE teams_new');
+  const kolommen = db.prepare('PRAGMA table_info(teams)').all().map((c) => `"${c.name}"`).join(', ');
+  const extra = db.prepare("SELECT sql FROM sqlite_master WHERE tbl_name = 'teams' AND type IN ('index','trigger') AND sql IS NOT NULL").all();
+  const fkAan = db.prepare('PRAGMA foreign_keys').get().foreign_keys === 1;
+  if (db.isTransaction) throw new Error('herbouw teams: mag niet binnen een transactie draaien');
+  // Bestaande schendingen (los van deze herbouw) mogen de start niet blokkeren: alleen NIEUWE leiden tot ROLLBACK.
+  const fkSleutel = (r) => `${r.table}|${r.rowid}|${r.parent}|${r.fkid}`;
+  const fkVoor = new Set(db.prepare('PRAGMA foreign_key_check').all().map(fkSleutel));
+  if (fkVoor.size) console.warn(`herbouw teams: ${fkVoor.size} bestaande foreign-key-schending(en), niet door de herbouw`);
+  db.exec('PRAGMA foreign_keys = OFF');
+  try {
+    db.exec('BEGIN');
+    try {
+      const voor = db.prepare('SELECT COUNT(*) AS n FROM teams').get().n;
+      db.exec(nieuwSql);
+      db.exec(`INSERT INTO teams_new (${kolommen}) SELECT ${kolommen} FROM teams`);
+      db.exec('DROP TABLE teams');
+      db.exec('ALTER TABLE teams_new RENAME TO teams');
+      for (const x of extra) db.exec(x.sql);
+      db.exec("CREATE UNIQUE INDEX IF NOT EXISTS teams_hike_kleur ON teams(hike_id, color) WHERE color <> 'geen'");
+      naKopie?.(db); // alleen voor tests (rollbackpad)
+      const na = db.prepare('SELECT COUNT(*) AS n FROM teams').get().n;
+      const fout = db.prepare('PRAGMA foreign_key_check').all().filter((r) => !fkVoor.has(fkSleutel(r)));
+      if (na !== voor) throw new Error(`herbouw teams: aantal ${voor} → ${na}`);
+      if (fout.length) throw new Error(`herbouw teams: foreign_key_check meldt ${fout.length} rijen`);
+      db.exec('COMMIT');
+    } catch (e) {
+      try { db.exec('ROLLBACK'); } catch (r) { console.error('herbouw teams: ROLLBACK mislukt', r); }
+      throw e; // altijd de oorspronkelijke fout
+    }
+  } finally {
+    if (fkAan) db.exec('PRAGMA foreign_keys = ON');
+  }
+  return true;
+}
+
+/** Alleen de additieve stappen (één transactie). */
+export function migrateAdditief(db) {
   db.exec('BEGIN');
   try {
     for (const step of MIGRATIONS) step(db);
     db.exec('COMMIT');
   } catch (e) { db.exec('ROLLBACK'); throw e; }
+}
+
+/** Brengt een (bestaande) database idempotent op het actuele schema. */
+export function migrate(db) {
+  migrateAdditief(db);
+  herbouwTeams(db); // eigen transactie; foreign_keys moet daarvoor buiten een transactie uit
 }
 
 export function openDb(file) {

@@ -1,5 +1,5 @@
 import { apiFetch, connectSocket, getToken } from '../shared/api.js';
-import { TEAM_COLORS, TEAM_ON, TEAM_NAME } from '../shared/colors.js';
+import { TEAM_COLORS, TEAM_ON, TEAM_NAME, KLEUR_VOLGORDE } from '../shared/colors.js';
 import { startSending, identityOf } from '../shared/geoSender.js';
 import { decorate } from '../shared/ui.js';
 import { toonMelding } from '../shared/melding.js';
@@ -80,7 +80,7 @@ let recheckTimer = null;
 function renderFilters(teams) {
   const box = $('filters');
   box.replaceChildren();
-  const colors = ['rood', 'geel', 'blauw', 'groen'].filter((c) => teams.some((t) => t.color === c));
+  const colors = KLEUR_VOLGORDE.filter((c) => teams.some((t) => t.color === c));
   if (filter && !colors.includes(filter)) filter = null;
   const mk = (label, color) => {
     const b = document.createElement('button');

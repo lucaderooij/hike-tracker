@@ -1,11 +1,11 @@
-import { TEAM_COLORS, TEAM_ON, TEAM_LETTER, LEIDING_COLOR } from '../shared/colors.js';
+import { TEAM_COLORS, TEAM_ON, TEAM_LETTER, TEAM_NAME, LEIDING_COLOR, KLEUR_VOLGORDE, checkpointVakjes } from '../shared/colors.js';
 import { closeOnOutside } from '../shared/closeOnOutside.js';
 import { formatAgo, formatPhone, formatDistance } from '../shared/format.js';
 import { icon } from '../shared/icons.js';
 
 const L = globalThis.L;
 const SVGNS = 'http://www.w3.org/2000/svg';
-const COLOR_ORDER = ['rood', 'geel', 'blauw', 'groen'];
+const COLOR_ORDER = KLEUR_VOLGORDE;
 const TRAIL_MS = 15 * 60 * 1000;
 const STALE_MS = 2 * 60 * 1000;
 // Kleuren als tokens (bospad.css staat op elke kaartpagina).
@@ -27,9 +27,14 @@ const el = (tag, attrs = {}) => {
   return n;
 };
 const hexOf = (color) => TEAM_COLORS[color] ?? LEIDING_COLOR;
-// Kwadranten (zie components/Checkpoint): rood rechtsboven, dan met de klok mee.
-const QUAD = ['M22 22 L22 4 A18 18 0 0 1 40 22 Z', 'M22 22 L40 22 A18 18 0 0 1 22 40 Z', 'M22 22 L22 40 A18 18 0 0 1 4 22 Z', 'M22 22 L4 22 A18 18 0 0 1 22 4 Z'];
-const QMID = [[29, 15], [29, 29], [15, 29], [15, 15]];
+// Vakjes (K10): één taartpunt per meedoend team, met de klok mee vanaf 12 uur (checkpointVakjes in shared/colors.js).
+const R = 18;
+const punt = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return [22 + r * Math.cos(a), 22 + r * Math.sin(a)]; };
+const rnd = (x) => Math.round(x * 100) / 100;
+function vakPad(start, eind) {
+  const [x1, y1] = punt(start, R); const [x2, y2] = punt(eind, R);
+  return `M22 22 L${rnd(x1)} ${rnd(y1)} A${R} ${R} 0 ${eind - start > 180 ? 1 : 0} 1 ${rnd(x2)} ${rnd(y2)} Z`;
+}
 
 function hatch(defs, color) {
   const id = `ht-hatch-${++patternSeq}`;
@@ -59,23 +64,30 @@ function wrap(svg, seq) {
   return box;
 }
 
-/** Marker "Alle teams": vier kwadranten (vaste plek per teamkleur) + nummer-pil. Geeft een div.ht-cp terug. */
+/** Marker "Alle teams": één vak per meedoend team (vaste volgorde, K10) + nummer-pil. Geeft een div.ht-cp terug. */
 export function allTeamsSvg(seq, teams, statusOf) {
   const svg = el('svg', { viewBox: '0 0 44 44', 'aria-hidden': 'true' }); const defs = el('defs');
   frame(svg, defs);
-  COLOR_ORDER.forEach((col, i) => {
-    const t = teams.find((x) => x.color === col);
-    if (!t) { svg.append(el('path', { d: QUAD[i], fill: 'var(--vlak-diep)' })); return; }
-    const st = statusOf(t.id) ?? 'pending';
-    svg.append(el('path', { d: QUAD[i], fill: fillFor(defs, st, hexOf(col)) }));
-    mark(svg, st, QMID[i][0], QMID[i][1], 3.5, col);
-  });
-  svg.append(el('circle', { cx: 22, cy: 22, r: 18, fill: 'none', stroke: INKT, 'stroke-width': 2 }),
-    el('path', { d: 'M22 4v36M4 22h36', stroke: INKT, 'stroke-width': 1, opacity: 0.35 }));
+  const vakken = checkpointVakjes(teams);
+  if (!vakken.length) svg.append(el('circle', { cx: 22, cy: 22, r: R, fill: 'var(--vlak-diep)' }));
+  const s = vakken.length > 4 ? 2.6 : vakken.length > 1 ? 3.5 : 7;
+  for (const v of vakken) {
+    const st = statusOf(v.team.id) ?? 'pending';
+    const fill = fillFor(defs, st, hexOf(v.kleur));
+    if (vakken.length === 1) svg.append(el('circle', { cx: 22, cy: 22, r: R, fill }));
+    else svg.append(el('path', { d: vakPad(v.start, v.eind), fill }));
+    const [mx, my] = vakken.length === 1 ? [22, 22] : punt((v.start + v.eind) / 2, R * 0.55);
+    mark(svg, st, mx, my, s, v.kleur);
+  }
+  svg.append(el('circle', { cx: 22, cy: 22, r: R, fill: 'none', stroke: INKT, 'stroke-width': 2 }));
+  if (vakken.length > 1) {
+    const d = vakken.map((v) => { const [x, y] = punt(v.start, R); return `M22 22L${rnd(x)} ${rnd(y)}`; }).join('');
+    svg.append(el('path', { d, stroke: INKT, 'stroke-width': 1, opacity: 0.35 }));
+  }
   return wrap(svg, seq);
 }
 
-/** Marker filtermodus: het kwadrant van één team als volle cirkel. */
+/** Marker filtermodus: het vak van één team als volle cirkel. */
 export function filterSvg(seq, status, color = 'blauw') {
   const svg = el('svg', { viewBox: '0 0 44 44', 'aria-hidden': 'true' }); const defs = el('defs');
   frame(svg, defs);
@@ -84,7 +96,16 @@ export function filterSvg(seq, status, color = 'blauw') {
   return wrap(svg, seq);
 }
 
-function legendControl() {
+/** Uitleg bij de vakjes, op de meedoende teams (K10). */
+export function vakjesUitleg(teams, { filter = true } = {}) {
+  const v = checkpointVakjes(teams);
+  if (v.length === 0) return 'Nog geen patrouilles.';
+  if (v.length === 1) return `Eén patrouille (${TEAM_NAME[v[0].kleur] ?? v[0].team.name}): de hele cirkel.`;
+  const namen = v.map((x) => (TEAM_NAME[x.kleur] ?? x.team.name).toLowerCase());
+  return `Eén vakje per patrouille. ${namen[0][0].toUpperCase() + namen[0].slice(1)} begint bovenaan, dan ${namen.slice(1).join(', ')} (met de klok mee).${filter ? ' Filter op één team: hele cirkel.' : ''}`;
+}
+
+export function legendControl(getTeams, { filter = true } = {}) {
   const ctl = L.control({ position: 'bottomleft' });
   ctl.onAdd = () => {
     const box = L.DomUtil.create('details', 'legend');
@@ -92,7 +113,10 @@ function legendControl() {
     closeOnOutside(box);
     const sum = document.createElement('summary'); sum.textContent = 'Legenda'; box.append(sum);
     const ul = document.createElement('ul');
-    const all = COLOR_ORDER.map((color, id) => ({ id, color }));
+    ctl.vul = (teams) => {
+    ul.replaceChildren();
+    const echt = teams ?? [];
+    const all = echt.length ? echt : COLOR_ORDER.slice(0, 4).map((color, id) => ({ id, color }));
     for (const st of Object.keys(STATUS_LABELS)) {
       const li = document.createElement('li');
       const a = allTeamsSvg(0, all, () => st); a.classList.add('ht-cp--legenda'); a.querySelector('.ht-cp__nr').remove();
@@ -100,8 +124,11 @@ function legendControl() {
       li.append(a, span); ul.append(li);
     }
     const note = document.createElement('li'); note.className = 'legend__noot';
-    note.textContent = 'Kwadrant per team: rood rechtsboven, dan geel, blauw, groen (met de klok mee). Filter op één team: hele cirkel.';
-    ul.append(note); box.append(ul);
+    note.textContent = vakjesUitleg(echt, { filter });
+    ul.append(note);
+    };
+    ctl.vul(getTeams?.());
+    box.append(ul);
     return box;
   };
   return ctl;
@@ -126,7 +153,8 @@ export function createMap(container) {
     maxZoom: 19, attribution: 'Luchtfoto &copy; <a href="https://www.pdok.nl">PDOK</a>',
   });
   L.control.layers({ 'Kaart (OSM)': osm, 'Luchtfoto (PDOK)': pdok }).addTo(map);
-  legendControl().addTo(map);
+  const legenda = legendControl(); legenda.addTo(map);
+  let legendaSleutel = null; // null: eerste renderCheckpoints vult altijd (ook bij 0 teams)
   map.setView([52.24, 4.98], 13);
 
   const routeLayer = L.layerGroup().addTo(map);
@@ -192,6 +220,8 @@ export function createMap(container) {
   }
 
   function renderCheckpoints() {
+    const sleutel = teamList().map((t) => `${t.id}:${t.color}`).sort().join(',');
+    if (sleutel !== legendaSleutel && legenda.vul) { legendaSleutel = sleutel; legenda.vul(teamList()); }
     cpMarkers.forEach((m, i) => {
       m.setIcon(iconFor(checkpoints[i]));
       // Niet herbouwen terwijl de leiding een status kiest (select heeft focus).

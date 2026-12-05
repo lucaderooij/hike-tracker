@@ -121,6 +121,8 @@
 .ht-team--geel { --team: var(--team-geel); --op-team: var(--team-op-licht); }
 .ht-team--blauw { --team: var(--team-blauw); }
 .ht-team--groen { --team: var(--team-groen); --op-team: var(--team-op-licht); }
+.ht-team--oranje { --team: var(--team-oranje); --op-team: var(--team-op-licht); }
+.ht-team--paars { --team: var(--team-paars); }
 .ht-schijf { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--team); color: var(--op-team); font: 700 14px/1 var(--font-tekst); box-shadow: 0 0 0 3px var(--vlak), 0 0 0 4.5px var(--team); flex: none; }
 .ht-schijf--s { width: 14px; height: 14px; box-shadow: 0 0 0 2px var(--vlak); font-size: 0; }
 

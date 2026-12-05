@@ -31,7 +31,7 @@ test('every font file referenced by bospad.css is precached in sw.js SHELL', () 
 });
 
 test('TEAM_COLORS equals the team tokens', () => {
-  for (const k of ['rood', 'geel', 'blauw', 'groen']) {
+  for (const k of ['rood', 'geel', 'blauw', 'groen', 'oranje', 'paars']) {
     const t = tokens.color.tokens.find((x) => x.name === `team-${k}`);
     assert.equal(TEAM_COLORS[k].toLowerCase(), t.value.toLowerCase(), k);
   }
@@ -47,7 +47,7 @@ function lum(hex) {
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
 test('TEAM_ON gives readable text on every team colour', () => {
-  for (const k of ['rood', 'geel', 'blauw', 'groen']) {
+  for (const k of ['rood', 'geel', 'blauw', 'groen', 'oranje', 'paars']) {
     assert.ok(contrast(TEAM_ON[k], TEAM_COLORS[k]) >= 4.5, `${k}: ${contrast(TEAM_ON[k], TEAM_COLORS[k])}`);
   }
 });
@@ -59,10 +59,10 @@ test('icons.js and bos.js match the generator', () => {
 });
 
 test('TEAM_LETTER: eigen, verschillende letter per teamkleur', () => {
-  const kleuren = ['rood', 'geel', 'blauw', 'groen'];
+  const kleuren = ['rood', 'geel', 'blauw', 'groen', 'oranje', 'paars'];
   assert.deepEqual(Object.keys(TEAM_LETTER).sort(), [...kleuren].sort());
   for (const k of kleuren) assert.ok(TEAM_LETTER[k] && TEAM_LETTER[k].length <= 2, k);
-  assert.equal(new Set(kleuren.map((k) => TEAM_LETTER[k])).size, 4);
+  assert.equal(new Set(kleuren.map((k) => TEAM_LETTER[k])).size, 6);
 });
 
 test('public/fonts is byte-identical to docs/design-system/fonts', () => {
@@ -76,4 +76,15 @@ test('public/fonts is byte-identical to docs/design-system/fonts', () => {
   }
   const extra = readdirSync(abs('public/fonts')).filter((f) => !files.includes(f));
   assert.deepEqual(extra, [], 'public/fonts bevat bestanden die niet uit het design system komen');
+});
+
+test('team-oranje en team-paars: tekstkleur en contrast ≥ 4,5 vastgelegd in tokens.json', () => {
+  const val = (n) => tokens.color.tokens.find((x) => x.name === n).value;
+  for (const k of ['oranje', 'paars']) {
+    const t = tokens.color.tokens.find((x) => x.name === `team-${k}`);
+    const c = contrast(val(t.onColor), t.value);
+    assert.ok(c >= 4.5 && t.contrast >= 4.5, k);
+    assert.equal(t.contrast, Math.round(c * 100) / 100, k);
+    assert.equal(TEAM_ON[k].replace('#fff', '#ffffff').toLowerCase(), val(t.onColor).toLowerCase(), k);
+  }
 });

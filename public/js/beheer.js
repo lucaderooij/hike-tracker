@@ -1,5 +1,5 @@
 import { getToken } from './shared/api.js';
-import { TEAM_COLORS, TEAM_LETTER, TEAM_NAME } from './shared/colors.js';
+import { TEAM_COLORS, TEAM_LETTER, TEAM_NAME, MAX_PATROUILLES } from './shared/colors.js';
 import { decorate } from './shared/ui.js';
 import { maakMenu } from './shared/menu.js';
 import { toonMelding } from './shared/melding.js';
@@ -159,14 +159,14 @@ function render() {
   for (const i of sf.elements) if (!i.closest('.ht-info, .ht-info__pop')) i.disabled = finished;
 
   // teams
-  $('team-count').textContent = `${teams.length}/4`;
+  $('team-count').textContent = `${teams.length}/${MAX_PATROUILLES}`;
   const ul = $('team-list'); ul.replaceChildren();
   if (!teams.length) ul.append(el('li', { className: 'bh-leeg ht-muted', textContent: 'Nog geen teams. Voeg hieronder een team toe.' }));
   for (const t of teams) ul.append(teamItem(t, st));
   const used = new Set(teams.map((t) => t.color));
   const sel = $('team-form').color; sel.replaceChildren();
   for (const c of Object.keys(TEAM_COLORS)) if (!used.has(c)) sel.append(el('option', { value: c, textContent: TEAM_NAME[c] ?? c }));
-  $('team-form').hidden = st !== 'concept' || teams.length >= 4;
+  $('team-form').hidden = st !== 'concept' || teams.length >= MAX_PATROUILLES;
 }
 
 const qrUrls = new Map(); // teamId -> {code, url}

@@ -1,8 +1,9 @@
 // Vaste teamvolgorde en klassementsplaatsen voor het leidingscherm (ronde 2, Taak 5, F15).
 // Puur (geen DOM), zodat het met node --test te testen is.
 
-/** Kleurvolgorde in de gewone modus (K10). Taak 14 voegt 'oranje', 'paars' toe. */
-export const KLEUR_VOLGORDE = ['rood', 'geel', 'blauw', 'groen'];
+/** Kleurvolgorde in de gewone modus (K10). */
+export { KLEUR_VOLGORDE } from '../shared/colors.js';
+import { KLEUR_VOLGORDE } from '../shared/colors.js';
 
 /**
  * Vergelijker voor de vaste volgorde van teams.

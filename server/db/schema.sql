@@ -24,10 +24,11 @@ CREATE TABLE IF NOT EXISTS teams (
   id INTEGER PRIMARY KEY,
   hike_id INTEGER NOT NULL REFERENCES hikes(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
-  color TEXT NOT NULL CHECK (color IN ('rood','geel','blauw','groen')),
-  code TEXT NOT NULL UNIQUE,
-  UNIQUE (hike_id, color)
+  color TEXT NOT NULL CHECK (color IN ('rood','geel','blauw','groen','oranje','paars','geen')),
+  code TEXT NOT NULL UNIQUE
 );
+-- Ronde 2 Taak 14: kleur uniek per hike, behalve 'geen' (wedstrijdmodus, vele teams zonder kleur).
+CREATE UNIQUE INDEX IF NOT EXISTS teams_hike_kleur ON teams(hike_id, color) WHERE color <> 'geen';
 CREATE TABLE IF NOT EXISTS fixes (
   id INTEGER PRIMARY KEY,
   hike_id INTEGER NOT NULL REFERENCES hikes(id) ON DELETE CASCADE,

@@ -41,10 +41,10 @@ const groups = [
   ['Grond en tekst', 'De neutrale basis: korstmos overdag, nachtbos in het donker. Nooit puur wit of zwart.', ['grond', 'vlak', 'vlak-diep', 'lijn', 'lijn-sterk', 'inkt', 'inkt-zacht']],
   ['Merk en accent', 'Eén merkkleur doet het werk; mos is het lichte accent, blad het enige warme.', ['den', 'den-druk', 'op-den', 'mos', 'mos-zacht', 'blad', 'blad-zacht']],
   ['Status', 'Altijd samen met een woord. Drempels nauwkeurigheid: ≤10 m goed, ≤25 m let op, daarboven fout.', ['goed', 'goed-zacht', 'let-op', 'let-op-zacht', 'fout', 'fout-zacht', 'info', 'info-zacht']],
-  ['Teams', 'Gelijk in beide thema’s, want ze moeten op de kaart altijd hetzelfde betekenen.', ['team-rood', 'team-geel', 'team-blauw', 'team-groen', 'team-leiding', 'afgekeurd']],
+  ['Teams', 'Gelijk in beide thema’s, want ze moeten op de kaart altijd hetzelfde betekenen.', ['team-rood', 'team-geel', 'team-blauw', 'team-groen', 'team-oranje', 'team-paars', 'team-leiding', 'afgekeurd']],
   ['Illustratie', 'Alleen voor het bos: lagen van ver (nevel) naar dichtbij (donker).', ['bos-lucht', 'bos-laag-1', 'bos-laag-2', 'bos-laag-3', 'bos-laag-4', 'maan']],
 ];
-const fgFor = { den: 'op-den', 'den-druk': 'op-den', 'mos-zacht': 'op-mos-zacht', 'blad-zacht': 'op-blad-zacht', 'goed-zacht': 'goed', 'let-op-zacht': 'let-op', 'fout-zacht': 'fout', 'info-zacht': 'info', 'team-rood': 'team-op-donker', 'team-geel': 'team-op-licht', 'team-blauw': 'team-op-donker', 'team-groen': 'team-op-licht', 'team-leiding': 'team-op-donker', grond: 'inkt', vlak: 'inkt', 'vlak-diep': 'inkt-zacht' };
+const fgFor = { den: 'op-den', 'den-druk': 'op-den', 'mos-zacht': 'op-mos-zacht', 'blad-zacht': 'op-blad-zacht', 'goed-zacht': 'goed', 'let-op-zacht': 'let-op', 'fout-zacht': 'fout', 'info-zacht': 'info', 'team-rood': 'team-op-donker', 'team-geel': 'team-op-licht', 'team-blauw': 'team-op-donker', 'team-groen': 'team-op-licht', 'team-oranje': 'team-op-licht', 'team-paars': 'team-op-donker', 'team-leiding': 'team-op-donker', grond: 'inkt', vlak: 'inkt', 'vlak-diep': 'inkt-zacht' };
 
 /* ---------- typografie ---------- */
 const typeStyles = tok.type.groups.flatMap((g) => g.styles.map((s) => ({ ...s, family: g.family, group: g.name })));
@@ -124,7 +124,7 @@ const kaartMarkers = (pos) => pos.map(([x, y, nr, q]) => `<div class="pin" style
 
 const scrLeidingKaart = telefoon('Leiding · Kaart · Dag', 'dag', `${balk(true)}
   <div style="padding:12px 12px 0">${segLeiding('Kaart')}</div>
-  <div class="filters"><button class="filter" aria-pressed="true">Alle</button><button class="filter ht-team ht-team--rood"><i></i>Rood</button><button class="filter ht-team ht-team--geel"><i></i>Geel</button><button class="filter ht-team ht-team--blauw"><i></i>Blauw</button><button class="filter ht-team ht-team--groen"><i></i>Groen</button></div>
+  <div class="filters"><button class="filter" aria-pressed="true">Alle</button><button class="filter ht-team ht-team--rood"><i></i>Rood</button><button class="filter ht-team ht-team--geel"><i></i>Geel</button><button class="filter ht-team ht-team--blauw"><i></i>Blauw</button><button class="filter ht-team ht-team--groen"><i></i>Groen</button><button class="filter ht-team ht-team--oranje"><i></i>Oranje</button><button class="filter ht-team ht-team--paars"><i></i>Paars</button></div>
   <div class="kaartvak">${fauxMap(`${kaartMarkers([[22, 41, 12, ['gehaald', 'gehaald', 'gehaald', 'gehaald']], [50, 40, 13, ['gehaald', 'open', 'leeg', 'gehaald']], [80, 58, 14, ['leeg', 'leeg', 'leeg', 'gehaald']]])}
     <div class="pin" style="left:63%;top:51%">${stip('rood', 'Vossen')}</div><div class="pin" style="left:36%;top:57%">${stip('geel', 'Uilen')}</div><div class="pin" style="left:30%;top:74%">${stip('', 'Akela')}</div>`, 540, [[6, 78], [22, 41], [50, 40], [80, 58], [97, 48]])}
     <label class="ht-schakel deel"><input type="checkbox" checked><span class="ht-schakel__baan"></span>Deel mijn locatie</label>
@@ -350,7 +350,7 @@ ${groups.map(([titel, p, names]) => blok(titel, `<p>${p}</p><div class="stalen">
 ${blok('Contrast', '<p>Berekend uit de tokens, voor Dag én Nacht. Alles wat tekst draagt haalt minstens AA.</p>' + `<ul class="paren">${[
   ['inkt', 'grond'], ['inkt', 'vlak'], ['inkt-zacht', 'grond'], ['inkt-zacht', 'vlak'], ['op-den', 'den'], ['den', 'vlak'], ['mos', 'vlak'],
   ['op-mos-zacht', 'mos-zacht'], ['op-blad-zacht', 'blad-zacht'], ['goed', 'goed-zacht'], ['let-op', 'let-op-zacht'], ['fout', 'fout-zacht'], ['info', 'info-zacht'],
-  ['goed', 'vlak'], ['let-op', 'vlak'], ['fout', 'vlak'], ['team-op-donker', 'team-rood'], ['team-op-licht', 'team-geel'], ['team-op-donker', 'team-blauw'], ['team-op-licht', 'team-groen'], ['lijn-sterk', 'vlak', true],
+  ['goed', 'vlak'], ['let-op', 'vlak'], ['fout', 'vlak'], ['team-op-donker', 'team-rood'], ['team-op-licht', 'team-geel'], ['team-op-donker', 'team-blauw'], ['team-op-licht', 'team-groen'], ['team-op-licht', 'team-oranje'], ['team-op-donker', 'team-paars'], ['lijn-sterk', 'vlak', true],
 ].map(([f, b, ui]) => pair(f, b, ui)).join('')}</ul>`)}
 `)}
 

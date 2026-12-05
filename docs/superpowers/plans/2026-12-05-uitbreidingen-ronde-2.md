@@ -390,11 +390,11 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
 - Produces: `TEAM_COLORS = ['rood', 'geel', 'blauw', 'groen', 'oranje', 'paars']`; `checkpointVakjes(teams) → [{ kleur, start°, eind° }]` (gedeeld door kaart en archief).
 
 **Definition of Done:**
-- [ ] Test: migratie op een database met de oude CHECK-regel behoudt alle teams (id, naam, kleur, code, hike) en alle verwijzende rijen (fixes, hits, klokevents, correcties, contacten); daarna kan `oranje`/`paars`/`geen` worden opgeslagen; nogmaals migreren doet niets.
-- [ ] Test: zevende team in de gewone modus → 400 "Maximaal 6 patrouilles".
-- [ ] Oranje en paars zijn goed te onderscheiden van rood/geel en van elkaar, ook op de luchtfoto, en de tekst erop haalt contrast ≥ 4,5 (vastgelegd in tokens.json).
-- [ ] Checkpoint op de live kaart en in het archief heeft evenveel vakjes als er (aangezette) patrouilles meedoen: 2 → helften, 3 → derden, … 6 → zesden; legenda past zich aan.
-- [ ] Browsercontrole met de simulator en 6 teams op 375 px: vakjes kloppen per team; met 1 patrouille één volle cirkel.
+- [x] Test: migratie op een database met de oude CHECK-regel behoudt alle teams (id, naam, kleur, code, hike) en alle verwijzende rijen (fixes, hits, klokevents, correcties, contacten); daarna kan `oranje`/`paars`/`geen` worden opgeslagen; nogmaals migreren doet niets. — `test/migrate.test.js` (3 hikes, 12 teams met gaten in id's, alle verwijzende tabellen + messages exact gelijk, foreign_key_check leeg, oranje/paars/geen opslaan, tweede migrate gelijk, oude code logt in en token werkt)
+- [x] Test: zevende team in de gewone modus → 400 "Maximaal 6 patrouilles". — `test/hikes.api.test.js` "teams: max 6"
+- [x] Oranje en paars zijn goed te onderscheiden van rood/geel en van elkaar, ook op de luchtfoto, en de tekst erop haalt contrast ≥ 4,5 (vastgelegd in tokens.json). — #f07c12 (5,43) / #8a3fc4 (5,85), `test/design.parity.test.js`; luchtfoto bekeken in archief
+- [x] Checkpoint op de live kaart en in het archief heeft evenveel vakjes als er (aangezette) patrouilles meedoen: 2 → helften, 3 → derden, … 6 → zesden; legenda past zich aan. — `test/vakjes.test.js` + browser: 6 → zesden, 2 → helften, archief 3 → derden, legenda volgt
+- [x] Browsercontrole met de simulator en 6 teams op 375 px: vakjes kloppen per team; met 1 patrouille één volle cirkel. — 375 px, `simulate.js --teams 6`; overrides paars=hit/blauw=afgekeurd op cp 101 in het juiste vak; 1 team → volle cirkel
 
 ### Taak 15: Wedstrijdmodus — aanmaken en beheren
 

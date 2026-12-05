@@ -2,8 +2,8 @@ import { generateTeamCode } from '../auth.js';
 import { clockState, totalWithCorrections } from '../logic/clock.js';
 import { SOORTEN, powerupSettings } from '../logic/powerups.js';
 
-export const TEAM_COLORS = ['rood', 'geel', 'blauw', 'groen'];
-export const MAX_TEAMS = 4;
+export const TEAM_COLORS = ['rood', 'geel', 'blauw', 'groen', 'oranje', 'paars'];
+export const MAX_TEAMS = 6;
 
 export class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -202,9 +202,11 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
       const hike = getHike(hikeId);
       if (hike.status !== 'concept') fail(409, 'Teams kunnen alleen in concept worden aangepast');
       const n = cleanName(name, 'Teamnaam is verplicht (max. 40 tekens)', 40);
-      if (!TEAM_COLORS.includes(color)) fail(400, 'Ongeldige kleur');
       const teams = repo.listTeams(hike.id);
-      if (teams.length >= MAX_TEAMS) fail(400, 'Maximaal 4 teams');
+      if (teams.length >= MAX_TEAMS) fail(400, 'Maximaal 6 patrouilles');
+      // Geen kleur meegegeven → eerste vrije kleur in de vaste volgorde (K10).
+      if (color == null || color === '') color = TEAM_COLORS.find((c) => !teams.some((t) => t.color === c));
+      if (!TEAM_COLORS.includes(color)) fail(400, 'Ongeldige kleur');
       if (teams.some((t) => t.color === color)) fail(409, 'Kleur is al in gebruik');
       return repo.transaction(() => {
         const code = uniqueCode();
