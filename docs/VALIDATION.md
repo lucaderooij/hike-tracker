@@ -343,3 +343,17 @@ en ook in `corrections.by` (bv. "Leiding Test" bij een handmatige bonus). Dat la
   `foreign_key_check` leeg. Afgeronde hike 2: 0 contacten, leidingnaam gewist op 2181 leidinglocaties (locaties blijven).
 - Lokale kaartdata: import Nederland in de container 327 s, `osm.db` 806 MB; startlog "Lokale kaartdata: Nederland, bijgewerkt op 2026-12-04";
   kruispunten Speeltuin-route in de container met netwerk uit: 91 (zelfde als Overpass in Taak 1b), 116 ms.
+
+## Ronde 3 (2026-12-05)
+
+### Taak 1 — QR-blad (G1, G2, L1, L2)
+- Testdata lokaal (`./data`, poort 3001): wedstrijd-hike met 150 patrouilles (1–150) en een gewone hike met 6 teams met lange namen.
+- PDF via headless Edge + CDP `Page.printToPDF` (A4, standaardmarges), token in `localStorage` gezet; PDF's en PNG's alleen in de scratchpad.
+- Pagina's (150 patrouilles): 8 → 19, 12 → 13, 15 → 10, 20 → 8 (klopt). Geen lege tussenpagina, laatste pagina 6 / 6 / 15 / 10 vakken.
+- Eerste en laatste pagina van elke optie gerenderd en bekeken: alle vakken heel, kniplijnen binnen de pagina, niets over twee pagina's.
+- 15 per A4 ook met scale 0,93 (benadering "Aanpassen aan pagina", met en zonder preferCSSPageSize): 10 pagina's, niets afgekapt. Echte printdialoog → printertest.
+- QR-decodering uit de PDF (PyMuPDF 300 dpi + OpenCV): per optie hoek linksboven en rechtsonder van pagina 1 plus steekproef midden/laatste pagina: URL = `/?code=<code in het vak>`, 0 fouten; volle pagina-scan 148–149 van 150 per PDF gevonden (rest: detector mist er een op een volle pagina, los vak wel). Echte camera → telefoontest.
+- QR-symboolmaat gemeten: 36,8 mm (8, 12), 30,6 mm (15, 20); bij scale 0,93: 28,5 mm (alleen schaalcontrole).
+- Gewone modus, 6 lange namen + kleur: bij 8/12/15/20 passen 2 regels naam + QR + code in het vak.
+- 375 px (headless Edge, mobiele emulatie): standaard 15, opties 8/12/15/20, wissel → direct opnieuw opgebouwd, onthouden na herladen; select en knop 48 px; pagina zelf niet breder dan 375 px (blad scrollt horizontaal).
+- Fixronde 1 (review): print-CSS zet `.qb-blad`/`.qb-vak` op `overflow: visible`; pagina-blok 270 mm (7 mm speling). Opnieuw: pagina's bij scale 1, scale 0,93 én 12,7 mm marges (Safari/Letter-achtig) voor alle opties 8 → 19, 12 → 13, 15 → 10, 20 → 8; hoekdecodering 8/8 OK, 0 foute URL's; symbool 36,8 mm (8, 12) en 30,6 mm (15, 20); 2-regelige namen passen bij alle opties.

@@ -115,16 +115,16 @@ Volgorde: Taak 1 t/m 13.
 **Files:** `public/qr-blad.html` (stijl + keuzelijst), `public/js/qr-blad.js` (pagina-blokken), teksten "8 per A4" in beheer en `docs/DEPLOY.md`.
 
 **Definition of Done:**
-- [ ] Het blad is opgebouwd uit vaste A4-pagina's (`.qb-pagina`), elk met precies het gekozen aantal codes (laatste pagina minder). De paginascheiding zit tussen pagina's, niet tussen vakken.
-- [ ] Op het scherm staat boven het blad de keuze "Codes per A4" met precies de opties 8, 12, 15 (standaard) en 20. Wisselen bouwt het blad direct opnieuw op. De keuze wordt per apparaat onthouden.
-- [ ] Voor elke optie: PDF-controle (headless Edge/Chrome, A4, standaardmarges) met 150 patrouilles.
+- [x] Het blad is opgebouwd uit vaste A4-pagina's (`.qb-pagina`), elk met precies het gekozen aantal codes (laatste pagina minder). De paginascheiding zit tussen pagina's, niet tussen vakken. — `.qb-pagina` 190 × 270 mm met `break-after: page` (niet op de laatste); PDF 150 patrouilles: codes per pagina 8…8/6, 12…12/6, 15…15/15, 20…20/10.
+- [x] Op het scherm staat boven het blad de keuze "Codes per A4" met precies de opties 8, 12, 15 (standaard) en 20. Wisselen bouwt het blad direct opnieuw op. De keuze wordt per apparaat onthouden. — headless Edge 375 px: standaard 15, opties 8/12/15/20, wissel naar 20 → 8 pagina's direct, `localStorage ht_qr_per_a4` = 20, na herladen nog 20; select en Afdrukken 48 px hoog.
+- [x] Voor elke optie: PDF-controle (headless Edge/Chrome, A4, standaardmarges) met 150 patrouilles.
   - Het aantal pagina's klopt (8 → 19, 12 → 13, 15 → 10, 20 → 8).
   - Geen vak is afgekapt of loopt over twee pagina's, en er is geen lege tussenpagina.
   - Bewijs in `docs/VALIDATION.md`: aantallen plus de eerste en laatste pagina bekeken.
-- [ ] Met 15 per A4 ook gecontroleerd met de printinstelling "Aanpassen aan pagina" en met "Werkelijke grootte": in beide gevallen geen afgekapte codes.
-- [ ] Bij elke optie is de QR ≥ 30 mm. Scantest vanaf de PDF met een telefooncamera, steekproef 3 codes per optie, ook in een hoek van een pagina: de juiste `/?code=…`-URL.
-- [ ] Nummer (wedstrijd) of teamnaam (gewone modus, tot 2 regels) en de code passen in het vak zonder over de kniplijn te lopen, bij elke optie.
-- [ ] Teksten "8 per A4" in app en docs aangepast.
+- [x] Met 15 per A4 ook gecontroleerd met de printinstelling "Aanpassen aan pagina" en met "Werkelijke grootte": in beide gevallen geen afgekapte codes. — CDP printToPDF scale 1 (Werkelijke grootte) en scale 0,93 (benadering Aanpassen aan pagina, ook met preferCSSPageSize): 10 pagina's, alle vakken heel; echte printdialoog → telefoon/printertest (HANDOVER).
+- [x] Bij elke optie is de QR ≥ 30 mm. Scantest vanaf de PDF met een telefooncamera, steekproef 3 codes per optie, ook in een hoek van een pagina: de juiste `/?code=…`-URL. — gedecodeerd uit de PDF (OpenCV), echte camera → telefoontest. Symbool (zonder witrand) 36,8 mm bij 8/12 en 30,6 mm bij 15/20; per optie hoek linksboven + rechtsonder + steekproef: URL = code in het vak; volle pagina's 148–149 van 150 gedecodeerd, 0 fout.
+- [x] Nummer (wedstrijd) of teamnaam (gewone modus, tot 2 regels) en de code passen in het vak zonder over de kniplijn te lopen, bij elke optie. — PDF's gewone modus 6 lange namen (+ kleur) bij 8/12/15/20 bekeken: 2 regels passen, langere namen worden na 2 regels met … afgekapt (line-clamp).
+- [x] Teksten "8 per A4" in app en docs aangepast. — kopcommentaar `qr-blad.js` en telefoontest in `docs/HANDOVER.md`; `docs/DEPLOY.md` en beheer noemden geen aantal (de ronde-2-historie in HANDOVER blijft staan).
 
 ### Taak 2: Focus terug op "Naam" na Team toevoegen (G3)
 **Files:** `public/js/beheer.js` (submit van `team-form`).

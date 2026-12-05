@@ -20,6 +20,15 @@
         ],
         "createdAt": "2026-12-02T22:27:30.689Z",
         "reason": "Claude: map-marker number pill (22px on a 44px checkpoint marker) and team label pills are deliberately compact so they don't cover the map; domain-appropriate density"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "public/qr-blad.html"
+        ],
+        "createdAt": "2026-12-05T13:24:06.338Z",
+        "reason": "Claude: qr-blad.html has only full 1px dashed cut-line borders on each QR box (print sheet), no one-sided accent border or rounded box"
       }
     ]
   }

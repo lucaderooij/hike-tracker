@@ -28,7 +28,7 @@ afspeelsnelheid · 8 archief alleen-lezen + persoonsgegevens wissen bij afronden
 - Power-ups onderweg, ook met een trage verbinding (één keer straftijd, ook bij twee keer tikken of opnieuw proberen).
 - ✅ getest op een echte telefoon (2026-12-05) — Chat: berichten en meldingen op de patrouilletelefoon, typen met het toetsenbord open op een iPhone.
 - Wachtscherm: patrouille meldt zich aan vóór de start → gaat vanzelf verder als je de hike activeert.
-- QR-blad printen op een echte printer (8 per A4, knippen, scannen).
+- QR-blad printen op een echte printer (standaard 15 per A4, ook 8, 12 en 20 proberen; knippen, scannen; printdialoog "Aanpassen aan pagina" en "Werkelijke grootte").
 - 6 kleuren buiten in de zon (oranje/rood, paars/blauw uit elkaar te houden) en de kleine vakjes bij 5–6 patrouilles.
 - ✅ getest op een echte telefoon (2026-12-05) — "Deel mijn locatie", meldingen die na 30 s verdwijnen, info-pop-ups, scrollen bij correcties op een iPhone.
 - Service worker: geen registratiefout, offline herladen werkt (cache `ht-shell-v32`).

@@ -1,4 +1,5 @@
-// Ronde 2 Taak 15 (K9): printbaar blad met de QR-codes van alle patrouilles van een hike (8 per A4). Alleen leiding.
+// Ronde 2 Taak 15 (K9): printbaar blad met de QR-codes van alle patrouilles van een hike. Alleen leiding.
+// Ronde 3 Taak 1 (G1/G2/L1): elke A4 is een eigen blok (.qb-pagina); keuze 8, 12, 15 (standaard) of 20 per A4, per apparaat onthouden.
 import { apiFetch, getToken } from './shared/api.js';
 import { TEAM_NAME } from './shared/colors.js';
 import { sorteerTeams } from './leiding/volgorde.js';
@@ -6,6 +7,34 @@ import { sorteerTeams } from './leiding/volgorde.js';
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('qb-status').textContent = t; };
 const TEGELIJK = 6; // zoveel QR-codes tegelijk laden
+const OPTIES = [8, 12, 15, 20];
+const STANDAARD = 15;
+const KEUZE_SLEUTEL = 'ht_qr_per_a4';
+
+function leesKeuze() {
+  try { const n = Number(localStorage.getItem(KEUZE_SLEUTEL)); return OPTIES.includes(n) ? n : STANDAARD; } catch { return STANDAARD; }
+}
+function bewaarKeuze(n) { try { localStorage.setItem(KEUZE_SLEUTEL, String(n)); } catch { /* privemodus */ } }
+
+let perA4 = leesKeuze();
+let vakken = [];
+let klaarTekst = null; // statustekst na het laden; volgt een andere keuze
+const aantalBladen = () => Math.ceil(vakken.length / perA4);
+const bladenTekst = () => { const b = aantalBladen(); return `${b} ${b === 1 ? 'blad' : 'bladen'} A4 (${perA4} per blad)`; };
+
+/** Verdeelt de vakken over vaste A4-blokken met elk `perA4` vakken (laatste blad minder). */
+function bouwPaginas() {
+  const blad = $('qb-blad');
+  const paginas = [];
+  for (let i = 0; i < vakken.length; i += perA4) {
+    const pagina = document.createElement('div');
+    pagina.className = 'qb-pagina';
+    pagina.dataset.per = String(perA4);
+    pagina.append(...vakken.slice(i, i + perA4));
+    paginas.push(pagina);
+  }
+  blad.replaceChildren(...paginas);
+}
 
 const hikeId = Number(new URLSearchParams(location.search).get('hike'));
 
@@ -40,28 +69,37 @@ async function start() {
   // Alle teams, ook niet-geclaimde: het blad wordt vóór de start geprint.
   const teams = sorteerTeams(d.teams, d.hike);
   if (!teams.length) { status('Deze hike heeft nog geen patrouilles.'); return; }
-  const blad = $('qb-blad');
   const taken = teams.map((t) => {
     const qr = Object.assign(document.createElement('div'), { className: 'qb-qr' });
     const naam = wedstrijd ? t.name : `${t.name}${TEAM_NAME[t.color] && TEAM_NAME[t.color] !== t.name ? ` (${TEAM_NAME[t.color]})` : ''}`;
     const vak = document.createElement('section');
     vak.className = 'qb-vak';
-    vak.append(Object.assign(document.createElement('div'), { className: 'qb-naam', textContent: naam }), qr,
+    vak.append(Object.assign(document.createElement('div'), { className: wedstrijd ? 'qb-naam qb-naam--nummer' : 'qb-naam', textContent: naam }), qr,
       Object.assign(document.createElement('div'), { className: 'qb-code', textContent: t.code }));
-    blad.append(vak);
+    vakken.push(vak);
     return () => laadQr(t, qr);
   });
+  bouwPaginas();
   let klaar = 0, fouten = 0, i = 0;
-  const bladen = Math.ceil(teams.length / 8);
-  const voortgang = () => status(`${klaar} van ${teams.length} QR-codes geladen · ${bladen} ${bladen === 1 ? 'blad' : 'bladen'} A4`);
+  const voortgang = () => status(`${klaar} van ${teams.length} QR-codes geladen · ${bladenTekst()}`);
   voortgang();
   await Promise.all(Array.from({ length: Math.min(TEGELIJK, taken.length) }, async () => {
     while (i < taken.length) { const taak = taken[i++]; if (!(await taak())) fouten++; klaar++; voortgang(); }
   }));
-  if (fouten) status(`${fouten} QR-code${fouten === 1 ? '' : 's'} niet geladen. Laad de pagina opnieuw voordat je afdrukt.`);
-  else status(`${teams.length} patrouilles · ${bladen} ${bladen === 1 ? 'blad' : 'bladen'} A4. Klaar om af te drukken.`);
+  klaarTekst = fouten ? () => `${fouten} QR-code${fouten === 1 ? '' : 's'} niet geladen. Laad de pagina opnieuw voordat je afdrukt.`
+    : () => `${teams.length} patrouilles · ${bladenTekst()}. Klaar om af te drukken.`;
+  status(klaarTekst());
   $('qb-print').disabled = false;
 }
 
+$('qb-per').value = String(perA4);
+$('qb-per').addEventListener('change', (e) => {
+  const n = Number(e.target.value);
+  if (!OPTIES.includes(n)) return;
+  perA4 = n;
+  bewaarKeuze(n);
+  if (vakken.length) bouwPaginas();
+  if (klaarTekst) status(klaarTekst());
+});
 $('qb-print').addEventListener('click', () => window.print());
 start();
