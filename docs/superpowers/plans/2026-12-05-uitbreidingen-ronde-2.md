@@ -1,0 +1,360 @@
+# Uitbreidingen ronde 2 — Implementatieplan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Doel:** de wensenlijst van 2026-12-05 uitvoeren: kleine verbeteringen aan leidingscherm en archief, betrouwbaarder kaartdata
+ophalen, duidelijkere meldingen/menu/toelichtingen, een strakke hike-levenscyclus (archief = alleen-lezen), power-ups en chat,
+6 patrouillekleuren en een wedstrijdmodus voor 30–100+ patrouilles.
+
+**Architectuur:** zelfde stack als nu (Node ≥ 24, Express, Socket.IO, `node:sqlite`, vanilla JS + Leaflet, geen build-stap).
+Pure logica onder `server/logic/` (TDD met `node --test`), services/routes eromheen, frontend per pagina onder `public/js/`.
+Gedeelde frontend-bouwstenen (melding, info-pop-up, menu) komen in `public/js/shared/` en het design system.
+
+**Tech stack:** express, socket.io, leaflet, fast-xml-parser, qrcode (geen nieuwe dependencies).
+
+**Spec:** `docs/superpowers/specs/2026-12-02-hike-tracker-design.md` (blijft geldig) + de eisen F1–F20 hieronder (wensenlijst van de
+gebruiker, 2026-12-05) + de keuzes K1–K10 (na goedkeuring bindend).
+
+## Eisen (wensenlijst 2026-12-05)
+| # | Eis | Taak |
+|---|---|---|
+| F1 | Pop-up van een leiding: de naam staat al in de kop, dus niet nóg eens boven het telefoonnummer | 5 |
+| F2 | Navigatie naar een patrouille: de kaart volgt mij, mijn locatie in het midden, ver genoeg ingezoomd om de route te volgen; ik kan zelf in-/uitzoomen en dat zoomniveau blijft tijdens het volgen | 6 |
+| F3 | Archief: het gelopen spoor loopt mee met de tijdlijn (niet meteen het hele spoor zichtbaar) | 7 |
+| F4 | "Kaartdata (Overpass) niet beschikbaar" bij Kruispunten berekenen: oorzaak uitzoeken (zie analyse) en oplossen | 1 |
+| F5 | Toelichtingen bij instellingen niet meer altijd zichtbaar, maar achter een info-icoontje naast de titel (tik → info-pop-up); alle toelichtingen herschreven in eenvoudige taal | 4 |
+| F6 | Alle meldingen: sluitkruisje én na 30 s automatisch weg (nu blijft o.a. de Overpass-fout staan); alle meldingen nagelopen | 2 |
+| F7 | Geen losse, verwarrende menu-iconen meer: alle menu-opties onder één algemene menuknop | 3 |
+| F8 | "Geschiedenis" heet voortaan "Archief" | 3 |
+| F9 | Archief toont alleen afgeronde hikes; beheer alleen concept- en actieve hikes; "Kopie van" kan nog steeds van gearchiveerde hikes | 8 |
+| F10 | Een afgeronde (gearchiveerde) hike is alleen nog leesbaar: niet heropenen, geen instellingen, teams, checkpoints, tijden of correcties meer wijzigen | 8 |
+| F11 | Tijdlijn afspelen: knop voor afspeelsnelheid; de snelheid bepaalt ook hoe grote stappen de schuifbalk maakt | 7 |
+| F12 | Live kaart voor patrouilles is een instelling die leiding aan/uit zet | 10 |
+| F13 | Power-ups die patrouilles kunnen "kopen" voor straftijd: "Zit ik goed?", "Bij welk kruispunt ben ik?", "Breng mij terug naar het laatste goede kruispunt"; leiding zet ze aan/uit en kiest de straftijd per power-up | 11, 12 |
+| F14 | Vooraf aangemaakte patrouilles die niet geclaimd zijn: bij activeren van de hike uitgezet en nergens meer zichtbaar | 9 |
+| F15 | Bug: straf-/bonustijd invullen laat de patrouille naar boven in de lijst springen; volgorde blijft gelijk en de patrouille waar je mee bezig bent blijft in beeld | 5 |
+| F16 | Chat: leiding stuurt een bericht naar alle leiding, alle patrouilles, iedereen, één patrouille of één leiding | 13 |
+| F17 | Maximaal 6 patrouilles; nieuwe kleuren oranje en paars; checkpoints verdeeld in evenveel vakjes als er patrouilles meelopen | 14 |
+| F18 | Wedstrijdmodus (regionale/landelijke wedstrijden, 30–100+ patrouilles): geen kleuren, patrouillenaam = wedstrijdnummer, checkpoints tonen "12 van 32" | 15, 16 |
+| F19 | Namen en telefoonnummers worden direct gewist zodra een hike gearchiveerd (afgerond) wordt | 8 |
+| F20 | Eindvalidatie, uitrol, overdracht | 17 |
+
+## Analyse Overpass-fout (F4) — al uitgevoerd op 2026-12-05
+- **Wat de app doet:** "Kruispunten berekenen" vraagt het wegennet rond de route op bij publieke Overpass-servers, in deze volgorde:
+  `overpass-api.de` → `overpass.kumi.systems` → `overpass.private.coffee`, elk **één keer**. Faalt alles, dan toont beheer
+  "Kaartdata (Overpass) niet beschikbaar"; de echte oorzaak wordt alleen in het serverlog geschreven.
+- **Wat er misging (productielog):** bij elke poging gaf `overpass-api.de` **HTTP 502** (server overbelast) en gaven `kumi` en
+  `private.coffee` een HTML-pagina met **"runtime error: open64: … /opt/osm/db//osm3s_osm_base"**: bij die twee draait de database
+  achter de server niet. Dat is een storing bij díe servers, geen fout in de Hike Tracker.
+- **Nu nagemeten** (2026-12-05, klein neutraal gebied in Amsterdam): `overpass-api.de` antwoordt wel, maar pas na **46 s**;
+  `kumi` en `private.coffee` geven nog steeds dezelfde runtime error. De publieke servers zijn dus traag of stuk; de app geeft het na
+  één poging per server op en vertelt niet waarom.
+- **Bijkomend:** per hike wordt het wegennet twee keer los opgehaald (kruispunten: route + 100 m; wegennet voor afstand/navigatie:
+  route + 1500 m), en een kopie van een hike haalt alles opnieuw op.
+- **Oplossing (Taak 1):** herhaalpogingen met wachttijd op de server die het wel doet, het ophalen op de achtergrond met
+  voortgang in beheer, één keer ophalen per hike (groot gebied, voor beide doelen), hergebruik bij een kopie, en een begrijpelijke
+  foutmelding met de echte oorzaak.
+
+## Keuzes (mijn voorstel — na jouw goedkeuring bindend)
+| # | Vraag | Voorstel |
+|---|---|---|
+| K1 | Oranje/paars en de wedstrijdmodus passen niet in de huidige database: de kolom `teams.color` staat alleen rood/geel/blauw/groen toe (CHECK-regel), en SQLite kan zo'n regel niet aanpassen. | Eenmalige migratie die de tabel `teams` opnieuw opbouwt met alle rijen en id's ongewijzigd (in één transactie, aantallen vóór/na gecontroleerd, vooraf back-up). Dit wijkt af van de regel "alleen additief" in CLAUDE.md — daarom expliciet hier ter goedkeuring. |
+| K2 | Wat komt er onder de menuknop? | Alle navigatie (Live kaart, Beheer, Archief) en "Geluid" en "Deel mijn locatie" als schakelaars mét tekst in het menu. In de balk blijft alleen: logo, titel, menuknop (icoon met drie streepjes + het woord "Menu"). Patrouillescherm: geen menu (ongewijzigd). |
+| K3 | Welke meldingen sluiten na 30 s? | Alle meldingen (toasts, foutmeldingen, banners, ook die op het patrouillescherm) krijgen een kruisje en verdwijnen na 30 s. Uitzonderingen: vragen waarop je moet kiezen (bv. "Stop alle?") en de foutmelding bij een invulveld (die blijft tot het veld klopt). Meldingen van patrouilles zonder checkpoint blijven altijd terug te vinden in het tabblad Meldingen. |
+| K4 | Volgmodus bij navigeren: wat als ik de kaart zelf versleep? | Verslepen pauzeert het volgen en toont een knop "Volg mij" die het volgen hervat (met jouw zoomniveau). Zoomen pauzeert niet. Volgen stopt als de navigatie stopt. Startzoom: niveau 17 (straatniveau). |
+| K5 | Mag een gearchiveerde hike nog verwijderd worden? | Ja, alleen vanuit het archief en met een bevestiging. Verder niets meer aan te passen. "Afronden" vraagt eerst een bevestiging: "Na afronden kun je niets meer wijzigen." |
+| K6 | Wat als een uitgezette (niet-geclaimde) patrouille toch nog komt opdagen? | Leiding kan hem in beheer weer aanzetten zolang de hike actief is. Een uitgezette code geeft bij inloggen: "Deze patrouille doet niet mee. Vraag de leiding om hem aan te zetten." "Geclaimd" = er is minstens één keer met de code van die patrouille ingelogd. |
+| K7 | Hoe werken de power-ups precies? | (a) "Zit ik goed?" → "Ja, je loopt op de route" of "Nee, je bent ongeveer 120 m van de route". (b) "Bij welk kruispunt ben ik?" → het nummer uit het routeboekje van het dichtstbijzijnde kruispunt op de route ("Je bent bij kruispunt 14"). (c) "Breng mij terug" → de looproute naar het laatst afgestreepte kruispunt op de kaart van de patrouille (ook als de live kaart voor patrouilles uit staat; alleen hun eigen positie en die route). Straftijd standaard 5 / 5 / 10 min, per power-up instelbaar en aan/uit. Vóór kopen een bevestiging met de straftijd; dezelfde power-up kan pas na 2 min opnieuw. De straftijd komt als correctie "Power-up: …" in de tijden (leiding kan hem verwijderen) en de leiding krijgt een melding. |
+| K8 | Chat | Alleen leiding verstuurt; patrouilles lezen (melding + lijst met berichten in een eigen tabblad "Berichten"). Leiding ziet een tabblad "Chat" met alle berichten die naar hen gingen en die ze zelf stuurden. Berichten horen bij de hike en worden bij archiveren gewist (samen met namen en telefoonnummers). Max. 500 tekens. |
+| K9 | Wedstrijdmodus | Alleen te kiezen in een concept zonder teams. Teams worden in één keer aangemaakt: "aantal patrouilles" + eerste nummer (bv. 1–64 of 101–164); de naam is het nummer. Maximaal 150 patrouilles. Een printbare pagina met alle QR-codes (8 per A4). Afstand "over de weg" staat in de wedstrijdmodus standaard uit (rekenkracht), GPS-afstand blijft. |
+| K10 | Kleuren in de gewone modus | Rood, geel, blauw, groen, oranje, paars (in die volgorde). Letters R, G, B, Gr, O, P. Checkpoint = taartdiagram met evenveel vakjes als er (aangezette) patrouilles zijn, vaste volgorde met de klok mee vanaf rechtsboven. |
+
+## Global Constraints
+- Alleen dependencies: express, socket.io, leaflet, fast-xml-parser, qrcode. Node ≥ 24, ESM, `node:sqlite`.
+- TDD voor alle logica onder `server/` (`node --test`); `npm test` moet aan het eind van elke taak volledig groen zijn.
+- UI-teksten in het Nederlands, eenvoudige taal (B1: korte zinnen, geen vakjargon), mobiel-eerst (controle op 375 px), tikdoelen ≥ 48 px, Bospad-stijl (`DESIGN.md`).
+  Nieuwe componenten/iconen/tokens in `docs/design-system/` en daarna `node docs/design-system/tools/export-app.mjs`; gegenereerde bestanden nooit met de hand.
+- Schemawijzigingen via `migrate(db)` in `server/db/index.js`, idempotent; additief, behalve de ene goedgekeurde tabel-herbouw van K1.
+  De kopie van de productiedatabase moet na migratie openen met gelijke aantallen (hikes, teams, fixes, hits, klokevents, meldingen, correcties).
+- Telefoonnummers, namen en chatberichten alleen voor wie ze mogen zien; nooit in CSV/GPX-export; gewist bij archiveren (F19, K8).
+- Patrouilles ontvangen nooit locaties, voortgang of berichten van andere teams (API én socket).
+- Een afgeronde hike: elke wijzigende API geeft 409 (server is leidend, de UI verbergt alleen de knoppen).
+- Elke nieuwe asset die offline moet werken in `SHELL` van `public/sw.js` en de cacheversie verhogen (nu `ht-shell-v15`).
+- Eén commit per taak, DoD afvinken in dit plan, push naar `origin main`; beslissingen in `docs/DECISIONS.md`.
+- Validatie lokaal (`PORT=3001 node server/index.js`, ingebouwde browser), niet in Docker. Docker alleen bij Taak 17.
+
+## Review Focus
+1. **Bestaande productiedata na de migratie**: teams van hike 1–3, codes en tokens blijven werken na de herbouw van `teams` (K1); geen verloren fixes/hits/klokevents (Taak 14).
+2. **Alleen-lezen archief via de achterdeur**: elk wijzigend endpoint (instellingen, teams, checkpoints, klok, correcties, overrides, power-ups, chat, heropenen) geeft 409 op een afgeronde hike — ook als iemand de knop niet ziet (Taak 8).
+3. **Power-up dubbel kopen**: twee snelle tikken of een trage verbinding mogen niet twee keer straftijd geven (Taak 11).
+4. **Privacy chat en power-ups**: een patrouille krijgt nooit berichten voor een ander team of voor leiding, en een power-up toont nooit gegevens van andere teams (Taak 11, 13).
+5. **100+ patrouilles tegelijk**: de server blijft vlot (geen haperende live kaart) en de schermen blijven bruikbaar op 375 px (Taak 16).
+
+---
+
+### Taak 1: Kaartdata (Overpass) betrouwbaar ophalen + duidelijke foutmelding
+
+**Files:**
+- Modify: `server/geo/osm.js` (`fetchOverpassAny`: herhaalpogingen, foutsoort), `server/services/checkpointService.js` (kruispunten berekenen als achtergrondtaak, hergebruik wegennet), `server/services/walkGraph.js` (zelfde opgehaalde data), `server/routes/checkpoints.js`, `public/js/beheer.js`
+- Create: tabel `osm_cache` (bbox, opgehaald_op, json) via `migrate(db)`
+- Test: `test/osm.test.js`, `test/checkpoints.api.test.js`
+
+**Interfaces:**
+- Produces: `fetchOverpassAny(query, urls, { retries, waitMs }) → json` gooit bij falen een fout met `kind: 'overbelast' | 'storing' | 'geen-verbinding' | 'time-out'` en `detail`.
+- Produces: `POST /api/hikes/:id/checkpoints/compute` → `202 { job: { state: 'bezig', attempt, maxAttempts } }`; `GET …/compute` → `{ state: 'bezig'|'klaar'|'mislukt', attempt, message }`.
+- Produces: één ophaalactie per hike voor bbox route + 1500 m, opgeslagen in `osm_cache`; kruispunten (route + 100 m) en wegennet (Taak 16 van ronde 1) lezen daaruit. Een kopie van een hike met dezelfde route hergebruikt de cache.
+
+**Definition of Done:**
+- [ ] Test: eerste endpoint geeft 502, tweede poging op hetzelfde endpoint lukt → resultaat, geen fout; wachttijd tussen pogingen loopt op (bv. 10 s, 30 s, 60 s; in tests via `waitMs` op 0).
+- [ ] Test: HTML met "runtime error … osm3s_osm_base" → `kind: 'storing'`; HTTP 502/503/504/429 → `'overbelast'`; time-out → `'time-out'`.
+- [ ] Test: kruispunten berekenen en het wegennet doen samen hoogstens **één** Overpass-aanvraag per hike; een kopie van een hike met dezelfde route doet er **nul**.
+- [ ] Beheer: tijdens het ophalen staat er "Kaartdata ophalen… poging 2 van 4"; de knop is dan uitgeschakeld; bij klaar verschijnen de kruispunten zonder herladen.
+- [ ] Bij mislukken een begrijpelijke melding met de oorzaak, bv. "De kaartserver is overbelast. Probeer het over een paar minuten opnieuw." of "De kaartservers hebben een storing. Probeer het later opnieuw of zet de kruispunten met de hand."
+- [ ] Lokale controle met `OVERPASS_URL` naar een nep-server die eerst 502 en dan geldige data geeft: kruispunten verschijnen (DoD-bewijs in commitbeschrijving).
+
+### Taak 2: Meldingen met sluitkruisje en automatisch weg na 30 s
+
+**Files:**
+- Create: `public/js/shared/melding.js` (`toonMelding`), component `Melding` uitbreiden in `docs/design-system/components/` + export
+- Modify: alle plekken die nu een toast, foutmelding of banner tonen: `public/js/leiding/main.js`, `public/js/leiding/panel.js`, `public/js/leiding/map.js`, `public/js/beheer.js`, `public/js/patrol.js`, `public/js/hike.js`, `public/js/geschiedenis.js`, `public/js/login.js`, `public/js/shared/contact.js`
+- Test: `test/ui.melding.test.js` (DOM-loze test van timer-/sluitlogica), bestaande `test/*.ids.test.js`
+
+**Interfaces:**
+- Produces: `toonMelding({ tekst, soort: 'info'|'fout'|'succes'|'team', team?, duurMs = 30000, actie? }) → { sluit() }` — kruisje (≥ 48 px, `aria-label="Sluiten"`), sluit na `duurMs`, pauzeert de timer zolang de muis erop staat of de melding focus heeft.
+
+**Definition of Done:**
+- [ ] Inventaris in `docs/DECISIONS.md`: lijst van álle meldingen/banners per pagina met "kruisje ✔ / 30 s ✔" of de uitzondering uit K3.
+- [ ] Elke melding uit die lijst heeft een kruisje en verdwijnt na 30 s (browsercontrole op 375 px: leiding, beheer, archief, patrouille, inloggen), ook de Overpass-foutmelding in beheer.
+- [ ] Uitzonderingen volgens K3 blijven staan (keuzevraag, veldfout); meldingen "geen checkpoint" blijven in het tabblad Meldingen staan nadat de toast weg is.
+- [ ] Test: na 30 s weg; kruisje sluit direct; timer pauzeert bij hover/focus.
+- [ ] Schermlezer: meldingen in een `aria-live`-gebied, het kruisje is met het toetsenbord bereikbaar.
+
+### Taak 3: Eén menuknop op alle leidingpagina's + "Geschiedenis" wordt "Archief"
+
+**Files:**
+- Create: `public/archief.html` (+ `public/js/archief.js`, `public/css/archief.css`) — inhoud van geschiedenis; `public/geschiedenis.html` stuurt door naar `/archief.html`
+- Create: `public/js/shared/menu.js` (`maakMenu`), icoon `menu` in `docs/design-system/` + export
+- Modify: kopbalk van `leiding.html`, `beheer.html`, `archief.html`, `hike.html`; `public/sw.js` (SHELL, cacheversie)
+- Test: `test/*.ids.test.js` bijwerken, `test/pages.test.js` (doorverwijzing)
+
+**Interfaces:**
+- Produces: `maakMenu(kopbalk, { actief: 'live'|'beheer'|'archief', schakelaars? })` — knop met drie-streepjes-icoon en het woord "Menu"; menu sluit bij tik erbuiten/Escape (`closeOnOutside`).
+
+**Definition of Done:**
+- [ ] Op leiding, beheer, archief en hike-detail staat in de balk alleen logo, titel en de knop "Menu"; geen losse navigatie-iconen meer.
+- [ ] Het menu bevat op elke pagina dezelfde opties: Live kaart, Beheer, Archief (huidige pagina gemarkeerd); op het leidingscherm daarnaast de schakelaars "Geluid" en "Deel mijn locatie" met tekst (K2).
+- [ ] Nergens in de UI staat nog "Geschiedenis" (zoektest op `public/`); `/geschiedenis.html` stuurt door naar `/archief.html`; hike-detail linkt terug naar "Archief".
+- [ ] Bestaande werking van Geluid en Deel mijn locatie blijft gelijk (bestaande tests groen; browsercontrole aan/uit + herladen).
+- [ ] 375 px: menu past op het scherm, tikdoelen ≥ 48 px; service worker-cacheversie verhoogd.
+
+### Taak 4: Toelichtingen achter een info-icoontje, in eenvoudige taal
+
+**Files:**
+- Create: `public/js/shared/info.js` (`infoKnop`), icoon `info` + component in `docs/design-system/` + export
+- Modify: `public/beheer.html` (alle `bh-veldhulp`-teksten), `public/js/beheer.js`
+- Test: `test/beheer.ids.test.js`
+
+**Interfaces:**
+- Produces: `infoKnop(titel, tekst) → HTMLButtonElement` (rond ⓘ-icoon naast de veldtitel, `aria-label="Uitleg over {titel}"`); tik opent een kleine pop-up met de tekst, sluit met kruisje, tik erbuiten of Escape.
+
+**Definition of Done:**
+- [ ] Geen enkele toelichting staat nog vast onder een instelling; elke instelling met een toelichting heeft een ⓘ naast de titel.
+- [ ] Alle toelichtingen herschreven: hoogstens 3 korte zinnen, geen vaktermen (geen "GPS-fix", "matchtolerantie", "voortgangsvenster" zonder uitleg), met een voorbeeld waar het helpt. De oude en nieuwe tekst per instelling staan in de commitbeschrijving.
+- [ ] Ook de labels van de geavanceerde instellingen zijn begrijpelijk (bv. "Matchtolerantie route (m)" → "Hoe ver van de route nog 'op de route' is (m)").
+- [ ] 375 px: pop-up valt volledig binnen het scherm; tikdoel ⓘ ≥ 48 px; werkt met toetsenbord.
+
+### Taak 5: Leidingscherm — geen dubbele naam, vaste volgorde bij correcties
+
+**Files:**
+- Modify: `public/js/leiding/map.js` (`openPersonPopup`), `public/js/leiding/panel.js` (`renderRanking`)
+- Test: `test/leiding.ids.test.js`; browsercontrole
+
+**Definition of Done:**
+- [ ] Pop-up van een leiding: naam alleen in de kop, daaronder direct telefoonnummer en belknop (F1). Patrouille-pop-up ongewijzigd.
+- [ ] Teams-tab: de patrouilles staan in een vaste volgorde (kleurvolgorde, in de wedstrijdmodus op nummer); de plaats in het klassement staat als getal bij elk team ("1e", "2e" …) in plaats van de volgorde te veranderen.
+- [ ] Straf- of bonustijd toevoegen of verwijderen: het team blijft op dezelfde plek, het formulier blijft open en het scherm springt niet (browsercontrole: 3 correcties achter elkaar bij het onderste team, positie en focus blijven).
+- [ ] Live updates van andere teams tijdens het typen verplaatsen niets.
+
+### Taak 6: Navigatie met volgmodus
+
+**Files:**
+- Modify: `public/js/leiding/map.js` (`showNavigation`, nieuwe volgmodus), `public/css/app.css` of component `Kaart`
+- Test: browsercontrole met gesimuleerde eigen locatie
+
+**Interfaces:**
+- Produces: `startVolgen({ zoom = 17 })`, `stopVolgen()`; volgen gebruikt de positie uit "Deel mijn locatie"/eigen GPS.
+
+**Definition of Done:**
+- [ ] Na "Route op deze kaart" staat mijn locatie in het midden van de kaart op zoom 17 en schuift de kaart mee bij elke nieuwe eigen positie.
+- [ ] In- of uitzoomen (knoppen of knijpen) verandert het zoomniveau en het volgen gaat daarna door op dát zoomniveau.
+- [ ] Kaart verslepen pauzeert het volgen en toont de knop "Volg mij"; tik erop → weer midden in beeld met het gekozen zoomniveau (K4).
+- [ ] Navigatie stoppen beëindigt het volgen; zonder eigen locatie (toestemming geweigerd) een melding "Zet Deel mijn locatie aan om te volgen".
+- [ ] Browsercontrole op 375 px met 10 gesimuleerde posities: elke positie in het midden (± 10 px), zoom blijft na handmatige wijziging.
+
+### Taak 7: Archief — spoor loopt mee met de tijdlijn + afspeelsnelheid
+
+**Files:**
+- Modify: `public/js/hike.js` (tijdlijn, sporen, afspelen), `public/hike.html`, `public/css/geschiedenis.css` (wordt `archief.css`, Taak 3)
+- Test: `test/hike.timeline.test.js` (pure hulpfuncties: spoor knippen op tijd, stapgrootte)
+
+**Interfaces:**
+- Produces: `spoorTot(punten, t) → punten` (alle punten met ts ≤ t, plus een tussengelegen punt op t); `stapVoor(snelheid) → ms`.
+
+**Definition of Done:**
+- [ ] Bij openen van een gearchiveerde hike staat de tijdlijn op het begin en is er nog geen spoor zichtbaar; bij afspelen of schuiven groeit elk spoor tot het gekozen tijdstip (ook het spoor "over de weg" en de GPS-punten).
+- [ ] Schuifbalk naar het einde → het volledige spoor, gelijk aan de huidige weergave.
+- [ ] Knop afspeelsnelheid met 1×, 2×, 5×, 10×, 30× (1× = huidige snelheid); de gekozen snelheid staat op de knop.
+- [ ] De stapgrootte van de schuifbalk (pijltjestoetsen en slepen) schaalt mee: bij 10× zijn de stappen 10 keer zo groot als bij 1×.
+- [ ] Test: `spoorTot` knipt correct (vóór eerste punt leeg, ertussen geïnterpoleerd eindpunt, na laatste alles); `stapVoor` schaalt lineair.
+- [ ] Checkpointkleuren (ronde 1, Taak 13) blijven meelopen.
+
+### Taak 8: Hike-levenscyclus — archief alleen-lezen, beheer/archief gescheiden, contacten wissen
+
+**Files:**
+- Modify: `server/services/hikeService.js` (heropenen weg, finish wist contacten en chat), `server/services/timingService.js` (correcties/overrides/klok op afgerond → 409), `server/routes/*.js` (alle wijzigende routes), `server/db/repo.js` (`deleteContactsForHike`), `public/js/beheer.js`, `public/js/archief.js`, `public/js/hike.js`
+- Test: `test/hikes.api.test.js`, `test/timing.api.test.js`, `test/archive.readonly.test.js` (nieuw)
+
+**Definition of Done:**
+- [ ] Beheer toont alleen concept- en actieve hikes; het archief alleen afgeronde hikes (beide gesorteerd op datum, nieuwste boven).
+- [ ] "Kopie van" in beheer biedt alle hikes aan, ook gearchiveerde; een kopie van een gearchiveerde hike is een nieuw concept met route, checkpoints, instellingen en teams (zonder codes/contacten/data).
+- [ ] "Afronden" vraagt eerst: "Na afronden gaat de hike naar het archief en kun je niets meer wijzigen." (K5).
+- [ ] Test: op een afgeronde hike geeft **elk** wijzigend endpoint 409 — instellingen, naam/datum, route/GPX, checkpoints (berekenen, toevoegen, verplaatsen, verwijderen, techniek-label), teams, klok (ook `undo_stop`), correcties, overrides, meldingen afhandelen, heropenen. De endpoints staan in één lijst in `test/archive.readonly.test.js`;
+      Taak 11 (power-ups) en Taak 13 (chat) voegen hun eigen endpoints aan die lijst toe.
+- [ ] Heropenen bestaat niet meer (endpoint en knop weg; bestaande test aangepast).
+- [ ] Verwijderen van een gearchiveerde hike kan alleen vanuit het archief, met bevestiging (K5).
+- [ ] Test: bij afronden worden alle contacten (namen + telefoonnummers) van die hike gewist, ook die van leiding, en alle chatberichten (K8); `action_log` bevat geen telefoonnummers.
+- [ ] Migratie: contacten en berichten van al afgeronde hikes worden bij opstarten gewist (productie hike 2).
+- [ ] UI van een gearchiveerde hike (hike-detail) toont geen enkele bewerkknop; leidingscherm met een afgeronde hike toont geen klok-/correctieknoppen.
+
+### Taak 9: Niet-geclaimde patrouilles uitzetten bij activeren
+
+**Files:**
+- Modify: `server/db/index.js` (`teams.claimed_at`, `teams.disabled_at` additief), `server/routes/auth.js` (claim bij inloggen, uitgezette code weigeren), `server/services/hikeService.js` (activeren zet niet-geclaimde uit; aan/uit-endpoint), alle lijsten (live, results, export, alerts, filters, ranking, kaart), `public/js/beheer.js`
+- Test: `test/teams.claim.test.js` (nieuw), bestaande API-tests
+
+**Interfaces:**
+- Produces: `team.claimedAt`, `team.disabledAt`; `POST /api/teams/:id/enable` en `/disable` (leiding, alleen bij actieve hike).
+
+**Definition of Done:**
+- [ ] Inloggen met een teamcode zet `claimed_at` (eerste keer); bestaande teams met contacten of fixes gelden na migratie als geclaimd.
+- [ ] Activeren van een hike zet elk niet-geclaimd team uit; uitgezette teams staan nergens: niet op de live kaart, niet in Teams, filters, klassement, meldingen, alle-knoppen, archief, CSV/GPX-export. Lever één helper `actieveTeams(hikeId)` die Taak 14 (vakjes) en Taak 16 ("x van y") gebruiken.
+- [ ] Inloggen met een uitgezette code geeft de melding uit K6; leiding kan het team in beheer weer aanzetten zolang de hike actief is, daarna kan inloggen meteen.
+- [ ] Test: hike met 4 teams waarvan 2 geclaimd → na activeren tonen `/live` en `/results` er 2; aanzetten → 3.
+
+### Taak 10: Live kaart voor patrouilles als instelling
+
+**Files:**
+- Modify: `server/db/repo.js` (`DEFAULT_SETTINGS.patrolMap: true`), `server/services/hikeService.js` (validatie), `server/routes/*` (`/api/patrol/track` en `/patrol/status` geven `patrolMap`), `public/js/patrol.js`, `public/beheer.html`
+- Test: `test/patrol.api.test.js`
+
+**Definition of Done:**
+- [ ] Beheer: schakelaar "Live kaart voor patrouilles" (standaard aan) met ⓘ-uitleg.
+- [ ] Uit → het tabblad Kaart is bij patrouilles verdwenen en `/api/patrol/track` geeft 403; aan → zoals nu.
+- [ ] Wijzigen tijdens een actieve hike werkt binnen 30 s zonder dat de patrouille hoeft te herladen (socket-event naar de team-rooms).
+- [ ] Power-up "Breng mij terug" werkt ook als de kaart uit staat (K7, Taak 12).
+
+### Taak 11: Power-ups — server
+
+**Files:**
+- Create: `server/logic/powerups.js` (antwoorden berekenen), `server/routes/powerups.js`, tabel `powerup_purchases` via `migrate(db)`
+- Modify: `server/db/repo.js` (`DEFAULT_SETTINGS.powerups`), `server/services/timingService.js` (correctie toevoegen), `server/realtime.js`
+- Test: `test/powerups.test.js`, `test/powerups.api.test.js`
+
+**Interfaces:**
+- Consumes: `routeIndex`/afstand tot route (offRoute, ronde 1 Taak 2), checkpoints met nummers, laatste hit, `walkGraph` + `shortestPath` (ronde 1 Taak 10).
+- Produces: `DEFAULT_SETTINGS.powerups = { opRoute: { aan: false, strafMin: 5 }, welkKruispunt: { aan: false, strafMin: 5 }, terugNaarLaatste: { aan: false, strafMin: 10 } }`.
+- Produces: `POST /api/patrol/powerups/:soort` (team-token, header `Idempotency-Key`) → `{ antwoord, strafMin }`; antwoorden: `opRoute → { opRoute: boolean, afstandM }`, `welkKruispunt → { nummer, afstandM }`, `terugNaarLaatste → { nummer, pad: [[lat, lon], …], afstandM }`.
+- Produces: socket-event `powerup` `{ teamId, soort, strafMin, at }` alleen naar `hike:<id>`.
+
+**Definition of Done:**
+- [ ] Test: elk van de drie antwoorden klopt op de demoroute (op route / 120 m ernaast; dichtstbijzijnde kruispuntnummer; pad over het wegennet naar het laatst afgestreepte kruispunt, zonder wegennet een rechte lijn met `bijbenadering: true`).
+- [ ] Test: kopen voegt precies één correctie "+N min, Power-up: <naam>" toe; dezelfde `Idempotency-Key` of een tweede aankoop binnen 2 min geeft geen tweede correctie (409 met "Even wachten").
+- [ ] Test: uitgezette power-up, klok niet lopend, of afgeronde hike → 409 (endpoint toegevoegd aan `test/archive.readonly.test.js`); antwoorden bevatten nooit gegevens van andere teams.
+- [ ] Leiding krijgt het `powerup`-event; een patrouille-socket nooit (privacytest zoals ronde 1).
+
+### Taak 12: Power-ups — patrouille- en leidingscherm, beheer
+
+**Files:**
+- Modify: `public/patrol.html`, `public/js/patrol.js` (tabblad of knop "Power-ups"), `public/js/patrol/map.js` (route terug tonen), `public/js/leiding/panel.js` (aankopen per team), `public/beheer.html` + `public/js/beheer.js` (aan/uit + straftijd per power-up)
+- Test: `test/*.ids.test.js`; browsercontrole
+
+**Definition of Done:**
+- [ ] Beheer: per power-up een schakelaar en een veld "Straftijd (min)" (0–60), met ⓘ-uitleg; standaardwaarden uit K7.
+- [ ] Patrouille: knop "Power-ups" toont alleen de aangezette power-ups met hun straftijd; tik → bevestiging "Dit kost 5 minuten straftijd. Doorgaan?" → antwoord groot en duidelijk in beeld.
+- [ ] "Breng mij terug" toont de route op de kaart van de patrouille met de eigen positie (ook als de live kaart uit staat) en het kruispuntnummer.
+- [ ] Leiding: melding "Rode Rakkers kocht 'Zit ik goed?' (+5 min)"; bij het team in de Teams-tab de lijst van gekochte power-ups; de straftijd staat bij de correcties en is te verwijderen.
+- [ ] Browsercontrole op 375 px: alle drie de power-ups gekocht met de simulator; dubbel tikken geeft één aankoop.
+
+### Taak 13: Chat van leiding naar leiding en patrouilles
+
+**Files:**
+- Create: `server/routes/chat.js`, `server/services/chatService.js`, tabel `messages` via `migrate(db)`
+- Modify: `server/realtime.js` (leiding-sockets ook in `leiding:<contactId>`), `public/leiding.html` + `public/js/leiding/chat.js` (nieuw tabblad "Chat"), `public/patrol.html` + `public/js/patrol.js` (tabblad "Berichten")
+- Test: `test/chat.api.test.js`, `test/chat.privacy.test.js`
+
+**Interfaces:**
+- Produces: `POST /api/hikes/:id/messages` (leiding) `{ aan: { soort: 'alle-leiding'|'alle-patrouilles'|'iedereen'|'patrouille'|'leiding', id? }, tekst }` → bericht; `GET /api/hikes/:id/messages` (leiding: alles voor hen of van hen) en `GET /api/patrol/messages` (team: alleen voor dat team, "alle-patrouilles" of "iedereen").
+- Produces: socket-event `bericht` naar precies de juiste rooms: `team:<id>`, `hike:<id>`, `leiding:<contactId>`.
+
+**Definition of Done:**
+- [ ] Leiding kiest ontvanger(s) uit: Alle leiding, Alle patrouilles, Iedereen, een patrouille (lijst), een leiding (lijst van ingelogde leiding met naam); tekst max. 500 tekens.
+- [ ] Ontvangers zien direct een melding (Taak 2) en het bericht in hun lijst, met afzender (naam leiding) en tijd; herladen toont de berichten weer.
+- [ ] Test (privacy): bericht aan patrouille A komt niet bij patrouille B of in de API van B; bericht aan "alle leiding" komt bij geen enkele patrouille; bericht aan één leiding alleen bij die leiding en de afzender.
+- [ ] Patrouilles kunnen niet sturen (geen invoerveld; API 403).
+- [ ] Afgeronde hike: sturen geeft 409 (endpoint toegevoegd aan `test/archive.readonly.test.js`); berichten worden bij archiveren gewist (Taak 8 wist de tabel `messages` mee zodra die bestaat).
+- [ ] 375 px: chat bruikbaar met schermtoetsenbord open; tikdoelen ≥ 48 px.
+
+### Taak 14: Zes patrouilles — oranje en paars, vakjes per aantal patrouilles
+
+**Files:**
+- Modify: `server/db/index.js` (herbouw `teams` volgens K1; kleuren rood, geel, blauw, groen, oranje, paars, `geen`), `server/services/hikeService.js` (`TEAM_COLORS`, `MAX_TEAMS = 6`), `docs/design-system/tokens.json` (team-oranje, team-paars + leesbare tekstkleur) + export, `public/js/shared/colors.js`, `public/js/leiding/map.js` (checkpointmarker als taartdiagram met N vakjes), `public/js/hike.js` (raster met N vakjes), legenda
+- Test: `test/migrate.test.js` (herbouw op kopie-achtige data), `test/hikes.api.test.js`, `test/design.parity.test.js`
+
+**Interfaces:**
+- Produces: `TEAM_COLORS = ['rood', 'geel', 'blauw', 'groen', 'oranje', 'paars']`; `checkpointVakjes(teams) → [{ kleur, start°, eind° }]` (gedeeld door kaart en archief).
+
+**Definition of Done:**
+- [ ] Test: migratie op een database met de oude CHECK-regel behoudt alle teams (id, naam, kleur, code, hike) en alle verwijzende rijen (fixes, hits, klokevents, correcties, contacten); daarna kan `oranje`/`paars`/`geen` worden opgeslagen; nogmaals migreren doet niets.
+- [ ] Test: zevende team in de gewone modus → 400 "Maximaal 6 patrouilles".
+- [ ] Oranje en paars zijn goed te onderscheiden van rood/geel en van elkaar, ook op de luchtfoto, en de tekst erop haalt contrast ≥ 4,5 (vastgelegd in tokens.json).
+- [ ] Checkpoint op de live kaart en in het archief heeft evenveel vakjes als er (aangezette) patrouilles meedoen: 2 → helften, 3 → derden, … 6 → zesden; legenda past zich aan.
+- [ ] Browsercontrole met de simulator en 6 teams op 375 px: vakjes kloppen per team; met 1 patrouille één volle cirkel.
+
+### Taak 15: Wedstrijdmodus — aanmaken en beheren
+
+**Files:**
+- Modify: `server/db/repo.js` (`DEFAULT_SETTINGS.wedstrijd: false`), `server/services/hikeService.js` (bulk teams, max 150, kleur `geen`), `server/routes/teams.js` (`POST /api/hikes/:id/teams/bulk`), `public/beheer.html` + `public/js/beheer.js`
+- Create: `public/qr-blad.html` + `public/js/qr-blad.js` (printbare QR-codes)
+- Test: `test/wedstrijd.api.test.js`
+
+**Interfaces:**
+- Produces: `POST /api/hikes/:id/teams/bulk { aantal, vanNummer }` → teams met naam = nummer (`"1"`…), kleur `geen`, eigen code.
+
+**Definition of Done:**
+- [ ] Beheer: schakelaar "Wedstrijdmodus (veel patrouilles)" met ⓘ-uitleg; alleen te wijzigen in een concept zonder teams (K9).
+- [ ] Wedstrijdmodus aan: "Patrouilles toevoegen" vraagt aantal + eerste nummer en maakt ze in één keer aan; geen kleurkeuze; maximaal 150; dubbele nummers geweigerd.
+- [ ] QR-blad: alle patrouilles met nummer en QR-code, 8 per A4, netjes afdrukbaar (print-voorbeeld in de browser gecontroleerd).
+- [ ] Test: 64 patrouilles aanmaken → 64 unieke codes, namen "1"–"64"; in wedstrijdmodus geen kleur nodig; buiten wedstrijdmodus blijft kleur verplicht.
+- [ ] Afstand "over de weg" staat in wedstrijdmodus standaard uit (K9); GPS-afstand blijft.
+
+### Taak 16: Wedstrijdmodus — live kaart, teams en archief voor 100+ patrouilles
+
+**Files:**
+- Modify: `public/js/leiding/map.js` (neutrale stippen met nummer, checkpoint toont "12 van 32"), `public/js/leiding/main.js` (filter: zoeken op nummer i.p.v. kleurchips), `public/js/leiding/panel.js` (compacte lijst met zoekveld), `public/js/hike.js` (archief: "x van y" en lijst), `scripts/simulate.js` (`--teams N`), server waar nodig voor snelheid
+- Test: `test/wedstrijd.live.test.js`; prestatiemeting met de simulator
+
+**Definition of Done:**
+- [ ] Live kaart in wedstrijdmodus: elke patrouille een neutrale stip met haar nummer; geen teamkleuren; checkpoints tonen een duidelijk label "12 van 32" (aantal aangezette patrouilles dat het checkpoint haalde / totaal), op elk zoomniveau leesbaar.
+- [ ] Teams-tab: compacte lijst gesorteerd op nummer met zoekveld ("Zoek nummer"), vaste volgorde (Taak 5); tik op een nummer → kaart springt naar die patrouille.
+- [ ] Archief van een wedstrijdhike: dezelfde "x van y"-labels op de tijdlijn en een klassement op nummer.
+- [ ] Prestatie: simulator met 100 patrouilles, fix elke 3 s, 2 uur gesimuleerd: event-loop-vertraging p95 < 100 ms en `/live` < 500 ms; meting in de commitbeschrijving. Zo nodig worden zware herberekeningen (afstand, buiten de route) gedrosseld; leg dat vast in DECISIONS.
+- [ ] Browsercontrole op 375 px met 100 patrouilles: kaart en lijsten blijven bruikbaar (niet haperend, tikdoelen ≥ 48 px).
+
+### Taak 17: Eindvalidatie, uitrol en overdracht
+
+**Definition of Done:**
+- [ ] `npm test` volledig groen (aantal tests in de commit).
+- [ ] Simulator `--scenario grondig` op de demoroute zonder fouten (4 en 6 teams) en een wedstrijdrun met 100 patrouilles; browsercontrole van alle F-eisen op 375 px (leiding, patrouille, beheer, archief) in `docs/VALIDATION.md`.
+- [ ] Eindreview (reviewer-subagent, opus/high) over alle taken; bevindingen opgelost of als bekend punt vastgelegd.
+- [ ] Vooraf back-up van het productievolume; migratie (incl. herbouw `teams`, K1) eerst getest op een kopie; daarna image herbouwd, `docker compose up -d`, `/api/health` via de Funnel → `{"ok":true}`; aantallen vóór/na gelijk; contacten van de afgeronde hike 2 gewist.
+- [ ] `docs/HANDOVER.md` bijgewerkt (status per taak, wat je op echte telefoons moet testen: volgmodus, power-ups, chat, QR-blad printen, 6 kleuren buiten).
