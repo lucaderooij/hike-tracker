@@ -53,15 +53,44 @@
       <button type="button" id="relogin" class="ht-btn ht-btn--secundair ht-btn--blok patrouille__relogin" hidden>Opnieuw inloggen</button>
     </section>
 
+    <section id="pu" class="patrouille__pu" hidden>
+      <button type="button" id="pu-knop" class="ht-btn ht-btn--secundair ht-btn--blok" aria-expanded="false" aria-controls="pu-lijst">Power-ups</button>
+      <div id="pu-lijst" class="patrouille__pulijst" hidden></div>
+      <div id="pu-bevestig" class="ht-kaart patrouille__pubevestig" role="alertdialog" aria-labelledby="pu-vraag" hidden>
+        <p id="pu-vraag" class="patrouille__puvraag"></p>
+        <div class="patrouille__puknoppen">
+          <button type="button" id="pu-ja" class="ht-btn ht-btn--primair">Ja, kopen</button>
+          <button type="button" id="pu-nee" class="ht-btn ht-btn--secundair">Nee</button>
+        </div>
+      </div>
+      <div id="pu-antwoord" class="ht-kaart patrouille__puantwoord" role="status" aria-live="polite" hidden>
+        <p id="pu-antwoord-tekst" class="patrouille__puantwoordtekst"></p>
+        <button type="button" id="pu-toon-route" class="ht-btn ht-btn--primair ht-btn--blok patrouille__putoon" hidden>Toon de route</button>
+        <button type="button" id="pu-antwoord-dicht" class="ht-btn ht-btn--secundair ht-btn--blok">Oké</button>
+      </div>
+    </section>
+
     <p id="wake-hint" class="ht-banner ht-banner--let-op patrouille__banner" hidden><span data-icon="scherm"></span><span>Tik op de knop om het scherm aan te houden</span></p>
     <button type="button" id="start" class="ht-btn ht-btn--primair ht-btn--groot ht-btn--blok">Start tracking</button>
     <p class="ht-muted patrouille__instructie"><span data-icon="scherm"></span><span>Laat dit scherm open staan en vergrendel je telefoon niet.</span></p>
     </div>
 
     <div id="view-kaart" class="patrouillekaart" role="tabpanel" hidden>
+      <div id="pu-kaartbalk" class="ht-kaart patrouillekaart__balk" role="status" hidden>
+        <p id="pu-kaartbalk-tekst" class="patrouillekaart__balktekst"></p>
+        <button type="button" id="pu-kaartbalk-dicht" class="ht-btn ht-btn--secundair" aria-label="Instructie weghalen">Weg</button>
+      </div>
       <div id="patrol-map" class="patrouillekaart__kaart"></div>
     </div>
   </main>
+  <div id="pu-kaartvel" class="patrouille__kaartvel" role="dialog" aria-modal="true" aria-labelledby="pu-kaartvel-titel" hidden>
+    <div class="patrouille__kaartvelkop">
+      <h2 id="pu-kaartvel-titel" class="patrouille__kaartveltitel"></h2>
+      <button type="button" id="pu-kaartvel-dicht" class="ht-btn ht-btn--secundair">Sluiten</button>
+    </div>
+    <div id="pu-kaartvel-map" class="patrouille__kaartvelmap"></div>
+  </div>
+
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/js/patrol.js"></script>
   <script src="/js/sw-register.js"></script>

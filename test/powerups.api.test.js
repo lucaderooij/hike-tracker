@@ -206,3 +206,31 @@ test('Idempotency-Key: andere soort met dezelfde sleutel → 409; te lange sleut
     const l = await buy('welkKruispunt', ta, 'x'.repeat(201));
     assert.equal(l.status, 400); assert.match(l.body.error, /te lang/);
   }));
+
+// Ronde 2 Taak 12: patrouillescherm kent de aangezette power-ups; leiding ziet de aankopen per team.
+test('/api/patrol/status: alleen aangezette power-ups met naam en straftijd', () => withHike(async ({ req, ta }) => {
+  const st = await req('GET', '/api/patrol/status', undefined, ta);
+  assert.deepEqual(st.body.powerups, [
+    { soort: 'opRoute', naam: 'Zit ik goed?', strafMin: 5 },
+    { soort: 'welkKruispunt', naam: 'Bij welk kruispunt ben ik?', strafMin: 5 },
+    { soort: 'terugNaarLaatste', naam: 'Breng mij terug', strafMin: 10 }]);
+}).then(() => withHike(async ({ req, ta }) => {
+  assert.deepEqual((await req('GET', '/api/patrol/status', undefined, ta)).body.powerups, []);
+}, { powerups: null })));
+
+test('/api/patrol/status: uitgezette power-up ontbreekt', () => withHike(async ({ req, ta }) => {
+  assert.deepEqual((await req('GET', '/api/patrol/status', undefined, ta)).body.powerups.map((p) => p.soort), ['opRoute', 'terugNaarLaatste']);
+}, { powerups: { ...ALLES_AAN, welkKruispunt: { aan: false, strafMin: 5 } } }));
+
+test('/live: per team de gekochte power-ups (alleen eigen team), zonder antwoord', () => withHike(async ({ req, leiding, ta, hikeId, teamA, teamB, fix, buy }) => {
+  fix(teamA, pts[5]);
+  assert.equal((await buy('opRoute')).status, 200);
+  const live = await req('GET', `/api/hikes/${hikeId}/live`, undefined, leiding);
+  const a = live.body.teams.find((t) => t.id === teamA), b = live.body.teams.find((t) => t.id === teamB);
+  assert.equal(a.powerups.length, 1);
+  assert.equal(a.powerups[0].soort, 'opRoute'); assert.equal(a.powerups[0].naam, 'Zit ik goed?');
+  assert.equal(a.powerups[0].strafMin, 5); assert.equal(typeof a.powerups[0].at, 'number');
+  assert.equal(a.powerups[0].antwoord, undefined);
+  assert.deepEqual(b.powerups, []);
+  assert.equal((await req('GET', `/api/hikes/${hikeId}/live`, undefined, ta)).status, 403); // alleen leiding
+}));

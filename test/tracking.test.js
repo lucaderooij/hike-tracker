@@ -173,7 +173,7 @@ test('POST /api/locations accepts team fixes and returns clock; status + live sn
     assert.equal(r.status, 200); assert.equal(r.body.accepted, 2); assert.equal(r.body.clock.status, 'running');
     const st = await get('/api/patrol/status', team);
     assert.equal(st.status, 200);
-    assert.deepEqual(Object.keys(st.body).sort(), ['clock', 'hike', 'patrolMap', 'serverNow', 'team', 'techniques']);
+    assert.deepEqual(Object.keys(st.body).sort(), ['clock', 'hike', 'patrolMap', 'powerups', 'serverNow', 'team', 'techniques']);
     assert.deepEqual(st.body.team, { id: teamId, name: 'Rood', color: 'rood' });
     assert.deepEqual(st.body.hike, { name: 'Abcoude' });
     assert.equal((await get('/api/patrol/status', leiding)).status, 403);

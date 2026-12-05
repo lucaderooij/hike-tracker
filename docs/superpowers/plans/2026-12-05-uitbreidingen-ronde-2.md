@@ -327,7 +327,7 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
 - [x] Beheer: schakelaar "Live kaart voor patrouilles" (standaard aan) met ⓘ-uitleg. (browser 375 px: schakelaar aan bij nieuwe hike, ⓘ-pop-up toont uitleg)
 - [x] Uit → het tabblad Kaart is bij patrouilles verdwenen en `/api/patrol/track` geeft 403; aan → zoals nu. (test `patrolMap: standaard aan; uit → track 403…` + browsercontrole)
 - [x] Wijzigen tijdens een actieve hike werkt binnen 30 s zonder dat de patrouille hoeft te herladen (socket-event naar de team-rooms). (test `patrolMap-event naar de team-rooms`; browser: open patrouillescherm op Kaart sprong direct naar Status, tab weg; weer aan → tab terug; terugval: poll van `/patrol/status` elke 25 s, na mislukte sync 10 s)
-- [ ] Power-up "Breng mij terug" werkt ook als de kaart uit staat (K7, Taak 12). → Taak 12
+- [x] Power-up "Breng mij terug" werkt ook als de kaart uit staat (K7, Taak 12). → Taak 12 — browser 375 px: kaart uit → tabbalk weg, kaartvel met eigen stip + route, label "Kruispunt 9", sluitknop 48 px
 
 ### Taak 11: Power-ups — server
 
@@ -355,11 +355,11 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
 - Test: `test/*.ids.test.js`; browsercontrole
 
 **Definition of Done:**
-- [ ] Beheer: per power-up een schakelaar en een veld "Straftijd (min)" (0–60), met ⓘ-uitleg; standaardwaarden uit K7.
-- [ ] Patrouille: knop "Power-ups" toont alleen de aangezette power-ups met hun straftijd; tik → bevestiging "Dit kost 5 minuten straftijd. Doorgaan?" → antwoord groot en duidelijk in beeld.
-- [ ] "Breng mij terug" toont de route op de kaart van de patrouille met de eigen positie (ook als de live kaart uit staat) en het kruispuntnummer.
-- [ ] Leiding: melding "Rode Rakkers kocht 'Zit ik goed?' (+5 min)"; bij het team in de Teams-tab de lijst van gekochte power-ups; de straftijd staat bij de correcties en is te verwijderen.
-- [ ] Browsercontrole op 375 px: alle drie de power-ups gekocht met de simulator; dubbel tikken geeft één aankoop.
+- [x] Beheer: per power-up een schakelaar en een veld "Straftijd (min)" (0–60), met ⓘ-uitleg; standaardwaarden uit K7. — `beheer.ids.test.js` groen; in browser aangezet en opgeslagen (5/5/10)
+- [x] Patrouille: knop "Power-ups" toont alleen de aangezette power-ups met hun straftijd; tik → bevestiging "Dit kost 5 minuten straftijd. Doorgaan?" → antwoord groot en duidelijk in beeld. — `/api/patrol/status` geeft alleen aangezette (test); browser: "Ja, je loopt op de route", "Je bent bij kruispunt 2" (28 px)
+- [x] "Breng mij terug" toont de route op de kaart van de patrouille met de eigen positie (ook als de live kaart uit staat) en het kruispuntnummer. — browser: kaart aan → tab Kaart met "Kruispunt 2"; kaart uit → kaartvel "Loop terug naar kruispunt 9"
+- [x] Leiding: melding "Rode Rakkers kocht 'Zit ik goed?' (+5 min)"; bij het team in de Teams-tab de lijst van gekochte power-ups; de straftijd staat bij de correcties en is te verwijderen. — browser: "Patrouille rood kocht 'Zit ik goed?' (+5 min)", lijst op de teamkaart (`/live` powerups getest), correctie verwijderd (5 → 4)
+- [x] Browsercontrole op 375 px: alle drie de power-ups gekocht met de simulator; dubbel tikken geeft één aankoop. — dubbel/driedubbel tikken op "Ja, kopen" → 1 correctie per aankoop
 
 ### Taak 13: Chat van leiding naar leiding en patrouilles
 

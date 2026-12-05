@@ -6,17 +6,23 @@ export function setToken(token) {
 }
 
 /** fetch naar de API met Bearer-token; gooit Error(body.error) bij een fout (err.status gezet). */
-export async function apiFetch(path, { method = 'GET', body } = {}) {
-  const headers = {};
+export async function apiFetch(path, { method = 'GET', body, headers: extra, timeoutMs } = {}) {
+  const headers = { ...(extra || {}) };
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const res = await fetch(path, {
-    method, headers, credentials: 'same-origin',
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  // timeoutMs: na zoveel ms afbreken; de fout heeft dan geen status (zelfde pad als "geen verbinding").
+  const ctrl = timeoutMs ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  let res, text;
+  try {
+    res = await fetch(path, {
+      method, headers, credentials: 'same-origin', signal: ctrl?.signal,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    text = await res.text();
+  } finally { if (timer) clearTimeout(timer); }
   let data = null;
-  const text = await res.text();
   if (text) { try { data = JSON.parse(text); } catch { data = null; } }
   if (!res.ok) {
     const err = new Error(data?.error || `Fout ${res.status}`);

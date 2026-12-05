@@ -102,6 +102,7 @@ function setWachten(aan) {
   const wasWachten = wachten;
   wachten = aan;
   $('wacht').hidden = !aan;
+  if (aan) $('pu').hidden = true;
   $('patrol-tabs').hidden = aan;
   if (aan) { $('view-status').hidden = true; $('view-kaart').hidden = true; }
   else if (wasWachten) showView(document.querySelector('#patrol-tabs [aria-selected="true"]')?.dataset.view || 'status');
@@ -191,6 +192,7 @@ async function sync() {
     // Ook als de socket weg was bij het behalen: banner voor nog niet geziene markeringen (vlag voorkomt herhaling).
     for (const t of data.techniques || []) { addTechnique(t); showTechniqueBanner(t); }
     applyPatrolMap(data.patrolMap !== false);
+    applyPowerups(data.powerups || []);
     connectSocketWhenReady();
     if (!contactChecked) { contactChecked = true; promptContactIfMissing($('contact-prompt')).then((ok) => { if (!ok) contactChecked = false; }); }
   } catch (e) {
@@ -330,6 +332,7 @@ function showTechniqueBanner(t) {
 /** Nieuwe eigen positie uit de zender direct op de kaart (alleen als die al open is geweest). */
 function feedMap(s) {
   const p = s?.lastPosition;
+  if (velMap && p && !$('pu-kaartvel').hidden) { try { velMap.addFix({ lat: p.lat, lon: p.lon, accuracy: s.lastAccuracy, ts: p.ts }); } catch { /* kaartfout */ } }
   if (!patrolMap || !p || p.ts === lastFixTs) return;
   lastFixTs = p.ts;
   try { patrolMap.addFix({ lat: p.lat, lon: p.lon, accuracy: s.lastAccuracy, ts: p.ts }); } catch { /* kaartfout raakt tracking niet */ }
@@ -356,18 +359,23 @@ async function loadTrackLater() {
   } catch { /* nog steeds niet: volgende keer */ }
 }
 
+/** Leaflet en de kaartmodule laden (ook voor het kaartvel van "Breng mij terug"). */
+async function loadMapModule() {
+  if (!window.L) {
+    await Promise.all([
+      loadAsset('link', { rel: 'stylesheet', href: '/vendor/leaflet/leaflet.css' }),
+      loadAsset('script', { src: '/vendor/leaflet/leaflet.js' }),
+    ]);
+  }
+  return (await import('./patrol/map.js')).createPatrolMap;
+}
+
 /** Leaflet + kaartmodule lui laden; fouten blijven binnen de kaarttab. */
 async function openMap() {
   if (patrolMap) { patrolMap.invalidate(); if (!trackLoaded) loadTrackLater(); return; }
   try {
     mapLoading ??= (async () => {
-      if (!window.L) {
-        await Promise.all([
-          loadAsset('link', { rel: 'stylesheet', href: '/vendor/leaflet/leaflet.css' }),
-          loadAsset('script', { src: '/vendor/leaflet/leaflet.js' }),
-        ]);
-      }
-      const { createPatrolMap } = await import('./patrol/map.js');
+      const createPatrolMap = await loadMapModule();
       let track = null;
       try { track = await apiFetch('/api/patrol/track'); trackLoaded = true; } catch { /* offline of kaart net uit: later opnieuw */ }
       // Instelling van de hike (Taak 11-review): zelfde nauwkeurigheidsgrens voor live fixes als op de server.
@@ -405,6 +413,183 @@ function showView(view) {
   $('view-kaart').hidden = view !== 'kaart';
   if (view === 'kaart') openMap();
 }
+
+// ---- Ronde 2 Taak 12: power-ups (F13, K7) ----
+// Alleen de aangezette power-ups (uit /api/patrol/status). Eén Idempotency-Key per bevestigde aankoop; bij een
+// netwerkfout blijft die sleutel bewaard en gebruikt de volgende poging hem opnieuw (geen dubbele straftijd).
+let powerups = [];
+let puKeuze = null; // power-up waarvoor de bevestiging open staat
+let puBezig = false;
+const puSleutels = new Map(); // soort -> { key, at } van een aankoop zonder antwoord (netwerkfout of time-out)
+// Fixronde 1: een bewaarde sleutel vervalt na 2 min (zelfde als de wachttijd), anders geeft een veel latere aankoop het oude antwoord gratis.
+const SLEUTEL_MS = 2 * 60_000;
+const PU_TIMEOUT_MS = 20_000;
+function sleutelVoor(soort) {
+  const s = puSleutels.get(soort);
+  if (s && Date.now() - s.at < SLEUTEL_MS) return s.key;
+  const n = { key: nieuweSleutel(), at: Date.now() };
+  puSleutels.set(soort, n);
+  return n.key;
+}
+function wisVerlopenSleutels() { for (const [k, s] of puSleutels) if (Date.now() - s.at >= SLEUTEL_MS) puSleutels.delete(k); }
+let laatsteTerug = null; // { a, tekst } van de laatste "Breng mij terug" (opnieuw tonen zonder nieuwe aankoop)
+let velOpener = null;
+let velMap = null;
+
+function nieuweSleutel() {
+  try { if (crypto?.randomUUID) return crypto.randomUUID(); } catch { /* niet-beveiligde context */ }
+  const r = new Uint8Array(16);
+  try { crypto.getRandomValues(r); } catch { for (let i = 0; i < r.length; i++) r[i] = Math.floor(Math.random() * 256); }
+  return `${Date.now().toString(36)}-${[...r].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
+}
+
+const minuten = (n) => (n === 1 ? '1 minuut' : `${n} minuten`);
+/** Afstand in gewone woorden: tientallen meters, vanaf 1 km in kilometers met één decimaal. */
+function afstand(m) {
+  if (m == null) return '';
+  if (m >= 1000) return `${(Math.round(m / 100) / 10).toLocaleString('nl-NL')} km`;
+  return `${Math.max(10, Math.round(m / 10) * 10)} m`;
+}
+
+function applyPowerups(lijst) {
+  const sleutel = JSON.stringify(lijst);
+  if (sleutel !== JSON.stringify(powerups)) {
+    powerups = lijst;
+    const box = $('pu-lijst');
+    box.replaceChildren(...lijst.map((p) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ht-btn ht-btn--secundair ht-btn--blok';
+      b.dataset.soort = p.soort;
+      const naam = document.createElement('span');
+      naam.textContent = p.naam;
+      const straf = document.createElement('span');
+      straf.className = 'patrouille__pustraf ht-num';
+      straf.textContent = p.strafMin ? `+${p.strafMin} min` : 'gratis';
+      b.append(naam, straf);
+      b.disabled = puBezig;
+      b.addEventListener('click', () => vraagBevestiging(p.soort));
+      return b;
+    }));
+    // Een power-up die net is uitgezet: open bevestiging sluiten.
+    if (puKeuze && !lijst.some((p) => p.soort === puKeuze)) sluitBevestiging();
+  }
+  $('pu').hidden = wachten || !lijst.length;
+}
+
+function vraagBevestiging(soort) {
+  const p = powerups.find((x) => x.soort === soort);
+  if (!p || puBezig) return;
+  puKeuze = soort;
+  $('pu-vraag').textContent = p.strafMin ? `Dit kost ${minuten(p.strafMin)} straftijd. Doorgaan?` : 'Dit kost geen straftijd. Doorgaan?';
+  $('pu-bevestig').hidden = false;
+  $('pu-ja').disabled = false;
+  $('pu-ja').focus();
+}
+function sluitBevestiging() { puKeuze = null; $('pu-bevestig').hidden = true; }
+
+function zetBezig(aan) {
+  puBezig = aan;
+  for (const b of $('pu-lijst').querySelectorAll('button')) b.disabled = aan;
+  $('pu-ja').disabled = aan;
+  $('pu-ja').textContent = aan ? 'Bezig…' : 'Ja, kopen';
+}
+
+async function koop() {
+  const soort = puKeuze;
+  if (!soort || puBezig) return;
+  zetBezig(true);
+  const key = sleutelVoor(soort);
+  try {
+    const r = await apiFetch(`/api/patrol/powerups/${soort}`, { method: 'POST', body: {}, headers: { 'Idempotency-Key': key }, timeoutMs: PU_TIMEOUT_MS });
+    puSleutels.delete(soort);
+    sluitBevestiging();
+    toonAntwoord(soort, r.antwoord);
+  } catch (e) {
+    if (e.status) { puSleutels.delete(soort); sluitBevestiging(); } // de server heeft geantwoord: geen straf gerekend
+    if (e.status === 401) { backToLogin('Je sessie is verlopen of de teamcode is gewijzigd. Log opnieuw in.'); return; }
+    meld('powerup', e.status ? e.message : 'Geen verbinding. Probeer het zo nog eens, je betaalt dan niet dubbel.', 'fout');
+  } finally { zetBezig(false); }
+}
+
+function antwoordTekst(soort, a) {
+  if (soort === 'opRoute') return a.opRoute ? 'Ja, je loopt op de route' : `Nee, je bent ongeveer ${afstand(a.afstandM)} van de route`;
+  if (soort === 'welkKruispunt') return `Je bent bij kruispunt ${a.nummer}`;
+  const doel = a.nummer == null ? 'Loop terug naar het begin van de route' : `Loop terug naar kruispunt ${a.nummer}`;
+  return a.bijbenadering ? `${doel} (rechte lijn, ongeveer)` : doel;
+}
+
+function toonAntwoord(soort, a) {
+  meld('powerup', '');
+  const tekst = antwoordTekst(soort, a);
+  $('pu-antwoord-tekst').textContent = tekst;
+  $('pu-antwoord').hidden = false;
+  if (soort === 'terugNaarLaatste') laatsteTerug = { a, tekst };
+  $('pu-toon-route').hidden = soort !== 'terugNaarLaatste';
+  try { navigator.vibrate?.(200); } catch { /* negeren */ }
+  if (soort === 'terugNaarLaatste') toonTerug(a, tekst);
+  else $('pu-antwoord').scrollIntoView({ block: 'nearest' });
+}
+
+/** "Breng mij terug": kaart aan → op de tab Kaart; kaart uit → kaartvel met alleen eigen positie en deze route. */
+async function toonTerug(a, tekst) {
+  const label = a.nummer == null ? 'Begin van de route' : `Kruispunt ${a.nummer}`;
+  if (kaartAan) {
+    showView('kaart');
+    await mapLoading?.catch(() => null);
+    if (patrolMap) {
+      patrolMap.showRoute(a.pad, label);
+      $('pu-kaartbalk-tekst').textContent = tekst; $('pu-kaartbalk').hidden = false; // instructie ook op de Kaart-tab
+      return;
+    }
+  }
+  $('pu-kaartvel-titel').textContent = tekst;
+  if ($('pu-kaartvel').hidden) velOpener = document.activeElement;
+  $('pu-kaartvel').hidden = false;
+  $('pu-kaartvel-dicht').focus();
+  try {
+    if (!velMap) {
+      const createPatrolMap = await loadMapModule();
+      velMap = createPatrolMap($('pu-kaartvel-map'), { color: teamColor || undefined, spoor: false });
+    }
+    const p = lastStatus?.lastPosition;
+    if (p) velMap.addFix({ lat: p.lat, lon: p.lon, accuracy: lastStatus.lastAccuracy, ts: p.ts });
+    velMap.showRoute(a.pad, label);
+  } catch {
+    meld('kaart', 'Kaart kan nu niet laden. Tracking loopt gewoon door.');
+  }
+}
+
+$('pu-knop').addEventListener('click', () => {
+  const open = $('pu-lijst').hidden;
+  $('pu-lijst').hidden = !open;
+  $('pu-knop').setAttribute('aria-expanded', String(open));
+  if (!open) sluitBevestiging();
+});
+$('pu-ja').addEventListener('click', koop);
+$('pu-nee').addEventListener('click', () => { sluitBevestiging(); wisVerlopenSleutels(); });
+$('pu-antwoord-dicht').addEventListener('click', () => { $('pu-antwoord').hidden = true; });
+$('pu-toon-route').addEventListener('click', () => { if (laatsteTerug) toonTerug(laatsteTerug.a, laatsteTerug.tekst); });
+$('pu-kaartbalk-dicht').addEventListener('click', () => { $('pu-kaartbalk').hidden = true; });
+function sluitKaartvel() {
+  $('pu-kaartvel').hidden = true;
+  const terug = velOpener?.isConnected && !velOpener.closest('[hidden]') ? velOpener : $('pu-toon-route');
+  velOpener = null;
+  if (!terug.hidden) terug.focus();
+}
+$('pu-kaartvel-dicht').addEventListener('click', sluitKaartvel);
+// Kaartvel is modaal: Escape sluit, Tab blijft binnen het vel.
+document.addEventListener('keydown', (e) => {
+  const vel = $('pu-kaartvel');
+  if (vel.hidden) return;
+  if (e.key === 'Escape') { sluitKaartvel(); return; }
+  if (e.key !== 'Tab') return;
+  const f = [...vel.querySelectorAll('button, a[href], [tabindex]:not([tabindex="-1"])')].filter((x) => !x.hidden && x.offsetParent !== null);
+  if (!f.length) return;
+  const i = f.indexOf(document.activeElement);
+  if (e.shiftKey && i <= 0) { e.preventDefault(); f.at(-1).focus(); }
+  else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+});
 
 decorate();
 for (const b of document.querySelectorAll('#patrol-tabs [data-view]')) b.addEventListener('click', () => showView(b.dataset.view));

@@ -6,6 +6,14 @@ import { toonMelding, meldingDuur, zetMeldingDuur, DUUR_KEUZES } from '../shared
 import { formatAgo, formatDuration, formatTime, formatDistance } from '../shared/format.js';
 import { sorteerTeams, plaatsen } from './volgorde.js';
 
+// Ronde 2 Taak 12: namen van de power-ups (zelfde als server/logic/powerups.js).
+export const POWERUP_NAMEN = { opRoute: 'Zit ik goed?', welkKruispunt: 'Bij welk kruispunt ben ik?', terugNaarLaatste: 'Breng mij terug' };
+/** Eén regel per team: "Power-ups: Zit ik goed? (+5 min, 14:02) · …"; leeg als er niets gekocht is. */
+export function powerupRegel(lijst, tijd = formatTime) {
+  if (!lijst?.length) return '';
+  return `Power-ups: ${lijst.map((p) => `${p.naam ?? POWERUP_NAMEN[p.soort] ?? p.soort} (${p.strafMin ? `+${p.strafMin} min` : 'gratis'}, ${tijd(p.at)})`).join(' · ')}`;
+}
+
 const CLOCK_LABELS = { not_started: 'Nog niet gestart', running: 'Loopt', paused: 'Gepauzeerd', finished: 'Gefinisht' };
 const distM = (a, b) => {
   const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
@@ -167,6 +175,7 @@ export function createPanel(els, hub, api) {
     r.warn = el('p', { class: 'start-warn', hidden: true });
     r.warn.insertAdjacentHTML('afterbegin', icon('waarschuwing'));
     r.warn.append('Nog niet gestart — controleer of de klok moet starten');
+    r.pu = el('p', { class: 'ht-muted team-powerups', hidden: true });
     r.counts = el('span');
     r.extra = el('span', { class: 'ht-muted' });
     r.fill = el('div', { class: 'ht-voortgang__vul' });
@@ -182,6 +191,7 @@ export function createPanel(els, hub, api) {
       el('div', { class: 'ht-teamkaart__kop' }, disc(t.color), el('div', {}, r.name, r.update), r.time),
       el('div', { class: 'ht-teamkaart__telling' }, r.clock, r.last, r.dist),
       r.warn,
+      r.pu,
       el('div', { class: 'ht-voortgang' }, el('div', { class: 'ht-voortgang__rij' }, r.counts, r.extra), r.bar),
       row);
     return r;
@@ -242,6 +252,8 @@ export function createPanel(els, hub, api) {
     r.last.textContent = lastSeq >= 0
       ? `Laatst CP ${lastSeq + 1}${t.lastHitAt ? ` · ${formatAgo(now - t.lastHitAt)}` : ''}`
       : 'Nog geen CP gehaald';
+    const pu = powerupRegel(t.powerups);
+    if (r.pu.textContent !== pu) { r.pu.textContent = pu; r.pu.hidden = !pu; }
     const v = validActions(status);
     for (const [a, b] of Object.entries(r.btns)) b.disabled = !v[a] || busy.has(`clock${t.id}`);
   }
@@ -543,6 +555,7 @@ export function createPanel(els, hub, api) {
     alerts.push(a); renderAlerts(); toast(a); beep();
   });
   hub.on('alertDismissed', (m) => removeAlert(m.id));
+  hub.on('powerup', (m) => { dirty.add(m.teamId); });
 
   // Zware updates gedrosseld: hooguit elke 500 ms alleen de gewijzigde kaarten.
   setInterval(() => {

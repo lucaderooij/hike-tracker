@@ -1,11 +1,18 @@
 import { Router } from 'express';
 import { requireRole, requireActiveTeam } from '../auth.js';
 import { clockState } from '../logic/clock.js';
+import { SOORTEN, POWERUP_NAMEN, powerupSettings } from '../logic/powerups.js';
 import { MAX_FIXES } from '../services/tracking.js';
 
 export const TRACK_MAX_POINTS = 5000;
 // Ronde 2 Taak 10: alleen expliciet false zet de kaart uit (oude hikes hebben de sleutel niet).
 const patrolMapOn = (hike) => hike.settings?.patrolMap !== false;
+
+// Ronde 2 Taak 12: alleen de aangezette power-ups met naam en straftijd voor het patrouillescherm.
+const aangezettePowerups = (hike) => {
+  const ps = powerupSettings(hike.settings);
+  return SOORTEN.filter((k) => ps[k].aan).map((soort) => ({ soort, naam: POWERUP_NAMEN[soort], strafMin: ps[soort].strafMin }));
+};
 
 export function locationsRouter(deps) {
   const r = Router();
@@ -22,7 +29,7 @@ export function locationsRouter(deps) {
     res.json({ team: { id: team.id, name: team.name, color: team.color }, hike: { name: hike.name },
       clock: clockState(deps.repo.listClockEvents(team.id), t), serverNow: t,
       techniques: deps.tracking.techniquesOf(team, hike, deps.repo.listCheckpoints(hike.id)),
-      patrolMap: patrolMapOn(hike) });
+      patrolMap: patrolMapOn(hike), powerups: aangezettePowerups(hike) });
   });
   // Uitbreiding Taak 11: eigen gelopen spoor voor de patrouillekaart (uitsluitend fixes van het eigen team).
   r.get('/patrol/track', requireRole('team'), requireActiveTeam, (req, res) => {

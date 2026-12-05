@@ -1,8 +1,9 @@
 // Uitbreiding Taak 11: patrouillekaart — alleen de eigen stip en het eigen gelopen spoor.
 // Geen geplande route, geen checkpoints, geen andere teams. Vereist dat window.L (Leaflet) geladen is.
 
-/** @param {HTMLElement} container @param {{ color?: string, maxAccuracyM?: number }} [opts] */
-export function createPatrolMap(container, { color = '#c8553d', maxAccuracyM = 50 } = {}) {
+// Ronde 2 Taak 12: showRoute tekent de route van "Breng mij terug"; spoor: false = alleen eigen stip (kaart staat uit).
+/** @param {HTMLElement} container @param {{ color?: string, maxAccuracyM?: number, spoor?: boolean }} [opts] */
+export function createPatrolMap(container, { color = '#c8553d', maxAccuracyM = 50, spoor = true } = {}) {
   const L = window.L;
   const map = L.map(container, { zoomControl: true });
   // Zelfde tegellaag als de leidingkaart (OSM, zelfde filterklasse).
@@ -13,6 +14,7 @@ export function createPatrolMap(container, { color = '#c8553d', maxAccuracyM = 5
 
   const trail = L.polyline([], { color, weight: 5, opacity: 0.85 }).addTo(map);
   const techLayer = L.layerGroup().addTo(map);
+  const terugLayer = L.layerGroup().addTo(map);
   let dot = null, circle = null, follow = true, centered = false, lastTs = -Infinity;
 
   // "Volg mij": de kaart volgt de stip tot de gebruiker zelf schuift.
@@ -49,7 +51,7 @@ export function createPatrolMap(container, { color = '#c8553d', maxAccuracyM = 5
     addFix(fix) {
       if (!fix || fix.lat == null || fix.lon == null) return;
       // Onnauwkeurige fixes verplaatsen de stip wel, maar komen (net als op de server) niet in het spoor.
-      if ((fix.ts == null || fix.ts > lastTs) && !(fix.accuracy > maxAccuracyM)) {
+      if (spoor && (fix.ts == null || fix.ts > lastTs) && !(fix.accuracy > maxAccuracyM)) {
         trail.addLatLng([fix.lat, fix.lon]);
         if (fix.ts != null) lastTs = fix.ts;
       }
@@ -61,6 +63,19 @@ export function createPatrolMap(container, { color = '#c8553d', maxAccuracyM = 5
       const mk = L.circleMarker([m.lat, m.lon], { radius: 9, color: '#fff', weight: 2, fillColor: '#2f6b4a', fillOpacity: 1 }).addTo(techLayer);
       if (m.label) mk.bindTooltip(String(m.label), { permanent: true, direction: 'top', offset: [0, -8] });
       return mk;
+    },
+    /** Route terug [[lat, lon], …] (van eigen positie naar het doel) met het doel gelabeld; kaart past erop. */
+    showRoute(pad, label) {
+      terugLayer.clearLayers();
+      if (!pad?.length) return;
+      L.polyline(pad, { color: '#fff', weight: 9, opacity: 0.9 }).addTo(terugLayer);
+      L.polyline(pad, { color: '#1f5fbf', weight: 5, opacity: 1, dashArray: '10 8' }).addTo(terugLayer);
+      const doel = L.circleMarker(pad.at(-1), { radius: 10, color: '#fff', weight: 3, fillColor: '#1f5fbf', fillOpacity: 1 }).addTo(terugLayer);
+      if (label) doel.bindTooltip(String(label), { permanent: true, direction: 'top', offset: [0, -10] });
+      if (!dot) showDot(pad[0][0], pad[0][1], 0);
+      follow = false; btn.hidden = false; centered = true;
+      map.invalidateSize();
+      map.fitBounds(L.latLngBounds([...pad, dot.getLatLng()]), { padding: [40, 40], maxZoom: 18 });
     },
     invalidate() { map.invalidateSize(); },
   };

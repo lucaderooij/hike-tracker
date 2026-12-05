@@ -81,3 +81,9 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
 /* Ronde 2 Taak 1: voortgang Kruispunten berekenen */
 .bh-voortgang { margin-top: var(--ruimte-3); }
 .bh-voortgang .ht-voortgang__vul { transition: width .4s ease; }
+
+/* Ronde 2 Taak 12: power-ups */
+.bh-powerups { border: 0; border-top: 1px solid var(--lijn); margin: var(--ruimte-3) 0 0; padding: var(--ruimte-2) 0 0; }
+.bh-powerups legend { display: flex; align-items: center; gap: 2px; padding: 0; }
+.bh-powerup { display: grid; gap: var(--ruimte-2); padding-bottom: var(--ruimte-2); }
+.bh-powerup .ht-veld { margin: 0; }

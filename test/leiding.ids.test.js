@@ -63,3 +63,14 @@ test('panel.js: rankingBox wordt pas na de declaratie direct gebruikt (geen TDZ 
   const vroeg = [...js.slice(0, decl).matchAll(/^ {2}rankingBox\./gm)];
   assert.deepEqual(vroeg.map((m) => m[0]), []);
 });
+
+// Ronde 2 Taak 12: gekochte power-ups per team; namen gelijk aan de server.
+test('powerupRegel: lijst per team, leeg zonder aankopen; namen gelijk aan de server', async () => {
+  const { powerupRegel, POWERUP_NAMEN } = await import('../public/js/leiding/panel.js');
+  const { POWERUP_NAMEN: server } = await import('../server/logic/powerups.js');
+  assert.deepEqual(POWERUP_NAMEN, { ...server });
+  assert.equal(powerupRegel([]), '');
+  assert.equal(powerupRegel([{ soort: 'opRoute', strafMin: 5, at: 0 }, { soort: 'terugNaarLaatste', naam: 'Breng mij terug', strafMin: 10, at: 1 }], () => '14:02'),
+    'Power-ups: Zit ik goed? (+5 min, 14:02) · Breng mij terug (+10 min, 14:02)');
+  assert.equal(powerupRegel([{ soort: 'opRoute', strafMin: 0, at: 0 }], () => '14:02'), 'Power-ups: Zit ik goed? (gratis, 14:02)');
+});

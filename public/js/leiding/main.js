@@ -6,7 +6,7 @@ import { toonMelding } from '../shared/melding.js';
 import { maakMenu } from '../shared/menu.js';
 import { promptContactIfMissing } from '../shared/contact.js';
 import { createMap } from './map.js';
-import { createPanel } from './panel.js';
+import { createPanel, POWERUP_NAMEN } from './panel.js';
 
 const RECHECK_MS = 30000;
 
@@ -292,6 +292,15 @@ for (const evt of ['progress', 'clock', 'totals', 'distance']) socket.on(evt, (m
 socket.on('contact', (m) => {
   if (m.kind === 'team') { const t = hub.state?.teams.get(m.teamId); if (t) t.contacts = m.contacts; mapApi.setContacts('team', m.teamId, m.contacts); }
   else mapApi.setContacts('leiding', m.name, m.contacts);
+});
+// Ronde 2 Taak 12: patrouille kocht een power-up → melding + lijst bij het team (straftijd komt via 'totals').
+socket.on('powerup', (m) => {
+  const t = hub.state?.teams.get(m.teamId);
+  if (!t) { if (!loading) load(); return; }
+  const naam = POWERUP_NAMEN[m.soort] ?? m.soort;
+  t.powerups = [...(t.powerups ?? []), { soort: m.soort, naam, strafMin: m.strafMin, at: m.at }];
+  toonMelding({ tekst: `${t.name} kocht '${naam}' (${m.strafMin ? `+${m.strafMin} min` : 'gratis'})`, soort: 'info' });
+  hub.emit('powerup', m);
 });
 socket.on('hike', (h) => { hub.emit('hike', h); load(); });
 for (const evt of ['alert', 'alertDismissed']) socket.on(evt, (msg) => { if (loading) pending.push([evt, msg]); else applyAlertEvent(evt, msg); hub.emit(evt, msg); });

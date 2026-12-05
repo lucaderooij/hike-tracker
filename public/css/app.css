@@ -105,3 +105,26 @@ body.ht { background: var(--grond); }
 .patrouillekaart { position: relative; margin: var(--ruimte-4) 0 0; }
 .patrouillekaart__kaart { height: min(62vh, 560px); min-height: 320px; border-radius: var(--radius-m); overflow: hidden; }
 .patrouillekaart__volg { position: absolute; right: 12px; bottom: 28px; z-index: 1000; min-height: var(--raak); }
+
+/* Ronde 2 Taak 12: power-ups op het patrouillescherm */
+.patrouille__pu { margin: var(--ruimte-4) 0 0; display: grid; gap: var(--ruimte-3); }
+.patrouille__pulijst { display: grid; gap: var(--ruimte-2); }
+.patrouille__pulijst .ht-btn { min-height: var(--raak); justify-content: space-between; text-align: left; }
+.patrouille__pustraf { font-weight: 400; white-space: nowrap; }
+.patrouille__pubevestig, .patrouille__puantwoord { padding: var(--ruimte-4); }
+.patrouille__puvraag { margin: 0 0 var(--ruimte-3); font-size: 20px; line-height: 28px; font-weight: 700; }
+.patrouille__puknoppen { display: flex; gap: var(--ruimte-2); }
+.patrouille__puknoppen .ht-btn { flex: 1; min-height: var(--raak); }
+.patrouille__puantwoordtekst { margin: 0 0 var(--ruimte-3); font-size: 28px; line-height: 36px; font-weight: 700; overflow-wrap: anywhere; }
+.patrouille__kaartvel { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; background: var(--grond); }
+.patrouille__kaartvel[hidden] { display: none; }
+.patrouille__kaartvelkop { display: flex; align-items: center; gap: var(--ruimte-3); padding: max(var(--ruimte-3), env(safe-area-inset-top)) var(--ruimte-4) var(--ruimte-3); }
+.patrouille__kaartveltitel { flex: 1; margin: 0; font-size: 20px; line-height: 26px; }
+.patrouille__kaartvelkop .ht-btn { min-height: var(--raak); min-width: var(--raak); }
+.patrouille__kaartvelmap { flex: 1; min-height: 0; }
+/* Fixronde 1 Taak 12: instructie boven de kaart, knop "Toon de route" */
+.patrouillekaart__balk { display: flex; align-items: center; gap: var(--ruimte-3); padding: var(--ruimte-3) var(--ruimte-4); margin: 0 0 var(--ruimte-3); }
+.patrouillekaart__balk[hidden] { display: none; }
+.patrouillekaart__balktekst { flex: 1; margin: 0; font-size: 20px; line-height: 26px; font-weight: 700; overflow-wrap: anywhere; }
+.patrouillekaart__balk .ht-btn { min-height: var(--raak); min-width: var(--raak); }
+.patrouille__putoon { min-height: var(--raak); margin-bottom: var(--ruimte-2); }

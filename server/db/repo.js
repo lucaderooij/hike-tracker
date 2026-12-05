@@ -199,6 +199,9 @@ export function createRepo(db) {
       return r && { id: r.id, teamId: r.team_id, soort: r.soort, strafMin: r.straf_min, antwoord: parse(r.antwoord_json), at: r.at };
     },
     lastPowerupAt: (teamId, soort) => one('SELECT MAX(at) AS at FROM powerup_purchases WHERE team_id = ? AND soort = ?', teamId, soort)?.at ?? null,
+    // Ronde 2 Taak 12: aankopen van één team voor de leiding (zonder antwoord).
+    listPowerupPurchases: (teamId) => all('SELECT soort, straf_min, at FROM powerup_purchases WHERE team_id = ? ORDER BY at, id', teamId)
+      .map((r) => ({ soort: r.soort, strafMin: r.straf_min, at: r.at })),
     insertPowerupPurchase: ({ teamId, soort, key, strafMin, antwoord, correctionId = null, at }) =>
       ins(`INSERT INTO powerup_purchases (team_id, soort, idem_key, straf_min, antwoord_json, correction_id, at)
         VALUES (?,?,?,?,?,?,?)`, teamId, soort, key, strafMin, JSON.stringify(antwoord), correctionId, at),

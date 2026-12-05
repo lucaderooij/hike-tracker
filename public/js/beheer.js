@@ -6,6 +6,9 @@ import { toonMelding } from './shared/melding.js';
 import { infoKnop } from './shared/info.js';
 
 maakMenu(document.querySelector('.bh-balk'), { actief: 'beheer' });
+// Ronde 2 Taak 12: standaard straftijd per power-up (K7).
+const PU_DEFAULTS = { opRoute: 5, welkKruispunt: 5, terugNaarLaatste: 10 };
+
 // Toelichtingen achter een ⓘ naast de veldtitel (Taak 4 / F5): elk [data-info] wordt een infoKnop.
 for (const plek of document.querySelectorAll('[data-info]')) {
   const titel = plek.dataset.titel || plek.parentElement.querySelector('.ht-veld__label')?.textContent || '';
@@ -146,6 +149,12 @@ function render() {
     for (const k of SETTINGS) if (sf[k]) sf[k].value = hike.settings?.[k] ?? DEFAULTS[k] ?? '';
     sf.techniqueMarkers.checked = !!hike.settings?.techniqueMarkers;
     sf.patrolMap.checked = hike.settings?.patrolMap !== false; // Ronde 2 Taak 10: standaard aan
+    // Ronde 2 Taak 12: power-ups aan/uit + straftijd; zonder instelling uit met de standaard uit K7.
+    for (const [k, d] of Object.entries(PU_DEFAULTS)) {
+      const p = hike.settings?.powerups?.[k];
+      sf[`pu_${k}_aan`].checked = !!p?.aan;
+      sf[`pu_${k}_straf`].value = p?.strafMin ?? d;
+    }
   }
   for (const i of sf.elements) if (!i.closest('.ht-info, .ht-info__pop')) i.disabled = finished;
 
@@ -431,6 +440,10 @@ function wireDetail() {
     for (const k of SETTINGS) { const v = ev.target[k]?.value; if (v !== '' && v != null) settings[k] = Number(v); }
     settings.techniqueMarkers = ev.target.techniqueMarkers.checked;
     settings.patrolMap = ev.target.patrolMap.checked;
+    settings.powerups = Object.fromEntries(Object.entries(PU_DEFAULTS).map(([k, d]) => {
+      const v = ev.target[`pu_${k}_straf`].value;
+      return [k, { aan: ev.target[`pu_${k}_aan`].checked, strafMin: v === '' ? d : Number(v) }];
+    }));
     if (await api(`/api/hikes/${hikeId}`, { method: 'PATCH', body: { settings } })) {
       say('Instellingen opgeslagen'); dirty.delete(ev.target); await reload();
     }

@@ -1,4 +1,5 @@
 import express, { Router } from 'express';
+import { POWERUP_NAMEN } from '../logic/powerups.js';
 import { requireRole } from '../auth.js';
 import { createHikeService, HttpError } from '../services/hikeService.js';
 import { createCheckpointService } from '../services/checkpointService.js';
@@ -67,6 +68,7 @@ export function hikesRouter(deps) {
       return { id: team.id, name: team.name, color: team.color, lastFix: repo.lastFix(team.id),
         ...tracking.progressOf(team, checkpoints), clock, ...tracking.distanceInfo(team, hike, t, { maxAgeMs: 25_000 }),
         totalMs: totalWithCorrections(clock.elapsedMs, corrections), corrections,
+        powerups: repo.listPowerupPurchases(team.id).map((p) => ({ ...p, naam: POWERUP_NAMEN[p.soort] ?? p.soort })),
         contacts: repo.contactsForTeam(team.id).map(({ name, phone }) => ({ name, phone })) };
     });
     const leiding = repo.lastFixesByLeiding(hike.id).map((f) => ({ name: f.leidingName, lastFix: f,
