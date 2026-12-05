@@ -1,5 +1,5 @@
 // Naam + telefoon op dit toestel (Uitbreiding Taak 8): onthouden voor de login en aanvullen voor oude sessies.
-import { apiFetch, setToken } from './api.js';
+import { apiFetch, setToken, reconnectSockets } from './api.js';
 import { toonMelding } from './melding.js';
 
 const KEY = 'ht_contact';
@@ -62,6 +62,7 @@ export async function promptContactIfMissing(host) {
     try {
       const data = await apiFetch('/api/auth/contact', { method: 'POST', body: { name, phone } });
       setToken(data.token);
+      reconnectSockets(); // Taak 13: eigen room leiding:<contactId> direct
       saveContact({ name, phone });
       host.innerHTML = ''; host.hidden = true;
     } catch (e) {

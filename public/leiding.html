@@ -2,7 +2,7 @@
 <html lang="nl" data-theme="dag">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#e8ebdc">
   <title>Hike Tracker - Leiding</title>
   <link rel="manifest" href="/manifest.webmanifest">
@@ -29,6 +29,7 @@
     <button type="button" class="ht-segment__tab" role="tab" data-view="map" aria-selected="true"><span data-icon="kaart"></span>Kaart</button>
     <button type="button" class="ht-segment__tab" role="tab" data-view="teams" aria-selected="false"><span data-icon="teams"></span>Teams</button>
     <button type="button" class="ht-segment__tab" role="tab" data-view="alerts" aria-selected="false"><span data-icon="bel"></span>Meldingen <span id="alert-count" class="ht-teller" hidden></span></button>
+    <button type="button" class="ht-segment__tab" role="tab" data-view="chat" aria-selected="false"><span data-icon="bericht"></span>Chat <span id="chat-count" class="ht-teller" hidden></span></button>
   </nav>
   <div id="no-hike" class="no-hike" hidden>
     <div class="no-hike__bos" data-bos="klein"></div>
@@ -42,6 +43,7 @@
     <aside id="panel" class="panel">
       <section id="alerts-section" class="panel-alerts"></section>
       <section id="teams-section" class="panel-teams"></section>
+      <section id="chat-section" class="panel-chat" aria-label="Chat"></section>
     </aside>
   </main>
   <script src="/vendor/leaflet/leaflet.js"></script>

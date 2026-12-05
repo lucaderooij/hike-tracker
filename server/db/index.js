@@ -53,6 +53,20 @@ const MIGRATIONS = [
          OR EXISTS (SELECT 1 FROM contacts WHERE contacts.team_id = teams.id)`);
   },
   addColumn('teams', 'disabled_at', 'INTEGER NULL'),
+  // Ronde 2 Taak 13 (F16, K8): chatberichten per hike. Staat vóór de wisstap hieronder, zodat die de tabel altijd vindt.
+  // Afzender alleen als naam + contact-id (nooit een telefoonnummer); gewist bij archiveren (privacy.js).
+  (db) => db.exec(`CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY,
+    hike_id INTEGER NOT NULL REFERENCES hikes(id) ON DELETE CASCADE,
+    van_naam TEXT NOT NULL,
+    van_contact_id INTEGER NULL,
+    aan_soort TEXT NOT NULL,
+    aan_id INTEGER NULL,
+    aan_naam TEXT NULL,
+    tekst TEXT NOT NULL,
+    at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS messages_hike ON messages(hike_id, at);`),
   // Ronde 2 Taak 8 (F19): contacten (en later chatberichten) van al afgeronde hikes wissen. Draait bij elke start; idempotent.
   wisPersoonsgegevensAfgerond,
   // Ronde 2 Taak 11 (F13, K7): gekochte power-ups; uniek per team + Idempotency-Key (dubbel tikken = één aankoop).

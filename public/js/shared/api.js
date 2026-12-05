@@ -34,6 +34,14 @@ export async function apiFetch(path, { method = 'GET', body, headers: extra, tim
 }
 
 /** Socket.IO-verbinding (vereist /socket.io/socket.io.js op de pagina). */
+// Ronde 2 Taak 13 (fix): auth als functie → elke (her)verbinding stuurt het actuele token.
+const sockets = new Set();
 export function connectSocket() {
-  return globalThis.io({ auth: { token: getToken() } });
+  const s = globalThis.io({ auth: (cb) => cb({ token: getToken() }) });
+  sockets.add(s);
+  return s;
+}
+/** Nieuw token (bv. na het contactformulier): open sockets opnieuw laten verbinden, zodat de server de rooms opnieuw kiest. */
+export function reconnectSockets() {
+  for (const s of sockets) if (s.connected) { s.disconnect(); s.connect(); }
 }

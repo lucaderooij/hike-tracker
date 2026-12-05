@@ -34,6 +34,7 @@
     <nav id="patrol-tabs" class="ht-segment patrouille__tabs" role="tablist" aria-label="Weergave">
       <button type="button" class="ht-segment__tab" role="tab" data-view="status" aria-selected="true" aria-controls="view-status"><span data-icon="klok"></span>Status</button>
       <button type="button" class="ht-segment__tab" role="tab" data-view="kaart" aria-selected="false" aria-controls="view-kaart"><span data-icon="kaart"></span>Kaart</button>
+      <button type="button" class="ht-segment__tab" role="tab" data-view="berichten" aria-selected="false" aria-controls="view-berichten"><span data-icon="bericht"></span>Berichten <span id="berichten-count" class="ht-teller" hidden></span></button>
     </nav>
 
     <div id="view-status" role="tabpanel">
@@ -73,6 +74,12 @@
     <p id="wake-hint" class="ht-banner ht-banner--let-op patrouille__banner" hidden><span data-icon="scherm"></span><span>Tik op de knop om het scherm aan te houden</span></p>
     <button type="button" id="start" class="ht-btn ht-btn--primair ht-btn--groot ht-btn--blok">Start tracking</button>
     <p class="ht-muted patrouille__instructie"><span data-icon="scherm"></span><span>Laat dit scherm open staan en vergrendel je telefoon niet.</span></p>
+    </div>
+
+    <div id="view-berichten" class="patrouille__berichten" role="tabpanel" hidden>
+      <p class="ht-muted patrouille__berichtenuitleg">Berichten van de leiding. Terugsturen kan niet.</p>
+      <p id="berichten-leeg" class="ht-muted">Nog geen berichten.</p>
+      <ol id="berichten-lijst" class="patrouille__berichtenlijst" aria-label="Berichten van de leiding"></ol>
     </div>
 
     <div id="view-kaart" class="patrouillekaart" role="tabpanel" hidden>

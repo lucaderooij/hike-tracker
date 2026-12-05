@@ -75,7 +75,9 @@ export function authRouter({ repo, config, realtime, now = Date.now }) {
 
   r.get('/me', requireRole(), requireActiveTeam, (req, res) => {
     const { cid, ...user } = req.user;
-    res.json({ ...user, contact: cid != null ? repo.getContact(cid) : null });
+    // Alleen het eigen contact (zelfde leidingnaam / zelfde team): contact-id's worden na wissen hergebruikt.
+    const c = user.role === 'leiding' ? repo.leidingContactVoor(req.user) : repo.teamContactVoor(req.user);
+    res.json({ ...user, contact: c && user.role === 'leiding' ? repo.getContact(c.id) : c });
   });
   return r;
 }

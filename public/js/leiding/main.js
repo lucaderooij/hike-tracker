@@ -7,6 +7,7 @@ import { maakMenu } from '../shared/menu.js';
 import { promptContactIfMissing } from '../shared/contact.js';
 import { createMap } from './map.js';
 import { createPanel, POWERUP_NAMEN } from './panel.js';
+import { createChat } from './chat.js';
 
 const RECHECK_MS = 30000;
 
@@ -58,9 +59,17 @@ createPanel({
   onAlertCount: (n) => { const b = $('alert-count'); b.hidden = !n; b.textContent = String(n); },
 }, hub, apiFetch);
 const mainEl = $('leiding-main');
+// Ronde 2 Taak 13: tabblad Chat (op brede schermen staat de chat altijd in het paneel).
+const breed = matchMedia('(min-width: 900px)');
+const chat = createChat({
+  section: $('chat-section'),
+  isZichtbaar: () => breed.matches || mainEl.dataset.view === 'chat',
+  onOngelezen: (n) => { const b = $('chat-count'); b.hidden = !n; b.textContent = String(n); },
+}, hub, apiFetch);
 for (const b of document.querySelectorAll('#view-tabs [data-view]')) {
   b.addEventListener('click', () => {
     mainEl.dataset.view = b.dataset.view;
+    if (b.dataset.view === 'chat') chat.geopend();
     for (const x of document.querySelectorAll('#view-tabs [data-view]')) x.setAttribute('aria-selected', String(x === b));
     setTimeout(() => mapApi.map.invalidateSize(), 0);
   });
@@ -292,7 +301,10 @@ for (const evt of ['progress', 'clock', 'totals', 'distance']) socket.on(evt, (m
 socket.on('contact', (m) => {
   if (m.kind === 'team') { const t = hub.state?.teams.get(m.teamId); if (t) t.contacts = m.contacts; mapApi.setContacts('team', m.teamId, m.contacts); }
   else mapApi.setContacts('leiding', m.name, m.contacts);
+  hub.emit('contact', m);
 });
+// Ronde 2 Taak 13: chatbericht (alleen wat voor mij is of van mij komt; de server kiest de rooms).
+socket.on('bericht', (m) => hub.emit('bericht', m));
 // Ronde 2 Taak 12: patrouille kocht een power-up → melding + lijst bij het team (straftijd komt via 'totals').
 socket.on('powerup', (m) => {
   const t = hub.state?.teams.get(m.teamId);

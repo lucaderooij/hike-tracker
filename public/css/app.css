@@ -128,3 +128,16 @@ body.ht { background: var(--grond); }
 .patrouillekaart__balktekst { flex: 1; margin: 0; font-size: 20px; line-height: 26px; font-weight: 700; overflow-wrap: anywhere; }
 .patrouillekaart__balk .ht-btn { min-height: var(--raak); min-width: var(--raak); }
 .patrouille__putoon { min-height: var(--raak); margin-bottom: var(--ruimte-2); }
+
+/* Ronde 2 Taak 13: tabblad Berichten op het patrouillescherm (alleen lezen, nieuwste bovenaan) */
+.patrouille__berichten { margin: var(--ruimte-4) 0 0; }
+.patrouille__berichtenuitleg { margin: 0 0 var(--ruimte-3); }
+#berichten-leeg[hidden] { display: none; }
+.patrouille__berichtenlijst { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ruimte-3); }
+.patrouille__bericht { padding: var(--ruimte-3) var(--ruimte-4); }
+.patrouille__berichtmeta { margin: 0 0 4px; font-size: 14px; line-height: 20px; color: var(--inkt-zacht); }
+.patrouille__berichtmeta strong { color: var(--inkt); }
+.patrouille__berichttekst { margin: 0; font-size: 17px; line-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.patrouille__tabs .ht-teller { margin-left: 2px; }
+.patrouille__tabs .ht-teller[hidden] { display: none; }
+@media (max-width: 400px) { .patrouille__tabs .ht-segment__tab { padding: 0 6px; gap: 4px; } }

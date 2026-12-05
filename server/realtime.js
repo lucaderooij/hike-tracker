@@ -18,6 +18,10 @@ export function createRealtime(io, { verifyToken: verify = verifyToken, secret, 
     const user = socket.data.user;
     if (user.role === 'team') { socket.join(`team:${user.teamId}`); return; }
     socket.join('leiding');
+    // Ronde 2 Taak 13: eigen room voor berichten aan één leiding (contact uit de token-claim `cid`).
+    // Na het invullen van het contactformulier verbindt de client opnieuw met het nieuwe token (shared/api.js).
+    const contact = repo?.leidingContactVoor?.(user) ?? null;
+    if (contact) socket.join(`leiding:${contact.id}`);
     const active = repo?.getActiveHike();
     if (active) socket.join(`hike:${active.id}`);
     socket.on('join', (msg) => {
@@ -56,6 +60,8 @@ export function createRealtime(io, { verifyToken: verify = verifyToken, secret, 
     // Ronde 2 Taak 11: gekochte power-up { teamId, soort, strafMin, at }, alleen naar de leiding (hike-room).
     emitPowerup: (hikeId, payload) => hikeRoom(hikeId).emit('powerup', payload),
     // Ronde 2 Taak 10: instelling "Live kaart voor patrouilles" naar de team-rooms van de hike (geen teamgegevens).
+    // Ronde 2 Taak 13: chatbericht naar precies de rooms die chatService kiest (team:<id>, hike:<id>, leiding:<contactId>).
+    emitBericht: (rooms, msg) => { if (rooms.length) io.to(rooms).emit('bericht', msg); },
     emitPatrolMap: (teamIds, on) => { if (teamIds.length) io.to(teamIds.map((id) => `team:${id}`)).emit('patrolMap', { patrolMap: on }); },
   };
 }

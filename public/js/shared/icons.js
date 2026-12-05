@@ -24,6 +24,7 @@ export const ICONS = {
   terug: "<path d=\"M14.5 5.5 8 12l6.5 6.5\"/>",
   menu: "<path d=\"M4.5 7h15M4.5 12h15M4.5 17h15\"/>",
   info: "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 11v5.5\"/><circle cx=\"12\" cy=\"7.8\" r=\".9\" fill=\"currentColor\"/>",
+  bericht: "<path d=\"M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5v-3.5a2 2 0 0 1-2-2z\"/><path d=\"M8.5 9.5h7M8.5 12.5h4.5\"/>",
 };
 
 export function icon(name, cls = '') {

@@ -298,8 +298,8 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
       Taak 11 (power-ups) en Taak 13 (chat) voegen hun eigen endpoints aan die lijst toe.
 - [x] Heropenen bestaat niet meer (endpoint en knop weg; bestaande test aangepast). _(POST /reopen → 404; knoppen uit beheer en hike-detail weg; tests in hikes/timing/tracking aangepast)_
 - [x] Verwijderen van een gearchiveerde hike kan alleen vanuit het archief, met bevestiging (K5). _(knop "Verwijderen" op hike-detail met confirm; beheer toont Verwijderen alleen bij concept)_
-- [x] Test: bij afronden worden alle contacten (namen + telefoonnummers) van die hike gewist, ook die van leiding, en alle chatberichten (K8); `action_log` bevat geen telefoonnummers. _(test `afronden wist alle contacten…`; chatberichten: Taak 13 (tabel bestaat nog niet) — wissen zit op één plek: `server/db/privacy.js`; ook leidingcontacten zonder hike; leidingnamen bij locaties weg, aantal fixes gelijk)_
-- [x] Migratie: contacten en berichten van al afgeronde hikes worden bij opstarten gewist (productie hike 2). _(migratiestap `wisPersoonsgegevensAfgerond` in `migrate(db)`, idempotent, test `migratie: contacten…`; chatberichten: Taak 13 (tabel bestaat nog niet))_
+- [x] Test: bij afronden worden alle contacten (namen + telefoonnummers) van die hike gewist, ook die van leiding, en alle chatberichten (K8); `action_log` bevat geen telefoonnummers. _(test `afronden wist alle contacten…`; chatberichten: sinds Taak 13 gewist in `wisPersoonsgegevens`, test `archiveren: afronden wist de berichten; sturen daarna 409` (`test/chat.privacy.test.js`) — wissen zit op één plek: `server/db/privacy.js`; ook leidingcontacten zonder hike; leidingnamen bij locaties weg, aantal fixes gelijk)_
+- [x] Migratie: contacten en berichten van al afgeronde hikes worden bij opstarten gewist (productie hike 2). _(migratiestap `wisPersoonsgegevensAfgerond` in `migrate(db)`, idempotent, test `migratie: contacten…`; chatberichten: sinds Taak 13 mee gewist, test `opstartmigratie: berichten van al afgeronde hikes worden gewist…` in `test/chat.privacy.test.js`)_
 - [x] UI van een gearchiveerde hike (hike-detail) toont geen enkele bewerkknop; leidingscherm met een afgeronde hike toont geen klok-/correctieknoppen. _(browser: hike-detail alleen CSV/GPX/Verwijderen/afspelen; leiding.html zonder actieve hike toont geen klok-/correctieknoppen)_
 
 ### Taak 9: Niet-geclaimde patrouilles uitzetten bij activeren
@@ -373,12 +373,12 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
 - Produces: socket-event `bericht` naar precies de juiste rooms: `team:<id>`, `hike:<id>`, `leiding:<contactId>`.
 
 **Definition of Done:**
-- [ ] Leiding kiest ontvanger(s) uit: Alle leiding, Alle patrouilles, Iedereen, een patrouille (lijst), een leiding (lijst van ingelogde leiding met naam); tekst max. 500 tekens.
-- [ ] Ontvangers zien direct een melding (Taak 2) en het bericht in hun lijst, met afzender (naam leiding) en tijd; herladen toont de berichten weer.
-- [ ] Test (privacy): bericht aan patrouille A komt niet bij patrouille B of in de API van B; bericht aan "alle leiding" komt bij geen enkele patrouille; bericht aan één leiding alleen bij die leiding en de afzender.
-- [ ] Patrouilles kunnen niet sturen (geen invoerveld; API 403).
-- [ ] Afgeronde hike: sturen geeft 409 (endpoint toegevoegd aan `test/archive.readonly.test.js`); berichten worden bij archiveren gewist (Taak 8 wist de tabel `messages` mee zodra die bestaat).
-- [ ] 375 px: chat bruikbaar met schermtoetsenbord open; tikdoelen ≥ 48 px.
+- [x] Leiding kiest ontvanger(s) uit: Alle leiding, Alle patrouilles, Iedereen, een patrouille (lijst), een leiding (lijst van ingelogde leiding met naam); tekst max. 500 tekens. _(keuzelijst "Naar" uit `GET /api/hikes/:id/messages/ontvangers` (alleen aangezette patrouilles; leidingcontacten zonder telefoon); server 400 boven 500 tekens, `maxlength` + teller in de UI; tests `validatie…`, `ontvangerslijst…`; browser 375 px)_
+- [x] Ontvangers zien direct een melding (Taak 2) en het bericht in hun lijst, met afzender (naam leiding) en tijd; herladen toont de berichten weer. _(browser: leiding kreeg toast "Bericht van Bert: …" + bericht in Chat; patrouille Rood toast + teller op Berichten; na herladen beide lijsten terug)_
+- [x] Test (privacy): bericht aan patrouille A komt niet bij patrouille B of in de API van B; bericht aan "alle leiding" komt bij geen enkele patrouille; bericht aan één leiding alleen bij die leiding en de afzender. _(`test/chat.privacy.test.js`, API én socket)_
+- [x] Patrouilles kunnen niet sturen (geen invoerveld; API 403). _(test `patrouilles kunnen niet sturen (403)…`; tabblad Berichten heeft alleen een lijst)_
+- [x] Afgeronde hike: sturen geeft 409 (endpoint toegevoegd aan `test/archive.readonly.test.js`); berichten worden bij archiveren gewist (Taak 8 wist de tabel `messages` mee zodra die bestaat). _(item `chatbericht` in `WIJZIGENDE_ENDPOINTS`; `privacy.js` wist `messages` bij afronden en in de opstartmigratie)_
+- [x] 375 px: chat bruikbaar met schermtoetsenbord open; tikdoelen ≥ 48 px. _(browser 375×420: invoer + Stuur onderaan zichtbaar, nieuwste bericht erboven; vier tabbladen elk 82×48; keuzelijst en Stuur 48 px hoog; `interactive-widget=resizes-content`)_
 
 ### Taak 14: Zes patrouilles — oranje en paars, vakjes per aantal patrouilles
 

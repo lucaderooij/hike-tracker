@@ -21,6 +21,9 @@ const cpRow = (r) => r && {
   routeDistanceM: r.route_distance_m, source: r.source, osmNodeId: r.osm_node_id,
   techniqueLabel: r.technique_label ?? null,
 };
+// Ronde 2 Taak 13: chatbericht naar buiten (nooit een telefoonnummer).
+const messageRow = (r) => r && { id: num(r.id), hikeId: num(r.hike_id), van: { naam: r.van_naam, contactId: r.van_contact_id == null ? null : num(r.van_contact_id) },
+  aan: { soort: r.aan_soort, id: r.aan_id == null ? null : num(r.aan_id), naam: r.aan_naam ?? null }, tekst: r.tekst, at: num(r.at) };
 const teamRow = (r) => r && { id: r.id, hikeId: r.hike_id, name: r.name, color: r.color, code: r.code,
   claimedAt: r.claimed_at ?? null, disabledAt: r.disabled_at ?? null };
 const fixRow = (r) => r && {
@@ -136,7 +139,11 @@ export function createRepo(db) {
       'UPDATE teams SET disabled_at = ? WHERE hike_id = ? AND claimed_at IS NULL AND disabled_at IS NULL').run(at, hikeId).changes),
     getTeamByCode: (code) => teamRow(one('SELECT * FROM teams WHERE code = ?', code)),
     updateTeam: (id, patch) => patchRow('teams', TEAM_COLS, id, patch),
-    deleteTeam: (id) => { db.prepare('DELETE FROM teams WHERE id = ?').run(id); },
+    // Ronde 2 Taak 13: berichten aan dit team gaan mee weg (een hergebruikt team-id mag ze niet zien).
+    deleteTeam: (id) => {
+      db.prepare("DELETE FROM messages WHERE aan_soort = 'patrouille' AND aan_id = ?").run(id);
+      db.prepare('DELETE FROM teams WHERE id = ?').run(id);
+    },
 
     // fixes
     insertFixes(rows) {
@@ -257,6 +264,36 @@ export function createRepo(db) {
         ORDER BY updated_at DESC, id DESC LIMIT 1`, name);
       return r ? { name: r.person_name, phone: r.phone } : null;
     },
+
+    // Ronde 2 Taak 13: chat. Leidingcontacten die bij deze hike horen of nog geen hike hebben (zelfde set als Taak 8 wist).
+    leidingContacten: (hikeId) => all(`SELECT id, person_name FROM contacts WHERE team_id IS NULL AND (hike_id = ? OR hike_id IS NULL)
+      ORDER BY person_name COLLATE NOCASE, id`, hikeId).map((r) => ({ id: num(r.id), naam: r.person_name })),
+    /** Leidingcontact van dit token: id = claim `cid` én zelfde leidingnaam (contact-id's worden na wissen hergebruikt). */
+    leidingContactVoor: (user) => {
+      if (user?.role !== 'leiding' || user.cid == null) return null;
+      const r = one('SELECT id, hike_id, person_name FROM contacts WHERE id = ? AND team_id IS NULL AND leiding_name = ?', user.cid, user.name ?? '');
+      return r ? { id: num(r.id), hikeId: r.hike_id == null ? null : num(r.hike_id), naam: r.person_name } : null;
+    },
+    /** Contact van een teamtoken: alleen als het nog bij dat team hoort. */
+    teamContactVoor: (user) => {
+      const r = user?.cid != null ? one('SELECT person_name, phone FROM contacts WHERE id = ? AND team_id = ?', user.cid, user.teamId ?? -1) : null;
+      return r ? { name: r.person_name, phone: r.phone } : null;
+    },
+    insertMessage: ({ hikeId, vanNaam, vanContactId, aanSoort, aanId, aanNaam, tekst, at }) =>
+      ins(`INSERT INTO messages (hike_id, van_naam, van_contact_id, aan_soort, aan_id, aan_naam, tekst, at) VALUES (?,?,?,?,?,?,?,?)`,
+        hikeId, vanNaam, vanContactId ?? null, aanSoort, aanId ?? null, aanNaam ?? null, tekst, at),
+    getMessage: (id) => messageRow(one('SELECT * FROM messages WHERE id = ?', id)),
+    /** Voor leiding: aan alle leiding, iedereen, aan mij (contact), of door mij gestuurd (contact, anders naam). */
+    messagesVoorLeiding: (hikeId, { contactId = null, naam }) => all(`SELECT * FROM messages WHERE hike_id = ? AND (
+        aan_soort IN ('alle-leiding', 'iedereen')
+        OR (aan_soort = 'leiding' AND aan_id = ?)
+        OR (? IS NOT NULL AND van_contact_id = ?)
+        OR (? IS NULL AND van_contact_id IS NULL AND van_naam = ?))
+      ORDER BY at, id`, hikeId, contactId, contactId, contactId, contactId, naam).map(messageRow),
+    /** Voor een patrouille: alleen aan dit team, alle patrouilles of iedereen. */
+    messagesVoorTeam: (hikeId, teamId) => all(`SELECT * FROM messages WHERE hike_id = ? AND (
+        aan_soort IN ('alle-patrouilles', 'iedereen') OR (aan_soort = 'patrouille' AND aan_id = ?))
+      ORDER BY at, id`, hikeId, teamId).map(messageRow),
 
     // Ronde 2 Taak 8: persoonsgegevens van een hike wissen (bij afronden).
     wisPersoonsgegevens: (hikeId, opts) => wisPersoonsgegevens(db, hikeId, opts),

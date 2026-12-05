@@ -104,7 +104,7 @@ function setWachten(aan) {
   $('wacht').hidden = !aan;
   if (aan) $('pu').hidden = true;
   $('patrol-tabs').hidden = aan;
-  if (aan) { $('view-status').hidden = true; $('view-kaart').hidden = true; }
+  if (aan) { $('view-status').hidden = true; $('view-kaart').hidden = true; $('view-berichten').hidden = true; }
   else if (wasWachten) showView(document.querySelector('#patrol-tabs [aria-selected="true"]')?.dataset.view || 'status');
   renderStatus();
 }
@@ -193,6 +193,7 @@ async function sync() {
     for (const t of data.techniques || []) { addTechnique(t); showTechniqueBanner(t); }
     applyPatrolMap(data.patrolMap !== false);
     applyPowerups(data.powerups || []);
+    laadBerichten();
     connectSocketWhenReady();
     if (!contactChecked) { contactChecked = true; promptContactIfMissing($('contact-prompt')).then((ok) => { if (!ok) contactChecked = false; }); }
   } catch (e) {
@@ -310,6 +311,56 @@ function connectSocketWhenReady() {
   socket.on('connect', () => { if (Date.now() - lastSync > 2000) sync(); });
   socket.on('technique', (t) => { addTechnique(t); showTechniqueBanner(t); });
   socket.on('patrolMap', (m) => applyPatrolMap(m?.patrolMap !== false));
+  socket.on('bericht', (m) => { voegBerichtToe(m); meldBericht(m); });
+}
+
+// ---- Ronde 2 Taak 13: berichten van de leiding (alleen lezen; de server stuurt alleen wat voor dit team is) ----
+let berichten = [];
+let ongelezen = 0;
+let berichtenGeladen = false;
+function zetOngelezen(n) {
+  ongelezen = n;
+  const b = $('berichten-count'); b.hidden = !n; b.textContent = String(n);
+}
+const tijdHM = (ts) => { const d = new Date(ts); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+function renderBerichten() {
+  // Nieuwste bovenaan: er is geen invoerveld, dus het laatste bericht hoort meteen in beeld.
+  $('berichten-lijst').replaceChildren(...[...berichten].reverse().map((m) => {
+    const li = document.createElement('li'); li.className = 'ht-kaart patrouille__bericht';
+    const meta = document.createElement('p'); meta.className = 'patrouille__berichtmeta';
+    const van = document.createElement('strong'); van.textContent = m.van.naam;
+    const t = document.createElement('time'); t.className = 'ht-num'; t.dateTime = new Date(m.at).toISOString(); t.textContent = tijdHM(m.at);
+    meta.append(van, ' · ', t);
+    const p = document.createElement('p'); p.className = 'patrouille__berichttekst'; p.textContent = m.tekst;
+    li.append(meta, p);
+    return li;
+  }));
+  $('berichten-leeg').hidden = berichten.length > 0;
+}
+function voegBerichtToe(m) {
+  if (!m || berichten.some((x) => x.id === m.id)) return false;
+  berichten.push(m); berichten.sort((a, b) => a.at - b.at || a.id - b.id);
+  renderBerichten();
+  return true;
+}
+const gemeld = new Set(); // bericht-id's die al gemeld zijn (socket én poll): nooit twee keer melden of tellen
+function meldBericht(m) {
+  if (gemeld.has(m.id)) return;
+  gemeld.add(m.id);
+  meld(`bericht:${m.id}`, `Bericht van ${m.van.naam}: ${m.tekst}`);
+  if ($('view-berichten').hidden) zetOngelezen(ongelezen + 1);
+}
+async function laadBerichten() {
+  try {
+    const r = await apiFetch('/api/patrol/messages');
+    // Samenvoegen i.p.v. vervangen: een antwoord dat vóór een socketbericht vertrok, poetst dat bericht niet weg.
+    const nieuw = r.berichten.filter((m) => !berichten.some((x) => x.id === m.id));
+    if (!berichtenGeladen) for (const m of r.berichten) gemeld.add(m.id); // eerste keer: alles is al oud
+    for (const m of nieuw) voegBerichtToe(m);
+    // Gemist terwijl de socket weg was: alsnog melden (gemeld-set voorkomt een tweede melding/teller).
+    for (const m of nieuw) meldBericht(m);
+    berichtenGeladen = true;
+  } catch { /* volgende sync opnieuw */ }
 }
 
 /** Uitbreiding Taak 12: afgeronde routetechniek bewaren en (als de kaart open is geweest) permanent tonen. */
@@ -401,8 +452,9 @@ function applyPatrolMap(aan) {
   kaartAan = aan;
   const tab = document.querySelector('#patrol-tabs [data-view="kaart"]');
   if (tab) tab.hidden = !aan;
-  // Alleen Status over → hele tabbalk weg (niet tijdens het wachtscherm, dat beheert de balk zelf).
-  if (!wachten) $('patrol-tabs').hidden = !aan;
+  // Nog maar één tabblad over → hele tabbalk weg (niet tijdens het wachtscherm, dat beheert de balk zelf).
+  // Ronde 2 Taak 13: Berichten is er altijd, dus met de kaart uit blijven Status + Berichten staan.
+  if (!wachten) $('patrol-tabs').hidden = document.querySelectorAll('#patrol-tabs [data-view]:not([hidden])').length <= 1;
   if (!aan && !$('view-kaart').hidden) showView('status');
 }
 
@@ -411,7 +463,9 @@ function showView(view) {
   for (const b of document.querySelectorAll('#patrol-tabs [data-view]')) b.setAttribute('aria-selected', String(b.dataset.view === view));
   $('view-status').hidden = view !== 'status';
   $('view-kaart').hidden = view !== 'kaart';
+  $('view-berichten').hidden = view !== 'berichten';
   if (view === 'kaart') openMap();
+  if (view === 'berichten') zetOngelezen(0);
 }
 
 // ---- Ronde 2 Taak 12: power-ups (F13, K7) ----
