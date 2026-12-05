@@ -160,3 +160,62 @@ test('instelling uit → geen technique-event', () => withServer(async (ctx) => 
   assert.ok(ctx.repo.listHits(ctx.a).some((h) => h.checkpointSeq === 3));
   assert.equal(got.length, 0);
 }));
+
+// Ronde 2 Taak 10: live kaart voor patrouilles als instelling (F12).
+test('patrolMap: standaard aan; uit → track 403 en status meldt patrolMap false; ongeldige waarde 400', () => withServer(async ({ base, repo, get, hikeId, tokA, lei }) => {
+  assert.equal(repo.getHike(hikeId).settings.patrolMap, true);
+  assert.equal((await get('/api/patrol/status', tokA)).body.patrolMap, true);
+  assert.equal((await get('/api/patrol/track', tokA)).status, 200);
+  const patch = (settings) => fetch(`${base}/api/hikes/${hikeId}`, { method: 'PATCH',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${lei}` }, body: JSON.stringify({ settings }) });
+  assert.equal((await patch({ patrolMap: 'nee' })).status, 400);
+  assert.equal((await patch({ patrolMap: false })).status, 200);
+  assert.equal((await get('/api/patrol/status', tokA)).body.patrolMap, false);
+  assert.equal((await get('/api/patrol/track', tokA)).status, 403);
+  assert.equal((await patch({ patrolMap: true })).status, 200);
+  assert.equal((await get('/api/patrol/track', tokA)).status, 200);
+}));
+
+test('patrolMap: oude hike zonder sleutel telt als aan', () => withServer(async ({ get, hikeId, tokA, repo }) => {
+  repo.updateHike(hikeId, { settings: { patrolMap: undefined } }); // JSON laat undefined weg
+  assert.equal((await get('/api/patrol/status', tokA)).body.patrolMap, true);
+  assert.equal((await get('/api/patrol/track', tokA)).status, 200);
+}));
+
+test('patrolMap-event naar de team-rooms bij wijzigen, niet bij andere instellingen', () => withServer(async ({ base, hikeId, tokA, tokB, lei }) => {
+  const conn = (tk) => new Promise((resolve, reject) => {
+    const s = ioc(base, { auth: { token: tk }, transports: ['websocket'], reconnection: false });
+    s.on('connect', () => resolve(s)); s.on('connect_error', reject);
+  });
+  const sa = await conn(tokA), sb = await conn(tokB);
+  const got = [];
+  sa.on('patrolMap', (m) => got.push(['a', m])); sb.on('patrolMap', (m) => got.push(['b', m]));
+  const patch = (settings) => fetch(`${base}/api/hikes/${hikeId}`, { method: 'PATCH',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${lei}` }, body: JSON.stringify({ settings }) });
+  try {
+    await patch({ radiusM: 20 });
+    await patch({ patrolMap: false });
+    await new Promise((r) => setTimeout(r, 200));
+    assert.deepEqual(got.sort(), [['a', { patrolMap: false }], ['b', { patrolMap: false }]]);
+  } finally { sa.close(); sb.close(); }
+}));
+
+test('patrolMap-event: niet bij opslaan met dezelfde waarde, nooit naar leiding', () => withServer(async ({ base, hikeId, tokA, lei }) => {
+  const conn = (tk) => new Promise((resolve, reject) => {
+    const s = ioc(base, { auth: { token: tk }, transports: ['websocket'], reconnection: false });
+    s.on('connect', () => resolve(s)); s.on('connect_error', reject);
+  });
+  const sa = await conn(tokA), sl = await conn(lei);
+  const got = [];
+  sa.on('patrolMap', (m) => got.push(['a', m])); sl.on('patrolMap', (m) => got.push(['leiding', m]));
+  const patch = (settings) => fetch(`${base}/api/hikes/${hikeId}`, { method: 'PATCH',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${lei}` }, body: JSON.stringify({ settings }) });
+  try {
+    assert.equal((await patch({ patrolMap: true })).status, 200); // true → true, zoals beheer bij elke opslag
+    await new Promise((r) => setTimeout(r, 200));
+    assert.deepEqual(got, []);
+    assert.equal((await patch({ patrolMap: false })).status, 200);
+    await new Promise((r) => setTimeout(r, 200));
+    assert.deepEqual(got, [['a', { patrolMap: false }]]);
+  } finally { sa.close(); sl.close(); }
+}));

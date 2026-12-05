@@ -27,6 +27,8 @@ const SETTING_RULES = {
   matchToleranceM: { min: 1, max: 200, msg: 'Matchtolerantie moet tussen 1 en 200 m liggen' },
   // Uitbreiding Taak 12: afgeronde routetechniek tonen aan patrouilles (aan/uit).
   techniqueMarkers: { boolean: true, msg: 'Ongeldige waarde voor routetechniek tonen' },
+  // Ronde 2 Taak 10: live kaart voor patrouilles aan/uit (F12).
+  patrolMap: { boolean: true, msg: 'Ongeldige waarde voor live kaart voor patrouilles' },
 };
 
 export function validateSettings(settings) {
@@ -121,6 +123,10 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
         repo.updateHike(hike.id, patch);
         repo.log(hike.id, actor, 'hike.update', patch, now());
       });
+      // Ronde 2 Taak 10: open patrouilleschermen direct bijwerken (terugval: de poll van /patrol/status, elke 25 s, na een mislukte sync elke 10 s).
+      if (patch.settings && 'patrolMap' in patch.settings && patch.settings.patrolMap !== (hike.settings?.patrolMap !== false)) {
+        realtime?.emitPatrolMap?.(repo.listTeams(hike.id).map((t) => t.id), patch.settings.patrolMap);
+      }
     },
 
     activate(id, actor) {

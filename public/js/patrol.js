@@ -190,6 +190,7 @@ async function sync() {
     applyClock(data.clock, data.serverNow);
     // Ook als de socket weg was bij het behalen: banner voor nog niet geziene markeringen (vlag voorkomt herhaling).
     for (const t of data.techniques || []) { addTechnique(t); showTechniqueBanner(t); }
+    applyPatrolMap(data.patrolMap !== false);
     connectSocketWhenReady();
     if (!contactChecked) { contactChecked = true; promptContactIfMissing($('contact-prompt')).then((ok) => { if (!ok) contactChecked = false; }); }
   } catch (e) {
@@ -306,6 +307,7 @@ function connectSocketWhenReady() {
   socket.on('clock', (msg) => { if (msg?.teamId === teamId) sync(); });
   socket.on('connect', () => { if (Date.now() - lastSync > 2000) sync(); });
   socket.on('technique', (t) => { addTechnique(t); showTechniqueBanner(t); });
+  socket.on('patrolMap', (m) => applyPatrolMap(m?.patrolMap !== false));
 }
 
 /** Uitbreiding Taak 12: afgeronde routetechniek bewaren en (als de kaart open is geweest) permanent tonen. */
@@ -343,9 +345,20 @@ function loadAsset(tag, attrs) {
   });
 }
 
+// Ronde 2 Taak 10-review: kaart zonder spoor gebouwd (offline of kaart net uitgezet) → bij volgende opening opnieuw proberen.
+let trackLoaded = false;
+async function loadTrackLater() {
+  try {
+    const track = await apiFetch('/api/patrol/track');
+    trackLoaded = true;
+    patrolMap?.setTrack(track.fixes);
+    if (lastStatus) { lastFixTs = null; feedMap(lastStatus); }
+  } catch { /* nog steeds niet: volgende keer */ }
+}
+
 /** Leaflet + kaartmodule lui laden; fouten blijven binnen de kaarttab. */
 async function openMap() {
-  if (patrolMap) { patrolMap.invalidate(); return; }
+  if (patrolMap) { patrolMap.invalidate(); if (!trackLoaded) loadTrackLater(); return; }
   try {
     mapLoading ??= (async () => {
       if (!window.L) {
@@ -356,7 +369,7 @@ async function openMap() {
       }
       const { createPatrolMap } = await import('./patrol/map.js');
       let track = null;
-      try { track = await apiFetch('/api/patrol/track'); } catch { /* offline: alleen live fixes */ }
+      try { track = await apiFetch('/api/patrol/track'); trackLoaded = true; } catch { /* offline of kaart net uit: later opnieuw */ }
       // Instelling van de hike (Taak 11-review): zelfde nauwkeurigheidsgrens voor live fixes als op de server.
       const m = createPatrolMap($('patrol-map'), { color: teamColor || undefined, maxAccuracyM: track?.maxAccuracyM });
       if (track) m.setTrack(track.fixes);
@@ -373,7 +386,20 @@ async function openMap() {
   }
 }
 
+/** Ronde 2 Taak 10: leiding zet de live kaart aan/uit. Uit → tabblad Kaart weg (en terug naar Status als die open stond).
+ *  De kaartmodule blijft laadbaar: Taak 12 ("Breng mij terug") kan de eigen positie + één route tonen, ook als dit uit staat. */
+let kaartAan = true;
+function applyPatrolMap(aan) {
+  kaartAan = aan;
+  const tab = document.querySelector('#patrol-tabs [data-view="kaart"]');
+  if (tab) tab.hidden = !aan;
+  // Alleen Status over → hele tabbalk weg (niet tijdens het wachtscherm, dat beheert de balk zelf).
+  if (!wachten) $('patrol-tabs').hidden = !aan;
+  if (!aan && !$('view-kaart').hidden) showView('status');
+}
+
 function showView(view) {
+  if (view === 'kaart' && !kaartAan) view = 'status';
   for (const b of document.querySelectorAll('#patrol-tabs [data-view]')) b.setAttribute('aria-selected', String(b.dataset.view === view));
   $('view-status').hidden = view !== 'status';
   $('view-kaart').hidden = view !== 'kaart';
@@ -396,7 +422,7 @@ window.addEventListener('offline', renderStatus);
 setInterval(() => {
   renderClock();
   renderStatus();
-  if (Date.now() - lastSync >= (syncOk ? 60000 : 10000)) sync();
+  if (Date.now() - lastSync >= (syncOk ? 25000 : 10000)) sync();
 }, 1000);
 resumeIfNeeded();
 renderStatus();

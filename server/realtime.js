@@ -53,5 +53,7 @@ export function createRealtime(io, { verifyToken: verify = verifyToken, secret, 
     // Ronde 2 Taak 1: voortgang "Kruispunten berekenen" ({ hikeId, state, stap, … }); alleen leiding (ook bij concept-hikes).
     emitCompute: (hikeId, job) => io.to('leiding').emit('compute', { hikeId, ...job }),
     emitTechnique: (teamId, payload) => io.to(`team:${teamId}`).emit('technique', payload),
+    // Ronde 2 Taak 10: instelling "Live kaart voor patrouilles" naar de team-rooms van de hike (geen teamgegevens).
+    emitPatrolMap: (teamIds, on) => { if (teamIds.length) io.to(teamIds.map((id) => `team:${id}`)).emit('patrolMap', { patrolMap: on }); },
   };
 }

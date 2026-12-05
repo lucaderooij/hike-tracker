@@ -145,6 +145,7 @@ function render() {
   if (!dirty.has(sf)) {
     for (const k of SETTINGS) if (sf[k]) sf[k].value = hike.settings?.[k] ?? DEFAULTS[k] ?? '';
     sf.techniqueMarkers.checked = !!hike.settings?.techniqueMarkers;
+    sf.patrolMap.checked = hike.settings?.patrolMap !== false; // Ronde 2 Taak 10: standaard aan
   }
   for (const i of sf.elements) if (!i.closest('.ht-info, .ht-info__pop')) i.disabled = finished;
 
@@ -429,6 +430,7 @@ function wireDetail() {
     const settings = {};
     for (const k of SETTINGS) { const v = ev.target[k]?.value; if (v !== '' && v != null) settings[k] = Number(v); }
     settings.techniqueMarkers = ev.target.techniqueMarkers.checked;
+    settings.patrolMap = ev.target.patrolMap.checked;
     if (await api(`/api/hikes/${hikeId}`, { method: 'PATCH', body: { settings } })) {
       say('Instellingen opgeslagen'); dirty.delete(ev.target); await reload();
     }

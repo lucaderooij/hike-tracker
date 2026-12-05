@@ -4,6 +4,8 @@ import { clockState } from '../logic/clock.js';
 import { MAX_FIXES } from '../services/tracking.js';
 
 export const TRACK_MAX_POINTS = 5000;
+// Ronde 2 Taak 10: alleen expliciet false zet de kaart uit (oude hikes hebben de sleutel niet).
+const patrolMapOn = (hike) => hike.settings?.patrolMap !== false;
 
 export function locationsRouter(deps) {
   const r = Router();
@@ -19,10 +21,12 @@ export function locationsRouter(deps) {
     const { team, hike } = req;
     res.json({ team: { id: team.id, name: team.name, color: team.color }, hike: { name: hike.name },
       clock: clockState(deps.repo.listClockEvents(team.id), t), serverNow: t,
-      techniques: deps.tracking.techniquesOf(team, hike, deps.repo.listCheckpoints(hike.id)) });
+      techniques: deps.tracking.techniquesOf(team, hike, deps.repo.listCheckpoints(hike.id)),
+      patrolMap: patrolMapOn(hike) });
   });
   // Uitbreiding Taak 11: eigen gelopen spoor voor de patrouillekaart (uitsluitend fixes van het eigen team).
   r.get('/patrol/track', requireRole('team'), requireActiveTeam, (req, res) => {
+    if (!patrolMapOn(req.hike)) return res.status(403).json({ error: 'De live kaart staat uit' });
     const maxAcc = req.hike.settings?.maxAccuracyM ?? 50;
     const fixes = deps.repo.listFixes({ hikeId: req.hike.id, teamId: req.team.id })
       .filter((f) => f.accuracy == null || f.accuracy <= maxAcc)

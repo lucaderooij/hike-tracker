@@ -324,10 +324,10 @@ partij te downloaden** (vraag dat; niet zelf doen). Downloads van Geofabrik naar
 - Test: `test/patrol.api.test.js`
 
 **Definition of Done:**
-- [ ] Beheer: schakelaar "Live kaart voor patrouilles" (standaard aan) met ⓘ-uitleg.
-- [ ] Uit → het tabblad Kaart is bij patrouilles verdwenen en `/api/patrol/track` geeft 403; aan → zoals nu.
-- [ ] Wijzigen tijdens een actieve hike werkt binnen 30 s zonder dat de patrouille hoeft te herladen (socket-event naar de team-rooms).
-- [ ] Power-up "Breng mij terug" werkt ook als de kaart uit staat (K7, Taak 12).
+- [x] Beheer: schakelaar "Live kaart voor patrouilles" (standaard aan) met ⓘ-uitleg. (browser 375 px: schakelaar aan bij nieuwe hike, ⓘ-pop-up toont uitleg)
+- [x] Uit → het tabblad Kaart is bij patrouilles verdwenen en `/api/patrol/track` geeft 403; aan → zoals nu. (test `patrolMap: standaard aan; uit → track 403…` + browsercontrole)
+- [x] Wijzigen tijdens een actieve hike werkt binnen 30 s zonder dat de patrouille hoeft te herladen (socket-event naar de team-rooms). (test `patrolMap-event naar de team-rooms`; browser: open patrouillescherm op Kaart sprong direct naar Status, tab weg; weer aan → tab terug; terugval: poll van `/patrol/status` elke 25 s, na mislukte sync 10 s)
+- [ ] Power-up "Breng mij terug" werkt ook als de kaart uit staat (K7, Taak 12). → Taak 12
 
 ### Taak 11: Power-ups — server
 

@@ -3,6 +3,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   radiusM: 15, alertMinutes: 5, lookahead: 8, mergeM: 5, maxAccuracyM: 50, matchToleranceM: 12,
   maxSpeedMps: 3, progressSlackM: 75, progressWindowM: 40, startRadiusM: 30, offRouteM: 50, offRouteMinutes: 3,
   techniqueMarkers: false,
+  patrolMap: true, // Ronde 2 Taak 10: live kaart voor patrouilles (ontbreekt bij oude hikes → telt als aan)
 });
 
 const parse = (s) => (s == null ? null : JSON.parse(s));
