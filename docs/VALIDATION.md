@@ -599,3 +599,23 @@ Na een frame (schermafbeelding) werkte alles. Op een zichtbaar scherm speelt dit
 - N2: info-tekst aangepast (beheer.ids-test groen).
 - Uit = oud gedrag: vingerafdrukken a7e1706 groen. 20-runs-telling ongewijzigd (uit 1959/85/0, aan 2012/66/0).
 - `npm test`: 596/596.
+
+### Adaptief afstrepen: vergelijkingstest (2026-12-05)
+
+Gemeten op commit 4cb3914 met `node scripts/vergelijk-adaptief.js --seeds 30 --seeds-b 10 --seeds-c 15 --db <kopie>`. Het script draait in-process de echte tracking en alertLoop, elke run met dezelfde fixes uit en aan; de helpers worden getest in `test/vergelijk-adaptief.test.js`. Hieronder staan alleen totalen: geen echte GPS-data, namen of coördinaten.
+- **Synthetisch** (demoroute Abcoude, 6 looppaden × 9 GPS-ruismodellen × 30 seeds = 2160 patrouille-runs per stand, met grondwaarheid: gepasseerd ≤ 10 m, niet gepasseerd > 30 m):
+  - Gemist: 13,4 % → 9,5 %. Vals afgestreept: 60 → 105 (3,2 % → 5,5 %).
+  - Valse "van de route"-meldingen: 30 → 4, terechte 183 → 178, gemiste episodes 0 → 0.
+  - Rekentijd: ± 0,5 ms per fix, bij uit en aan.
+- **Goede GPS** (3–6 m), en GPS met een te lage gemelde accuracy (bos, vaste 4 m) of losse uitschieters: uit en aan geven identieke of vrijwel identieke uitkomsten. Een goede telefoon in een gemengde hike heeft dus geen nadeel.
+- **Slechte GPS (15–30 m)**:
+  - gemist ± 20 % → ± 8 %;
+  - vals afgestreept bij afsnijden 3 → 7 en bij een parallel pad op 15–40 m 8 → 19 (van 42);
+  - klokstart binnen ± 30 s 60 % → 40 % (pad 1). Oorzaak: cp 0 ligt 38 m van de start; "aan" streept het al af tijdens het wachten en de terugval-start start de klok te vroeg (gepaard 13 × slechter, 2 × beter);
+  - "aan" mist ook checkpoints die "uit" wel afstreept (G2 49–88, G3 12–30 per 30 runs), vooral door de ruimere routematch (zonder adaptieve match bij G2 pad 1: 27 → 3).
+- Kanttekeningen: het totaal hangt af van de mix van modellen (G2 telt dubbel via G6). "Goede telefoon geen nadeel" volgt uit de formule en is alleen op totalen gecontroleerd. Het parallelle pad heeft maar 42 niet-gepasseerde checkpoints; valse hits tot ± 60 m via de "before"-regel. In G0–G3 klopt de gemelde accuracy precies (het beste geval voor "aan"); een te pessimistische accuracy is niet getest.
+- **Echte hikes 1 en 2**: identiek, op één extra hit bij "aan" na (patrouille 3 van hike 2). Die is waarschijnlijk terecht: de segmentregel over een gat van 206 s tussen twee fixes op de route, op 16,0 m van het checkpoint; met "uit" streept hetzelfde segment seq 33–35 af. De replay speelt geen handmatige klokacties af, dus klok en meldingen van deel B zijn niet die uit productie. Op verslechterde echte sporen zie je hetzelfde beeld als synthetisch.
+- **Gevoeligheid** (± 50 %): minder missen kost altijd meer vals afstrepen. Met rMax 16,8 m is er geen extra vals afstrepen, maar ook weinig winst (± 20 m is niet gemeten). Met een niet-adaptieve routematch: 8,1 % gemist en 27 vals (basis 7,3 % / 39, uit 10,4 % / 15).
+- **Beperking**: een fix zonder accuracy wordt al bij binnenkomst weggegooid (`cleanFixes`), dus het model met null-accuracy test alleen "minder fixes".
+- **Advies**: standaard uit laten. Aan alleen bij bekende slechte telefoons, niet in de wedstrijdmodus. Afstemopties: routematch niet adaptief, k 0,5 of een lagere rMax.
+- `npm test` is groen.
