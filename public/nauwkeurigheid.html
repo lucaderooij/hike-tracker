@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="nl" data-theme="dag">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e8ebdc">
+  <title>Hike Tracker - Nauwkeurigheidskaart</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/css/bospad.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/beheer.css">
+  <link rel="stylesheet" href="/css/nauwkeurigheid.css">
+</head>
+<body class="ht bh">
+  <header class="ht-balk bh-balk">
+    <a href="/beheer.html" class="bh-logo" aria-label="Hike Tracker — beheer"><span data-logo></span></a>
+    <h1 class="ht-balk__titel">Nauwkeurigheidskaart</h1>
+  </header>
+  <main class="bh-main">
+    <section class="ht-kaart">
+      <div class="ht-kaart__kop"><span data-icon="kaart"></span><h2 class="ht-kaart__titel">Hoe nauwkeurig is de GPS?</h2></div>
+      <ul class="nk-uitleg">
+        <li>Deze kaart groeit met elke afgeronde hike.</li>
+        <li>Hij toont alleen samengevoegde, anonieme gegevens.</li>
+        <li>Een vak verschijnt pas als er genoeg metingen zijn van verschillende patrouilles.</li>
+      </ul>
+      <p id="nk-hikes" class="ht-muted nk-hikes">Laden…</p>
+    </section>
+    <section class="ht-kaart">
+      <div class="nk-schakel">
+        <div class="ht-segment" role="tablist" aria-label="Soort nauwkeurigheid">
+          <button type="button" class="ht-segment__tab" role="tab" id="nk-gemeld" data-soort="gemeld" aria-selected="true">Gemeld door telefoon</button>
+          <button type="button" class="ht-segment__tab" role="tab" id="nk-gemeten" data-soort="gemeten" aria-selected="false">Gemeten langs de weg</button>
+        </div>
+        <span data-info="Gemeld door telefoon: hoe nauwkeurig de telefoon zelf zegt dat hij is. Gemeten langs de weg: hoe ver de locatie echt van de gelopen weg lag. Dat laatste laat ook zien of een telefoon zichzelf te goed inschat." data-titel="Gemeld of gemeten"></span>
+      </div>
+      <p id="nk-leeg" class="ht-muted nk-leeg" hidden>Nog te weinig gegevens. Na een paar hikes vult de kaart zich.</p>
+      <div id="nk-kaart" class="nk-kaart" role="region" aria-label="Kaart met vakken"></div>
+      <p id="nk-gekozen" class="nk-gekozen" aria-live="polite">Tik op een vak voor meer uitleg.</p>
+      <h3 class="bh-acc__sub nk-legenda-kop">Legenda: de helft van de metingen was nauwkeuriger dan</h3>
+      <ul id="nk-legenda" class="nk-legenda"></ul>
+    </section>
+  </main>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="/js/nauwkeurigheid.js"></script>
+</body>
+</html>

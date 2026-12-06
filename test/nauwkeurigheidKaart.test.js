@@ -75,7 +75,8 @@ test('voegSamen telt een team per vak één keer; zichtbaar pas bij ≥ 3 bijdra
   assert.equal(zichtbaar(cel), true);
   assert.equal(zichtbaar({ bijdragen: 5, n: 29 }), false);
   assert.equal(zichtbaar({ bijdragen: 3, n: 30 }), true);
-  assert.deepEqual(Object.keys(celVoorApi(cel)).sort(), ['gemeld', 'gemeten', 'lat', 'lon', 'n']);
+  assert.deepEqual(Object.keys(celVoorApi(cel)).sort(), ['gemeld', 'gemeten', 'lat', 'lon', 'n', 'p']);
+  assert.equal(celVoorApi(cel).p, 3, 'p = aantal patrouille-bijdragen');
   assert.deepEqual(celVoorApi(cel).gemeld, [100, 0, 0, 0, 0]);
   assert.equal(celVoorApi(cel).gemeten, null);
 });

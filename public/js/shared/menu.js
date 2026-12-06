@@ -6,12 +6,13 @@ const LINKS = [
   { id: 'live', href: '/leiding.html', icoon: 'kaart', tekst: 'Live kaart' },
   { id: 'beheer', href: '/beheer.html', icoon: 'instellingen', tekst: 'Beheer' },
   { id: 'archief', href: '/archief.html', icoon: 'archief', tekst: 'Archief' },
+  { id: 'nauwkeurigheid', href: '/nauwkeurigheid.html', icoon: 'locatie', tekst: 'Nauwkeurigheidskaart' },
 ];
 
 /**
  * Bouwt de menuknop (drie streepjes + "Menu") achteraan in de kopbalk.
  * @param {HTMLElement} kopbalk
- * @param {{ actief: 'live'|'beheer'|'archief', schakelaars?: HTMLElement[] }} opties
+ * @param {{ actief: 'live'|'beheer'|'archief'|'nauwkeurigheid', schakelaars?: HTMLElement[] }} opties
  *   schakelaars: bestaande elementen (bv. Geluid, Deel mijn locatie) die onder de links in het menu worden gezet.
  * @returns {HTMLDetailsElement}
  */

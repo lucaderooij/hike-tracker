@@ -1,0 +1,22 @@
+/* Ronde 4 Taak 5: nauwkeurigheidskaart. Balk, main en kaarten uit beheer.css; alleen tokens uit bospad.css. */
+.nk-uitleg { margin: 0 0 var(--ruimte-3); padding-left: 1.2em; display: grid; gap: var(--ruimte-1); }
+.nk-hikes { margin: 0; }
+.nk-schakel { display: flex; align-items: center; gap: var(--ruimte-2); margin-bottom: var(--ruimte-3); }
+.nk-schakel .ht-segment { flex: 1 1 auto; min-width: 0; }
+.nk-schakel .ht-segment__tab { white-space: normal; text-align: center; line-height: 18px; }
+.nk-leeg { margin: 0 0 var(--ruimte-3); }
+.nk-kaart { height: 60vh; min-height: 320px; border-radius: var(--radius-m); border: 1px solid var(--lijn); }
+.nk-gekozen { margin: var(--ruimte-3) 0 0; min-height: 1.5em; font-weight: 700; }
+.nk-legenda-kop { margin-top: var(--ruimte-4); }
+.nk-legenda { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ruimte-2); }
+.nk-legenda li { display: flex; align-items: center; gap: var(--ruimte-2); }
+.nk-blok { width: 20px; height: 20px; border-radius: var(--radius-s); flex: none; opacity: .75; border: 1px solid var(--inkt); }
+.nk-b0 { background: var(--goed); }
+.nk-b1 { background: var(--mos); }
+.nk-b2 { background: var(--let-op); }
+.nk-b3 { background: var(--team-oranje); }
+.nk-b4 { background: var(--fout); }
+/* Kaartknoppen hier 48 px (tikdoel), de rest van de app houdt 44 px. */
+.nk-kaart .leaflet-bar a { width: 48px; height: 48px; line-height: 48px; }
+.nk-kaart .leaflet-control-layers-toggle { width: 48px; height: 48px; }
+.nk-kaart .leaflet-control-layers-list label > :is(span, div) { min-height: 48px; }

@@ -89,18 +89,20 @@ test('afronden verwerkt de hike één keer; sleuteltest; vak met 2 bijdragen onz
     assert.equal(r.body.hikes, 1);
     assert.equal(r.body.vakken.length, 1, 'alleen vak A; vak B (2 bijdragen, 40 metingen) ontbreekt');
     const v = r.body.vakken[0];
-    assert.deepEqual({ lat: v.lat, lon: v.lon, n: v.n }, { lat: A.lat, lon: A.lon, n: 45 });
+    assert.deepEqual({ lat: v.lat, lon: v.lon, n: v.n, p: v.p }, { lat: A.lat, lon: A.lon, n: 45, p: 3 });
     assert.deepEqual(v.gemeld, [67, 33, 0, 0, 0]);
     assert.deepEqual(v.gemeten, [100, 0, 0, 0, 0]);
     const cellB = db.prepare('SELECT bijdragen, n FROM nk_cel WHERE sleutel = ?').get(B.sleutel);
     assert.deepEqual({ ...cellB }, { bijdragen: 2, n: 40 }, 'vak B bestaat wel, met 2 bijdragen');
 
     // Sleuteltest: alleen deze sleutels, nergens id's, tijden of namen.
-    assert.deepEqual([...alleSleutels(r.body)].sort(), ['celM', 'gemeld', 'gemeten', 'hikes', 'lat', 'lon', 'n', 'vakken']);
+    assert.deepEqual([...alleSleutels(r.body)].sort(), ['celM', 'gemeld', 'gemeten', 'hikes', 'lat', 'lon', 'n', 'p', 'vakken']);
     const tekst = JSON.stringify(r.body);
     assert.doesNotMatch(tekst, /hike_?id|team|ts|naam|name|Geheime|Patrouille|Anna|bijdragen|sleutel|verwerkt/i);
     assert.ok(alleGetallen(r.body).every((x) => x < 1e9), 'geen tijdstempels');
-    assert.ok(!alleGetallen(r.body).some((x) => teams.includes(x) && x !== 1 && x !== 50), 'geen team-id');
+    // p is een opgeteld aantal (3 patrouilles) en kan toevallig gelijk zijn aan een team-id; los gecontroleerd hierboven.
+    const zonderP = { ...r.body, vakken: r.body.vakken.map(({ p, ...rest }) => rest) };
+    assert.ok(!alleGetallen(zonderP).some((x) => teams.includes(x) && x !== 1 && x !== 50), 'geen team-id');
 
     // Dubbel: tweede keer afronden mag niet, opnieuw verwerken/inhalen (opnieuw opstarten) verandert niets.
     assert.equal((await call('POST', `/api/hikes/${hikeId}/finish`)).status, 409);

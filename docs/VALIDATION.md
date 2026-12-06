@@ -674,3 +674,12 @@ Gemeten op commit 4cb3914 met `node scripts/vergelijk-adaptief.js --seeds 30 --s
 - Opstarten van de server (`PORT=3001`, eigen `DATA_DIR` met een kopie): migratie zonder fouten, log "2 hike(s) verwerkt in 307 ms".
 - In hike 2 is de klok pas na de laatste fix gestart en gestopt; zonder terugval (zie DECISIONS) leverde die hike 0 metingen op.
 - Fixronde 1 (achtergrond, kopie opnieuw): hike 1 100 ms, hike 2 215 ms in totaal (met pauzes); **langste blokkade door één patrouille 88 ms** (1682 fixes). Schatting 150 patrouilles × 4 uur (± 4800 fixes per patrouille, ongeveer lineair): ± 250 ms per patrouille als langste blokkade, ± 40 s totale rekentijd op de achtergrond; `POST /finish` wacht daar niet op. Na hernummeren bij verwijderen wordt een nieuwe hike met hetzelfde id wel verwerkt (test).
+
+## Ronde 4 — Taak 5 (pagina nauwkeurigheidskaart)
+
+- `npm test` 639/639 (nieuw: `test/mediaanBand.test.js` 4 tests; `p` in de sleuteltest en `celVoorApi`; pagina in `test/pages.test.js`).
+- Lokale server poort 3001 op een kopie van de productiedatabase (scratchpad): inhalen verwerkte 2 hikes; API gaf 9 zichtbare vakken (p 3–4), allemaal met "gemeten".
+- Ingebouwde browser, 375 × 812: 9 vakken zichtbaar, echte tik op een vak geeft "± X m nauwkeurig (mediaan), N metingen van 4 patrouilles", schakelaar zet `aria-selected` om en kleurt de vakken opnieuw, horizontale scroll 0, geen tikdoel < 48 px (kaartknoppen 48 px).
+- Desktop (883 px breed): idem; menu toont "Nauwkeurigheidskaart" met `aria-current=page`, links 48 px hoog.
+- Beheer (concepthike op de kopie): knop "Bekijk de nauwkeurigheidskaart" 261 × 48 px.
+- Zonder token → doorgestuurd naar `/`. Lege database: "De kaart bestaat uit 0 afgeronde hikes." en "Nog te weinig gegevens. Na een paar hikes vult de kaart zich."; 0 vakken.

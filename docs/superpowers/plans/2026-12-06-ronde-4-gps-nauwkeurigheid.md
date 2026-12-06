@@ -421,20 +421,20 @@ Uitgangspunt: commit `1fcea10`+, `npm test` 596/596, service worker lokaal `ht-s
 **Interfaces:** consumes `GET /api/nauwkeurigheid/kaart` uit taak 4.
 
 **Definition of Done:**
-- [ ] Een Leaflet-kaart met de vakken als gekleurde vierkanten in 5 kleuren voor de banden (≤ 5, 5–10, 10–20, 20–50, > 50 m). Kleuren uit het design system; per vak de mediaanband.
+- [x] Een Leaflet-kaart met de vakken als gekleurde vierkanten in 5 kleuren voor de banden (≤ 5, 5–10, 10–20, 20–50, > 50 m). Kleuren uit het design system; per vak de mediaanband. — `--goed/--mos/--let-op/--team-oranje/--fout`; `mediaanBand` getest (`test/mediaanBand.test.js` 4/4); API geeft `p` per vak
   - Legenda in B1.
   - Tik op een vak → "± 8 m nauwkeurig (mediaan), 240 metingen van 5 patrouilles" (gemeten of gemeld volgens de schakelaar).
-- [ ] Schakelaar "Gemeld door telefoon" / "Gemeten langs de weg", met een `data-info` die het verschil in B1 uitlegt.
-- [ ] Bovenaan een korte uitleg:
+- [x] Schakelaar "Gemeld door telefoon" / "Gemeten langs de weg", met een `data-info` die het verschil in B1 uitlegt.
+- [x] Bovenaan een korte uitleg:
   - "Deze kaart groeit met elke afgeronde hike.
   - Hij toont alleen samengevoegde, anonieme gegevens.
   - Een vak verschijnt pas als er genoeg metingen zijn van verschillende patrouilles."
   
   Daaronder het aantal hikes waaruit de kaart bestaat.
-- [ ] Lege stand: "Nog te weinig gegevens. Na een paar hikes vult de kaart zich."
-- [ ] Te bereiken via het menu (leiding) en via een link in het GPS-overzicht van beheer. Zonder login → doorsturen naar de login.
-- [ ] Browsercontrole op 375 px en desktop met de gegevens van de kopie op poort 3001: vakken zichtbaar, tik werkt, schakelaar werkt, geen horizontale scroll, tikdoelen ≥ 48 px. Screenshots alleen in de scratchpad.
-- [ ] Cacheversie van `sw.js` verhoogd; `npm test` groen. Commit `feat(kaart): pagina …` en push.
+- [x] Lege stand: "Nog te weinig gegevens. Na een paar hikes vult de kaart zich."
+- [x] Te bereiken via het menu (leiding) en via een link in het GPS-overzicht van beheer. Zonder login → doorsturen naar de login. — menu-link (actief), knop in beheer 48 px, zonder token → `/`
+- [x] Browsercontrole op 375 px en desktop met de gegevens van de kopie op poort 3001: vakken zichtbaar, tik werkt, schakelaar werkt, geen horizontale scroll, tikdoelen ≥ 48 px. Screenshots alleen in de scratchpad. — 9 vakken, echte tik + schakelaar, scrollX 0, geen tikdoel < 48 px (375 px en 883 px); lege stand op lege database
+- [x] Cacheversie van `sw.js` verhoogd; `npm test` groen. Commit `feat(kaart): pagina …` en push. — `ht-shell-v49`, `npm test` 639/639; push door de controller
 
 ### Taak 6: Onderzoek — risicocheckpoints (H6)
 **Onderzoeksvragen:**

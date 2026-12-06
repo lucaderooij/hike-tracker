@@ -121,7 +121,7 @@ const pcts = (xs) => {
   return s ? xs.map((x) => Math.round((100 * x) / s)) : null;
 };
 
-/** Vorm voor de API: alleen midden, aantal en percentages; nooit bijdragen, sleutels of iets anders. */
+/** Vorm voor de API: alleen midden, aantal, aantal patrouille-bijdragen (p, Taak 5) en percentages; nooit sleutels of iets anders. */
 export function celVoorApi(cel) {
-  return { lat: cel.lat, lon: cel.lon, n: cel.n, gemeld: pcts(cel.gemeld) ?? BANDEN.map(() => 0), gemeten: pcts(cel.gemeten) };
+  return { lat: cel.lat, lon: cel.lon, n: cel.n, p: cel.bijdragen, gemeld: pcts(cel.gemeld) ?? BANDEN.map(() => 0), gemeten: pcts(cel.gemeten) };
 }
