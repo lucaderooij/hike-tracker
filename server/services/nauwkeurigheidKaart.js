@@ -122,7 +122,7 @@ export function createNauwkeurigheidKaart({ repo, now = Date.now }) {
     return { verwerkt };
   }
 
-  /** Antwoord voor de API: alleen zichtbare vakken, zonder sleutels, aantallen bijdragen, tijden of id's. */
+  /** Antwoord voor de API: alleen zichtbare vakken, zonder sleutels, tijden of id's; wel `p` (aantal patrouille-bijdragen, opgeteld, ≥ 3) voor de tiktekst. */
   function kaart() {
     return { vakken: repo.nkCellen().filter(zichtbaar).map(celVoorApi), hikes: repo.nkAantalHikes(), celM: CEL_M };
   }

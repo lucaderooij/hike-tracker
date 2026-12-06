@@ -18,6 +18,8 @@ Nieuwe machine: kopieer `.env.example` naar `.env` en vul beide waarden in (de c
 
 Zet **nooit** `OVERPASS_FILE` in `.env`: dat is alleen voor ontwikkeling (de server leest dan vaste testdata).
 
+Zet **nooit** `HT_GPS_ADAPTIEF` in `.env`: dan wordt adaptief afstrepen zichtbaar en actief (H11).
+
 **Kies een sterke leidingcode.** Er is geen rate limiting op de login; iedereen op internet kan codes proberen.
 Gebruik minstens 12 willekeurige tekens of 4 willekeurige woorden. Een code als `scouting2026` is onveilig.
 
@@ -53,7 +55,11 @@ git pull
 git status                          # moet schoon zijn ("nothing to commit, working tree clean")
 docker compose up -d --build
 docker compose ps
+docker compose exec hike-tracker printenv HT_GPS_ADAPTIEF   # moet niets tonen (H11)
 ```
+
+De eerste start na de update met de nauwkeurigheidskaart verwerkt alle afgeronde hikes op de achtergrond; in
+`docker compose logs --tail 100` staat dan `Nauwkeurigheidskaart: N hike(s) verwerkt in X ms`.
 
 De database staat in het volume `hike-tracker_hike-data` en blijft behouden.
 **Nooit** `docker compose down -v` gebruiken: `-v` verwijdert het volume en dus alle hikes.

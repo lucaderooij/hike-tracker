@@ -187,7 +187,7 @@ function startVolgWatch() {
   volgWatch = navigator.geolocation.watchPosition(
     (p) => {
       locatieGeweigerd = false; mapApi.volgPositie({ lat: p.coords.latitude, lon: p.coords.longitude });
-      telCheck?.bijUpdate({ lat: p.coords.latitude, lon: p.coords.longitude, ts: p.timestamp || Date.now() });
+      telCheck?.bijUpdate({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy, ts: p.timestamp || Date.now() });
     },
     (e) => { if (e.code === 1) { locatieGeweigerd = true; stopVolgWatch(); mapApi.stopVolgen(); volgMelding(); } },
     { enableHighAccuracy: true, maximumAge: 0 });

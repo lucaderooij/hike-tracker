@@ -739,3 +739,11 @@ Gemeten op commit 4cb3914 met `node scripts/vergelijk-adaptief.js --seeds 30 --s
 - `docker-compose.yml` zet de vlag niet (alleen `env_file: .env`; ook `.env` bevat geen `HT_GPS_ADAPTIEF`).
 - Volledige suite (`laag.mjs`, `--test-concurrency=4`): 679/679 groen. Cacheversie `ht-shell-v49` → `v50` (beheer.html en beheer.js gewijzigd).
 - Browsercontrole op 375 px (controller, ingebouwde browser, lokaal :3001 met eigen DATA_DIR): zonder vlag staat de rij "Afstrepen aanpassen aan de GPS" op `display:none` en geeft `GET /api/hikes/1` `functies.gpsAdaptief=false`; met `HT_GPS_ADAPTIEF=1` is de rij zichtbaar (label 48 px hoog, 267 px breed, past binnen 375 px) en `functies.gpsAdaptief=true`. Server daarna gestopt.
+
+## Ronde 4 — eindreview fixgolf (2026-12-07)
+
+- RED: 3 nieuwe tests faalden vóór de fix (`band 0 … "5 m of beter"`, `gpsTraag: stilstaan met één verre uitschieter`, `meldingTeksten: … 5 %`); de test "echt traag lopen met nauwkeurigheid" was al groen (blijft gelden).
+- GREEN: `test/telefoonCheck.test.js` + `test/mediaanBand.test.js` 18/18.
+- Volledige suite (lage prioriteit, `--test-concurrency=4`): 683/683 groen.
+- Legenda: kop "Legenda: hoe nauwkeurig de helft van de metingen was", banden "5 m of beter" … "meer dan 50 m (onnauwkeurig)" plus grijs blok "Nog niet gemeten langs de weg" (`--stil`). Browsercontrole op 375 px door de controller.
+- `HT_GPS_ADAPTIEF`-waarschuwing in `docs/DEPLOY.md` en `.env.example`; controle `docker compose exec hike-tracker printenv HT_GPS_ADAPTIEF` (moet leeg zijn). Cache `ht-shell-v51`.

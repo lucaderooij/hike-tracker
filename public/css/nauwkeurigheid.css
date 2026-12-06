@@ -16,6 +16,7 @@
 .nk-b2 { background: var(--let-op); }
 .nk-b3 { background: var(--team-oranje); }
 .nk-b4 { background: var(--fout); }
+.nk-stil { background: var(--stil); opacity: .4; } /* zelfde kleur als grijze vakken (--stil, vulling 0,25) */
 /* Kaartknoppen hier 48 px (tikdoel), de rest van de app houdt 44 px. */
 .nk-kaart .leaflet-bar a { width: 48px; height: 48px; line-height: 48px; }
 .nk-kaart .leaflet-control-layers-toggle { width: 48px; height: 48px; }

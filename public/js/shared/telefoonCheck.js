@@ -5,6 +5,7 @@
 
 export const TRAAG_VENSTER_MS = 3 * 60000;
 const TRAAG_AFSTAND_M = 100;
+const TRAAG_MAX_ACC_M = 50; // fixes die zelf onnauwkeuriger zijn tellen niet mee
 const TRAAG_MEDIAAN_MS = 15000;
 const FPS_VENSTER_MS = 2000;
 const FPS_STEEKPROEF_MS = 45000; // één venster van 2 s per 45 s (geen doorlopende rAF-lus: scheelt batterij)
@@ -36,14 +37,18 @@ function afstandM(a, b) {
 /**
  * GPS komt traag binnen: pagina zichtbaar, in de laatste 3 minuten > 100 m verplaatst (verste punt vanaf het eerste,
  * zodat ruis bij stilstaan niet optelt) en de mediaan tussen updates > 15 s. Stilstaan geeft dus nooit "traag".
+ * Eindreview: fixes met accuracy > 50 m tellen niet mee, afstand min eigen accuracy, en het op één na verste punt
+ * moet > 100 m liggen — één uitschieter bij stilstaan geeft dus geen melding.
  */
 export function gpsTraag(updates, { zichtbaar } = {}) {
   if (!zichtbaar || !updates?.length) return false;
   const laatste = updates.at(-1).ts;
   const venster = updates.filter((u) => u.ts >= laatste - TRAAG_VENSTER_MS);
   if (venster.length < 3) return false;
-  const verst = Math.max(...venster.map((u) => afstandM(venster[0], u)));
-  if (verst <= TRAAG_AFSTAND_M) return false;
+  const goed = venster.filter((u) => !(u.accuracy > TRAAG_MAX_ACC_M));
+  if (goed.length < 3) return false;
+  const afst = goed.map((u) => afstandM(goed[0], u) - (u.accuracy ?? 0)).sort((a, b) => b - a);
+  if (afst[1] <= TRAAG_AFSTAND_M) return false; // op één na verste punt
   const gaten = venster.slice(1).map((u, i) => u.ts - venster[i].ts).sort((a, b) => a - b);
   const m = gaten.length % 2 ? gaten[(gaten.length - 1) / 2] : (gaten[gaten.length / 2 - 1] + gaten[gaten.length / 2]) / 2;
   return m > TRAAG_MEDIAAN_MS;
@@ -51,7 +56,7 @@ export function gpsTraag(updates, { zichtbaar } = {}) {
 
 /** Meldingteksten (B1) voor het eigen scherm; '' = oorzaak weg (melding sluiten). Zelfde tekst voor patrouille en leiding. */
 export function meldingTeksten(s = {}) {
-  const pct = Math.round((s.batterijNiveau ?? 0) * 100);
+  const pct = Math.round((s.batterijNiveau ?? 0) * 20) * 5; // stappen van 5 %: niet bij elke procent een nieuwe melding
   return {
     batterij: s.batterijLaag ? `Je batterij is bijna leeg (${pct} %). De telefoon gebruikt de GPS dan minder vaak. Laad hem op of zet batterijbesparing uit.` : '',
     energie: s.energieModus ? 'Batterijbesparing staat misschien aan. Dat kan de GPS minder nauwkeurig maken. Zet hem uit als dat kan.' : '',
@@ -84,7 +89,7 @@ const zichtbaarNu = () => globalThis.document?.visibilityState !== 'hidden';
 
 /**
  * Gedeelde browserkoppeling. Leest de Battery API (als die er is), meet de fps alleen terwijl de pagina zichtbaar is,
- * en krijgt GPS-updates via bijUpdate(pos) met pos = { lat, lon, ts? }. onWijziging(stand) bij elke verandering.
+ * en krijgt GPS-updates via bijUpdate(pos) met pos = { lat, lon, ts?, accuracy? }. onWijziging(stand) bij elke verandering.
  */
 export function startTelefoonCheck({ onWijziging = () => {} } = {}) {
   const isIos = isIosApparaat();
@@ -153,7 +158,7 @@ export function startTelefoonCheck({ onWijziging = () => {} } = {}) {
       if (gestopt || pos?.lat == null || !zichtbaarNu()) return;
       const ts = pos.ts ?? Date.now();
       if (updates.length && ts <= updates.at(-1).ts) return;
-      updates.push({ ts, lat: pos.lat, lon: pos.lon });
+      updates.push({ ts, lat: pos.lat, lon: pos.lon, accuracy: pos.accuracy });
       updates = updates.filter((u) => u.ts >= ts - TRAAG_VENSTER_MS);
       controleer();
     },

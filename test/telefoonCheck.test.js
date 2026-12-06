@@ -66,3 +66,24 @@ test('energieUitVensters: pas na twee vensters op rij rond 30 beelden/s, alleen 
   assert.equal(energieUitVensters([30, 30], false), false);
   assert.equal(energieUitVensters([], true), false);
 });
+
+// Eindreview ronde 4: één uitschieter bij stilstaan mag geen "traag" geven; batterijtekst in stappen van 5 %.
+test('gpsTraag: stilstaan met één verre uitschieter (iPhone, weinig updates) is niet traag', () => {
+  const p = pad(6, 30, 0.000005);
+  p[3] = { ...p[3], lat: 52.0015 }; // ± 165 m sprong, één punt
+  assert.equal(gpsTraag(p, { zichtbaar: true }), false);
+  const q = pad(6, 30, 0.000005).map((u) => ({ ...u, accuracy: 10 }));
+  q[3] = { ...q[3], lat: 52.002, accuracy: 120 }; // onnauwkeurige fix telt niet mee
+  assert.equal(gpsTraag(q, { zichtbaar: true }), false);
+});
+test('gpsTraag: echt traag lopen met nauwkeurigheid erbij blijft traag', () => {
+  const p = pad(9, 20, 0.000169).map((u) => ({ ...u, accuracy: 8 }));
+  assert.equal(gpsTraag(p, { zichtbaar: true }), true);
+});
+test('meldingTeksten: batterijpercentage afgerond op 5 % (geen nieuwe melding bij elke procent)', () => {
+  const a = meldingTeksten({ batterijLaag: true, batterijNiveau: 0.19 }).batterij;
+  const b = meldingTeksten({ batterijLaag: true, batterijNiveau: 0.18 }).batterij;
+  assert.equal(a, b);
+  assert.match(a, /\(20 %\)/);
+  assert.match(meldingTeksten({ batterijLaag: true, batterijNiveau: 0.17 }).batterij, /\(15 %\)/);
+});

@@ -30,13 +30,18 @@ let map = null;
 let laag = null;
 let gekozen = null;
 
+const LEGENDA_TEKST = ['5 m of beter', ...BAND_LABELS.slice(1, -1), 'meer dan 50 m (onnauwkeurig)'];
+
+function legendaRegel(klasse, tekst) {
+  const li = document.createElement('li');
+  const blok = document.createElement('span'); blok.className = `nk-blok ${klasse}`; blok.setAttribute('aria-hidden', 'true');
+  li.append(blok, tekst);
+  return li;
+}
+
 function legenda() {
-  $('nk-legenda').replaceChildren(...BAND_LABELS.map((t, i) => {
-    const li = document.createElement('li');
-    const blok = document.createElement('span'); blok.className = `nk-blok nk-b${i}`; blok.setAttribute('aria-hidden', 'true');
-    li.append(blok, i === BAND_LABELS.length - 1 ? 'meer dan 50 m (onnauwkeurig)' : t);
-    return li;
-  }));
+  $('nk-legenda').replaceChildren(...LEGENDA_TEKST.map((t, i) => legendaRegel(`nk-b${i}`, t)),
+    legendaRegel('nk-stil', 'Nog niet gemeten langs de weg'));
 }
 
 function maakKaart() {

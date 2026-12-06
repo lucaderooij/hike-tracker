@@ -37,3 +37,9 @@ test('teksten', () => {
   assert.equal(vakTekst({ n: 40, p: 3, gemeld: [100, 0, 0, 0, 0], gemeten: null }, 'gemeten'),
     'Nog niet gemeten langs de weg, 40 metingen van 3 patrouilles');
 });
+
+test('band 0 geeft geen schijnprecisie: "5 m of beter"', () => {
+  assert.equal(mediaanTekst([100, 0, 0, 0, 0]), '5 m of beter');
+  assert.equal(vakTekst({ n: 40, p: 3, gemeld: [80, 20, 0, 0, 0] }, 'gemeld'),
+    '5 m of beter nauwkeurig (mediaan), 40 metingen van 3 patrouilles');
+});

@@ -29,10 +29,11 @@ export function mediaanMeters(pct) {
   return Math.round(onder + deel * (BANDEN[i] - onder));
 }
 
-/** "± 8 m" of "meer dan 50 m"; null zonder metingen. */
+/** "± 8 m", "5 m of beter" (band 0: geen schijnprecisie) of "meer dan 50 m"; null zonder metingen. */
 export function mediaanTekst(pct) {
   const i = mediaanBand(pct);
   if (i == null) return null;
+  if (i === 0) return '5 m of beter';
   const m = mediaanMeters(pct);
   return m == null ? 'meer dan 50 m' : `± ${m} m`;
 }
@@ -45,6 +46,7 @@ export function vakTekst(vak, soort) {
   const pct = vak[soort];
   const i = mediaanBand(pct);
   if (i == null) return `Nog niet gemeten langs de weg, ${staart}`;
+  if (i === 0) return `5 m of beter nauwkeurig (mediaan), ${staart}`;
   const m = mediaanMeters(pct);
   return m == null ? `Minder nauwkeurig dan 50 m (mediaan), ${staart}` : `± ${m} m nauwkeurig (mediaan), ${staart}`;
 }
