@@ -689,3 +689,8 @@ Gemeten op commit 4cb3914 met `node scripts/vergelijk-adaptief.js --seeds 30 --s
 - Import-meting (kopie van `server/` met ruimere selectie, scratchpad): Utrecht 53,3 → 72,2 MB (bos/heide) → 326,5 MB (gebouwen), 9,4 → 11,2 → 32,3 s; Drenthe 39,2 → 62,6 → 191,2 MB, 6,4 → 10,1 → 18,3 s.
 - Volle bank `uit,aan,risico` (5400 runs per variant, 6 werkers): 1666 s. Risico: gemist 4,53 → 3,61 % (−20 %), vals gelijk, T1/T2 −0,53 pp. Rapport: `docs/onderzoek/2026-12-06-risicocheckpoints.md`.
 - Echte hikes (eigen kopie van de productiekopie): 2 hikes, 171 checkpoints, 4389 fixes; alleen totalen in het rapport.
+
+## Ronde 4 — Taak 7: parallelle-wegencheck (2026-12-06)
+- `node --test test/parallelCheck.test.js` 11/11 (gang-regel: stoep + rijbaan, weg op 30 m, kruisende weg, grenzen 12 m/20°; check met en zonder gang; zonder wegennet terugval; variant `parallelCheck`: niet-opsombaar, patch past, naast een kruispunt met zijweg dichterbij geen hit waar `aan` wel afstreept). `npm test` 657/657.
+- Volle bank `uit,aan,parallelCheck,parallelCheck+gang` (5400 runs per variant, 6 werkers): 2214 s. Gemist 4,5 → 3,9 (aan) / 4,0 / 4,0 %; vals 0,2 → 0,0 (aan) / 0,2 / 0,2 per 100. Meetlat niet gehaald.
+- Kosten: `node --expose-gc scripts/onderzoek/parallelCheck-meting.js`: p50 10–17 µs, p95 ≤ 22 µs per fix, 0,4–2,1 MB, opbouwen 3–32 ms per gebied. Rapport: `docs/onderzoek/2026-12-06-parallelle-wegen.md`.

@@ -468,13 +468,13 @@ Uitgangspunt: commit `1fcea10`+, `npm test` 596/596, service worker lokaal `ht-s
 - **O7.3** Wat kost het live (wegennet in het geheugen, rasterindex, rekentijd per fix), en wat als het wegennet ontbreekt?
 
 **Definition of Done:**
-- [ ] Prototype-variant `parallelCheck` (en `parallelCheck+gang`) in `scripts/onderzoek/`, op de simulatiebank, met unit-tests voor de gang-regel. Testgevallen:
+- [x] Prototype-variant `parallelCheck` (en `parallelCheck+gang`) in `scripts/onderzoek/`, op de simulatiebank, met unit-tests voor de gang-regel. Testgevallen:
   - stoep + rijbaan → dezelfde gang;
   - weg op 30 m → andere weg;
-  - kruisende weg → geen gang.
-- [ ] Volle meetlatrun tegen de referentie en tegen "aan", per omgeving, met nadruk op pad 3 (parallelle weg) en pad 7 (rijbaan in plaats van stoep).
-- [ ] Rekentijd per fix gemeten (p50/p95) en geheugen voor het wegennet van 1,5 × 1,5 km.
-- [ ] Rapport `docs/onderzoek/2026-12-..-parallelle-wegen.md` met antwoord op O7.1–O7.3, conclusie volgens de meetlat en advies met bouwschatting. Commit en push.
+  - kruisende weg → geen gang. — `scripts/onderzoek/parallelCheck.js`, varianten in `scripts/simulatie/varianten.js`; `test/parallelCheck.test.js` 11/11
+- [x] Volle meetlatrun tegen de referentie en tegen "aan", per omgeving, met nadruk op pad 3 (parallelle weg) en pad 7 (rijbaan in plaats van stoep). — 5400 runs per variant, uit/aan/parallelCheck/+gang, 2214 s; pad 3/7 per omgeving en ruistype in het rapport
+- [x] Rekentijd per fix gemeten (p50/p95) en geheugen voor het wegennet van 1,5 × 1,5 km. — p50 10–17 µs, p95 ≤ 22 µs, 0,4–2,1 MB per vak van 1,8 km
+- [x] Rapport `docs/onderzoek/2026-12-..-parallelle-wegen.md` met antwoord op O7.1–O7.3, conclusie volgens de meetlat en advies met bouwschatting. Commit en push. — `docs/onderzoek/2026-12-06-parallelle-wegen.md`; meetlat: niet beter (−11/−13 %); push door de controller
 
 ### Taak 8: Onderzoek — meest waarschijnlijke weg over het wegennet (HMM) voor voetgangers (H8)
 **Onderzoeksvragen:**

@@ -39,6 +39,44 @@ Object.defineProperty(VARIANTEN, 'risico', { enumerable: false, get() {
   return risicoDef;
 } });
 
+/**
+ * Ronde 4 Taak 7 (O7.1, O7.2): parallelle-wegencheck. Als `aan` (gpsAdaptief), maar de verruiming (extra straal en ruimere routematch)
+ * geldt per fix alleen als er geen andere loopbare weg dichter bij de fix ligt dan de route (scripts/onderzoek/parallelCheck.js).
+ * `parallelCheck+gang`: wegen in dezelfde gang (≤ 12 m, < 20°) tellen niet als andere weg. Wegennet = de wegen uit de fixture van het
+ * gebied waar de route begint (zelfde gegevens als de app via osm.db). Lui en niet-opsombaar, zoals `risico`.
+ */
+const parallelDef = (gang) => ({ settings: { gpsAdaptief: true }, patch: {
+  'nieuw:logic/parallel.js': `import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { maakCheck, magVerruimen } from ${JSON.stringify(pathToFileURL(join(ROOT, 'scripts', 'onderzoek', 'parallelCheck.js')).href)};
+const DIR = ${JSON.stringify(join(ROOT, 'test', 'fixtures', 'omgevingen'))};
+const checks = new Map();
+function checkVoor(route) {
+  const k = JSON.stringify([route.length, route[0], route.at(-1)]);
+  if (!checks.has(k)) {
+    let c = null; const r0 = route[0];
+    for (const f of readdirSync(DIR).filter((n) => n.endsWith('.json'))) {
+      const fx = JSON.parse(readFileSync(join(DIR, f), 'utf8'));
+      if (r0 && r0.lat >= fx.bbox.south && r0.lat <= fx.bbox.north && r0.lon >= fx.bbox.west && r0.lon <= fx.bbox.east) { c = maakCheck(fx.wegen, route); break; }
+    }
+    checks.set(k, c);
+  }
+  return checks.get(k);
+}
+export const verruim = (route, fix) => magVerruimen(route.length ? checkVoor(route) : null, fix, { gang: ${gang} });
+`,
+  'services/tracking.js': [
+    ["import { extraStraal, matchTolVoor } from '../logic/adaptief.js';",
+      "import { extraStraal, matchTolVoor, A_REF_M } from '../logic/adaptief.js';\nimport { verruim } from '../logic/parallel.js';"],
+    ["const tol = matchTolVoor(curr.accuracy, { matchToleranceM: set('matchToleranceM'), gpsAdaptief: s.gpsAdaptief });",
+      "const pcAan = s.gpsAdaptief === true && !(curr.accuracy <= A_REF_M) && verruim(route, curr);\n        const tol = matchTolVoor(curr.accuracy, { matchToleranceM: set('matchToleranceM'), gpsAdaptief: pcAan });"],
+    ['straalExtra: s.gpsAdaptief === true ? (a) => extraStraal(a, s) : null', 'straalExtra: pcAan ? (a) => extraStraal(a, s) : null'],
+  ] } });
+const pcDefs = {};
+for (const [naam, gang] of [['parallelCheck', false], ['parallelCheck+gang', true]]) {
+  Object.defineProperty(VARIANTEN, naam, { enumerable: false, get() { return (pcDefs[naam] ??= parallelDef(gang)); } });
+}
+
 const PREFIX = `simbank-${process.pid}-`;
 /** Past de patchset toe op een kopie van server/ in tmp en geeft de modules (zelfde vorm als laad() uit vergelijk-adaptief). */
 export async function laadVariant(def, tmp = tmpdir()) {
