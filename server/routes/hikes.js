@@ -5,6 +5,7 @@ import { createHikeService, HttpError } from '../services/hikeService.js';
 import { createCheckpointService } from '../services/checkpointService.js';
 import { clockState, totalWithCorrections } from '../logic/clock.js';
 import { createTimingService } from '../services/timingService.js';
+import { BANDEN as ACC_BANDEN } from '../logic/nauwkeurigheidKaart.js';
 
 /** Wraps a sync handler: HttpError -> {error} with its status. */
 export const handle = (fn) => (req, res, next) => {
@@ -39,7 +40,8 @@ const gpxBodyErrors = (err, req, res, next) => {
 const r0 = (x) => (x == null ? null : Math.round(x));
 /** Nearest-rank-percentiel van een gesorteerde lijst. */
 const pct = (v, p) => v[Math.min(v.length - 1, Math.ceil(p * v.length) - 1)];
-export const ACC_BANDEN = [5, 10, 20, 50, null]; // bovengrens (incl.) per band; null = meer dan 50 m
+// Bovengrens (incl.) per band; null = meer dan 50 m. Eén bron: de nauwkeurigheidskaart (ronde 4 taak 4).
+export { BANDEN as ACC_BANDEN } from '../logic/nauwkeurigheidKaart.js';
 
 /** Samengevoegde nauwkeurigheid (meters, afgerond) van accuracy-waarden: geen team-informatie (na ronde 3). */
 export function accuracyStats(values) {

@@ -43,6 +43,12 @@ console.info(osmStatus ? `Lokale kaartdata: ${osmStatus.regioNaam}. ${osmStatus.
   : 'Geen lokale kaartdata — kaartdata komt van Overpass');
 
 const { app, httpServer } = createApp({ db, config, fetchOverpass, osmLocal });
+// Ronde 4 Taak 4: afgeronde hikes die nog niet in de nauwkeurigheidskaart zitten alsnog verwerken.
+try {
+  const t0 = Date.now();
+  const { verwerkt } = app.locals.deps.nauwkeurigheidKaart.inhalen();
+  if (verwerkt) console.info(`Nauwkeurigheidskaart: ${verwerkt} hike(s) verwerkt in ${Date.now() - t0} ms`);
+} catch (e) { console.error(`Nauwkeurigheidskaart: inhalen mislukt (${e.message})`); }
 // Loop draait altijd; tick() doet niets zolang er geen actieve hike is.
 const alertLoop = createAlertLoop(app.locals.deps);
 httpServer.listen(config.port, () => {

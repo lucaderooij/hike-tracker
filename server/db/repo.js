@@ -32,6 +32,8 @@ const fixRow = (r) => r && {
   id: r.id, hikeId: r.hike_id, teamId: r.team_id, leidingName: r.leiding_name,
   lat: r.lat, lon: r.lon, accuracy: r.accuracy, ts: r.ts, receivedAt: r.received_at,
 };
+const nkRow = (r) => r && { sleutel: r.sleutel, lat: r.lat, lon: r.lon, n: r.n, bijdragen: r.bijdragen,
+  gemeld: JSON.parse(r.gemeld_json), gemeten: JSON.parse(r.gemeten_json) };
 const hitRow = (r) => ({ id: r.id, teamId: r.team_id, checkpointSeq: r.checkpoint_seq, at: r.at });
 const ovRow = (r) => ({ teamId: r.team_id, checkpointSeq: r.checkpoint_seq, status: r.status, by: r.by, at: r.at });
 const clockRow = (r) => ({ id: r.id, teamId: r.team_id, type: r.type, at: r.at, by: r.by });
@@ -254,6 +256,25 @@ export function createRepo(db) {
       }
       return ins(`INSERT INTO contacts (hike_id, team_id, leiding_name, person_name, phone, updated_at)
         VALUES (?,?,?,?,?,?)`, hikeId, teamId, teamId != null ? null : leidingName, name, phone, at);
+    },
+    // Ronde 4 Taak 4: nauwkeurigheidskaart (nk_cel, nk_hike).
+    nkIsVerwerkt: (hikeId) => !!one('SELECT 1 AS x FROM nk_hike WHERE hike_id = ?', hikeId),
+    nkMarkeerVerwerkt: (hikeId, at) => { db.prepare('INSERT INTO nk_hike (hike_id, verwerkt_op) VALUES (?, ?)').run(hikeId, at); },
+    /** Fixronde 1: verwerkte hike krijgt een uniek negatief id (id vrij voor een nieuwe hike, telling blijft gelijk). */
+    nkHernummer: (hikeId) => {
+      db.prepare('UPDATE nk_hike SET hike_id = (SELECT MIN(MIN(hike_id), 0) - 1 FROM nk_hike) WHERE hike_id = ?').run(hikeId);
+    },
+    nkAantalHikes: () => one('SELECT COUNT(*) AS c FROM nk_hike').c,
+    /** Afgeronde hikes die nog niet in de kaart zitten (inhalen). */
+    nkNietVerwerkt: () => all(`SELECT id FROM hikes WHERE status = 'finished'
+      AND id NOT IN (SELECT hike_id FROM nk_hike) ORDER BY id`).map((r) => r.id),
+    nkCel: (sleutel) => nkRow(one('SELECT * FROM nk_cel WHERE sleutel = ?', sleutel)),
+    nkCellen: () => all('SELECT * FROM nk_cel').map(nkRow),
+    nkZetCel: (c) => {
+      db.prepare(`INSERT INTO nk_cel (sleutel, lat, lon, n, bijdragen, gemeld_json, gemeten_json) VALUES (?,?,?,?,?,?,?)
+        ON CONFLICT(sleutel) DO UPDATE SET n = excluded.n, bijdragen = excluded.bijdragen,
+          gemeld_json = excluded.gemeld_json, gemeten_json = excluded.gemeten_json`)
+        .run(c.sleutel, c.lat, c.lon, c.n, c.bijdragen, JSON.stringify(c.gemeld), JSON.stringify(c.gemeten));
     },
     // hike_graph (Uitbreiding Taak 10b)
     getHikeGraph: (hikeId) => {

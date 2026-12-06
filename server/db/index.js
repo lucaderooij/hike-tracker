@@ -84,6 +84,21 @@ const MIGRATIONS = [
   CREATE INDEX IF NOT EXISTS powerup_purchases_team ON powerup_purchases(team_id, soort, at);`),
   // Ronde 2 Taak 16 (100+ patrouilles): laatste fix per leiding zonder alle teamfixes van de hike te doorlopen (/live).
   (db) => db.exec('CREATE INDEX IF NOT EXISTS fixes_leiding_ts ON fixes(hike_id, leiding_name, ts) WHERE leiding_name IS NOT NULL'),
+  // Ronde 4 Taak 4 (H5, M4–M6): nauwkeurigheidskaart. Per vak alleen opgetelde aantallen (geen tijden, team- of hike-id's).
+  // nk_hike zonder foreign key: bijdragen blijven na verwijderen van een hike (M5) en een hike telt maar één keer.
+  (db) => db.exec(`CREATE TABLE IF NOT EXISTS nk_cel (
+    sleutel TEXT PRIMARY KEY,
+    lat REAL NOT NULL,
+    lon REAL NOT NULL,
+    n INTEGER NOT NULL,
+    bijdragen INTEGER NOT NULL,
+    gemeld_json TEXT NOT NULL,
+    gemeten_json TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS nk_hike (
+    hike_id INTEGER PRIMARY KEY,
+    verwerkt_op INTEGER NOT NULL
+  );`),
 ];
 
 const NIEUWE_KLEUREN = "CHECK (color IN ('rood','geel','blauw','groen','oranje','paars','geen'))";

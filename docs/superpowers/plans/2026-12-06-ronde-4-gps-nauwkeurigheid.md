@@ -387,12 +387,12 @@ Uitgangspunt: commit `1fcea10`+, `npm test` 596/596, service worker lokaal `ht-s
   - `nk_hike(hike_id INTEGER PRIMARY KEY, verwerkt_op INTEGER)`: zonder foreign key, zodat bijdragen blijven na verwijderen (M5). Het verwerkingsmoment staat alleen hier, nooit per vak.
 - API: `GET /api/nauwkeurigheid/kaart` (leiding, M3) → `{ vakken: [{ lat, lon, n, gemeld: [pct×5], gemeten: [pct×5] | null }], hikes: <aantal>, celM: 50 }`. Alleen vakken waarvoor `zichtbaar` geldt.
 
-- [ ] **Stap 1:** tests voor de pure functies:
+- [x] **Stap 1:** tests voor de pure functies: — `test/nauwkeurigheidKaart.test.js` 5/5 (RED: `ACC_BANDEN` nog los)
   - raster: twee punten 30 m uit elkaar in hetzelfde of een buurvak, consistent;
   - uitdunnen: 1 uur stilstaan in één vak met fixes elke 3 s geeft ≤ 360 metingen;
   - `bijdragen` telt een team per vak één keer;
   - zichtbaar alleen bij ≥ 3 bijdragen en ≥ 30 metingen.
-- [ ] **Stap 2:** service- en API-tests:
+- [x] **Stap 2:** service- en API-tests: — `test/nauwkeurigheid.api.test.js` 5/5 (RED: service bestond niet)
   - afronden van een hike verwerkt die hike precies één keer;
   - opnieuw opstarten of twee keer afronden verandert niets;
   - lopende en concept-hikes komen er nooit in;
@@ -401,17 +401,17 @@ Uitgangspunt: commit `1fcea10`+, `npm test` 596/596, service worker lokaal `ht-s
   - vakken onder de drempel ontbreken;
   - zonder leidinglogin → 401; patrouilletoken → 403;
   - inhalen bij opstarten verwerkt bestaande afgeronde hikes die nog niet in `nk_hike` staan.
-- [ ] **Stap 3:** bouwen. "Gemeten" gebruikt `matchTrack` met het opgeslagen wegennet (`hike_graph`). Ontbreekt dat, dan alleen "gemeld".
-- [ ] **Stap 4:** controle op een **kopie** van de productiedatabase: inhalen werkt, en de aantallen en rekentijd staan in VALIDATION (geen coördinaten).
-- [ ] **Stap 5:** DECISIONS (raster, drempels, waarom geen tijden, M5). Commit `feat(kaart): …` en push.
+- [x] **Stap 3:** bouwen. — logic, service, route, migratie, finish-hook, inhalen in `server/index.js`. "Gemeten" gebruikt `matchTrack` met het opgeslagen wegennet (`hike_graph`). Ontbreekt dat, dan alleen "gemeld".
+- [x] **Stap 4:** controle op een **kopie** van de productiedatabase: inhalen werkt, en de aantallen en rekentijd staan in VALIDATION (geen coördinaten). — kopie: 2 hikes verwerkt (103 / 190 ms), opvragen 0,3 ms, 9 zichtbare vakken; VALIDATION
+- [x] **Stap 5:** DECISIONS (raster, drempels, waarom geen tijden, M5). Commit `feat(kaart): …` en push. — DECISIONS; commit gemaakt, pushen doet de controller
 
 **Definition of Done:**
-- [ ] Alle tests hierboven groen; `npm test` groen; migratie additief (oude database start zonder fouten).
-- [ ] Op de kopie: hike 1 en 2 verwerkt.
+- [x] Alle tests hierboven groen; — `npm test` 635/635, migratietest + echte opstart op kopie zonder fouten; `npm test` groen; migratie additief (oude database start zonder fouten).
+- [x] Op de kopie: hike 1 en 2 verwerkt. — 103 en 190 ms; opvragen 0,3 ms; 9 zichtbare vakken.
   - Het aantal zichtbare vakken staat in VALIDATION.
   - Verwerken duurt ≤ 5 s per hike.
   - Opvragen duurt ≤ 200 ms.
-- [ ] Privacy aangetoond met de sleuteltest en een vak met 2 bijdragen dat niet zichtbaar is.
+- [x] Privacy aangetoond met de sleuteltest en een vak met 2 bijdragen dat niet zichtbaar is. — test 'afronden verwerkt…' (sleutels exact, vak B 2 bijdragen/40 metingen ontbreekt).
 
 ### Taak 5: Pagina "Nauwkeurigheidskaart" (H5, M3, M6)
 **Files:**

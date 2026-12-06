@@ -88,7 +88,7 @@ const cleanName = (v, msg, max = 80) => {
   return s;
 };
 
-export function createHikeService({ repo, now, realtime, walkGraph }) {
+export function createHikeService({ repo, now, realtime, walkGraph, nauwkeurigheidKaart }) {
   const getHike = (id) => repo.getHike(Number(id)) ?? fail(404, 'Niet gevonden');
   const getTeam = (id) => repo.getTeam(Number(id)) ?? fail(404, 'Niet gevonden');
 
@@ -227,12 +227,19 @@ export function createHikeService({ repo, now, realtime, walkGraph }) {
       });
       realtime?.setActiveHike(null);
       realtime?.emitHike?.(hike.id, { id: hike.id, status: 'finished' });
+      // Ronde 4 Taak 4: anonieme bijdrage aan de nauwkeurigheidskaart; een fout hier mag het afronden niet breken
+      // (inhalen bij opstarten probeert het opnieuw).
+      nauwkeurigheidKaart?.planVerwerking(hike.id); // ná het antwoord, met pauzes tussen de patrouilles
     },
 
     remove(id) {
       const hike = getHike(id);
       if (hike.status === 'active') fail(409, 'Een actieve hike kan niet verwijderd worden');
-      repo.deleteHike(hike.id); // action_log cascadeert mee; loggen heeft hier geen zin
+      repo.transaction(() => {
+        // Ronde 4 Taak 4 fixronde 1: het id komt vrij (geen AUTOINCREMENT); de kaartbijdrage blijft (M5) onder een negatief id.
+        repo.nkHernummer(hike.id);
+        repo.deleteHike(hike.id); // action_log cascadeert mee; loggen heeft hier geen zin
+      });
     },
 
     createTeam(hikeId, { name, color } = {}, actor) {

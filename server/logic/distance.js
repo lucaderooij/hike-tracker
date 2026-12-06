@@ -22,7 +22,7 @@ const fast = (a, b) => b.ts <= a.ts || haversineM(a, b) / ((b.ts - a.ts) / 1000)
  * weggehaalde punten terug en begint een nieuw stuk (seg) zonder afstand ertussen; een losse uitschieter als eerste
  * fix blijft zo als eigen stuk van één punt staan en telt niet mee.
  */
-function dropJumps(fixes) {
+export function dropJumps(fixes) {
   const kept = [];
   let rej = [], seg = 0;
   const consistent = (xs) => xs.every((x, i) => i === 0 || !fast(xs[i - 1], x));

@@ -663,3 +663,14 @@ Gemeten op commit 4cb3914 met `node scripts/vergelijk-adaptief.js --seeds 30 --s
 - Fixronde 1: Zuid-Limburg naar het Vijlenerbos (66 % holle weg/hellingbos langs de route, was 7 %); Rotterdam 11 % hoogbouw (25 % niet haalbaar binnen de route-regels). Aandelen per gebied in `test/fixtures/omgevingen/LEESMIJ.md`.
 - Fixtures samen 2,4 MB (≤ 12 MB). Geen echte hikedata in fixtures of rapport.
 - Rapport: `docs/onderzoek/2026-12-06-simulatiebank-basis.md`.
+
+## Ronde 4 — Taak 4 (nauwkeurigheidskaart)
+- `npm test` 633/633; nieuw: `test/nauwkeurigheidKaart.test.js` 5/5, `test/nauwkeurigheid.api.test.js` 5/5 (privacy: sleuteltest op alle sleutels, vak met 2 bijdragen en 40 metingen onzichtbaar; 401/403; dubbel verwerken; lopend/concept; verwijderen; inhalen; migratie op een oude database).
+- Eigen kopie van de productiekopie (origineel niet gewijzigd), inhalen:
+  - hike 1: 103 ms, hike 2: 190 ms (≤ 5 s); tweede keer inhalen: 0 hikes;
+  - 142 vakken, 1549 metingen; bijdragen per vak: 1 → 75, 2 → 29, 3 → 14, 4 → 24 vakken;
+  - **zichtbaar: 9 vakken** (alle 9 met "gemeten");
+  - opvragen `kaart()`: 0,3 ms gemiddeld over 20 keer (≤ 200 ms).
+- Opstarten van de server (`PORT=3001`, eigen `DATA_DIR` met een kopie): migratie zonder fouten, log "2 hike(s) verwerkt in 307 ms".
+- In hike 2 is de klok pas na de laatste fix gestart en gestopt; zonder terugval (zie DECISIONS) leverde die hike 0 metingen op.
+- Fixronde 1 (achtergrond, kopie opnieuw): hike 1 100 ms, hike 2 215 ms in totaal (met pauzes); **langste blokkade door één patrouille 88 ms** (1682 fixes). Schatting 150 patrouilles × 4 uur (± 4800 fixes per patrouille, ongeveer lineair): ± 250 ms per patrouille als langste blokkade, ± 40 s totale rekentijd op de achtergrond; `POST /finish` wacht daar niet op. Na hernummeren bij verwijderen wordt een nieuwe hike met hetzelfde id wel verwerkt (test).
