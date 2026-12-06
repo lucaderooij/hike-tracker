@@ -5,14 +5,15 @@ worden per patrouille afgestreept, patrouilletijden worden gemeten en hikes gear
 
 **Stand:** bouwplan (Task 1–25), Bospad-design, uitbreidingen na de eerste hike (E1–E17), ronde 2 (F1–F23) en ronde 3
 (G1–G13) zijn af en uitgerold. Na ronde 3 zijn nog QR-fixes, het anonieme GPS-overzicht en kleinere beheerwijzigingen uitgerold
-(productie `ht-shell-v46`). Adaptief afstrepen (`gpsAdaptief`, standaard uit) is gebouwd en getest maar **niet** uitgerold
-(lokaal `ht-shell-v47`; `npm test` 596/596). **Ronde 4 (GPS-nauwkeurigheid, H1–H12) is goedgekeurd op 2026-12-06 en klaar om te starten**
-met `docs/superpowers/plans/2026-12-06-startprompt-ronde-4.md`.
+(productie `ht-shell-v46`). **Ronde 4 (GPS-nauwkeurigheid, H1–H12) is af** (taken 1–12 plus eindreview-fixgolf, gepusht), behalve
+**Taak 13 (uitrol), die wacht op toestemming** (lokaal `ht-shell-v51`, productie `ht-shell-v46`; `npm test` 683/683). Adaptief afstrepen
+(`gpsAdaptief`) is alleen actief en zichtbaar met `HT_GPS_ADAPTIEF=1` (nooit in productie). Het volgende plan start vanuit de keuzes
+N1–N10 in `docs/onderzoek/2026-12-07-eindrapport-nauwkeurigheid.md`.
 
 ## Bronnen van waarheid
 - Ontwerp: `docs/superpowers/specs/2026-12-02-hike-tracker-design.md`
-- **Huidig plan** (goedgekeurd, nog uit te voeren): `docs/superpowers/plans/2026-12-06-ronde-4-gps-nauwkeurigheid.md` (taken 1–13; eisen H1–H12;
-  keuzes M1–M10; meetlat voor onderzoek); startprompt `docs/superpowers/plans/2026-12-06-startprompt-ronde-4.md`
+- **Huidig plan** (af, behalve Taak 13 uitrol): `docs/superpowers/plans/2026-12-06-ronde-4-gps-nauwkeurigheid.md` (taken 1–13; eisen H1–H12;
+  keuzes M1–M10; meetlat); volgende plan vanuit eindrapport `docs/onderzoek/2026-12-07-eindrapport-nauwkeurigheid.md` (keuzes N1–N10)
 - Laatste afgeronde plan: `docs/superpowers/plans/2026-12-05-verbeteringen-ronde-3.md` (taken 1–13; eisen G1–G13; keuzes L1–L9)
 - Afgeronde plannen: `docs/superpowers/plans/2026-12-05-uitbreidingen-ronde-2.md` (taken 1, 1b, 1c, 2–17; eisen F1–F23; keuzes K1–K10),
   `docs/superpowers/plans/2026-12-02-hike-tracker.md` (Task 1–25), `docs/superpowers/plans/2026-12-02-bospad-toepassen.md`,
