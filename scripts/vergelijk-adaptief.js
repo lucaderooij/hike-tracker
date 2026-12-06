@@ -25,6 +25,10 @@ import { execSync } from 'node:child_process';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
 
+// Ronde 4 Taak 12: adaptief afstrepen (variant `aan`) werkt alleen met HT_GPS_ADAPTIEF=1; deze meting draait altijd met de vlag.
+// Gelezen bij elke aanroep, dus hier zetten volstaat (ook voor de werkers, die dit bestand opnieuw laden).
+process.env.HT_GPS_ADAPTIEF = '1';
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const T0 = Date.UTC(2026, 5, 6, 8, 0, 0);
 const TICK_MS = 5000;

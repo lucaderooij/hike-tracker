@@ -10,6 +10,9 @@ import { parseGpx } from '../server/geo/gpx.js';
 import { findJunctions } from '../server/geo/junctions.js';
 import { routeIndex } from '../server/geo/route.js';
 
+// Ronde 4 Taak 12: adaptief afstrepen werkt alleen met HT_GPS_ADAPTIEF=1; dit bestand test de functie zelf, dus de vlag staat aan.
+process.env.HT_GPS_ADAPTIEF = '1';
+
 const T0 = 1e12 - 4e7;
 const offM = (p, n, e) => ({ lat: p.lat + n / 111195, lon: p.lon + e / (111195 * Math.cos(p.lat * Math.PI / 180)) });
 

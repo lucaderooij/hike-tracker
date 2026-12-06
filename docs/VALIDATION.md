@@ -730,3 +730,12 @@ Gemeten op commit 4cb3914 met `node scripts/vergelijk-adaptief.js --seeds 30 --s
 - Controle van de telling: c+ m1, cK+ m1 en a+ m1 per omgeving gelijk aan `t9/vol-fix1.md`; m2 live30/live120 gelijk aan hmm+gang+offroad live30/live120 in `t8/vol.md`; `uit` gelijk aan taak 3.
 - `node --test test/eindtabel.test.js`: 2/2 (unie van hits; gemist/vals per gebied op een mini-fixture).
 - Rapport: `docs/onderzoek/2026-12-07-eindrapport-nauwkeurigheid.md`.
+
+## Ronde 4 — Taak 12: adaptief afstrepen alleen met HT_GPS_ADAPTIEF=1 (2026-12-07)
+- TDD: `test/adaptiefVlag.test.js` eerst geschreven. RED (alleen `gpsAdaptiefToegestaan` aanwezig): 1/5 groen, 4 rood (afstrepen, van de route, `functies`, opslaan). GREEN na de poort: 5/5.
+- Getest via de services (niet de pure logica): zonder vlag zelfde hits als uit en wel een melding "van de route" (a = 30 op ≈ 60 m); met vlag de extra hit (a = 25 op 20 m) en geen melding; `functies.gpsAdaptief` false/true; zonder vlag blijft een opgeslagen `true` staan bij opslaan van andere instellingen én bij een meegestuurde `false`.
+- Bestaande tests die adaptief gedrag verwachten krijgen de vlag (verwachtingen ongewijzigd): `test/adaptief.tracking.test.js` (hele bestand), `test/checkpoints.api.test.js` ("Na ronde 3: instelling gpsAdaptief …", gezet en teruggezet).
+- Simulatiebank: `node scripts/simulatie/run.js --snel --werkers 4 --json …` vóór en na de wijziging: alle resultaten (`uit` én `aan`, per gebied/klasse/pad/seed) identiek; verschil alleen in rekentijd (`ms`), `commit` en `cmd`. `aan` ≠ `uit` zoals voorheen (bv. zuid-limburg T3 gemist 10,9 → 0,8 %). 48 s, lage prioriteit, 4 werkers.
+- `docker-compose.yml` zet de vlag niet (alleen `env_file: .env`; ook `.env` bevat geen `HT_GPS_ADAPTIEF`).
+- Volledige suite (`laag.mjs`, `--test-concurrency=4`): 679/679 groen. Cacheversie `ht-shell-v49` → `v50` (beheer.html en beheer.js gewijzigd).
+- Browsercontrole op 375 px (controller, ingebouwde browser, lokaal :3001 met eigen DATA_DIR): zonder vlag staat de rij "Afstrepen aanpassen aan de GPS" op `display:none` en geeft `GET /api/hikes/1` `functies.gpsAdaptief=false`; met `HT_GPS_ADAPTIEF=1` is de rij zichtbaar (label 48 px hoog, 267 px breed, past binnen 375 px) en `functies.gpsAdaptief=true`. Server daarna gestopt.

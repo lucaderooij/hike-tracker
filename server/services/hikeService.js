@@ -1,6 +1,7 @@
 import { generateTeamCode } from '../auth.js';
 import { clockState, totalWithCorrections } from '../logic/clock.js';
 import { SOORTEN, powerupSettings } from '../logic/powerups.js';
+import { gpsAdaptiefToegestaan } from '../config.js';
 
 export const TEAM_COLORS = ['rood', 'geel', 'blauw', 'groen', 'oranje', 'paars'];
 export const MAX_TEAMS = 6;
@@ -147,7 +148,9 @@ export function createHikeService({ repo, now, realtime, walkGraph, nauwkeurighe
 
     detail(id) {
       const hike = getHike(id);
-      return { hike, checkpoints: repo.listCheckpoints(hike.id), teams: repo.listTeams(hike.id) };
+      // Ronde 4 Taak 12: welke functies de beheerpagina mag tonen (schakelaar adaptief afstrepen alleen met HT_GPS_ADAPTIEF=1).
+      return { hike, checkpoints: repo.listCheckpoints(hike.id), teams: repo.listTeams(hike.id),
+        functies: { gpsAdaptief: gpsAdaptiefToegestaan() } };
     },
 
     update(id, body = {}, actor) {
@@ -157,6 +160,8 @@ export function createHikeService({ repo, now, realtime, walkGraph, nauwkeurighe
       if (body.name !== undefined) patch.name = cleanName(body.name, 'Naam is verplicht');
       if (body.date !== undefined) patch.date = typeof body.date === 'string' && body.date.trim() ? body.date.trim() : null;
       if (body.settings !== undefined) patch.settings = validateSettings(body.settings);
+      // Ronde 4 Taak 12: zonder de vlag negeren we gpsAdaptief; de opgeslagen waarde blijft staan (settings worden samengevoegd).
+      if (patch.settings && !gpsAdaptiefToegestaan()) delete patch.settings.gpsAdaptief;
       // Ronde 2 Taak 15 (K9), aangepast in ronde 3 Taak 4 (L3): wedstrijdmodus alleen wijzigen in een concept, beide kanten op.
       // Zijn er patrouilles, dan alleen met `verwijderPatrouilles` = het huidige aantal (wat de leiding in de vraag zag);
       // die worden in dezelfde transactie verwijderd. Ander aantal (intussen gewijzigd) of `true` → 409, niets verwijderd.

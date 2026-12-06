@@ -30,3 +30,13 @@ export function loadConfig(env = process.env) {
     osmRegion: osmRegion(env.OSM_REGION || 'netherlands', env.OSM_BASE_URL || OSM_BASE_URL),
   };
 }
+
+// Ronde 4 Taak 12 (H11, M9): adaptief afstrepen (instelling gpsAdaptief) werkt en is zichtbaar alleen met HT_GPS_ADAPTIEF=1.
+// Bij elke aanroep gelezen (niet bij import vastgezet), zodat tests en de simulatiebank de vlag per proces kunnen zetten.
+export const gpsAdaptiefToegestaan = (env = process.env) => env.HT_GPS_ADAPTIEF === '1';
+
+/** Instellingen zoals de server ze toepast: zonder de vlag staat gpsAdaptief altijd uit (de opgeslagen waarde blijft staan). */
+export function effectieveInstellingen(settings) {
+  if (gpsAdaptiefToegestaan() || settings?.gpsAdaptief !== true) return settings;
+  return { ...settings, gpsAdaptief: false };
+}

@@ -149,6 +149,8 @@ function render() {
 
   // settings
   const sf = $('settings-form');
+  // Ronde 4 Taak 12: schakelaar (hele rij) alleen als de server HT_GPS_ADAPTIEF=1 heeft.
+  $('rij-gpsAdaptief').style.display = state.functies?.gpsAdaptief === true ? '' : 'none';
   if (!dirty.has(sf)) {
     for (const k of SETTINGS) if (sf[k]) sf[k].value = hike.settings?.[k] ?? DEFAULTS[k] ?? '';
     sf.techniqueMarkers.checked = !!hike.settings?.techniqueMarkers;
@@ -620,7 +622,8 @@ function wireDetail() {
     settings.techniqueMarkers = ev.target.techniqueMarkers.checked;
     settings.patrolMap = ev.target.patrolMap.checked;
     settings.afstandOverWeg = ev.target.afstandOverWeg.checked;
-    settings.gpsAdaptief = ev.target.gpsAdaptief.checked;
+    // Ronde 4 Taak 12: alleen meesturen als de schakelaar er is; anders blijft de opgeslagen waarde staan.
+    if (state?.functies?.gpsAdaptief === true) settings.gpsAdaptief = ev.target.gpsAdaptief.checked;
     settings.powerups = Object.fromEntries(Object.entries(PU_DEFAULTS).map(([k, d]) => {
       const v = ev.target[`pu_${k}_straf`].value;
       return [k, { aan: ev.target[`pu_${k}_aan`].checked, strafMin: v === '' ? d : Number(v) }];

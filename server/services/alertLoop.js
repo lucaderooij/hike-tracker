@@ -6,6 +6,7 @@ import { offRouteDue } from '../logic/offRoute.js';
 import { routeStatus } from '../logic/adaptief.js';
 import { routeIndex, distToRouteM } from '../geo/route.js';
 import { DEFAULT_SETTINGS } from '../db/repo.js';
+import { effectieveInstellingen } from '../config.js';
 
 const setting = (hike, k) => hike.settings?.[k] ?? DEFAULT_SETTINGS[k];
 
@@ -55,7 +56,7 @@ export function createAlertLoop({ repo, realtime, tracking, now = Date.now, inte
   function checkOffRoute(hike, team, t, index = indexFor(hike)) {
     if (!index || index.pts.length < 2) return;
     const offRouteM = setting(hike, 'offRouteM'), maxAccuracyM = setting(hike, 'maxAccuracyM');
-    const gpsAdaptief = hike.settings?.gpsAdaptief === true;
+    const gpsAdaptief = effectieveInstellingen(hike.settings)?.gpsAdaptief === true; // Ronde 4 Taak 12: alleen met de vlag
     const c = opRoute.get(team.id);
     const geldig = c && c.index === index && c.offRouteM === offRouteM && c.maxAccuracyM === maxAccuracyM && c.gpsAdaptief === gpsAdaptief;
     const fixes = repo.listFixes({ hikeId: hike.id, teamId: team.id, ...(geldig && { since: c.ts }) }).filter((f) => f.ts <= t);

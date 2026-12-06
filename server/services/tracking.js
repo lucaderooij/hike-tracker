@@ -8,6 +8,7 @@ import { matchTrack, PARAMS } from '../geo/mapmatch.js';
 import { DEFAULT_SETTINGS } from '../db/repo.js';
 import { routeIndex, distToRouteM, matchDetail } from '../geo/route.js';
 import { extraStraal, matchTolVoor } from '../logic/adaptief.js';
+import { effectieveInstellingen } from '../config.js';
 
 export const MAX_FIXES = 500;
 const FUTURE_SLACK_MS = 60_000;
@@ -191,7 +192,7 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
     const hike = team && repo.getHike(team.hikeId);
     if (!hike || hike.status !== 'active') return { error: 'Deze hike is niet actief', status: 403 };
     zetTelefoon(`team:${team.id}`, telefoon, t);
-    const s = hike.settings;
+    const s = effectieveInstellingen(hike.settings); // Ronde 4 Taak 12: gpsAdaptief alleen met HT_GPS_ADAPTIEF=1
     const cps = repo.listCheckpoints(hike.id);
     const route = (hike.route ?? []).map(pt);
     const start = route[0], finish = route.at(-1);

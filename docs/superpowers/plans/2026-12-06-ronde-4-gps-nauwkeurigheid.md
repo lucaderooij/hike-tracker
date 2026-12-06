@@ -575,13 +575,15 @@ Te onderzoeken, per optie gemeten waar dat kan, anders uit de literatuur:
 **Files:** `server/config.js` (`gpsAdaptiefToegestaan = process.env.HT_GPS_ADAPTIEF === '1'`), `server/services/hikeService.js` (instelling negeren als niet toegestaan), `server/services/tracking.js`, `public/js/beheer.js` (schakelaar verbergen), `server/routes/hikes.js` (`GET /api/hikes/:id` geeft `functies: { gpsAdaptief: boolean }` mee), test.
 
 **Definition of Done:**
-- [ ] Tests:
+- [x] Tests: — `test/adaptiefVlag.test.js` 5/5 (RED 1/5 → GREEN 5/5); afstrepen én "van de route" (alertLoop) via de services
   - zonder `HT_GPS_ADAPTIEF=1` heeft `gpsAdaptief: true` in de instellingen geen effect op het afstrepen (zelfde hits als uit);
-  - de schakelaar staat niet in beheer;
-  - opslaan van andere instellingen laat de bestaande waarde staan;
-  - mét de vlag werkt alles zoals nu.
-- [ ] `docker-compose.yml` zet de vlag **niet**.
-- [ ] Browsercontrole op 375 px: schakelaar onzichtbaar zonder de vlag, zichtbaar met de vlag. `npm test` groen. DECISIONS. Commit en push.
+  - de schakelaar staat niet in beheer; — via de API: `functies.gpsAdaptief === false` zonder vlag; beheer.js verbergt dan de hele rij
+  - opslaan van andere instellingen laat de bestaande waarde staan; — ook als een oude client `false` meestuurt
+  - mét de vlag werkt alles zoals nu. — extra hit in het bestaande a = 25-scenario; simulatiebank `--snel` `aan`/`uit` identiek aan vóór de wijziging
+- [x] `docker-compose.yml` zet de vlag **niet**. — alleen `env_file: .env`; `.env` en compose bevatten geen `HT_GPS_ADAPTIEF`
+- [x] Browsercontrole op 375 px: schakelaar onzichtbaar zonder de vlag, zichtbaar met de vlag. — controller, lokaal :3001: zonder vlag rij `display:none`, `functies.gpsAdaptief=false`; met `HT_GPS_ADAPTIEF=1` rij zichtbaar (label 48 px hoog, past op 375 px), `functies=true`
+- [x] `npm test` groen — `node --test --test-concurrency=4`: 679/679. DECISIONS: rij 2026-12-07 Taak 12. Commit.
+- [x] Push (controller). — na review (Approved)
 
 ### Taak 13: Uitrol naar productie — alleen na toestemming
 **Definition of Done:**

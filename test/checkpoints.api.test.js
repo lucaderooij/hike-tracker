@@ -304,6 +304,9 @@ test('Uitbreiding Taak 12 (fix): label wordt gewist als renumber het checkpoint 
 }));
 
 test('Na ronde 3: instelling gpsAdaptief — ontbreekt (uit), alleen boolean, aan en weer uit, ook bij een actieve hike', () => withServer(async ({ call, repo }) => {
+  // Ronde 4 Taak 12: opslaan van gpsAdaptief kan alleen met HT_GPS_ADAPTIEF=1.
+  const oudeVlag = process.env.HT_GPS_ADAPTIEF; process.env.HT_GPS_ADAPTIEF = '1';
+  try {
   const id = await newHike(call);
   assert.equal(repo.getHike(id).settings.gpsAdaptief, undefined);
   assert.equal((await call('PATCH', `/api/hikes/${id}`, { settings: { gpsAdaptief: 'ja' } })).status, 400);
@@ -312,4 +315,5 @@ test('Na ronde 3: instelling gpsAdaptief — ontbreekt (uit), alleen boolean, aa
   repo.setHikeStatus(id, 'active');
   assert.equal((await call('PATCH', `/api/hikes/${id}`, { settings: { gpsAdaptief: false } })).status, 200);
   assert.equal(repo.getHike(id).settings.gpsAdaptief, false);
+  } finally { if (oudeVlag === undefined) delete process.env.HT_GPS_ADAPTIEF; else process.env.HT_GPS_ADAPTIEF = oudeVlag; }
 }));

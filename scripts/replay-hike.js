@@ -18,6 +18,10 @@
 // Herbruikbaar: `replay({ db, hikeId, settings })` geeft { teams: [{ name, clock, hits, alerts }] } terug.
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
+
+// Ronde 4 Taak 12: adaptief afstrepen (variant `aan`) werkt alleen met HT_GPS_ADAPTIEF=1; deze meting draait altijd met de vlag.
+// Gelezen bij elke aanroep, dus hier zetten volstaat (ook voor de werkers, die dit bestand opnieuw laden).
+process.env.HT_GPS_ADAPTIEF = '1';
 import { resolve } from 'node:path';
 import { openDb } from '../server/db/index.js';
 import { createRepo } from '../server/db/repo.js';
