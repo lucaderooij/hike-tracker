@@ -723,3 +723,10 @@ Gemeten op commit 4cb3914 met `node scripts/vergelijk-adaptief.js --seeds 30 --s
 - Volle bank: `node scripts/onderzoek/andere-bank.js --werkers 6 --json <scratchpad>/t10/vol.json`, 5600 runs (5400 tellen mee), 8848 s; halverwege beperkt tot 4 kernen op lage prioriteit (alleen looptijd). Tabellen: `<scratchpad>/t10/rapport.md` (`andere-rapport.js`).
 - Rekentijd apart, één thread, lage prioriteit, geen bank actief: `node scripts/onderzoek/andere-meting.js` → `<scratchpad>/t10/meting.json`: mediaan 0,17–0,31 ms per fix, max 0,82 ms.
 - Uitkomst: geen variant haalt criterium 1 (beste `mix samen` −23 %, en die faalt op vals); kalibratie ± 0. Rapport: `docs/onderzoek/2026-12-06-andere-mogelijkheden.md`.
+
+## Ronde 4 — Taak 11: eindrapport nauwkeurigheid (2026-12-07)
+- Geen nieuwe bankrun. Totaalcijfers en ✔/✘ overgenomen uit de rapporten van taak 3 en 6–10; per omgeving uit `<scratchpad>/t3|t6|t8|t9|t10` (`vol.md`, `vol-fix1.md`, `rapport.md`) en het rapport van taak 7.
+- Ontbrekende cijfers per omgeving: `node scripts/onderzoek/eindtabel.js <scratchpad>/t8/vol.json --varianten "uit,hmm+gang+offroad live60" --unie "uit+hmm+gang+offroad live60"` en `node scripts/onderzoek/eindtabel.js <scratchpad>/t9/vol.json --afleiden --varianten "…"` (uitvoer `<scratchpad>/t11-t8.md`, `t11-t9.md`).
+- Controle van de telling: c+ m1, cK+ m1 en a+ m1 per omgeving gelijk aan `t9/vol-fix1.md`; m2 live30/live120 gelijk aan hmm+gang+offroad live30/live120 in `t8/vol.md`; `uit` gelijk aan taak 3.
+- `node --test test/eindtabel.test.js`: 2/2 (unie van hits; gemist/vals per gebied op een mini-fixture).
+- Rapport: `docs/onderzoek/2026-12-07-eindrapport-nauwkeurigheid.md`.

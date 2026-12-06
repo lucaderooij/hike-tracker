@@ -563,13 +563,13 @@ Te onderzoeken, per optie gemeten waar dat kan, anders uit de literatuur:
 
 ### Taak 11: Eindrapport en keuzes voor het volgende plan
 **Definition of Done:**
-- [ ] `docs/onderzoek/2026-12-..-eindrapport-nauwkeurigheid.md` (B1):
+- [x] `docs/onderzoek/2026-12-..-eindrapport-nauwkeurigheid.md` (B1): — `docs/onderzoek/2026-12-07-eindrapport-nauwkeurigheid.md`: totaaltabel (45 varianten, ✔/✘ per criterium) + tabel per omgeving (elke variant, ontbrekende uit `vol.json` via `scripts/onderzoek/eindtabel.js`); H3, H4, H6, H7, H8; volgorde bouwen; `gpsAdaptief` houden achter de schakelaar
   - één tabel met alle varianten uit taak 6–10 volgens de meetlat (totaal en per omgeving);
   - antwoorden op H3, H4, H6, H7 en H8 in gewone taal;
   - een duidelijk advies: wat bouwen, wat niet, in welke volgorde;
   - wat er gebeurt met adaptief afstrepen (houden, vervangen, weghalen).
-- [ ] Een lijst keuzes voor de gebruiker, in de vorm van M1–M10, als begin van het volgende plan.
-- [ ] Geen codewijziging aan de app in deze taak. Commit en push. Melding aan de gebruiker met de link.
+- [x] Een lijst keuzes voor de gebruiker, in de vorm van M1–M10, als begin van het volgende plan. — N1–N10 in het eindrapport (tabel Keuze | Voorstel | Alternatief + deelpunten N2, N9)
+- [ ] Geen codewijziging aan de app in deze taak. Commit en push. Melding aan de gebruiker met de link. — geen wijziging in `server/`/`public/` ✔; commit ✔; push en melding door controller
 
 ### Taak 12: Uitrolklaar maken — adaptief afstrepen verborgen (H11, M9)
 **Files:** `server/config.js` (`gpsAdaptiefToegestaan = process.env.HT_GPS_ADAPTIEF === '1'`), `server/services/hikeService.js` (instelling negeren als niet toegestaan), `server/services/tracking.js`, `public/js/beheer.js` (schakelaar verbergen), `server/routes/hikes.js` (`GET /api/hikes/:id` geeft `functies: { gpsAdaptief: boolean }` mee), test.
