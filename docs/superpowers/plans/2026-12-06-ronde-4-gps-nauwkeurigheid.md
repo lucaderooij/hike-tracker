@@ -335,31 +335,31 @@ Uitgangspunt: commit `1fcea10`+, `npm test` 596/596, service worker lokaal `ht-s
 7. **over de rijbaan in plaats van over de stoep of het fietspad ernaast** (gebied 1 en 6);
 8. **dwars door een weiland, park of parkeerterrein** (stukje buiten het wegennet).
 
-- [ ] **Stap 1:** `maak-fixtures.js` maakt per gebied één keer de fixture (M7):
+- [x] **Stap 1:** `maak-fixtures.js` maakt per gebied één keer de fixture (M7): — 7 fixtures, 2,4 MB
   - **wegen** uit een kopie van `osm.db` (`docker cp hike-tracker-hike-tracker-1:/app/data/osm.db` naar de scratchpad; alleen lezen) via `openOsmDb`, in dezelfde Overpass-vorm die `buildGraph`/`walkGraph` al gebruiken;
   - **landgebruik** (`landuse`/`natural`: bos, heide, weiland, water) en **gebouwen** (met `building:levels` of `height`) uit de Geofabrik-bestanden van de provincies in de scratchpad, gelezen met `server/geo/pbf.js`;
   - coördinaten afgerond op 6 decimalen, alleen de nodige tags;
   - totaal ≤ 12 MB;
   - bronvermelding in `test/fixtures/omgevingen/LEESMIJ.md`;
   - de downloads en de `osm.db`-kopie blijven buiten git.
-- [ ] **Stap 2:** tests in `test/simulatie.test.js`:
+- [x] **Stap 2:** tests in `test/simulatie.test.js`: — 8/8 (na fixronde 1)
   - elke fixture laadt, heeft ≥ 15 checkpoints en een gesloten rondroute;
   - de ruis per omgeving valt binnen de gekozen bandbreedte (mediaan van 10 000 trekkingen);
   - pad 3 heeft echt een weg 15–60 m naast de route;
   - pad 7 ligt binnen 12 m van de route;
   - de grondwaarheid is gelijk bij dezelfde seed, ongeacht de variant;
   - een verzendgat levert dezelfde fixes in een latere batch.
-- [ ] **Stap 3:** bouwen.
-- [ ] **Stap 4:** volle basisrun "uit" en "aan" (met de klokstart-fix) → `docs/onderzoek/2026-12-..-simulatiebank-basis.md`.
-- [ ] **Stap 5:** VALIDATION en DECISIONS (gebieden, ruisgetallen met bronnen). Commit `test(simulatie): …` en push.
+- [x] **Stap 3:** bouwen.
+- [x] **Stap 4:** volle basisrun "uit" en "aan" (met de klokstart-fix) → `docs/onderzoek/2026-12-..-simulatiebank-basis.md`. — 1094 s, rapport `docs/onderzoek/2026-12-06-simulatiebank-basis.md`
+- [x] **Stap 5:** VALIDATION en DECISIONS (gebieden, ruisgetallen met bronnen). Commit `test(simulatie): …` en push. — gepusht na review
 
 **Definition of Done:**
-- [ ] 7 gebieden, 5 telefoonklassen, 8 looppaden, ≥ 20 seeds, uit en aan: alles draait reproduceerbaar (`--seed`), met werkers, in ≤ 20 min op deze pc. Gemeten tijd staat in VALIDATION.
-- [ ] Een deelset (`--snel`) draait in ≤ 2 min.
-- [ ] Het basisrapport bevat de meetlattabel per omgeving, per telefoonklasse en per looppad, met 95 %-intervallen. Het noemt minstens 3 opvallende uitkomsten in B1.
-- [ ] De klokstart-fix van taak 1 is in alle 7 gebieden gecontroleerd. T1/T2 halen ≥ 95 % binnen ± 30 s in de open gebieden; afwijkingen zijn verklaard.
-- [ ] `test/simulatie.test.js` en `npm test` groen; `scripts/vergelijk-adaptief.js` geeft dezelfde uitkomst als vóór deze taak (zelfde seed).
-- [ ] Geen echte data in fixtures of rapport.
+- [x] 7 gebieden, 5 telefoonklassen, 8 looppaden, ≥ 20 seeds, uit en aan: alles draait reproduceerbaar (`--seed`), met werkers, in ≤ 20 min op deze pc. Gemeten tijd staat in VALIDATION. — 18,2 min, 6 werkers
+- [x] Een deelset (`--snel`) draait in ≤ 2 min. — 35 s
+- [x] Het basisrapport bevat de meetlattabel per omgeving, per telefoonklasse en per looppad, met 95 %-intervallen. Het noemt minstens 3 opvallende uitkomsten in B1.
+- [x] De klokstart-fix van taak 1 is in alle 7 gebieden gecontroleerd. T1/T2 halen ≥ 95 % binnen ± 30 s in de open gebieden; afwijkingen zijn verklaard. — T1/T2 100 % in alle 7 gebieden
+- [x] `test/simulatie.test.js` en `npm test` groen; `scripts/vergelijk-adaptief.js` geeft dezelfde uitkomst als vóór deze taak (zelfde seed). — 8/8, `npm test` 623/623, vergelijk-adaptief identiek op ms/fix na
+- [x] Geen echte data in fixtures of rapport.
 
 ### Taak 4: Nauwkeurigheidskaart — opbouw en API (H5, M3–M6)
 **Files:**

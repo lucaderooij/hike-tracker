@@ -645,3 +645,21 @@ Gemeten op commit 4cb3914 met `node scripts/vergelijk-adaptief.js --seeds 30 --s
   - Leiding: zonder "Deel mijn locatie" geen check (`__telefoonCheck` null, geen meldingen). Aan zonder Battery API: geen fout (`error`/`unhandledrejection` leeg), checklist zwevend (12, 72, 351 × 234 px, Sluiten 48 px), iPhone- en traag-melding. Uit: check gestopt, meldingen weg. Met nep-batterij 15 %: batterijmelding; niveau 50 %: weg.
   - Teampaneel: "Telefoon: let op (locatie komt traag binnen)" bij Rood. Pop-up van een andere leidingstip: "Telefoon: let op (batterij bijna leeg)" (schermafdruk alleen in de scratchpad).
 - Fixronde 1 (review): fps-meting alleen op een iPhone, als steekproef (één venster van 2 s per 45 s en na zichtbaar worden), vermoeden pas na twee vensters op rij 25–35 beelden/s (`energieUitVensters`, unit-test). Browser (375 px, rAF nagebootst omdat het paneel op de achtergrond staat): zonder iOS 0 rAF-aanroepen van de meting; met iOS één venster (86 frames), daarna 0 aanroepen tot het volgende venster; na het tweede venster op 30 de iPhone-melding, na een venster op 60 weg. `npm test` 615/615.
+
+## Ronde 4 — Taak 3: simulatiebank (2026-12-06)
+- `node --test test/simulatie.test.js` 8/8 (na fixronde 1, + test: grondwaarheid klok/van de route los van variant-instellingen) (fixtures 15–25 cps en gesloten 4–6 km; ruis T2 binnen de band per omgeving, 10 000 trekkingen; pad 3 over een echte weg 15–60 m naast de route in 6 van 7 gebieden; pad 7 ≤ 12 m; zelfde seed → zelfde fixes en grondwaarheid voor uit en aan; verzendgat → dezelfde fixes in één latere batch, server slaat ze allemaal op; draaiBank reproduceerbaar). `npm test` 623/623.
+- Volle bank (7 × 5 × 8 × 20 seeds, uit en aan, 2 × 5400 meegetelde runs), 6 werkers: **1094 s (18,2 min)** na fixronde 1 (eerdere runs 1051 en 1065 s). `--snel` (7 gebieden × T1–T3 × 8 paden × 1 seed): **35 s**.
+- `scripts/vergelijk-adaptief.js --seeds 3 --deel A` vóór en na: JSON deel A identiek op de rekentijd per fix na; markdown alleen verschil in de kolom ms/fix.
+- PBF lezen (eenmalig, 3 passes: knopen+wegen+relaties / lidwegen / ontbrekende knopen), voor O6.1:
+
+| provincie | MB | pass 1 | pass 2 | pass 3 |
+|---|---|---|---|---|
+| Utrecht | 95 | 3,8 s | 1,1 s | 1,9 s |
+| Gelderland | 187 | 6,2 s | 1,6 s | 2,7 s |
+| Zuid-Holland | 203 | 7,6 s | 1,9 s | 3,1 s |
+| Limburg | 96 | 2,9 s | 1,0 s | 1,4 s |
+| Drenthe | 61 | 2,0 s | 0,5 s | 0,8 s |
+
+- Fixronde 1: Zuid-Limburg naar het Vijlenerbos (66 % holle weg/hellingbos langs de route, was 7 %); Rotterdam 11 % hoogbouw (25 % niet haalbaar binnen de route-regels). Aandelen per gebied in `test/fixtures/omgevingen/LEESMIJ.md`.
+- Fixtures samen 2,4 MB (≤ 12 MB). Geen echte hikedata in fixtures of rapport.
+- Rapport: `docs/onderzoek/2026-12-06-simulatiebank-basis.md`.
