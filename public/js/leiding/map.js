@@ -4,6 +4,7 @@ import { formatAgo, formatPhone, formatDistance } from '../shared/format.js';
 import { icon } from '../shared/icons.js';
 import { checkpointStand, standTekst, kiesVormen, weergaveNaam } from '../shared/stand.js';
 import { sorteerTeams } from './volgorde.js';
+import { letOpReden } from '../shared/telefoonCheck.js';
 
 const L = globalThis.L;
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -435,17 +436,18 @@ export function createMap(container) {
     applyStale(t.marker, t.ts);
   }
 
-  /** phone: undefined = ongewijzigd laten, null = geen nummer bekend. */
-  function updateLeidingPosition(name, fix, phone) {
+  /** phone/telefoon: undefined = ongewijzigd laten, null = geen nummer bekend / geen telefoonvlag (Ronde 4 Taak 2). */
+  function updateLeidingPosition(name, fix, phone, telefoon) {
     if (fix?.lat == null) return;
     let l = leiding.get(name);
+    if (l && telefoon !== undefined) { l.telefoon = telefoon; if (openPerson?.kind === 'leiding' && openPerson.id === name) refreshAgo(); }
     if (l && phone !== undefined && phone !== l.phone) { l.phone = phone; refreshPerson('leiding', name); }
     if (l && fix.ts < l.ts) return;
     if (!l) {
       const marker = L.circleMarker([fix.lat, fix.lon], { pane: 'dots', radius: 7, color: WIT, weight: 2, fillColor: LEIDING_COLOR, fillOpacity: 1 })
         .bindTooltip(personLabel('leiding', name, name, null), { permanent: true, direction: 'right', offset: [8, 0] })
         .addTo(dotLayer);
-      l = { marker, ts: 0, phone: phone ?? null }; leiding.set(name, l);
+      l = { marker, ts: 0, phone: phone ?? null, telefoon: telefoon ?? null }; leiding.set(name, l);
       makeClickable(marker, 'leiding', name);
     } else l.marker.setLatLng([fix.lat, fix.lon]);
     l.ts = fix.ts;
@@ -498,6 +500,8 @@ export function createMap(container) {
       else { const li = document.createElement('li'); li.className = 'person-popup__geen'; li.textContent = 'Geen telefoonnummer bekend'; ul.append(li); }
     } else ul.append(contactRow(null, p.phone, id));
     const ago = document.createElement('p'); ago.className = 'person-popup__ago';
+    // Ronde 4 Taak 2 (H12): "Telefoon: let op" met de reden; vervalt 5 min na de laatste vlag (refreshAgo, elke seconde).
+    const tel = document.createElement('p'); tel.className = 'person-popup__telefoon telefoon-letop'; tel.hidden = true;
     const actions = document.createElement('div'); actions.className = 'person-popup__acties';
     // Uitbreiding Taak 10: navigeren naar het team — op deze kaart (deel B) of via Google Maps (deel A).
     if (kind === 'team') {
@@ -512,7 +516,7 @@ export function createMap(container) {
       nav.href = routeHref(p.marker.getLatLng());
       actions.append(nav);
     }
-    box.append(head, ul, ago, actions);
+    box.append(head, ul, ago, tel, actions);
     box.addEventListener('focusout', (e) => {
       if (dirty && !box.contains(e.relatedTarget)) { dirty = false; queueMicrotask(() => refreshPerson(kind, id)); }
     });
@@ -527,6 +531,13 @@ export function createMap(container) {
     const p = openPerson.kind === 'team' ? teams.get(openPerson.id) : leiding.get(openPerson.id);
     const ago = personPopup.getElement()?.querySelector('.person-popup__ago');
     if (ago && p) ago.textContent = p.ts ? `Laatste update ${formatAgo(Date.now() - p.ts)}` : 'Nog geen locatie';
+    const tel = personPopup.getElement()?.querySelector('.person-popup__telefoon');
+    if (tel && p) {
+      const reden = openPerson.kind === 'leiding' ? letOpReden(p.telefoon) : '';
+      const tekst = reden ? `Telefoon: let op (${reden})` : '';
+      if (tel.textContent !== tekst) tel.textContent = tekst;
+      tel.hidden = !reden;
+    }
   }
 
   /**

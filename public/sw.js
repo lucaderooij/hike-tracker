@@ -1,8 +1,8 @@
-const CACHE = 'ht-shell-v47';
+const CACHE = 'ht-shell-v48';
 const SHELL = [
   '/', '/index.html', '/css/app.css', '/manifest.webmanifest',
   '/js/login.js', '/js/sw-register.js', '/patrol.html', '/js/patrol.js', '/js/patrol/map.js',
-  '/js/shared/api.js', '/js/shared/format.js', '/js/shared/colors.js', '/js/shared/stand.js', '/js/shared/wakeLock.js', '/js/shared/geoSender.js', '/js/shared/closeOnOutside.js', '/js/shared/contact.js', '/js/shared/melding.js', '/js/shared/meldingVolgorde.js', '/js/shared/menu.js', '/js/shared/info.js', '/socket.io/socket.io.js',
+  '/js/shared/api.js', '/js/shared/format.js', '/js/shared/colors.js', '/js/shared/stand.js', '/js/shared/wakeLock.js', '/js/shared/geoSender.js', '/js/shared/closeOnOutside.js', '/js/shared/contact.js', '/js/shared/melding.js', '/js/shared/meldingVolgorde.js', '/js/shared/menu.js', '/js/shared/info.js', '/js/shared/telefoonCheck.js', '/socket.io/socket.io.js',
   '/vendor/leaflet/leaflet.js', '/vendor/leaflet/leaflet.css',
   '/icons/icon-192.png', '/icons/icon-512.png',
   '/leiding.html', '/js/leiding/main.js', '/js/leiding/map.js', '/js/leiding/panel.js', '/js/leiding/volgorde.js', '/js/leiding/chat.js', '/css/leiding.css',

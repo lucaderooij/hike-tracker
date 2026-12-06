@@ -2,7 +2,8 @@ import { apiFetch, connectSocket, getToken } from '../shared/api.js';
 import { TEAM_COLORS, TEAM_ON, TEAM_NAME, KLEUR_VOLGORDE } from '../shared/colors.js';
 import { startSending, identityOf } from '../shared/geoSender.js';
 import { decorate } from '../shared/ui.js';
-import { toonMelding } from '../shared/melding.js';
+import { toonMelding, maakHerhaalFilter } from '../shared/melding.js';
+import { startTelefoonCheck, meldingTeksten, bouwChecklist, telefoonOntvangen } from '../shared/telefoonCheck.js';
 import { maakMenu } from '../shared/menu.js';
 import { promptContactIfMissing } from '../shared/contact.js';
 import { createMap } from './map.js';
@@ -184,7 +185,10 @@ function startVolgWatch() {
   stopVolgWatch();
   if (sender || locatieGeweigerd || !navigator.geolocation) return; // de deel-zender levert de posities al
   volgWatch = navigator.geolocation.watchPosition(
-    (p) => { locatieGeweigerd = false; mapApi.volgPositie({ lat: p.coords.latitude, lon: p.coords.longitude }); },
+    (p) => {
+      locatieGeweigerd = false; mapApi.volgPositie({ lat: p.coords.latitude, lon: p.coords.longitude });
+      telCheck?.bijUpdate({ lat: p.coords.latitude, lon: p.coords.longitude, ts: p.timestamp || Date.now() });
+    },
     (e) => { if (e.code === 1) { locatieGeweigerd = true; stopVolgWatch(); mapApi.stopVolgen(); volgMelding(); } },
     { enableHighAccuracy: true, maximumAge: 0 });
 }
@@ -192,6 +196,7 @@ function stopNavigation() {
   if (!nav) return;
   clearInterval(nav.timer); nav = null;
   stopVolgWatch();
+  telefoonBijwerken();
   mapApi.clearNavigation(); // stopt ook het volgen
 }
 async function navigateTo(teamId, first) {
@@ -217,6 +222,7 @@ function startNavigation(teamId) {
   if (!hikeId) return;
   stopNavigation();
   nav = { teamId, hikeId, timer: setInterval(() => navigateTo(teamId, false), NAV_REFRESH_MS) };
+  telefoonBijwerken();
   navigateTo(teamId, true);
 }
 mapApi.setNavigateHandler(startNavigation);
@@ -296,6 +302,8 @@ async function doLoad() {
     showNoHike(false);
     $('hike-name').textContent = live.hike.name;
     document.title = `Leiding - ${live.hike.name}`;
+    const nu = Date.now(); // Ronde 4 Taak 2: telefoonstand met lokale vervaltijd
+    for (const t of live.teams) t.telefoon = telefoonOntvangen(t.telefoon, nu);
     hub.state = { hike: live.hike, checkpoints: live.checkpoints, teams: new Map(live.teams.map((t) => [t.id, t])), leiding: live.leiding, openAlerts: live.openAlerts, canUndoStop: live.canUndoStop };
     // Events die tijdens het laden binnenkwamen zijn nieuwer dan de snapshot: opnieuw toepassen.
     for (const [evt, msg] of pending) (evt === 'alert' || evt === 'alertDismissed' ? applyAlertEvent : applyEvent)(evt, msg);
@@ -308,7 +316,7 @@ async function doLoad() {
       mapApi.setCheckpoints(live.checkpoints);
       for (const t of live.teams) mapApi.updateTeam(t);
       for (const tr of tracks.teams ?? []) mapApi.seedTrail(tr.id, tr.fixes);
-      for (const l of live.leiding) mapApi.updateLeidingPosition(l.name, l.lastFix, l.phone ?? null);
+      for (const l of live.leiding) mapApi.updateLeidingPosition(l.name, l.lastFix, l.phone ?? null, telefoonOntvangen(l.telefoon, nu));
     });
     renderFilters(live.teams);
     hub.emit('live', hub.state);
@@ -335,9 +343,11 @@ socket.on('location', (loc) => {
     let team = st.teams.get(loc.id);
     if (!team) { load(); return; } // onbekend team: single-flight herladen
     team.lastFix = { lat: loc.lat, lon: loc.lon, accuracy: loc.accuracy, ts: loc.ts };
+    if ('telefoon' in loc) team.telefoon = telefoonOntvangen(loc.telefoon);
     mapApi.updateTeamPosition(loc.id, team.lastFix);
   } else if (loc.kind === 'leiding') {
-    mapApi.updateLeidingPosition(loc.name, { lat: loc.lat, lon: loc.lon, accuracy: loc.accuracy, ts: loc.ts }, loc.phone);
+    mapApi.updateLeidingPosition(loc.name, { lat: loc.lat, lon: loc.lon, accuracy: loc.accuracy, ts: loc.ts }, loc.phone,
+      'telefoon' in loc ? telefoonOntvangen(loc.telefoon) : undefined);
   }
   hub.emit('location', loc);
 });
@@ -368,24 +378,56 @@ for (const evt of ['alert', 'alertDismissed']) socket.on(evt, (msg) => { if (loa
 const SHARE_KEY = 'ht-deel-locatie';
 let sender = null;
 let lastVolgFix = null;
+
+// ---- Ronde 4 Taak 2 (H12): telefooncheck voor leiding ----
+// Alleen meten en melden zolang "Deel mijn locatie" aan staat of de eigen GPS gebruikt wordt (route/volgen).
+let telCheck = null;
+const telMeldingen = new Map(); // sleutel -> handle
+const telHerhaal = maakHerhaalFilter();
+function telMeld(sleutel, tekst) {
+  if (!telHerhaal.moetTonen(sleutel, tekst)) { if (!tekst) { telMeldingen.get(sleutel)?.sluit(); telMeldingen.delete(sleutel); } return; }
+  telMeldingen.get(sleutel)?.sluit();
+  telMeldingen.set(sleutel, toonMelding({ tekst, soort: 'info' }));
+}
+function toonTelefoon(stand) {
+  const t = meldingTeksten(stand ?? {});
+  telMeld('batterij', t.batterij); telMeld('energie', t.energie); telMeld('traag', t.traag);
+}
+function telefoonBijwerken() {
+  const nodig = !!sender || !!nav;
+  if (nodig && !telCheck) { telCheck = startTelefoonCheck({ onWijziging: toonTelefoon }); window.__telefoonCheck = telCheck; }
+  else if (!nodig && telCheck) { telCheck.stop(); telCheck = null; window.__telefoonCheck = null; toonTelefoon(null); }
+}
+let checklistEl = null;
+function toonChecklist(aan) {
+  checklistEl?.remove(); checklistEl = null;
+  if (!aan) return;
+  checklistEl = bouwChecklist({ onDicht: () => { checklistEl = null; } });
+  checklistEl.classList.add('telefoon-checklist--zwevend');
+  document.body.append(checklistEl);
+}
 function saveShare(on) { try { localStorage.setItem(SHARE_KEY, on ? 'aan' : 'uit'); } catch { /* privemodus */ } }
 function setSharing(on) {
   const box = $('share-loc'), status = $('share-status');
   box.checked = on; saveShare(on);
   sender?.stop(); sender = null;
-  if (!on) { status.textContent = ''; if (nav && mapApi.volgStatus() !== 'uit') startVolgWatch(); return; }
+  if (!on) { status.textContent = ''; toonChecklist(false); if (nav && mapApi.volgStatus() !== 'uit') startVolgWatch(); telefoonBijwerken(); return; }
   status.textContent = 'GPS zoeken…';
   const me = startSending({
+    telefoon: () => telCheck?.stand(),
     onStatus: (s) => {
       if (sender !== me) return; // late melding van een gestopte zender
       if (s.permissionDenied) { denied(); return; }
-      if (s.lastPosition && s.lastPosition !== lastVolgFix) { lastVolgFix = s.lastPosition; locatieGeweigerd = false; mapApi.volgPositie(s.lastPosition); }
+      if (s.lastPosition && s.lastPosition !== lastVolgFix) {
+        lastVolgFix = s.lastPosition; locatieGeweigerd = false; mapApi.volgPositie(s.lastPosition); telCheck?.bijUpdate(s.lastPosition);
+      }
       if (s.authRequired) { status.textContent = 'Opnieuw inloggen'; return; }
       if (s.error) status.textContent = s.error;
       else if (s.lastSentAt) status.textContent = `Gedeeld${s.lastAccuracy != null ? ` (±${Math.round(s.lastAccuracy)} m)` : ''}`;
     },
   });
   sender = me;
+  telefoonBijwerken();
   if (nav && mapApi.volgStatus() !== 'uit') startVolgWatch(); // deel-zender neemt de eigen watch over
 }
 function denied() {
@@ -398,7 +440,11 @@ function denied() {
 navigator.permissions?.query?.({ name: 'geolocation' }).then((p) => {
   p.addEventListener('change', () => { if (p.state === 'denied' && sender) denied(); });
 }).catch(() => {});
-$('share-loc').addEventListener('change', (e) => { if (e.target.checked) locatieGeweigerd = false; setSharing(e.target.checked); });
+$('share-loc').addEventListener('change', (e) => {
+  if (e.target.checked) locatieGeweigerd = false;
+  setSharing(e.target.checked);
+  if (e.target.checked) toonChecklist(true); // H12: korte checklist bij het aanzetten (niet bij herstel na herladen)
+});
 setSharing((() => { try { return localStorage.getItem(SHARE_KEY) === 'aan'; } catch { return false; } })());
 
 load();

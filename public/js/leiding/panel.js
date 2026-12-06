@@ -5,6 +5,7 @@ import { icon } from '../shared/icons.js';
 import { toonMelding, meldingDuur, zetMeldingDuur, DUUR_KEUZES } from '../shared/melding.js';
 import { formatAgo, formatDuration, formatTime, formatDistance } from '../shared/format.js';
 import { sorteerTeams, plaatsen } from './volgorde.js';
+import { letOpReden } from '../shared/telefoonCheck.js';
 import { isWedstrijd, pastBijNummer, weergaveNaam } from '../shared/stand.js';
 import { groepeerMeldingen, meldingVolgorde, zetMeldingVolgorde, VOLGORDES, maakPiepRem } from '../shared/meldingVolgorde.js';
 
@@ -194,6 +195,7 @@ export function createPanel(els, hub, api) {
     r.warn.insertAdjacentHTML('afterbegin', icon('waarschuwing'));
     r.warn.append('Nog niet gestart — controleer of de klok moet starten');
     r.pu = el('p', { class: 'ht-muted team-powerups', hidden: true });
+    r.tel = el('p', { class: 'telefoon-letop team-telefoon', hidden: true }); // Ronde 4 Taak 2
     r.counts = el('span');
     r.extra = el('span', { class: 'ht-muted' });
     r.fill = el('div', { class: 'ht-voortgang__vul' });
@@ -209,6 +211,7 @@ export function createPanel(els, hub, api) {
       el('div', { class: 'ht-teamkaart__kop' }, disc(t.color), el('div', {}, r.name, r.update), r.time),
       el('div', { class: 'ht-teamkaart__telling' }, r.clock, r.last, r.dist),
       r.warn,
+      r.tel,
       r.pu,
       el('div', { class: 'ht-voortgang' }, el('div', { class: 'ht-voortgang__rij' }, r.counts, r.extra), r.bar),
       row);
@@ -254,6 +257,11 @@ export function createPanel(els, hub, api) {
       ? `${formatAgo(Math.max(0, now - t.lastFix.ts))}${t.lastFix.accuracy != null ? ` · ±${Math.round(t.lastFix.accuracy)} m` : ''}`
       : 'Nog geen locatie ontvangen';
     r.dist.textContent = `${formatDistance(t.distanceM ?? 0)} gelopen`;
+    // Ronde 4 Taak 2 (H2): vlag van de patrouilletelefoon; vervalt 5 min na de laatste vlag (elke seconde bijgewerkt).
+    const reden = letOpReden(t.telefoon, now);
+    const telTekst = reden ? `Telefoon: let op (${reden})` : '';
+    if (r.tel.textContent !== telTekst) r.tel.textContent = telTekst;
+    r.tel.hidden = !reden;
     const s = t.statuses ?? [];
     const hit = s.filter((x) => x === 'hit').length;
     const skipped = s.filter((x) => x === 'skipped_open' || x === 'skipped_approved').length;

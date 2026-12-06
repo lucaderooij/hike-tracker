@@ -45,7 +45,31 @@ function resumeAfterStopAt(events) {
   return at;
 }
 
+// Ronde 4 Taak 2 (H2, H12): telefoonvlaggen van de telefoon zelf; alleen de laatste stand met een vlag, in het geheugen.
+export const TELEFOON_GELDIG_MS = 5 * 60000;
+const TELEFOON_VLAGGEN = ['batterijLaag', 'energieModus', 'gpsTraag'];
+/** Alleen de drie bekende vlaggen, alleen echte true telt; geen object → null (veld genegeerd). */
+export function schoonTelefoon(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  return Object.fromEntries(TELEFOON_VLAGGEN.map((k) => [k, raw[k] === true]));
+}
+
 export function createTracking({ repo, realtime, now = Date.now, walkGraph = null }) {
+  // sleutel 'team:<id>' of 'leiding:<naam>' -> { vlaggen, at }; een stand zonder vlag laat de vorige aflopen.
+  const telefoonStanden = new Map();
+  function zetTelefoon(key, raw, t) {
+    const v = schoonTelefoon(raw);
+    if (v && TELEFOON_VLAGGEN.some((k) => v[k])) telefoonStanden.set(key, { vlaggen: v, at: t });
+  }
+  /** Geldige stand voor leiding (met resterendMs tot hij vervalt), of null. */
+  function telefoonVan(kind, id, t = now()) {
+    const key = `${kind}:${id}`;
+    const s = telefoonStanden.get(key);
+    if (!s) return null;
+    const resterendMs = s.at + TELEFOON_GELDIG_MS - t;
+    if (resterendMs <= 0) { telefoonStanden.delete(key); return null; }
+    return { ...s.vlaggen, resterendMs };
+  }
   const storedOutsideFinish = (teamId, s, since, finish) => !finish || repo.listFixes({ hikeId: repo.getTeam(teamId).hikeId, teamId, since })
     .some((f) => f.accuracy <= s.maxAccuracyM && haversineM(f, finish) > s.radiusM);
   // R17: routeindex + checkpoints met effectieve straal (rotonde: radiusM + afstand tot route), per hike gecachet.
@@ -148,22 +172,25 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
   const distanceOf = (team, hike, t) => distanceInfo(team, hike, t).distanceM;
   const distanceSentAt = new Map(); // teamId -> laatste 'distance'-push (geheugen)
 
-  function ingestLeiding(user, fixes, t) {
+  function ingestLeiding(user, fixes, t, telefoon) {
     const hike = repo.getActiveHike();
     if (!hike) return { error: 'Er is geen actieve hike', status: 403 };
+    zetTelefoon(`leiding:${user.name}`, telefoon, t);
     if (fixes.length) {
       repo.insertFixes(fixes.map((f) => ({ ...f, hikeId: hike.id, leidingName: user.name, receivedAt: t })));
       const l = fixes.at(-1);
       realtime?.emitLocation(hike.id, { kind: 'leiding', id: user.name, name: user.name, color: null,
-        lat: l.lat, lon: l.lon, accuracy: l.accuracy, ts: l.ts, phone: repo.contactForLeiding(user.name)?.phone ?? null });
+        lat: l.lat, lon: l.lon, accuracy: l.accuracy, ts: l.ts, phone: repo.contactForLeiding(user.name)?.phone ?? null,
+        telefoon: telefoonVan('leiding', user.name, t) });
     }
     return { accepted: fixes.length };
   }
 
-  function ingestTeam(user, fixes, t) {
+  function ingestTeam(user, fixes, t, telefoon) {
     const team = repo.getTeam(user.teamId);
     const hike = team && repo.getHike(team.hikeId);
     if (!hike || hike.status !== 'active') return { error: 'Deze hike is niet actief', status: 403 };
+    zetTelefoon(`team:${team.id}`, telefoon, t);
     const s = hike.settings;
     const cps = repo.listCheckpoints(hike.id);
     const route = (hike.route ?? []).map(pt);
@@ -299,7 +326,7 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
     if (accepted.length) {
       const l = accepted.at(-1);
       realtime?.emitLocation(hike.id, { kind: 'team', id: team.id, name: team.name, color: team.color,
-        lat: l.lat, lon: l.lon, accuracy: l.accuracy, ts: l.ts });
+        lat: l.lat, lon: l.lon, accuracy: l.accuracy, ts: l.ts, telefoon: telefoonVan('team', team.id, t) });
     }
     if (hitsChanged) {
       realtime?.emitProgress(hike.id, { teamId: team.id, ...progressOf(team, cps) });
@@ -322,10 +349,11 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
     techniquesOf,
     seedTechniques,
     emitNewTechniques,
-    ingest(user, rawFixes) {
+    telefoonVan,
+    ingest(user, rawFixes, telefoon) {
       const t = now();
       const fixes = cleanFixes(rawFixes, t);
-      return user.role === 'team' ? ingestTeam(user, fixes, t) : ingestLeiding(user, fixes, t);
+      return user.role === 'team' ? ingestTeam(user, fixes, t, telefoon) : ingestLeiding(user, fixes, t, telefoon);
     },
   };
 }

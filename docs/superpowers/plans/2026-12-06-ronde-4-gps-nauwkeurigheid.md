@@ -195,7 +195,7 @@ Uitgangspunt: commit `1fcea10`+, `npm test` 596/596, service worker lokaal `ht-s
 - [x] **Stap 3:** pas `tracking.js` aan volgens de regels hierboven.
 - [x] **Stap 4:** `npm test` volledig groen. Bestaande tests worden **niet** aangepast. Moet er toch één aangepast worden, dan staat in DECISIONS waarom. — `npm test` 614/614 (met Taak 2); goudtest gesplitst (keuze B gebruiker, DECISIONS)
 - [x] **Stap 5:** simulatiecontrole met `scripts/vergelijk-adaptief.js` (uit en aan). — VALIDATION Ronde 4 Taak 1
-- [ ] **Stap 6:** DECISIONS-rij (regels, waarom, verworpen alternatief "starten via een knop of QR", terugdraaien) en VALIDATION-sectie. Commit `fix(klok): …` en push.
+- [x] **Stap 6:** DECISIONS-rij (regels, waarom, verworpen alternatief "starten via een knop of QR", terugdraaien) en VALIDATION-sectie. Commit `fix(klok): …` en push. — commit 38a6d41, gepusht
 
 **Definition of Done:**
 - [x] Alle 7 tests hierboven bestaan en slagen; `npm test` groen. — klokstart 7/7, `npm test` 614/614
@@ -229,7 +229,7 @@ Uitgangspunt: commit `1fcea10`+, `npm test` 596/596, service worker lokaal `ht-s
   - Teams: de stand gaat mee in de teamstatus voor leiding.
   - Leiding: de stand gaat mee in het bestaande `emitLocation` (`kind: 'leiding'`) als `telefoon`.
 
-- [ ] **Stap 1:** tests voor de drie pure functies. Grenzen:
+- [x] **Stap 1:** tests voor de drie pure functies. Grenzen: — 9/9 `test/telefoonCheck.test.js` (eerst rood)
   - level 0,20 → laag;
   - level 0,21 → niet;
   - aan het laden → nooit;
@@ -239,38 +239,38 @@ Uitgangspunt: commit `1fcea10`+, `npm test` 596/596, service worker lokaal `ht-s
   - stilstaan met updates elke 40 s → niet traag;
   - lopen 150 m met updates elke 20 s → traag;
   - pagina verborgen → nooit.
-- [ ] **Stap 2:** API-test:
+- [x] **Stap 2:** API-test: — 2 tests in `test/patrol.api.test.js` (eerst rood, nu 14/14)
   - het veld `telefoon` wordt geaccepteerd en verschijnt bij leiding, zowel van een team als van een leiding (in het `location`-event);
   - ontbreekt het veld, dan verandert er niets;
   - onbekende velden worden genegeerd;
   - niets ervan in de tabel `fixes`.
-- [ ] **Stap 3:** de functies, de koppeling en de server bouwen.
-- [ ] **Stap 4:** UI en controle in de browser (zie DoD).
-- [ ] **Stap 5:** DECISIONS (ook: "direct detecteren kan niet", met bronnen), VALIDATION, telefoontest in `docs/HANDOVER.md`. Commit `feat(patrouille): …` en push.
+- [x] **Stap 3:** de functies, de koppeling en de server bouwen. — `public/js/shared/telefoonCheck.js`, `tracking.telefoonVan`
+- [x] **Stap 4:** UI en controle in de browser (zie DoD). — zie VALIDATION Ronde 4 Taak 2
+- [x] **Stap 5:** DECISIONS (ook: "direct detecteren kan niet", met bronnen), VALIDATION, telefoontest in `docs/HANDOVER.md`. Commit `feat(patrouille): …` en push. — commit gemaakt; pushen doet de controller
 
 **Definition of Done:**
-- [ ] Vóór "Start tracking" staat een korte checklist (B1):
+- [x] Vóór "Start tracking" staat een korte checklist (B1): — patrouille, Sluiten 48 px, terug na stop
   - "Zet batterijbesparing uit."
   - "Zet locatie op nauwkeurig."
   - "Houd deze pagina open en het scherm aan."
   
   De checklist kan dicht en komt bij elke nieuwe start terug.
-- [ ] Meldingen op de patrouilletelefoon, met de bestaande `meld(...)`. Ze verdwijnen vanzelf als de oorzaak weg is.
+- [x] Meldingen op de patrouilletelefoon, met de bestaande `meld(...)`. Ze verdwijnen vanzelf als de oorzaak weg is. — alle drie gezien en verdwenen in de browser
   - **Batterij:** "Je batterij is bijna leeg (15 %). De telefoon gebruikt de GPS dan minder vaak. Laad hem op of zet batterijbesparing uit."
   - **iPhone:** "Batterijbesparing staat misschien aan. Dat kan de GPS minder nauwkeurig maken. Zet hem uit als dat kan."
   - **Traag:** "Je locatie komt traag binnen. Zet batterijbesparing uit en houd deze pagina open."
-- [ ] Leiding ziet in het teampaneel bij die patrouille "Telefoon: let op" met de reden in B1. Na 5 minuten zonder vlag is de melding weg.
-- [ ] **Leiding (H12):**
+- [x] Leiding ziet in het teampaneel bij die patrouille "Telefoon: let op" met de reden in B1. Na 5 minuten zonder vlag is de melding weg. — gezien; vervallen via `resterendMs` (unit-test)
+- [x] **Leiding (H12):** — checklist, meldingen, uit = geen check (browser)
   - Bij het aanzetten van "Deel mijn locatie" verschijnt dezelfde korte checklist (zonder "Start tracking").
   - Zolang "Deel mijn locatie" aan staat of de eigen GPS gebruikt wordt (volgen, route), geeft het leidingscherm dezelfde drie meldingen via `toonMelding`. De tekst is aangepast aan leiding: "Je locatie komt traag binnen. Zet batterijbesparing uit en houd deze pagina open."
   - Staat "Deel mijn locatie" uit en wordt de eigen GPS niet gebruikt, dan geen meldingen en geen metingen.
-- [ ] Andere leiding ziet in de pop-up van die leidingstip op de kaart "Telefoon: let op" met de reden. Na 5 minuten zonder vlag is dat weg.
-- [ ] Browsercontrole op 375 px met nep-waarden (`window.__fakeGeo…`, een nagebootste Battery API en fps), op het patrouillescherm én het leidingscherm:
+- [x] Andere leiding ziet in de pop-up van die leidingstip op de kaart "Telefoon: let op" met de reden. Na 5 minuten zonder vlag is dat weg. — gezien in de pop-up
+- [x] Browsercontrole op 375 px met nep-waarden (`window.__fakeGeo…`, een nagebootste Battery API en fps), op het patrouillescherm én het leidingscherm: — beide schermen, geen fout zonder Battery API
   - alle drie de meldingen verschijnen en verdwijnen;
   - geen fout zonder Battery API;
   - tikdoelen ≥ 48 px.
-- [ ] Unit- en API-tests groen; `npm test` groen; cacheversie verhoogd.
-- [ ] In HANDOVER staat een telefoontest, voor patrouille én leiding: Android met batterijbesparing aan en uit, iPhone met energiebesparingsmodus aan en uit. Verwachte uitkomst per geval.
+- [x] Unit- en API-tests groen; `npm test` groen; cacheversie verhoogd. — `npm test` 615/615 (na fixronde 1), `ht-shell-v48`
+- [x] In HANDOVER staat een telefoontest, voor patrouille én leiding: Android met batterijbesparing aan en uit, iPhone met energiebesparingsmodus aan en uit. Verwachte uitkomst per geval. — sectie "Telefoontest telefooncheck"
 
 ### Taak 3: Simulatiebank met gevarieerde omgevingen in Nederland (H9, M7, M10)
 **Files:**

@@ -125,10 +125,11 @@ export function hikesRouter(deps) {
         ...tracking.progressOf(team, checkpoints), clock, ...tracking.distanceInfo(team, hike, t, { maxAgeMs: 25_000 }),
         totalMs: totalWithCorrections(clock.elapsedMs, corrections), corrections,
         powerups: repo.listPowerupPurchases(team.id).map((p) => ({ ...p, naam: POWERUP_NAMEN[p.soort] ?? p.soort })),
-        contacts: repo.contactsForTeam(team.id).map(({ name, phone }) => ({ name, phone })) };
+        contacts: repo.contactsForTeam(team.id).map(({ name, phone }) => ({ name, phone })),
+        telefoon: tracking.telefoonVan('team', team.id, t) };
     });
     const leiding = repo.lastFixesByLeiding(hike.id).map((f) => ({ name: f.leidingName, lastFix: f,
-      phone: repo.contactForLeiding(f.leidingName)?.phone ?? null }));
+      phone: repo.contactForLeiding(f.leidingName)?.phone ?? null, telefoon: tracking.telefoonVan('leiding', f.leidingName, t) }));
     return { hike, checkpoints, teams, leiding, openAlerts: repo.listAlerts(hike.id, { open: true }),
       canUndoStop: deps.timingService.canUndoStop(hike.id) };
   }));

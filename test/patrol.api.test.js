@@ -219,3 +219,44 @@ test('patrolMap-event: niet bij opslaan met dezelfde waarde, nooit naar leiding'
     assert.deepEqual(got, [['a', { patrolMap: false }]]);
   } finally { sa.close(); sl.close(); }
 }));
+
+// Ronde 4 Taak 2 (H2, H12): telefoonvlaggen alleen in het geheugen, zichtbaar voor leiding.
+test('telefoon: vlaggen van team en leiding gaan mee naar leiding, niet in fixes', () => withServer(async ({ base, repo, post, get, hikeId, a, tokA, lei }) => {
+  const sl = await new Promise((resolve, reject) => {
+    const s = ioc(base, { auth: { token: lei }, transports: ['websocket'], reconnection: false });
+    s.on('connect', () => resolve(s)); s.on('connect_error', reject);
+  });
+  const locs = [];
+  sl.on('location', (l) => locs.push(l));
+  try {
+    const now = Date.now();
+    assert.equal((await post('/api/locations', { fixes: [{ lat: 52.3, lon: 4.95, accuracy: 5, ts: now - 2000 }],
+      telefoon: { batterijLaag: true, energieModus: false, gpsTraag: 'ja', geheim: 1 } }, tokA)).status, 200);
+    assert.equal((await post('/api/locations', { fixes: [{ lat: 52.301, lon: 4.95, accuracy: 5, ts: now - 1000 }],
+      telefoon: { gpsTraag: true } }, lei)).status, 200);
+    assert.equal((await post('/api/locations', { fixes: [{ lat: 52.3001, lon: 4.95, accuracy: 5, ts: now - 1500 }] }, tokA)).status, 200);
+    await new Promise((r) => setTimeout(r, 150));
+    const team = locs.filter((l) => l.kind === 'team');
+    const leid = locs.find((l) => l.kind === 'leiding');
+    assert.equal(team[0].telefoon.batterijLaag, true);
+    assert.equal(team[0].telefoon.gpsTraag, false); // alleen echte true telt
+    assert.ok(!('geheim' in team[0].telefoon));
+    assert.ok(team[0].telefoon.resterendMs > 299000 && team[0].telefoon.resterendMs <= 300000);
+    assert.equal(team[1].telefoon.batterijLaag, true, 'zonder veld blijft de laatste stand staan');
+    assert.equal(leid.telefoon.gpsTraag, true);
+    const live = (await get(`/api/hikes/${hikeId}/live`, lei)).body;
+    assert.equal(live.teams.find((t) => t.id === a).telefoon.batterijLaag, true);
+    assert.equal(live.leiding.find((l) => l.name === 'Anna').telefoon.gpsTraag, true);
+    const kolommen = repo.listFixes({ hikeId }).flatMap((f) => Object.keys(f));
+    assert.ok(!kolommen.some((k) => /telefoon|batterij|traag|energie/i.test(k)));
+  } finally { sl.close(); }
+}));
+
+test('telefoon: zonder vlaggen geen telefoonstand; ongeldig veld wordt genegeerd', () => withServer(async ({ post, get, hikeId, a, tokA, lei }) => {
+  const now = Date.now();
+  assert.equal((await post('/api/locations', { fixes: [{ lat: 52.3, lon: 4.95, accuracy: 5, ts: now - 2000 }] }, tokA)).status, 200);
+  assert.equal((await post('/api/locations', { fixes: [{ lat: 52.3, lon: 4.95, accuracy: 5, ts: now - 1000 }], telefoon: 'kapot' }, tokA)).status, 200);
+  assert.equal((await post('/api/locations', { fixes: [], telefoon: { batterijLaag: false, energieModus: false, gpsTraag: false } }, tokA)).status, 200);
+  const live = (await get(`/api/hikes/${hikeId}/live`, lei)).body;
+  assert.equal(live.teams.find((t) => t.id === a).telefoon, null);
+}));

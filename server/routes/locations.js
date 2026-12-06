@@ -20,7 +20,7 @@ export function locationsRouter(deps) {
   r.post('/locations', requireRole('team', 'leiding'), requireActiveTeam, (req, res) => {
     const fixes = req.body?.fixes;
     if (!Array.isArray(fixes) || fixes.length > MAX_FIXES) return res.status(400).json({ error: 'Ongeldige invoer' });
-    const out = deps.tracking.ingest(req.user, fixes);
+    const out = deps.tracking.ingest(req.user, fixes, req.body?.telefoon); // telefoon: Ronde 4 Taak 2, alleen geheugen
     if (out.error) return res.status(out.status).json({ error: out.error });
     res.json(out);
   });

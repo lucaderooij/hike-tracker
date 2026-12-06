@@ -76,6 +76,7 @@ export function startSending({
   provider = globalThis.__geoProvider ?? globalThis.navigator?.geolocation,
   onStatus = () => {},
   onClock,
+  telefoon = () => null, // Ronde 4 Taak 2: huidige telefoonvlaggen { batterijLaag, energieModus, gpsTraag } of null
 } = {}) {
   const status = {
     lastSentAt: null, lastAccuracy: null, queued: 0, online: navigator.onLine, error: null, authRequired: false, permissionDenied: false,
@@ -128,6 +129,13 @@ export function startSending({
     backoff = Math.min(backoff * 2, 60000);
   }
 
+  function telefoonVeld() {
+    try {
+      const t = telefoon();
+      return t ? { telefoon: { batterijLaag: !!t.batterijLaag, energieModus: !!t.energieModus, gpsTraag: !!t.gpsTraag } } : {};
+    } catch { return {}; }
+  }
+
   async function post(fixes) {
     const ctrl = new AbortController();
     inflight = ctrl;
@@ -137,7 +145,7 @@ export function startSending({
       const token = getToken();
       if (token) headers.Authorization = `Bearer ${token}`;
       const res = await fetch('/api/locations', {
-        method: 'POST', headers, credentials: 'same-origin', signal: ctrl.signal, body: JSON.stringify({ fixes }),
+        method: 'POST', headers, credentials: 'same-origin', signal: ctrl.signal, body: JSON.stringify({ fixes, ...telefoonVeld() }),
       });
       const data = res.status === 401 ? null : await res.json().catch(() => ({}));
       return { res, data };

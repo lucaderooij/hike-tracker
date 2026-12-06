@@ -175,3 +175,11 @@ body.ht { background: var(--grond); }
    Uiterlijk komt uit bospad.css (.ht-cp-stand, .ht-nrstip). */
 .cp-stand-icon, .nrstip-icon { background: none; border: 0; }
 .cp-stand-icon > .ht-cp-stand, .nrstip-icon > .ht-nrstip { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
+
+/* Ronde 4 Taak 2: telefoon-checklist (patrouille vóór "Start tracking", leiding bij "Deel mijn locatie"). */
+.telefoon-checklist { margin: var(--ruimte-4) 0; padding: var(--ruimte-4); display: grid; gap: var(--ruimte-3); }
+.telefoon-checklist__titel { margin: 0; font-size: 18px; }
+.telefoon-checklist__lijst { margin: 0; padding-left: 1.2em; display: grid; gap: var(--ruimte-1); }
+.telefoon-checklist__dicht { justify-self: start; }
+.telefoon-checklist--zwevend { position: fixed; z-index: 1200; top: 72px; left: var(--ruimte-3); right: var(--ruimte-3); max-width: 420px; margin: 0 auto; box-shadow: 0 6px 24px rgb(0 0 0 / 0.2); }
+.telefoon-letop { margin: var(--ruimte-1) 0 0; color: var(--let-op); font-weight: 700; overflow-wrap: anywhere; }

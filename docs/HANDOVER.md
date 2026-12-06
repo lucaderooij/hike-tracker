@@ -253,6 +253,19 @@ Eerdere rondes werden gestart met:
 > en voor reviewer-subagents (per taak en de eindreview) model opus met effort high.
 > Vink per taak de DoD af en push na elke taak.
 
+## Telefoontest telefooncheck (ronde 4 Taak 2)
+Doe dit op echte telefoons, buiten, met een actieve testhike. Loop telkens ± 3 minuten (> 100 m) met de pagina open.
+| Telefoon | Wie | Instelling | Verwacht |
+|---|---|---|---|
+| Android (Chrome) | patrouille | batterijbesparing uit, batterij > 20 % | checklist vóór "Start tracking"; geen meldingen; leiding ziet geen "Telefoon: let op" |
+| Android (Chrome) | patrouille | batterijbesparing aan | als de GPS trager wordt: "Je locatie komt traag binnen…"; bij ≤ 20 % en niet laden: "Je batterij is bijna leeg (x %)…"; leiding ziet "Telefoon: let op" met reden, 5 min na de laatste vlag weg |
+| iPhone (Safari) | patrouille | energiebesparingsmodus uit | geen meldingen (geen Battery API, geen fout) |
+| iPhone (Safari) | patrouille | energiebesparingsmodus aan | "Batterijbesparing staat misschien aan…" (± 30 beelden/s); evt. ook "traag" |
+| Android en iPhone | leiding | "Deel mijn locatie" uit, geen route | geen checklist, geen meldingen |
+| Android | leiding | "Deel mijn locatie" aan, besparing aan / uit | checklist bij aanzetten; meldingen als bij de patrouille (aan) of geen (uit); andere leiding ziet "Telefoon: let op" in de pop-up |
+| iPhone | leiding | "Deel mijn locatie" aan of route op de kaart, energiebesparing aan / uit | "staat misschien aan" bij aan; niets bij uit |
+Ook controleren: scherm even uit of andere app → bij terugkomst geen "traag" door die pauze.
+
 ## Open punten / acties voor de gebruiker
 - Zie bovenaan "Wat jij nu moet doen".
 - ✅ Bevestigd: max. 6 patrouilles (ronde 2; wedstrijdmodus tot 150); "Hervat na Stop" telt de tussenliggende tijd mee.

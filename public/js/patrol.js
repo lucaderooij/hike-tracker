@@ -5,6 +5,7 @@ import { decorate } from './shared/ui.js';
 import { toonMelding, maakHerhaalFilter } from './shared/melding.js';
 import { keepAwake } from './shared/wakeLock.js';
 import { startSending } from './shared/geoSender.js';
+import { startTelefoonCheck, meldingTeksten, bouwChecklist } from './shared/telefoonCheck.js';
 import { promptContactIfMissing } from './shared/contact.js';
 
 // Zender-scherm: geen checkpoints of voortgang (spec-antidoel). De tab Kaart (Uitbreiding Taak 11) toont alleen
@@ -16,22 +17,25 @@ const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(host) || host.endsWit
 // Test-hulp (alleen localhost): ?fakegeo=1 installeert een nep-GPS die elke seconde een positie geeft.
 // window.__fakeGeoFail = true -> foutmeldingen; window.__fakeGeoAccuracy = 30 -> andere nauwkeurigheid.
 if (LOCAL && new URLSearchParams(location.search).has('fakegeo') && !window.__geoProvider) {
-  const pts = [];
-  for (let i = 0; i <= 30; i++) pts.push([52.250 + i * 0.0001, 4.980 + i * 0.0001]);
   const watches = new Map();
   let next = 1;
   window.__geoProvider = {
     watchPosition(ok, err) {
       let i = 0;
       const id = next++;
-      watches.set(id, setInterval(() => {
+      // window.__fakeGeoMs = 20000 -> trage updates; window.__fakeGeoStap = 5 -> grotere stappen (telefooncheck, ronde 4).
+      const tik = () => {
+        if (!watches.has(id)) return;
+        watches.set(id, setTimeout(tik, window.__fakeGeoMs ?? 1000));
         if (window.__fakeGeoFail) { err?.({ code: 2, message: 'nep-fout' }); return; }
-        const [lat, lon] = pts[i % pts.length]; i++;
+        const s = window.__fakeGeoStap ?? 1;
+        const lat = 52.250 + (i % 30) * 0.0001 * s, lon = 4.980 + (i % 30) * 0.0001 * s; i++;
         ok({ coords: { latitude: lat, longitude: lon, accuracy: window.__fakeGeoAccuracy ?? 6 }, timestamp: Date.now() });
-      }, 1000));
+      };
+      watches.set(id, null); tik();
       return id;
     },
-    clearWatch(id) { clearInterval(watches.get(id)); watches.delete(id); },
+    clearWatch(id) { clearTimeout(watches.get(id)); watches.delete(id); },
   };
 }
 
@@ -223,6 +227,7 @@ function renderStatus() {
   const wakeWarn = !!wake && !wakeOk && document.visibilityState === 'visible';
   if (wakeWarn !== lastWakeWarn) { lastWakeWarn = wakeWarn; meld('wake', !wakeWarn ? '' : 'Scherm-aan-slot werkt niet. Houd het scherm zelf aan.'); }
   const needTap = tracking && !wakeOk && (!wake || wake.supported());
+  toonChecklist(!tracking && !wachten && !checklistDicht);
   $('start').hidden = wachten || (tracking && !needTap);
   $('start').textContent = tracking ? 'Scherm aan houden' : 'Start tracking';
   $('wake-hint').hidden = !needTap;
@@ -255,10 +260,31 @@ function renderStatus() {
   $('relogin').hidden = !s.authRequired;
 }
 
+// Ronde 4 Taak 2 (H2, M2): checklist vóór "Start tracking" (dicht te tikken, terug bij elke nieuwe start) en
+// telefoonmeldingen (batterij, iPhone-energiemodus, trage GPS) zolang er getrackt wordt.
+let checklistDicht = false;
+let checklistEl = null;
+function toonChecklist(aan) {
+  if (aan && !checklistEl) { checklistEl = bouwChecklist({ onDicht: () => { checklistDicht = true; checklistEl = null; } }); $('start').before(checklistEl); }
+  else if (!aan && checklistEl) { checklistEl.remove(); checklistEl = null; }
+}
+let telCheck = null;
+let lastTelPos = null;
+function toonTelefoon(stand) {
+  const t = meldingTeksten(stand ?? {});
+  meld('tel-batterij', t.batterij); meld('tel-energie', t.energie); meld('tel-traag', t.traag);
+}
+
 function startTracking(withGesture) {
   if (!sender) {
+    telCheck = startTelefoonCheck({ onWijziging: toonTelefoon });
+    window.__telefoonCheck = telCheck; // testhulp (stand() uitlezen in de browsercontrole)
     sender = startSending({
-      onStatus: (s) => { lastStatus = s; renderStatus(); feedMap(s); },
+      telefoon: () => telCheck?.stand(),
+      onStatus: (s) => {
+        if (s.lastPosition && s.lastPosition !== lastTelPos) { lastTelPos = s.lastPosition; telCheck?.bijUpdate(s.lastPosition); }
+        lastStatus = s; renderStatus(); feedMap(s);
+      },
       onClock: (c) => { if (c?.status && c.status !== clock?.status) sync(); },
     });
   }
@@ -274,6 +300,8 @@ function startTracking(withGesture) {
 function stopTracking() {
   sender?.stop();
   sender = null;
+  telCheck?.stop(); telCheck = null; toonTelefoon(null);
+  checklistDicht = false; // checklist komt bij een nieuwe start terug
   lastStatus = null;
   tracking = false;
   try { localStorage.removeItem(flagKey('tracking')); } catch { /* negeren */ }
