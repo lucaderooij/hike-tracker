@@ -183,7 +183,7 @@ Uitgangspunt: commit `1fcea10`+, `npm test` 596/596, service worker lokaal `ht-s
 - **`leaving`:** gebruikt dezelfde "zeker buiten"-regel.
 - **Terugval-start:** wordt overgeslagen als er in de 120 s vóór de hit een nauwkeurige fix binnen `startR` van de start was.
 
-- [ ] **Stap 1: Schrijf de falende tests** in `test/klokstart.test.js` (zelfde opzet als de bestaande tracking-tests; `startRadiusM` 30):
+- [x] **Stap 1: Schrijf de falende tests** in `test/klokstart.test.js` (zelfde opzet als de bestaande tracking-tests; `startRadiusM` 30):
   - `fix met accuracy 25 m op 40 m van de start start de klok niet; op 46 m wel` (mS = 15);
   - `goede telefoon (accuracy 5) start op exact hetzelfde moment als vóór de wijziging` (vergelijk met de oude interpolatie: lastIn d = 20 m t = 0 s, curr d = 50 m t = 30 s → start t = 10 s);
   - `starttijd wordt geïnterpoleerd vanaf de laatste fix binnen de cirkel, ook als er onzekere fixes tussen zitten` (lastIn t = 0 op 20 m, fix t = 10 op 40 m met accuracy 25, curr t = 20 op 60 m met accuracy 5 → start tussen 0 en 20 s, op de rand);
@@ -191,23 +191,23 @@ Uitgangspunt: commit `1fcea10`+, `npm test` 596/596, service worker lokaal `ht-s
   - `accuracy 45 m: pas zeker buiten op > 60 m` (mS hoogstens startR);
   - `geen terugval-start zolang de patrouille in de laatste 120 s binnen de startcirkel stond` (checkpoint op 35 m van de start geraakt door een uitschieter);
   - `telefoon pas onderweg aan (geen fix in de startcirkel): terugval-start zoals nu`.
-- [ ] **Stap 2:** `node --test test/klokstart.test.js` → de nieuwe gedragstests falen, de tests "zoals nu" slagen.
-- [ ] **Stap 3:** pas `tracking.js` aan volgens de regels hierboven.
-- [ ] **Stap 4:** `npm test` volledig groen. Bestaande tests worden **niet** aangepast. Moet er toch één aangepast worden, dan staat in DECISIONS waarom.
-- [ ] **Stap 5:** simulatiecontrole met `scripts/vergelijk-adaptief.js` (uit en aan).
+- [x] **Stap 2:** `node --test test/klokstart.test.js` → de nieuwe gedragstests falen, de tests "zoals nu" slagen. — 5 falend, 2 slagend
+- [x] **Stap 3:** pas `tracking.js` aan volgens de regels hierboven.
+- [x] **Stap 4:** `npm test` volledig groen. Bestaande tests worden **niet** aangepast. Moet er toch één aangepast worden, dan staat in DECISIONS waarom. — `npm test` 614/614 (met Taak 2); goudtest gesplitst (keuze B gebruiker, DECISIONS)
+- [x] **Stap 5:** simulatiecontrole met `scripts/vergelijk-adaptief.js` (uit en aan). — VALIDATION Ronde 4 Taak 1
 - [ ] **Stap 6:** DECISIONS-rij (regels, waarom, verworpen alternatief "starten via een knop of QR", terugdraaien) en VALIDATION-sectie. Commit `fix(klok): …` en push.
 
 **Definition of Done:**
-- [ ] Alle 7 tests hierboven bestaan en slagen; `npm test` groen.
-- [ ] Simulatie (`vergelijk-adaptief.js`, ≥ 30 seeds), klokstart binnen ± 30 s:
+- [x] Alle 7 tests hierboven bestaan en slagen; `npm test` groen. — klokstart 7/7, `npm test` 614/614
+- [x] Simulatie (`vergelijk-adaptief.js`, ≥ 30 seeds), klokstart binnen ± 30 s: — paden 1–5: G0 100 %, G1 96,8 %, G2 83,4 % (aan 82,2 %), G3 14,6 → 46,0 % (VALIDATION)
   - G0 (goed) 100 %;
   - G1 ≥ 95 %;
   - G2 ≥ 80 %;
   - G3 hoger dan vóór de fix (was 16 %).
   
   Cijfers vóór en na staan in VALIDATION.
-- [ ] Replay van hike 1 en 2 (kopie): starttijden gelijk aan vóór de fix, of elk verschil bekeken en verklaard (alleen aantallen en seconden in VALIDATION).
-- [ ] `scripts/simulate.js` (demoroute) start de klok nog op het verwachte moment.
+- [x] Replay van hike 1 en 2 (kopie): starttijden gelijk aan vóór de fix, of elk verschil bekeken en verklaard (alleen aantallen en seconden in VALIDATION). — 5/5 gelijk, 0 s
+- [x] `scripts/simulate.js` (demoroute) start de klok nog op het verwachte moment. — klok 261 s = hele wandtijd
 
 ### Taak 2: Telefooncheck — batterijbesparing en trage GPS, voor patrouille én leiding (H2, H12, M2)
 **Files:**

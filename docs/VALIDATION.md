@@ -619,3 +619,19 @@ Gemeten op commit 4cb3914 met `node scripts/vergelijk-adaptief.js --seeds 30 --s
 - **Beperking**: een fix zonder accuracy wordt al bij binnenkomst weggegooid (`cleanFixes`), dus het model met null-accuracy test alleen "minder fixes".
 - **Advies**: standaard uit laten. Aan alleen bij bekende slechte telefoons, niet in de wedstrijdmodus. Afstemopties: routematch niet adaptief, k 0,5 of een lagere rMax.
 - `npm test` is groen.
+
+## Ronde 4 — Taak 1: klokstart-fix bij slechte GPS (2026-12-06)
+- `node --test test/klokstart.test.js`: RED vóór de wijziging 5 van 7 falend (de 2 tests "zoals nu" slaagden), na de wijziging 7/7.
+- `npm test`: 602/603. De ene fout is `test/adaptief.tracking.test.js` › "gpsAdaptief uit = exact het gedrag van vóór de wijziging": een vingerafdruk (hits + kloktijden) van vóór opdracht D. Hits zijn identiek (alle 3 seeds); alleen de starttijd van seed 1 (+10,7 s, dichter bij het ware passeren) en seed 2 (+0,5 s) verschuift. Niet aangepast, open punt (zie rapport).
+- `scripts/vergelijk-adaptief.js --seeds 30 --deel A`, klokstart binnen ± 30 s, paden 1–5 (pad 6 = telefoon pas onderweg aan, heeft geen startpassage en staat vóór en na op 0 %):
+
+| model | uit vóór | uit na | aan vóór | aan na |
+|---|---|---|---|---|
+| G0 goed | 100 % | 100 % | 100 % | 100 % |
+| G1 gemiddeld | 98,8 % | 96,8 % | 97,6 % | 96,8 % |
+| G2 slecht | 57,2 % | 83,4 % | 38,4 % | 82,2 % |
+| G3 heel slecht | 14,6 % | 46,0 % | 14,0 % | 46,0 % |
+
+  Incl. pad 6 (zoals het script ze optelt, 180 runs): G0 83,3 → 83,3 %; G1 82,2 → 80,6 %; G2 47,8 → 69,4 % (aan 32,2 → 68,3 %); G3 12,2 → 38,3 %. G1 pad 5 daalt van 100 naar 90 % (3 van 30 runs), verklaard: de pauze ligt ver van de start en speelt geen rol. De demoroute loopt langs de rand van de startcirkel (ware afstand 33 m bij s = 35 m, 35–38 m tot s ≈ 70 m; cp0 op 38 m, cp1 op 44 m). Met gecorreleerde G1-ruis (accuracy 13–15 m → mS 3–5 m) komt de eerste "zeker buiten"-fix pas rond s ≈ 75–85 m en is lastIn een ruisige fix die terug in de cirkel viel: start 33–42 s te laat (3 seeds: oud −5/+12/−7 s, nieuw +38/+42/+33 s). Pad 1 bleef 29 van 30; de 3 runs in pad 5 zijn een toevalscluster (eigen random stream per pad). G1 ≥ 95 % blijft gehaald; het effect geldt alleen voor routes die langs de rand van de startcirkel lopen.
+- Replay hike 1 en 2 (kopie van de productiedatabase): 5 teams: 4 starttijden gelijk (0 s), 1 team heeft vóór en na geen start.
+- `scripts/simulate.js` (demoroute, 2 patrouilles, speed 20, lokale server poort 3001): beide klokken lopen 261 s = de hele wandtijd, dus start bij het verlaten van de startcirkel zoals verwacht.

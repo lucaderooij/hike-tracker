@@ -204,6 +204,15 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
       const set = (k) => s[k] ?? DEFAULT_SETTINGS[k];
       let firstGood = firstGoodTs;
       const startR = set('startRadiusM');
+      // Ronde 4 Taak 1 (H1, M1): alle fixes van het team (incl. deze batch), één keer per batch en alleen als nodig.
+      let teamFixes = null;
+      const alleFixes = () => (teamFixes ??= repo.listFixes({ hikeId: hike.id, teamId: team.id }));
+      const inStart = (f) => isGood(f) && haversineM(f, start) <= startR;
+      // Laatste nauwkeurige fix binnen de startcirkel, ook uit eerdere batches (start over twee verzendingen).
+      let lastIn = start && clockState(events, accepted[0].ts).status === 'not_started'
+        ? alleFixes().filter((f) => f.ts < accepted[0].ts && inStart(f)).at(-1) ?? null : null;
+      // "Zeker buiten": verder dan startR + mS, met mS = min(startR, max(0, accuracy − 10)); zonder accuracy mS = 0.
+      const zekerBuiten = (f) => haversineM(f, start) > startR + Math.min(startR, Math.max(0, (f.accuracy ?? 10) - 10));
       const record = (type, at, extra = {}) => {
         const ev = { teamId: team.id, type, at, by: 'auto' };
         repo.insertClockEvent(ev); events.push(ev); clockChanged = true;
@@ -235,9 +244,9 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
         const matched = md.d;
         // Fix ligt op de route maar onwaarschijnlijk ver vooruit: GPS-uitschieter, telt niet voor afstrepen.
         const outlier = md.ahead;
-        // Verlaat deze fix de startcirkel? Dan regelt de gewone (geïnterpoleerde) start het, niet de terugval.
-        const leaving = !!(start && prevGood && isGood(curr)
-          && haversineM(prevGood, start) <= startR && haversineM(curr, start) > startR);
+        if (start && inStart(curr)) lastIn = curr;
+        // Verlaat deze fix de startcirkel ("zeker buiten")? Dan regelt de gewone (geïnterpoleerde) start het, niet de terugval.
+        const leaving = !!(start && lastIn && isGood(curr) && zekerBuiten(curr));
         // Gematcht: vensterregel (geen tijdpoort). Niet gematcht: R15-tijdpoort als terugval.
         const dh = { prev, curr, checkpoints: prep.cps, lastHit, radiusM: s.radiusM,
           lookahead: s.lookahead, maxAccuracyM: s.maxAccuracyM,
@@ -256,21 +265,23 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
           // Alleen voor een checkpoint buiten de startcirkel; daarbinnen geldt de gewone regel (cirkel verlaten).
           const hitCp = cpBySeq.get(seq);
           if (start && hitCp && !leaving && haversineM(hitCp, start) > startR && clockState(events, curr.ts).status === 'not_started') {
-            const near = repo.listFixes({ hikeId: hike.id, teamId: team.id })
+            // Ronde 4 Taak 1: niet als de patrouille in de 120 s vóór de hit nog binnen de startcirkel stond (uitschieter).
+            const opStart = alleFixes().some((f) => f.ts <= curr.ts && f.ts >= curr.ts - 120_000 && inStart(f));
+            const near = alleFixes()
               .filter((f) => f.ts <= curr.ts && isGood(f) && haversineM(f, start) <= 2 * startR).at(-1);
-            record('start', near?.ts ?? curr.ts, { fallback: true });
+            if (!opStart) record('start', near?.ts ?? curr.ts, { fallback: true });
           }
         }
         if (matched != null) { P = Math.max(P, matched); lastMatchTs = curr.ts; }
         const status = clockState(events, curr.ts).status;
         const good = isGood(curr);
         if (good && !inFinish(curr)) finishArmed = true;
-        if (status === 'not_started' && start && prevGood && good
-          && haversineM(prevGood, start) <= startR && haversineM(curr, start) > startR) {
-          // Start = geïnterpoleerd moment van het passeren van de cirkelrand op prevGood→curr (ook bij een fixgat).
-          const d0 = haversineM(prevGood, start), d1 = haversineM(curr, start);
+        if (status === 'not_started' && start && lastIn && good && zekerBuiten(curr)) {
+          // Start = geïnterpoleerd moment van het passeren van de cirkelrand op lastIn→curr (ook bij een fixgat of
+          // onzekere fixes ertussen); lastIn = laatste nauwkeurige fix binnen de cirkel.
+          const d0 = haversineM(lastIn, start), d1 = haversineM(curr, start);
           const frac = Math.min(1, Math.max(0, (startR - d0) / (d1 - d0)));
-          record('start', Math.round(prevGood.ts + (curr.ts - prevGood.ts) * frac));
+          record('start', Math.round(lastIn.ts + (curr.ts - lastIn.ts) * frac));
         } else if (status === 'running' && finishArmed && good && inFinish(curr)) {
           const lastCp = cpBySeq.get(lastHit);
           const enough = cps.length

@@ -56,11 +56,15 @@ function run(settings, seed) {
 const vingerafdruk = (r) => createHash('sha256').update(JSON.stringify(r)).digest('hex').slice(0, 16);
 
 test('gpsAdaptief uit = exact het gedrag van vóór de wijziging (zelfde hits en kloktijden, 3 ruisige runs)', () => {
-  // Vingerafdrukken vastgelegd met de code van vóór opdracht D (main a7e1706).
-  const GOUD = { 1: '890cb865ad1ca7f8', 2: 'd2ce8f403c424b1c', 3: '4880ac60cd806975' };
+  // Hits: vingerafdrukken van de code van vóór opdracht D (main a7e1706), ongewijzigd ook na ronde 4 Taak 1 (nagerekend
+  // met 3dd8e63). Klok (start/finish): eigen vingerafdruk ná de klokstart-fix van ronde 4 Taak 1 (M1), die alleen de
+  // starttijd verschuift (seed 1 +10,7 s, seed 2 +0,5 s). Splitsing = keuze B van de gebruiker, 2026-12-06.
+  const GOUD_HITS = { 1: '18bacdc36a4e48cf', 2: 'ec836e44db396a54', 3: '36fb3703f6392ca8' };
+  const GOUD_KLOK = { 1: 'd951436d9b7bdfaa', 2: '2e33d29cf9cb0dcf', 3: 'ba16ee4aa1e3aad3' };
   for (const seed of [1, 2, 3]) {
     const oud = run(null, seed);
-    assert.equal(vingerafdruk(oud), GOUD[seed], `seed ${seed}`);
+    assert.equal(vingerafdruk(oud.hits), GOUD_HITS[seed], `hits seed ${seed}`);
+    assert.equal(vingerafdruk(oud.clock), GOUD_KLOK[seed], `klok seed ${seed}`);
     assert.deepEqual(run({ gpsAdaptief: false }, seed), oud);
   }
 });
