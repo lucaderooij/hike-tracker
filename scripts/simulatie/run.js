@@ -82,7 +82,7 @@ async function modsVoor(naam, def, tmp) {
   if (!modCache.has(k)) modCache.set(k, laadVariant(def, tmp));
   return modCache.get(k);
 }
-const compact = (m, hits, extra) => ({ ...extra, TP: m.TP, FN: m.FN, FP: m.FP, TN: m.TN, onbeslist: m.onbeslist, nw: m.nietWaarneembaar,
+export const compact = (m, hits, extra) => ({ ...extra, TP: m.TP, FN: m.FN, FP: m.FP, TN: m.TN, onbeslist: m.onbeslist, nw: m.nietWaarneembaar,
   start: m.start.fout === undefined ? null : m.start.fout, startTelt: m.start.fout !== undefined, finish: m.finish.fout,
   offT: m.offRoute.terecht, offV: m.offRoute.vals, offEp: m.offRoute.episodes, offGemist: m.offRoute.gemist, cpT: m.geenCp.terecht, cpV: m.geenCp.vals,
   ms: m.msPerFix, n: m.verstuurd, hits });

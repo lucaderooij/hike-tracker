@@ -492,18 +492,18 @@ Uitgangspunt: commit `1fcea10`+, `npm test` 596/596, service worker lokaal `ht-s
 - **O8.4** Wat gebeurt er zonder wegennet, bij een fout in OSM (ontbrekend pad) of bij een privéterrein?
 
 **Definition of Done:**
-- [ ] Prototypes in `scripts/onderzoek/hmm-afstrepen.js`:
+- [x] Prototypes in `scripts/onderzoek/hmm-afstrepen.js`: — `test/hmmAfstrepen.test.js` 4/4
   - `hmm` (zoals `mapmatch.js`);
   - `hmm+gang`;
   - `hmm+gang+offroad`;
   - elk live-met-vertraging (30/60/120 s) en achteraf.
   
   Unit-tests: een fix-reeks over de rijbaan naast de stoep matcht op dezelfde gang; een stuk van 100 m door een weiland wordt niet naar een weg op 80 m getrokken.
-- [ ] Volle meetlatrun voor alle varianten, per omgeving en per looppad (vooral 3, 4, 7 en 8). Ook de vertraging tot afstrepen: mediaan en p90.
-- [ ] Gevoeligheid van σ, β en de offroad-kans (± 50 %).
-- [ ] Gesimuleerde OSM-fout: één pad uit het wegennet gehaald waar de patrouille wel loopt. Gevolg gemeten.
-- [ ] Replay op de echte hikes (kopie): verschillen met de huidige hits geteld en elk verschil bekeken (alleen aantallen in het rapport).
-- [ ] Rapport `docs/onderzoek/2026-12-..-hmm-wegennet.md` met O8.1–O8.4, conclusie volgens de meetlat, rekentijd en advies. Commit en push.
+- [x] Volle meetlatrun voor alle varianten, per omgeving en per looppad (vooral 3, 4, 7 en 8). Ook de vertraging tot afstrepen: mediaan en p90. — 5600 runs, `t8/vol.json`; live60 73/278 s
+- [x] Gevoeligheid van σ, β en de offroad-kans (± 50 %). — deelset 5 seeds, `t8/gevoelig.json`
+- [x] Gesimuleerde OSM-fout: één pad uit het wegennet gehaald waar de patrouille wel loopt. Gevolg gemeten. — gemist 1,30 → 2,44 % (offroad), vals gelijk
+- [x] Replay op de echte hikes (kopie): verschillen met de huidige hits geteld en elk verschil bekeken (alleen aantallen in het rapport). — 29 alleen-HMM, 5 alleen-replay, ingedeeld naar afstand/gat
+- [x] Rapport `docs/onderzoek/2026-12-06-hmm-wegennet.md` met O8.1–O8.4, conclusie volgens de meetlat, rekentijd en advies. Commit en push. — commit gemaakt; push door de controller
 
 ### Taak 9: Onderzoek — achteraf corrigeren tegen live en bijna-live (H3, H6)
 **Onderzoeksvragen:**

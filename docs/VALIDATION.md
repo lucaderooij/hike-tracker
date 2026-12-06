@@ -694,3 +694,19 @@ Gemeten op commit 4cb3914 met `node scripts/vergelijk-adaptief.js --seeds 30 --s
 - `node --test test/parallelCheck.test.js` 11/11 (gang-regel: stoep + rijbaan, weg op 30 m, kruisende weg, grenzen 12 m/20°; check met en zonder gang; zonder wegennet terugval; variant `parallelCheck`: niet-opsombaar, patch past, naast een kruispunt met zijweg dichterbij geen hit waar `aan` wel afstreept). `npm test` 657/657.
 - Volle bank `uit,aan,parallelCheck,parallelCheck+gang` (5400 runs per variant, 6 werkers): 2214 s. Gemist 4,5 → 3,9 (aan) / 4,0 / 4,0 %; vals 0,2 → 0,0 (aan) / 0,2 / 0,2 per 100. Meetlat niet gehaald.
 - Kosten: `node --expose-gc scripts/onderzoek/parallelCheck-meting.js`: p50 10–17 µs, p95 ≤ 22 µs per fix, 0,4–2,1 MB, opbouwen 3–32 ms per gebied. Rapport: `docs/onderzoek/2026-12-06-parallelle-wegen.md`.
+
+## Ronde 4 — Taak 8: HMM over het wegennet (2026-12-06)
+- **Tests:** `node --test test/hmmAfstrepen.test.js` 4/4:
+  - rijbaan naast de stoep → zelfde gang en een hit;
+  - 100 m weiland niet naar een weg op 80 m (wel zonder offroad);
+  - zonder wegennet `null`;
+  - adapter met een triviale regel = exact de telling van de bank.
+- **Volle bank** (5600 runs, 3 werkers op lage prioriteit, 3792 s):
+  - gemist `uit` 4,53 % → `hmm+gang+offroad` 1,18 % achteraf en 1,23 % live60;
+  - vals 0,22 = 0,22;
+  - `hmm` en `hmm+gang` vals 15,5 per 100.
+- **Gevoeligheid en OSM-fout:** deelset van 5 seeds (1871 s).
+- **Rekentijd** (`hmm-meting.js`, op lage prioriteit): live ≤ 0,08 ms per fix gemiddeld; achteraf 20–28 s per hike van 4 uur met 150 patrouilles.
+- **Echte hikes** (kopie): 29 hits alleen bij HMM (14 in een GPS-gat, na de fix van de gat-toets), 5 alleen bij de replay.
+- **Aanvulling `uit ∪ hmm+gang+offroad`** (uit `vol.json`): gemist 0,51 %, vals 0,36 per 100 (+0,13; −0,00 tot 0,27).
+- **Rapport:** `docs/onderzoek/2026-12-06-hmm-wegennet.md`.
