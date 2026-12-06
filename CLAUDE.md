@@ -4,13 +4,16 @@ Zelf-gehoste webapp voor scoutinghikes: leiding volgt patrouilles live op een ka
 worden per patrouille afgestreept, patrouilletijden worden gemeten en hikes gearchiveerd.
 
 **Stand:** bouwplan (Task 1–25), Bospad-design, uitbreidingen na de eerste hike (E1–E17), ronde 2 (F1–F23) en ronde 3
-(G1–G13, taken 1–13, plan 2026-12-05) zijn af. Ronde 3 is op 2026-12-05 uitgerold (geen schemawijziging; service worker `ht-shell-v44`;
-`npm test` 560/560). De app draait in productie en is op 2026-12-03 voor het eerst echt gebruikt. Er is nog geen volgende ronde gepland;
-wat nog op echte telefoons getest moet worden en de bekende punten staan in `docs/HANDOVER.md` → "Ronde 3".
+(G1–G13) zijn af en uitgerold. Na ronde 3 zijn nog QR-fixes, het anonieme GPS-overzicht en kleinere beheerwijzigingen uitgerold
+(productie `ht-shell-v46`). Adaptief afstrepen (`gpsAdaptief`, standaard uit) is gebouwd en getest maar **niet** uitgerold
+(lokaal `ht-shell-v47`; `npm test` 596/596). **Ronde 4 (GPS-nauwkeurigheid, H1–H12) is goedgekeurd op 2026-12-06 en klaar om te starten**
+met `docs/superpowers/plans/2026-12-06-startprompt-ronde-4.md`.
 
 ## Bronnen van waarheid
 - Ontwerp: `docs/superpowers/specs/2026-12-02-hike-tracker-design.md`
-- **Laatste plan** (af en uitgerold): `docs/superpowers/plans/2026-12-05-verbeteringen-ronde-3.md` (taken 1–13; eisen G1–G13; keuzes L1–L9)
+- **Huidig plan** (goedgekeurd, nog uit te voeren): `docs/superpowers/plans/2026-12-06-ronde-4-gps-nauwkeurigheid.md` (taken 1–13; eisen H1–H12;
+  keuzes M1–M10; meetlat voor onderzoek); startprompt `docs/superpowers/plans/2026-12-06-startprompt-ronde-4.md`
+- Laatste afgeronde plan: `docs/superpowers/plans/2026-12-05-verbeteringen-ronde-3.md` (taken 1–13; eisen G1–G13; keuzes L1–L9)
 - Afgeronde plannen: `docs/superpowers/plans/2026-12-05-uitbreidingen-ronde-2.md` (taken 1, 1b, 1c, 2–17; eisen F1–F23; keuzes K1–K10),
   `docs/superpowers/plans/2026-12-02-hike-tracker.md` (Task 1–25), `docs/superpowers/plans/2026-12-02-bospad-toepassen.md`,
   `docs/superpowers/plans/2026-12-04-uitbreidingen-na-eerste-hike.md` (taken 1–17, eisen E1–E17)

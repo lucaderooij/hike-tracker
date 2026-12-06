@@ -14,13 +14,11 @@
 - De simulatiebank (taak 3) en de onderzoekstaken (6–10) veranderen **niets** aan het live gedrag. Prototypes staan in `scripts/onderzoek/` en draaien op een gepatchte kopie van `server/`, zoals in de vergelijkingstest van ronde 3.
 - Eén additieve schemawijziging: twee nieuwe tabellen voor de nauwkeurigheidskaart (taak 4).
 
-**Spec:** `docs/superpowers/specs/2026-12-02-hike-tracker-design.md` + eisen H1–H11 hieronder + keuzes M1–M10.
+**Spec:** `docs/superpowers/specs/2026-12-02-hike-tracker-design.md` + eisen H1–H12 hieronder + keuzes M1–M10.
 
-**Status:** ✅ **Keuzes M1–M10 goedgekeurd door de gebruiker op 2026-12-06.** Daarna zijn er twee aanpassingen verwerkt die nog op een laatste akkoord wachten:
-- H12: de telefooncheck geldt ook voor leiding;
-- M7: de wegen komen uit de offline kaartdata in plaats van Overpass.
-
-Er is nog niets gebouwd.
+**Status:** ✅ **Goedgekeurd door de gebruiker op 2026-12-06**, inclusief alle eisen H1–H12, alle keuzes M1–M10 (met de aangepaste M2 en M7) en de meetlat. Nog niets gebouwd.
+Uitvoering: subagent-driven, in een nieuwe sessie (startprompt: `docs/superpowers/plans/2026-12-06-startprompt-ronde-4.md`).
+Uitgangspunt: commit `1fcea10`+, `npm test` 596/596, service worker lokaal `ht-shell-v47` (productie `ht-shell-v46`).
 
 **Volgorde:**
 1. Taak 1 en 2: klokstart en telefooncheck.

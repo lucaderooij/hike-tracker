@@ -1,6 +1,15 @@
 # Overdracht — Hike Tracker
 
-Datum: 2026-12-05 (ronde 3; eerder ronde 2 op dezelfde dag, 2026-12-04 uitbreidingen na eerste hike, 2026-12-03 Bospad, 2026-12-02 bouwplan) · Fase: **ronde 3 (G1–G13) af en uitgerold, klaar voor test met echte telefoons**
+Datum: 2026-12-06 (ronde 4 gepland; 2026-12-05 ronde 3; eerder ronde 2 op dezelfde dag, 2026-12-04 uitbreidingen na eerste hike, 2026-12-03 Bospad, 2026-12-02 bouwplan) · Fase: **ronde 4 (GPS-nauwkeurigheid) goedgekeurd, klaar om te starten**
+
+## Ronde 4 (2026-12-06, goedgekeurd, nog niet gestart)
+Plan: `docs/superpowers/plans/2026-12-06-ronde-4-gps-nauwkeurigheid.md` (taken 1–13; eisen H1–H12; keuzes M1–M10; meetlat), goedgekeurd door de
+gebruiker op 2026-12-06. Starten met de prompt uit `docs/superpowers/plans/2026-12-06-startprompt-ronde-4.md`.
+- Bouwen: klokstart-fix (1), telefooncheck batterijbesparing/trage GPS voor patrouille én leiding (2), nauwkeurigheidskaart met eigen pagina (4–5),
+  adaptief afstrepen verbergen tenzij `HT_GPS_ADAPTIEF=1` (12).
+- Simulatiebank met 7 gebieden in Nederland (3) en onderzoek: risicocheckpoints (6), parallelle wegen (7), HMM over het wegennet (8),
+  achteraf corrigeren (9), andere mogelijkheden (10), eindrapport (11).
+- Uitrol (13) alleen na toestemming van de gebruiker in de chat. Uitgangspunt: `npm test` 596/596, sw lokaal `ht-shell-v47`, productie `ht-shell-v46`.
 
 ## Ronde 3 (2026-12-05, autonoom, subagent-driven)
 Plan: `docs/superpowers/plans/2026-12-05-verbeteringen-ronde-3.md` (taken 1–13; eisen G1–G13; keuzes L1–L9), alle DoD afgevinkt.
@@ -231,8 +240,9 @@ Het design system "Bospad" (`DESIGN.md`, `docs/design-system/`) is in 8 taken op
 - Repository: https://github.com/lucaderooij/hike-tracker (privé), branch `main`.
 
 ## Zo start je de development-sessie
-**Actueel:** ronde 3 (plan `docs/superpowers/plans/2026-12-05-verbeteringen-ronde-3.md`) is af en uitgerold op 2026-12-05. Er is nog geen
-volgende ronde gepland; open punten staan onder "Openstaande punten die nog niet in een plan staan" in dat plan en bij de bekende punten hierboven.
+**Actueel:** ronde 4 (plan `docs/superpowers/plans/2026-12-06-ronde-4-gps-nauwkeurigheid.md`) is goedgekeurd op 2026-12-06. Start de
+development-sessie met de prompt uit `docs/superpowers/plans/2026-12-06-startprompt-ronde-4.md`.
+Ronde 3 (plan `docs/superpowers/plans/2026-12-05-verbeteringen-ronde-3.md`) is af en uitgerold op 2026-12-05.
 Ronde 3 is gestart met de prompt uit `docs/superpowers/plans/2026-12-05-startprompt-ronde-3.md`.
 Ronde 2 is af en uitgerold (2026-12-05).
 
