@@ -557,9 +557,9 @@ Te onderzoeken, per optie gemeten waar dat kan, anders uit de literatuur:
 7. **Ruwe GNSS-metingen** (alleen native, Android). Alleen literatuur.
 
 **Definition of Done:**
-- [ ] Opties 1 en 2 gesimuleerd met de volle meetlatrun (prototype in `scripts/onderzoek/`); opties 3–7 beoordeeld met bronnen.
-- [ ] Per optie in een tabel: verwachte winst (gemist/vals), kosten, extra handelingen, privacy, past het in de huidige stack (ja/nee), bouwschatting.
-- [ ] Rapport `docs/onderzoek/2026-12-..-andere-mogelijkheden.md` met een top 3 en de redenen. Commit en push.
+- [x] Opties 1 en 2 gesimuleerd met de volle meetlatrun (prototype in `scripts/onderzoek/`); opties 3–7 beoordeeld met bronnen. — 5600 runs, `andere-bank.js`; 5 bronnen nagekeken, rest gemarkeerd
+- [x] Per optie in een tabel: verwachte winst (gemist/vals), kosten, extra handelingen, privacy, past het in de huidige stack (ja/nee), bouwschatting. — tabel "Alle opties naast elkaar"
+- [x] Rapport `docs/onderzoek/2026-12-..-andere-mogelijkheden.md` met een top 3 en de redenen. Commit en push. — `2026-12-06-andere-mogelijkheden.md`; push door de controller
 
 ### Taak 11: Eindrapport en keuzes voor het volgende plan
 **Definition of Done:**

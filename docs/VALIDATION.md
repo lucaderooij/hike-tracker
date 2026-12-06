@@ -717,3 +717,9 @@ Gemeten op commit 4cb3914 met `node scripts/vergelijk-adaptief.js --seeds 30 --s
 - Tabellen: `<scratchpad>/t9/vol.md`. Echte hikes (kopie): `<scratchpad>/t9/echt.json`, alleen aantallen.
 - Rapport: `docs/onderzoek/2026-12-06-achteraf-corrigeren.md`.
 - Fixronde 1: `node scripts/onderzoek/achteraf-rapport.js <scratchpad>/t9/vol.json --meting … --hmm-meting …` → `<scratchpad>/t9/vol-fix1.md` (cK+/cK−/a+ afgeleid). a+ m1 tegen c+ m1: gemist 819 tegen 1286 van 109 440, vals 2 tegen 10 van 4470. Echte hikes opnieuw: 341 team-checkpoints (`<scratchpad>/t9/echt.json`). De meting `meting.json` liep terwijl de bank draaide (voorzichtige schatting). Testfout gevonden: de test gebruikte een niet-bestaand gebied (`weiland`) dat door `.catch` verborgen bleef; nu `krimpenerwaard`.
+
+## Ronde 4 — Taak 10: andere mogelijkheden (2026-12-07)
+- `node --test test/andereMogelijkheden.test.js`: 4/4 (samenvoegen deterministisch; liegt-regel laat de slechte fix vallen; kalibratiefactor ≈ 2 bij synthetische ruis en begrensd op [0,5; 3]; adapter-identiteit: triviale variant = telling van de bank).
+- Volle bank: `node scripts/onderzoek/andere-bank.js --werkers 6 --json <scratchpad>/t10/vol.json`, 5600 runs (5400 tellen mee), 8848 s; halverwege beperkt tot 4 kernen op lage prioriteit (alleen looptijd). Tabellen: `<scratchpad>/t10/rapport.md` (`andere-rapport.js`).
+- Rekentijd apart, één thread, lage prioriteit, geen bank actief: `node scripts/onderzoek/andere-meting.js` → `<scratchpad>/t10/meting.json`: mediaan 0,17–0,31 ms per fix, max 0,82 ms.
+- Uitkomst: geen variant haalt criterium 1 (beste `mix samen` −23 %, en die faalt op vals); kalibratie ± 0. Rapport: `docs/onderzoek/2026-12-06-andere-mogelijkheden.md`.
