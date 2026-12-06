@@ -529,14 +529,14 @@ Uitgangspunt: commit `1fcea10`+, `npm test` 596/596, service worker lokaal `ht-s
 - **O9.4** Hoe zou leiding een achteraf-correctie zien en goedkeuren? Een lijst "voorstel: cp 12 gehaald (kans 94 %)". En hoe werkt dat in de wedstrijdmodus (uitslag pas na het script)?
 
 **Definition of Done:**
-- [ ] Prototype `scripts/onderzoek/achteraf.js` dat een afgeronde hike (database of simulatie) leest en per team per checkpoint `{ status, kans, uitleg }` geeft. Unit-tests:
+- [x] Prototype `scripts/onderzoek/achteraf.js` — `test/achteraf.test.js` 7/7 — dat een afgeronde hike (database of simulatie) leest en per team per checkpoint `{ status, kans, uitleg }` geeft. Unit-tests:
   - deterministisch;
   - handmatige overrides blijven;
   - een goed spoor geeft dezelfde hits als live.
-- [ ] Volle meetlatrun voor (a) t/m (d) en methodes 1–4, per omgeving, telefoonklasse en looppad. Ook "vals afgestreept dat live wel en achteraf niet gebeurt" en omgekeerd.
-- [ ] Rekentijd per hike gemeten en geschat voor 150 patrouilles × 4 uur.
-- [ ] Replay echte hikes (kopie): voorstellen van het script geteld en per stuk bekeken (alleen aantallen).
-- [ ] Rapport `docs/onderzoek/2026-12-..-achteraf-corrigeren.md`:
+- [x] (5600 runs, `<scratchpad>/t9/vol.json`) Volle meetlatrun voor (a) t/m (d) en methodes 1–4, per omgeving, telefoonklasse en looppad. Ook "vals afgestreept dat live wel en achteraf niet gebeurt" en omgekeerd.
+- [x] (m1 1,6 s, m3 0,8 s, m4 30 s per hike) Rekentijd per hike gemeten en geschat voor 150 patrouilles × 4 uur.
+- [x] (`<scratchpad>/t9/echt.json`) Replay echte hikes (kopie): voorstellen van het script geteld en per stuk bekeken (alleen aantallen).
+- [x] (`docs/onderzoek/2026-12-06-achteraf-corrigeren.md`; push door de controller) Rapport `docs/onderzoek/2026-12-..-achteraf-corrigeren.md`:
   - antwoord op O9.1–O9.4;
   - een duidelijk ja of nee op "kunnen de live correcties weg", met de cijfers;
   - een schets van hoe leiding het zou gebruiken (B1);

@@ -710,3 +710,10 @@ Gemeten op commit 4cb3914 met `node scripts/vergelijk-adaptief.js --seeds 30 --s
 - **Echte hikes** (kopie): 29 hits alleen bij HMM (14 in een GPS-gat, na de fix van de gat-toets), 5 alleen bij de replay.
 - **Aanvulling `uit ∪ hmm+gang+offroad`** (uit `vol.json`): gemist 0,51 %, vals 0,36 per 100 (+0,13; −0,00 tot 0,27).
 - **Rapport:** `docs/onderzoek/2026-12-06-hmm-wegennet.md`.
+
+## Ronde 4 — Taak 9: achteraf corrigeren (2026-12-06)
+- `node --test test/achteraf.test.js`: 7/7 (deterministisch; handmatige overrides blijven; achterafUitDb leest de database; goed spoor = live, synthetisch en op de bank; smoother; kans m3; variant c).
+- Volle bank: `node scripts/onderzoek/achteraf-bank.js --seeds 20 --werkers 6 --json <scratchpad>/t9/vol.json`, 5600 runs (5400 tellen mee), 3590 s. Per ongeluk twee keer tegelijk gestart (zelfde seeds → gelijke uitkomsten); `vol.log` is daardoor door elkaar geschreven en de `ms` in `vol.json` zijn te hoog. Rekentijd daarom uit `<scratchpad>/t9/meting.json` (`achteraf-meting.js`, één thread): m1 1,6 s, m3 0,8 s per hike van 150 patrouilles × 4 uur.
+- Tabellen: `<scratchpad>/t9/vol.md`. Echte hikes (kopie): `<scratchpad>/t9/echt.json`, alleen aantallen.
+- Rapport: `docs/onderzoek/2026-12-06-achteraf-corrigeren.md`.
+- Fixronde 1: `node scripts/onderzoek/achteraf-rapport.js <scratchpad>/t9/vol.json --meting … --hmm-meting …` → `<scratchpad>/t9/vol-fix1.md` (cK+/cK−/a+ afgeleid). a+ m1 tegen c+ m1: gemist 819 tegen 1286 van 109 440, vals 2 tegen 10 van 4470. Echte hikes opnieuw: 341 team-checkpoints (`<scratchpad>/t9/echt.json`). De meting `meting.json` liep terwijl de bank draaide (voorzichtige schatting). Testfout gevonden: de test gebruikte een niet-bestaand gebied (`weiland`) dat door `.catch` verborgen bleef; nu `krimpenerwaard`.
