@@ -454,12 +454,12 @@ Uitgangspunt: commit `1fcea10`+, `npm test` 596/596, service worker lokaal `ht-s
   - leiding vragen een post te zetten.
 
 **Definition of Done:**
-- [ ] Rapport `docs/onderzoek/2026-12-..-risicocheckpoints.md` beantwoordt O6.1–O6.3 met een vergelijkingstabel van bronnen (gemeten groottes, niet geschat, waar mogelijk) en bronvermelding.
-- [ ] Prototype `scripts/onderzoek/risicoscore.js` met unit-tests op de score-functie (bos, open, hoogbouw). Het berekent de score voor alle checkpoints van de 7 gebieden en de Speeltuin-route.
-- [ ] Meting op de simulatiebank: de echte fout van gesimuleerde fixes bij hoog- tegen laagrisico-checkpoints (verschil met 95 %-interval).
-- [ ] Meting op de echte hikes: gemelde en gemeten fout per risicoklasse, alleen totalen.
-- [ ] Variant "ruimere straal bij risico, voor iedereen gelijk" gemeten volgens de meetlat.
-- [ ] Advies met bouwschatting en een eventueel benodigde schemawijziging (alleen additief). Commit `docs(onderzoek): …` en push.
+- [x] Rapport `docs/onderzoek/2026-12-..-risicocheckpoints.md` beantwoordt O6.1–O6.3 met een vergelijkingstabel van bronnen (gemeten groottes, niet geschat, waar mogelijk) en bronvermelding. — `docs/onderzoek/2026-12-06-risicocheckpoints.md`; import gemeten op Utrecht en Drenthe (+ 35–60 % bos/heide, × 5–6 gebouwen); Copernicus/BGT/3D BAG-groottes niet nagekeken
+- [x] Prototype `scripts/onderzoek/risicoscore.js` met unit-tests op de score-functie (bos, open, hoogbouw). Het berekent de score voor alle checkpoints van de 7 gebieden en de Speeltuin-route. — `test/risicoscore.test.js` 7/7; 157 + 84 checkpoints gescoord
+- [x] Meting op de simulatiebank: de echte fout van gesimuleerde fixes bij hoog- tegen laagrisico-checkpoints (verschil met 95 %-interval). — hoog − laag + 6,2 m (6,0–6,4), let op: kringredenering
+- [x] Meting op de echte hikes: gemelde en gemeten fout per risicoklasse, alleen totalen. — 171 checkpoints, alle "midden": geen contrast
+- [x] Variant "ruimere straal bij risico, voor iedereen gelijk" gemeten volgens de meetlat. — gemist −20 % (✗ criterium 1), vals gelijk, T1/T2 ✓, 0,24 ms
+- [x] Advies met bouwschatting en een eventueel benodigde schemawijziging (alleen additief). Commit `docs(onderzoek): …` en push. — ± 2,5–3 dagen; kolommen `checkpoints.risico`, `risico_redenen` (additief); push door de controller
 
 ### Taak 7: Onderzoek — parallelle-wegencheck (H7)
 **Onderzoeksvragen:**

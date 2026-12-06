@@ -683,3 +683,9 @@ Gemeten op commit 4cb3914 met `node scripts/vergelijk-adaptief.js --seeds 30 --s
 - Desktop (883 px breed): idem; menu toont "Nauwkeurigheidskaart" met `aria-current=page`, links 48 px hoog.
 - Beheer (concepthike op de kopie): knop "Bekijk de nauwkeurigheidskaart" 261 × 48 px.
 - Zonder token → doorgestuurd naar `/`. Lege database: "De kaart bestaat uit 0 afgeronde hikes." en "Nog te weinig gegevens. Na een paar hikes vult de kaart zich."; 0 vakken.
+
+## Ronde 4 — Taak 6: risicocheckpoints (2026-12-06)
+- `node --test test/risicoscore.test.js` 7/7 (bos, bosrand, open plek, open, hoogbouw 30/60 m, bebouwing, eigen kaart; variant `risico`: niet-opsombaar, patch past, 20 m naast een hoog-risico-checkpoint telt wel, bij `uit` niet — met de straalverhoging weggehaald faalt die test).
+- Import-meting (kopie van `server/` met ruimere selectie, scratchpad): Utrecht 53,3 → 72,2 MB (bos/heide) → 326,5 MB (gebouwen), 9,4 → 11,2 → 32,3 s; Drenthe 39,2 → 62,6 → 191,2 MB, 6,4 → 10,1 → 18,3 s.
+- Volle bank `uit,aan,risico` (5400 runs per variant, 6 werkers): 1666 s. Risico: gemist 4,53 → 3,61 % (−20 %), vals gelijk, T1/T2 −0,53 pp. Rapport: `docs/onderzoek/2026-12-06-risicocheckpoints.md`.
+- Echte hikes (eigen kopie van de productiekopie): 2 hikes, 171 checkpoints, 4389 fixes; alleen totalen in het rapport.

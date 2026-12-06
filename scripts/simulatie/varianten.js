@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { laad } from '../vergelijk-adaptief.js';
 import { ROOT } from './omgevingen.js';
+import { hoogRisicoSleutels } from '../onderzoek/risicoscore.js';
 
 /** Referentie (M10): productiegedrag = gpsAdaptief uit, met de klokstart-fix (zit in server/). "aan" ter vergelijking. */
 export const VARIANTEN = {
@@ -18,6 +19,25 @@ export const VARIANTEN = {
   aan: { settings: { gpsAdaptief: true }, patch: null },
 };
 export const REFERENTIE = 'uit';
+
+/**
+ * Ronde 4 Taak 6 (O6.3): "ruimere straal bij risico, voor iedereen gelijk". Hoog-risico-checkpoints (scripts/onderzoek/risicoscore.js,
+ * drempels vooraf vastgelegd in DECISIONS) krijgen hitRadiusM = straal + RISICO_EXTRA_M; verder als `uit`. Lui en niet-opsombaar,
+ * zodat Object.entries(VARIANTEN) (tests, standaardrun) alleen uit/aan blijft; op naam (--varianten uit,aan,risico) werkt hij wel.
+ */
+export const RISICO_EXTRA_M = 10;
+let risicoDef = null;
+Object.defineProperty(VARIANTEN, 'risico', { enumerable: false, get() {
+  risicoDef ??= { settings: { gpsAdaptief: false }, patch: {
+    'nieuw:logic/risico.js': `export const RISICO = new Set(${JSON.stringify(hoogRisicoSleutels())});\nexport const RISICO_EXTRA_M = ${RISICO_EXTRA_M};\n`,
+    'services/tracking.js': [
+      ["import { extraStraal, matchTolVoor } from '../logic/adaptief.js';",
+        "import { extraStraal, matchTolVoor } from '../logic/adaptief.js';\nimport { RISICO, RISICO_EXTRA_M } from '../logic/risico.js';"],
+      ['const v = { key, index, cps: eff };',
+        'const v = { key, index, cps: eff.map((c) => (RISICO.has(`${Number(c.lat).toFixed(6)},${Number(c.lon).toFixed(6)}`) ? { ...c, hitRadiusM: (c.hitRadiusM ?? radiusM) + RISICO_EXTRA_M } : c)) };'],
+    ] } };
+  return risicoDef;
+} });
 
 const PREFIX = `simbank-${process.pid}-`;
 /** Past de patchset toe op een kopie van server/ in tmp en geeft de modules (zelfde vorm als laad() uit vergelijk-adaptief). */
