@@ -16,7 +16,11 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-02-hike-tracker-design.md` + eisen H1–H11 hieronder + keuzes M1–M10.
 
-**Status:** ⏳ **wacht op goedkeuring van de gebruiker.** Er is nog niets gebouwd.
+**Status:** ✅ **Keuzes M1–M10 goedgekeurd door de gebruiker op 2026-12-06.** Daarna zijn er twee aanpassingen verwerkt die nog op een laatste akkoord wachten:
+- H12: de telefooncheck geldt ook voor leiding;
+- M7: de wegen komen uit de offline kaartdata in plaats van Overpass.
+
+Er is nog niets gebouwd.
 
 **Volgorde:**
 1. Taak 1 en 2: klokstart en telefooncheck.
@@ -40,6 +44,7 @@
 | H9 | Alle tests en simulaties: meer variatie in locaties in Nederland en in omgeving (bos, heide, weiland, heuvels) en gebieden met slecht bereik | 3 (en alle onderzoekstaken) |
 | H10 | Plan met superpowers. Definitions of done ook voor de onderzoeksvragen. Nog niet ontwikkelen; eerst goedkeuring. | dit plan |
 | H11 | (blijvend) Adaptief afstrepen niet in productie zetten; de sessie niet archiveren | 12, 13 |
+| H12 | De telefooncheck voor batterijbesparing geldt ook voor leiding (toegevoegd 2026-12-06) | 2 |
 
 ## Wat we al weten (onderzoek 2026-12-06)
 - **Batterijbesparing (H2): rechtstreeks controleren kan niet vanuit een webapp.**
@@ -58,7 +63,7 @@
   - Bij 25 m onnauwkeurigheid kun je met alleen de locaties niet zien of een patrouille op het kruispunt loopt of 35 m ernaast. Minder missen zonder vaker vals af te strepen kan alleen met extra informatie (wegennet, toekomstige locaties, een tweede telefoon, de omgeving).
   - De klokstart-fix (twee regels) is getest: met slechte GPS van 55 % naar 82 % binnen ± 30 s. Bij goede telefoons verandert er niets.
 
-## Keuzes (voorstel; graag per regel akkoord of anders)
+## Keuzes (✅ goedgekeurd 2026-12-06; M2 en M7 daarna aangepast, zie de deelpunten)
 | # | Keuze | Voorstel | Alternatief |
 |---|---|---|---|
 | M1 | Klokstart-fix | **Altijd**, ook als adaptief afstrepen uit staat. Het helpt bij elke instelling en goede telefoons merken er niets van. | Alleen als `gpsAdaptief` aan staat |
@@ -67,18 +72,20 @@
 | M4 | Wat de kaart toont | Zie de deelpunten onder de tabel. | Vakken van 25 m; of ook lopende hikes |
 | M5 | Verwijderen van een hike | **Bijdragen aan de kaart blijven staan.** Ze zijn anoniem en niet terug te leiden naar een hike. Zo groeit de kaart echt. | Bijdragen gaan mee weg (vraagt per-hike-opslag) |
 | M6 | Welke nauwkeurigheid per vak | Zie de deelpunten onder de tabel. | Alleen de gemelde nauwkeurigheid |
-| M7 | Gegevens voor de simulatiebank | Zie de deelpunten onder de tabel. | Alleen wegen uit `osm.db` (dan zonder bos/gebouwen) |
+| M7 | Gegevens voor de simulatiebank | Zie de deelpunten onder de tabel. | Alles via Overpass (eerste voorstel, vervallen) |
 | M8 | Prototypes van het onderzoek | Zie de deelpunten onder de tabel. | Prototypes achter extra instellingen in de app |
 | M9 | Adaptief afstrepen bij een uitrol | Zie de deelpunten onder de tabel. | Niets uitrollen tot het onderzoek klaar is |
 | M10 | Meetlat voor "beter" in het onderzoek | Zie "Meetlat" hieronder | Alleen per omgeving beoordelen |
 
-**M2 – Telefooncheck (voorstel):**
-1. Een checklist vóór "Start tracking".
+**M2 – Telefooncheck (goedgekeurd, aangevuld met H12):**
+1. Een checklist vóór "Start tracking" (patrouille) en bij het aanzetten van "Deel mijn locatie" (leiding).
 2. Een melding "batterij bijna leeg" (Android).
 3. "Batterijbesparing staat misschien aan" (iPhone, 30 beelden/s).
 4. "GPS komt traag binnen" (alle telefoons).
 
-De melding staat op de patrouilletelefoon. Leiding ziet bij die patrouille "Telefoon: let op" met de reden (alleen in het geheugen van de server, niet opgeslagen).
+- **Patrouille:** de melding staat op de patrouilletelefoon. Leiding ziet bij die patrouille "Telefoon: let op" met de reden.
+- **Leiding:** de melding staat op het eigen leidingscherm zolang "Deel mijn locatie" aan staat of de eigen GPS gebruikt wordt (volgen, route). Andere leiding ziet in de pop-up van die leiding op de kaart "Telefoon: let op".
+- Alles alleen in het geheugen van de server, niet opgeslagen.
 
 **M4 – Wat de kaart toont (voorstel):**
 - Vakken van ± 50 × 50 m.
@@ -93,9 +100,14 @@ De melding staat op de patrouilletelefoon. Leiding ziet bij die patrouille "Tele
   - **gemeten**: de afstand van de locatie tot het spoor over de weg (mapmatch).
 - "Gemeten" vangt ook telefoons die hun nauwkeurigheid verkeerd melden.
 
-**M7 – Gegevens voor de simulatiebank (voorstel):**
-- Eén keer per gebied ophalen via Overpass (wegen, bos, heide, weiland, water, gebouwen) en als fixture in git opslaan, met bronvermelding (© OpenStreetMap, ODbL).
-- Zes kleine gebieden zonder persoonsgegevens, samen ≤ 12 MB.
+**M7 – Gegevens voor de simulatiebank (aangepast na vraag van de gebruiker):**
+- **Wegen** uit een **kopie** van de offline kaartdata (`osm.db`, heel Nederland, 806 MB) via `docker cp` naar de scratchpad. Dat zijn dezelfde gegevens als in productie, dus de simulatie gebruikt exact het wegennet van de app. Geen Overpass.
+- **Bos, heide, weiland, water en gebouwen** staan niet in `osm.db`: de import neemt bewust alleen wegen en privéterrein mee (`wayKind` in `server/services/osmLocal.js`).
+  - Die gegevens komen uit de **Geofabrik-bestanden van de provincies** (`.osm.pbf`: Utrecht, Gelderland, Zuid-Holland, Limburg en Drenthe). Ze worden één keer gedownload naar de scratchpad en gelezen met onze eigen PBF-lezer (`server/geo/pbf.js`, geen nieuwe dependency).
+  - Openbare kaartbestanden, dus er gaat geen hikegebied naar een externe dienst.
+  - De metingen van bestandsgrootte en leestijd dienen ook voor onderzoek O6.1 (de import uitbreiden).
+- Het resultaat per gebied wordt als fixture in git opgeslagen, met bronvermelding (© OpenStreetMap, ODbL). Zeven kleine gebieden zonder persoonsgegevens, samen ≤ 12 MB.
+- `osm.db` in productie wordt niet aangeraakt of opnieuw geïmporteerd. Lukt de kopie niet, dan pas de terugval naar Overpass, met een notitie in DECISIONS.
 
 **M8 – Prototypes van het onderzoek (voorstel):**
 - In `scripts/onderzoek/`, op een gepatchte kopie van `server/`.
@@ -148,7 +160,7 @@ De melding staat op de patrouilletelefoon. Leiding ziet bij die patrouille "Tele
 ## Review Focus
 - **Taak 1, telefoon pas later aan:** een patrouille die haar telefoon pas onderweg aanzet (nooit een fix in de startcirkel) krijgt nog steeds een terugval-start. De blokkade van 120 s mag die niet tegenhouden.
 - **Taak 1, start over twee batches:** de "laatste fix binnen de cirkel" komt uit de database, niet alleen uit de huidige batch. Een start over twee verzendingen (offline buffer) moet dezelfde tijd geven als in één batch.
-- **Taak 2, geen valse alarmen:** stilstaan (geen nieuwe GPS-update omdat de positie niet verandert) of de pagina op de achtergrond geeft geen "GPS komt traag binnen". Een telefoon zonder Battery API (iPhone) geeft geen fout.
+- **Taak 2, geen valse alarmen:** stilstaan (geen nieuwe GPS-update omdat de positie niet verandert) of de pagina op de achtergrond geeft geen "GPS komt traag binnen". Een telefoon zonder Battery API (iPhone) geeft geen fout. Leiding met "Deel mijn locatie" uit en zonder eigen GPS-gebruik meet niets en krijgt geen meldingen.
 - **Taak 4, privacy:**
   - De kaart-API geeft nooit hike-id's, team-id's, tijden of vakken onder de drempel.
   - Locaties van een lopende hike komen er nooit in.
@@ -199,11 +211,12 @@ De melding staat op de patrouilletelefoon. Leiding ziet bij die patrouille "Tele
 - [ ] Replay van hike 1 en 2 (kopie): starttijden gelijk aan vóór de fix, of elk verschil bekeken en verklaard (alleen aantallen en seconden in VALIDATION).
 - [ ] `scripts/simulate.js` (demoroute) start de klok nog op het verwachte moment.
 
-### Taak 2: Telefooncheck — batterijbesparing en trage GPS (H2, M2)
+### Taak 2: Telefooncheck — batterijbesparing en trage GPS, voor patrouille én leiding (H2, H12, M2)
 **Files:**
-- Create: `public/js/shared/telefoonCheck.js` (pure functies + kleine browserkoppeling)
+- Create: `public/js/shared/telefoonCheck.js` (pure functies + één gedeelde browserkoppeling `startTelefoonCheck`)
 - Modify: `public/js/patrol.js`, `public/patrol.html` (checklist + meldingen), `public/js/shared/geoSender.js` (vlaggen meesturen)
-- Modify: `server/routes/locations.js` en `server/services/tracking.js` (vlaggen in het geheugen), leidingpaneel `public/js/leiding/panel.js`
+- Modify: `public/js/leiding/main.js` (checklist bij "Deel mijn locatie", meldingen via `toonMelding`, ook bij de eigen GPS-watch voor volgen en route), `public/js/leiding/map.js` (pop-up van een leidingstip)
+- Modify: `server/routes/locations.js` en `server/services/tracking.js` (`ingestTeam` én `ingestLeiding`: vlaggen in het geheugen), leidingpaneel `public/js/leiding/panel.js`
 - Test: `test/telefoonCheck.test.js`, uitbreiding van de locaties-API-test
 - Modify: `public/sw.js` (cacheversie)
 
@@ -212,7 +225,11 @@ De melding staat op de patrouilletelefoon. Leiding ziet bij die patrouille "Tele
   - `batterijLaag({ level, charging }) → boolean` (true als `level ≤ 0,20` en niet aan het laden);
   - `vermoedEnergieModus({ fps, isIos }) → boolean` (iPhone en gemeten 25–35 beelden/s over ≥ 1 s terwijl de pagina zichtbaar is);
   - `gpsTraag(updates, { zichtbaar }) → boolean`: `updates` is een lijst `{ ts, lat, lon }` van de laatste 3 minuten. True als de pagina zichtbaar is, de patrouille in die tijd > 100 m verplaatst is en de mediaan tussen updates > 15 s is.
-- Patrouille → server: optioneel veld `telefoon: { batterijLaag, energieModus, gpsTraag }` bij `POST /api/locations`. De server bewaart alleen de laatste stand per team in het geheugen en stuurt hem mee in de teamstatus voor leiding. Niet in de database.
+  - `startTelefoonCheck({ onWijziging }) → { stop(), stand() }`: gedeelde koppeling voor patrouille en leiding. Leest de Battery API (als die er is), meet de fps alleen terwijl de pagina zichtbaar is, en krijgt GPS-updates via `bijUpdate(pos)`.
+- Telefoon → server: optioneel veld `telefoon: { batterijLaag, energieModus, gpsTraag }` bij `POST /api/locations`, voor teams én leiding.
+  - De server bewaart alleen de laatste stand per team of per leidingnaam, in het geheugen. Niet in de database.
+  - Teams: de stand gaat mee in de teamstatus voor leiding.
+  - Leiding: de stand gaat mee in het bestaande `emitLocation` (`kind: 'leiding'`) als `telefoon`.
 
 - [ ] **Stap 1:** tests voor de drie pure functies. Grenzen:
   - level 0,20 → laag;
@@ -225,7 +242,7 @@ De melding staat op de patrouilletelefoon. Leiding ziet bij die patrouille "Tele
   - lopen 150 m met updates elke 20 s → traag;
   - pagina verborgen → nooit.
 - [ ] **Stap 2:** API-test:
-  - het veld `telefoon` wordt geaccepteerd en verschijnt bij leiding;
+  - het veld `telefoon` wordt geaccepteerd en verschijnt bij leiding, zowel van een team als van een leiding (in het `location`-event);
   - ontbreekt het veld, dan verandert er niets;
   - onbekende velden worden genegeerd;
   - niets ervan in de tabel `fixes`.
@@ -245,18 +262,23 @@ De melding staat op de patrouilletelefoon. Leiding ziet bij die patrouille "Tele
   - **iPhone:** "Batterijbesparing staat misschien aan. Dat kan de GPS minder nauwkeurig maken. Zet hem uit als dat kan."
   - **Traag:** "Je locatie komt traag binnen. Zet batterijbesparing uit en houd deze pagina open."
 - [ ] Leiding ziet in het teampaneel bij die patrouille "Telefoon: let op" met de reden in B1. Na 5 minuten zonder vlag is de melding weg.
-- [ ] Browsercontrole op 375 px met nep-waarden (`window.__fakeGeo…`, een nagebootste Battery API en fps):
+- [ ] **Leiding (H12):**
+  - Bij het aanzetten van "Deel mijn locatie" verschijnt dezelfde korte checklist (zonder "Start tracking").
+  - Zolang "Deel mijn locatie" aan staat of de eigen GPS gebruikt wordt (volgen, route), geeft het leidingscherm dezelfde drie meldingen via `toonMelding`. De tekst is aangepast aan leiding: "Je locatie komt traag binnen. Zet batterijbesparing uit en houd deze pagina open."
+  - Staat "Deel mijn locatie" uit en wordt de eigen GPS niet gebruikt, dan geen meldingen en geen metingen.
+- [ ] Andere leiding ziet in de pop-up van die leidingstip op de kaart "Telefoon: let op" met de reden. Na 5 minuten zonder vlag is dat weg.
+- [ ] Browsercontrole op 375 px met nep-waarden (`window.__fakeGeo…`, een nagebootste Battery API en fps), op het patrouillescherm én het leidingscherm:
   - alle drie de meldingen verschijnen en verdwijnen;
   - geen fout zonder Battery API;
   - tikdoelen ≥ 48 px.
 - [ ] Unit- en API-tests groen; `npm test` groen; cacheversie verhoogd.
-- [ ] In HANDOVER staat een telefoontest: Android met batterijbesparing aan en uit, iPhone met energiebesparingsmodus aan en uit. Verwachte uitkomst per geval.
+- [ ] In HANDOVER staat een telefoontest, voor patrouille én leiding: Android met batterijbesparing aan en uit, iPhone met energiebesparingsmodus aan en uit. Verwachte uitkomst per geval.
 
 ### Taak 3: Simulatiebank met gevarieerde omgevingen in Nederland (H9, M7, M10)
 **Files:**
 - Create:
   - `scripts/simulatie/omgevingen.js`: definities;
-  - `scripts/simulatie/maak-fixtures.js`: haalt één keer de gegevens op via Overpass;
+  - `scripts/simulatie/maak-fixtures.js`: maakt één keer de fixtures. Wegen uit een kopie van `osm.db` (`openOsmDb`, bbox-opvraag). Landgebruik en gebouwen uit de Geofabrik-bestanden van de provincies, gelezen met `server/geo/pbf.js` (M7).
   - `test/fixtures/omgevingen/*.json`: wegen + landgebruik + gebouwen, vereenvoudigd;
   - `scripts/simulatie/routes.js`: rondroute en checkpoints per gebied;
   - `scripts/simulatie/ruis.js`: GPS-ruis per omgeving en telefoonklasse;
@@ -315,10 +337,13 @@ De melding staat op de patrouilletelefoon. Leiding ziet bij die patrouille "Tele
 7. **over de rijbaan in plaats van over de stoep of het fietspad ernaast** (gebied 1 en 6);
 8. **dwars door een weiland, park of parkeerterrein** (stukje buiten het wegennet).
 
-- [ ] **Stap 1:** `maak-fixtures.js` haalt per gebied één keer de Overpass-gegevens op (wegen; `landuse`/`natural` bos, heide, weiland, water; gebouwen met `building:levels` of `height`). Coördinaten afgerond op 6 decimalen, alleen de nodige tags.
-  - Totaal ≤ 12 MB.
-  - Bronvermelding in `test/fixtures/omgevingen/LEESMIJ.md`.
-  - Overpass faalt → de bestaande terugvallijst (`fetchOverpassAny`).
+- [ ] **Stap 1:** `maak-fixtures.js` maakt per gebied één keer de fixture (M7):
+  - **wegen** uit een kopie van `osm.db` (`docker cp hike-tracker-hike-tracker-1:/app/data/osm.db` naar de scratchpad; alleen lezen) via `openOsmDb`, in dezelfde Overpass-vorm die `buildGraph`/`walkGraph` al gebruiken;
+  - **landgebruik** (`landuse`/`natural`: bos, heide, weiland, water) en **gebouwen** (met `building:levels` of `height`) uit de Geofabrik-bestanden van de provincies in de scratchpad, gelezen met `server/geo/pbf.js`;
+  - coördinaten afgerond op 6 decimalen, alleen de nodige tags;
+  - totaal ≤ 12 MB;
+  - bronvermelding in `test/fixtures/omgevingen/LEESMIJ.md`;
+  - de downloads en de `osm.db`-kopie blijven buiten git.
 - [ ] **Stap 2:** tests in `test/simulatie.test.js`:
   - elke fixture laadt, heeft ≥ 15 checkpoints en een gesloten rondroute;
   - de ruis per omgeving valt binnen de gekozen bandbreedte (mediaan van 10 000 trekkingen);
@@ -417,7 +442,7 @@ De melding staat op de patrouilletelefoon. Leiding ziet bij die patrouille "Tele
 **Onderzoeksvragen:**
 - **O6.1** Welke bronnen kunnen per checkpoint de GPS-omgeving geven en wat kosten ze? Vergelijk:
   - OSM via Overpass bij het maken van de route;
-  - de lokale import uitbreiden met bos, heide en gebouwen (alleen meten op een los downloadbestand van één provincie; `osm.db` in productie blijft staan);
+  - de lokale import (`osm.db`) uitbreiden met bos, heide en gebouwen. Meten op de provinciebestanden uit taak 3: hoeveel groter wordt `osm.db` en hoeveel langer duurt de import. `osm.db` in productie blijft staan.
   - Copernicus Tree Cover Density (20 m);
   - PDOK (BGT, 3D BAG voor gebouwhoogte);
   - onze eigen nauwkeurigheidskaart (taak 4).
@@ -568,4 +593,4 @@ Te onderzoeken, per optie gemeten waar dat kan, anders uit de literatuur:
 - [ ] De nauwkeurigheidskaart is ingehaald voor de bestaande afgeronde hikes.
 - [ ] Adaptief afstrepen staat niet zichtbaar.
 - [ ] Tailscale/Funnel niet gewijzigd; `osm.db` niet opnieuw geïmporteerd.
-- [ ] `docs/HANDOVER.md` en de "Stand" in `CLAUDE.md` bijgewerkt, met telefoontests (klokstart met slechte GPS, batterijbesparing Android/iPhone, kaartpagina).
+- [ ] `docs/HANDOVER.md` en de "Stand" in `CLAUDE.md` bijgewerkt, met telefoontests (klokstart met slechte GPS, batterijbesparing Android/iPhone voor patrouille én leiding, kaartpagina).
