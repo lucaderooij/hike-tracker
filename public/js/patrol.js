@@ -7,6 +7,7 @@ import { keepAwake } from './shared/wakeLock.js';
 import { startSending } from './shared/geoSender.js';
 import { startTelefoonCheck, meldingTeksten, bouwChecklist } from './shared/telefoonCheck.js';
 import { promptContactIfMissing } from './shared/contact.js';
+import { wachtrijStand } from './patrol/wachtrij.js';
 
 // Zender-scherm: geen checkpoints of voortgang (spec-antidoel). De tab Kaart (Uitbreiding Taak 11) toont alleen
 // de eigen stip en het eigen spoor; Leaflet wordt pas bij openen van die tab geladen.
@@ -94,6 +95,7 @@ function meld(sleutel, tekst, soort = 'info') {
   openMeldingen.set(sleutel, toonMelding({ tekst, soort, duurMs: PATROL_DUUR_MS }));
 }
 let lastWakeWarn = false, lastErr = '';
+let wachtrij = null; // vorige uitkomst van wachtrijStand (rustige teller, J17)
 /** Fatale toestand: toast (30 s) én een blijvende regel op de pagina tot het weer werkt. */
 function fatal(msg) {
   meld('fatal', msg, 'fout');
@@ -254,8 +256,11 @@ function renderStatus() {
   const conn = $('st-conn');
   conn.textContent = online ? 'online' : 'offline';
   setState(conn, online ? 'goed' : 'fout');
-  $('st-queued').textContent = String(s.queued);
-  setState($('st-queued'), s.queued > 0 ? 'let-op' : '');
+  wachtrij = wachtrijStand({ queued: s.queued, online, lastSentAt: s.lastSentAt, tracking }, Date.now(), wachtrij);
+  const q = $('st-queued');
+  setText(q, wachtrij.tekst);
+  q.classList.toggle('ht-num', wachtrij.getal); // cijferfont alleen als er een getal staat
+  setState(q, wachtrij.toestand);
   const err = s.authRequired ? '' : (s.error || '');
   if (err !== lastErr) { lastErr = err; meld('fout', err, 'fout'); }
   $('relogin').hidden = !s.authRequired;

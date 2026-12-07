@@ -147,16 +147,16 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
 - Create: `public/js/patrol/wachtrij.js` (`wachtrijStand({ queued, online, lastSentAt }, nu, vorige) → { tekst, toestand, sinds }`)
 - Test: `test/patrol.wachtrij.test.js`
 
-- [ ] **Stap 1: Falende tests** voor `wachtrijStand`:
+- [x] **Stap 1: Falende tests** _(test/patrol.wachtrij.test.js: RED = module ontbreekt; GREEN 7/7)_ voor `wachtrijStand`:
   - online, wisselend 0 en 1 in de wachtrij, laatste verzending 3 s geleden → steeds "Alles verstuurd" (`goed`);
   - online, 3 wachtend gedurende 10 s → nog "Alles verstuurd"; na 15 s → "3 locaties wachten" (`let-op`);
   - offline met 12 → "12 locaties wachten op verbinding" (`let-op`);
   - laatste verzending > 3 min geleden terwijl er getrackt wordt → `fout`, zoals nu;
   - de tekst verandert hoogstens één keer per 5 s (behalve van en naar offline);
   - enkelvoud: "1 locatie wacht".
-- [ ] **Stap 2: Bouwen.** Het getal in de oude vorm verdwijnt; het cijferfont alleen als er een getal staat.
-- [ ] **Stap 3:** controle in de ingebouwde browser op 375 px, met `scripts/simulate.js` (goede verbinding: de tekst blijft staan;
-  offline zetten via DevTools: de tekst wordt oranje met het aantal). Verhoog `sw.js`.
+- [x] **Stap 2: Bouwen.** Het getal in de oude vorm verdwijnt; het cijferfont alleen als er een getal staat. _(public/js/patrol/wachtrij.js; renderStatus; `ht-num` alleen bij een getal)_
+- [x] **Stap 3:** controle in de ingebouwde browser op 375 px, met `scripts/simulate.js` (goede verbinding: de tekst blijft staan;
+  offline zetten via DevTools: de tekst wordt oranje met het aantal). Verhoog `sw.js`. _(375 px, simulator + fakegeo: online 20 s steeds "Alles verstuurd"; offline via `navigator.onLine`-override + `offline`-event + geblokkeerde API-fetch: oranje "1/2/3 locaties wachten op verbinding"; terug online direct "Alles verstuurd"; `ht-shell-v61`)_
 - [ ] **Stap 4:** commit `fix(patrouille): rustige teller voor versturen` en push.
 
 **DoD:**
@@ -398,12 +398,12 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   met map-matching van de dicht bemonsterde routelijn via `server/geo/mapmatch.js`
 - Test: `test/route-op-wegennet.test.js`
 
-- [ ] **Stap 1: Falende tests:**
+- [x] **Stap 1: Falende tests:** _(test/route-op-wegennet.test.js, 4 tests; RED: module ontbrak; GREEN 4/4)_
   - een route die al op OSM ligt, blijft binnen 1 m gelijk;
   - een route die 4,5 m naast de weg ligt, komt op de weg;
   - een stuk dwars door een weiland (geen weg binnen 25 m) blijft zoals getekend en telt in `stukkenZonderWeg`;
   - een rotonde of een lus blijft één doorlopende lijn.
-- [ ] **Stap 2: Bouwen.** Zoek ook uit waarom de getekende route in GPX-proef (b) meer checkpoints gaf (Rotterdam 55 in plaats van 25):
+- [x] **Stap 2: Bouwen.** _(scripts/onderzoek/route-op-wegennet.js; analyse scripts/onderzoek/route-op-wegennet-analyse.js: Rotterdam getekend 55, op wegennet 26, echt 25; oorzaak = verschuiving naar parallelle fiets-/voetpaden, niet DP; parameters in DECISIONS)_ Zoek ook uit waarom de getekende route in GPX-proef (b) meer checkpoints gaf (Rotterdam 55 in plaats van 25):
   met de getekende route, met de route op het wegennet en met de echte route, per gebied. Zet het in het rapport.
 - [ ] **Stap 3:** commit `feat(onderzoek): route op het wegennet leggen` en push.
 
