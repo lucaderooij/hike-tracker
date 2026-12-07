@@ -31,9 +31,22 @@ export function postPauzeUitKlok(events, t) {
   return m ? { checkpointId: Number(m[1]), sinds: p.at } : null;
 }
 
+/**
+ * Laatste postpauze uit de klokevents (ook als hij al voorbij is): { checkpointId, sinds, eind, eindType, eindBy } of null.
+ * eind = eerstvolgende resume/stop na de pauze (null = loopt nog).
+ */
+export function laatstePostpauze(events) {
+  const s = sorted(events);
+  let i = s.length - 1;
+  while (i >= 0 && s[i].type !== 'pause') i--;
+  const m = i >= 0 ? /^post:(\d+)$/.exec(s[i].by ?? '') : null;
+  if (!m) return null;
+  const e = s.slice(i + 1).find((x) => x.type === 'resume' || x.type === 'stop');
+  return { checkpointId: Number(m[1]), sinds: s[i].at, eind: e?.at ?? null, eindType: e?.type ?? null, eindBy: e?.by ?? null };
+}
+
 export function createPostPauze({ repo, realtime, now = Date.now }) {
   const aanwezig = new Map(); // `${teamId}:${cpId}` -> { inst, sleutel, twijfel }
-  const open = new Map(); // teamId -> { checkpointId, sinds } zoals laatst gezien (voor het sluiten bij stop/finish)
   const gewaarschuwd = new Set(); // `${teamId}:${sinds}`
 
   const teamEnHike = (teamId) => {
@@ -89,20 +102,30 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
       if (!Number.isFinite(at)) at = atIn ?? t;
       const status = clockState(events, t).status;
       let waarom = null;
-      if (!inst.pauze) waarom = 'geen_pauze';
+      if (postPauzeUitKlok(events, t)?.checkpointId === cp.id) waarom = 'al_op_pauze';
+      else if (!inst.pauze) waarom = 'geen_pauze';
       else if (!inst.start[START_REGEL[reden]]) waarom = 'regel_uit';
       else if (status !== 'running') waarom = 'klok_loopt_niet';
       else if (AUTO.has(reden) && hadAuto(hike.id, team.id, cp.id)) waarom = 'al_gepauzeerd';
-      if (!isOpen(hike.id, team.id, cp.id)) {
+      const open = isOpen(hike.id, team.id, cp.id);
+      // Fixronde 1: leiding meldt alleen echt aan (pauze gestart, of bezoek bevestigd bij een post zonder pauze); een geweigerde
+      // leidingstart schrijft niets. GPS en QR zijn echte waarnemingen: die tellen altijd als bezoek.
+      if (reden === 'leiding' && waarom === 'geen_pauze') {
+        if (!open) {
+          repo.insertPostBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'aan', reden, at: t, by });
+          repo.insertPostBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'af', reden, at: t, by });
+        }
+        uit = { ok: true, gepauzeerd: false, bezocht: true, reden: waarom }; return;
+      }
+      if (!open && waarom !== 'al_op_pauze' && (!waarom || reden !== 'leiding')) {
         repo.insertPostBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'aan', reden, at: waarom ? (atIn ?? t) : at, by });
       }
-      if (waarom) { uit = { ok: true, gepauzeerd: false, reden: waarom }; return; }
+      if (waarom) { uit = { ok: true, gepauzeerd: false, reden: waarom, klok: status }; return; }
       repo.insertClockEvent({ teamId: team.id, type: 'pause', at, by: `post:${cp.id}` });
-      repo.log(hike.id, by ?? `post:${cp.id}`, 'post.pauze', { teamId: team.id, checkpointId: cp.id, reden, at }, t);
+      repo.log(hike.id, by ?? `post:${cp.id}`, 'post.pauze', { teamId: team.id, checkpointId: cp.id, postNaam: postLabel(cp), reden, at }, t);
       uit = { ok: true, gepauzeerd: true };
     });
     if (uit.gepauzeerd) {
-      open.set(team.id, { checkpointId: cp.id, sinds: at });
       clock = clockState(repo.listClockEvents(team.id), t);
       realtime?.emitClock(hike.id, team.id, clock);
       stuur(hike, team, cp, 'aan', { reden, eindigtOm: eindigtOmVan(cp, at), at, t });
@@ -130,9 +153,9 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
       at = Math.max(atIn ?? t, laatsteKlokAt(events));
       repo.insertClockEvent({ teamId: team.id, type: 'resume', at, by: `post:${pp.checkpointId}` });
       repo.insertPostBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: pp.checkpointId, soort: 'af', reden, at, by });
-      repo.log(hike.id, by ?? `post:${pp.checkpointId}`, 'post.einde', { teamId: team.id, checkpointId: pp.checkpointId, reden, at }, t);
+      repo.log(hike.id, by ?? `post:${pp.checkpointId}`, 'post.einde', { teamId: team.id, checkpointId: pp.checkpointId,
+        postNaam: postLabel(cp), reden, at }, t);
     });
-    open.delete(team.id);
     const clock = clockState(repo.listClockEvents(team.id), t);
     realtime?.emitClock(hike.id, team.id, clock);
     stuur(hike, team, cp, 'uit', { reden, at, t });
@@ -140,26 +163,39 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
   }
 
   /**
-   * Na elke klokwijziging buiten deze service (stop, finish, Hervat door leiding): was er een postpauze en is die er niet
-   * meer, dan de aanmelding sluiten ('klok' bij een gestopte klok, anders 'leiding') en 'uit' sturen. Nooit een klokevent.
+   * Na elke klokwijziging buiten deze service (stop, finish, hike afronden, Hervat door leiding). Afgeleid uit de opgeslagen
+   * bezoeken en klokevents (dus ook goed na een herstart): klok gestopt → elk open bezoek van de patrouille dicht met 'klok';
+   * postpauze beëindigd met de gewone Hervat-knop → dat bezoek dicht met 'leiding'. Stuurt 'uit' als er een postpauze stopte.
+   * Nooit een klokevent.
    */
-  function sync(teamId, t = now()) {
+  function sync(teamId, t = now(), hikeIn = null) {
     const id = Number(teamId);
-    const { team, hike } = teamEnHike(id);
+    const team = repo.getTeam(id);
+    const hike = hikeIn ?? (team && repo.getHike(team.hikeId));
     if (!team || !hike) return;
     const events = repo.listClockEvents(id);
-    const pp = postPauzeUitKlok(events, t);
-    const was = open.get(id);
-    if (pp && (!was || was.sinds === pp.sinds)) { open.set(id, pp); return; }
-    if (!was) return;
-    if (pp) open.set(id, pp); else open.delete(id);
-    const reden = clockState(events, t).status === 'finished' ? 'klok' : 'leiding';
-    const at = Math.min(t, laatsteKlokAt(events));
-    if (isOpen(hike.id, id, was.checkpointId)) {
-      repo.insertPostBezoek({ hikeId: hike.id, teamId: id, checkpointId: was.checkpointId, soort: 'af', reden, at, by: 'klok' });
+    const klok = clockState(events, t);
+    const lp = laatstePostpauze(events);
+    const alle = repo.listPostBezoeken(hike.id).filter((b) => b.teamId === id);
+    const openPosten = [...new Set(alle.map((b) => b.checkpointId))].filter((c) => alle.findLast((b) => b.checkpointId === c).soort === 'aan');
+    const sluit = (cpId, reden, at) => {
+      if (!openPosten.includes(cpId)) return false;
+      repo.insertPostBezoek({ hikeId: hike.id, teamId: id, checkpointId: cpId, soort: 'af', reden, at, by: 'klok' });
+      return true;
+    };
+    const uitVoor = (cpId, reden, at) => {
+      const cp = repo.listCheckpoints(hike.id).find((c) => c.id === cpId);
+      stuur(hike, team, cp, 'uit', { reden, at, t });
+    };
+    if (klok.status === 'finished') {
+      let gesloten = false;
+      for (const c of openPosten) gesloten = sluit(c, 'klok', klok.finishedAt) || gesloten;
+      if (gesloten && lp?.eindType === 'stop' && lp.eind === klok.finishedAt) uitVoor(lp.checkpointId, 'klok', klok.finishedAt);
+      return;
     }
-    const cp = repo.listCheckpoints(hike.id).find((c) => c.id === was.checkpointId);
-    stuur(hike, team, cp, 'uit', { reden, at, t });
+    if (lp?.eindType === 'resume' && !/^post:/.test(lp.eindBy ?? '') && sluit(lp.checkpointId, 'leiding', lp.eind)) {
+      uitVoor(lp.checkpointId, 'leiding', lp.eind);
+    }
   }
 
   /**
@@ -187,7 +223,7 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
   function vertrokken(team, hike, cp, inst, ev) {
     const pp = postPauzeUitKlok(repo.listClockEvents(team.id), now());
     if (pp?.checkpointId === cp.id && inst.einde.weglopen) { einde(team.id, { reden: 'weg', at: ev.at }, 'gps'); return; }
-    if (pp?.checkpointId === cp.id) stuur(hike, team, cp, 'vertrek_vervalt', { at: ev.at, t: now() }); // blijft gepauzeerd
+    if (pp?.checkpointId === cp.id) return; // weglopen staat uit: blijft gepauzeerd, geen melding (er was ook geen twijfel)
     if (pp?.checkpointId !== cp.id && isOpen(hike.id, team.id, cp.id)) {
       repo.insertPostBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'af', reden: 'weg', at: ev.at, by: 'gps' });
     }
@@ -207,7 +243,7 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
 
   /** alertLoop: maximale tijd, waarschuwing vóór het einde, melding na 30 min zonder einde-regel. */
   function tick(hike, team, t = now()) {
-    sync(team.id, t);
+    sync(team.id, t, hike);
     const pp = postPauzeUitKlok(repo.listClockEvents(team.id), t);
     if (!pp) return;
     const cp = repo.listCheckpoints(hike.id).find((c) => c.id === pp.checkpointId);

@@ -7,6 +7,7 @@ import { routeStatus } from '../logic/adaptief.js';
 import { routeIndex, distToRouteM } from '../geo/route.js';
 import { DEFAULT_SETTINGS } from '../db/repo.js';
 import { effectieveInstellingen } from '../config.js';
+import { laatstePostpauze } from './postPauze.js';
 
 const setting = (hike, k) => hike.settings?.[k] ?? DEFAULT_SETTINGS[k];
 
@@ -61,7 +62,10 @@ export function createAlertLoop({ repo, realtime, tracking, postPauze = null, no
     const gpsAdaptief = effectieveInstellingen(hike.settings)?.gpsAdaptief === true; // Ronde 4 Taak 12: alleen met de vlag
     const c = opRoute.get(team.id);
     const geldig = c && c.index === index && c.offRouteM === offRouteM && c.maxAccuracyM === maxAccuracyM && c.gpsAdaptief === gpsAdaptief;
-    const fixes = repo.listFixes({ hikeId: hike.id, teamId: team.id, ...(geldig && { since: c.ts }) }).filter((f) => f.ts <= t);
+    // Ronde 6 Taak 5 (Q8): fixes tot het einde van de laatste postpauze tellen niet mee (geen routeminuten tijdens een postpauze).
+    const pp = laatstePostpauze(repo.listClockEvents(team.id));
+    const grens = pp ? (pp.eind ?? Infinity) : -Infinity;
+    const fixes = repo.listFixes({ hikeId: hike.id, teamId: team.id, ...(geldig && { since: c.ts }) }).filter((f) => f.ts <= t && f.ts > grens);
     for (let i = fixes.length - 1; i >= 0; i--) {
       const f = fixes[i];
       if (f.accuracy != null && f.accuracy > maxAccuracyM) continue;

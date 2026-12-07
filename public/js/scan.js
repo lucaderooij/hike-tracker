@@ -27,7 +27,7 @@ export const urenMinuten = (ms) => { const m = Math.floor(Math.max(0, ms) / 60_0
 /** Vaste tekst per resultaat van POST /api/scan. */
 export function uitkomstTekst(resultaat, { at, totaalMs, minuten, tekst } = {}) {
   switch (resultaat) {
-    case 'post_pauze': case 'post_al_pauze': case 'post_bezocht': return tekst ?? 'De scan is verwerkt.'; // Ronde 6 Taak 5
+    case 'post_pauze': case 'post_al_pauze': case 'post_bezocht': case 'post_niet_gestart': return tekst ?? 'De scan is verwerkt.'; // Ronde 6 Taak 5
     case 'gestart': return `Gestart om ${uurMinuut(at)}`;
     case 'gefinisht': return `Gefinisht om ${uurMinuut(at)}. Jullie tijd: ${urenMinuten(totaalMs ?? 0)}`;
     case 'te_vroeg': return `De finish telt pas na ${minuten} min.`;
@@ -124,7 +124,7 @@ async function startPagina() {
       const r = await apiFetch('/api/scan', { method: 'POST', body, timeoutMs: 15_000 });
       onthoudGps(!!r.gpsControle);
       const minuten = Number(/(\d+) min/.exec(r.tekst ?? '')?.[1]) || null;
-      const goed = ['gestart', 'gefinisht', 'post_pauze', 'post_al_pauze', 'post_bezocht'].includes(r.resultaat);
+      const goed = ['gestart', 'gefinisht', 'post_pauze', 'post_al_pauze', 'post_bezocht', 'post_niet_gestart'].includes(r.resultaat);
       const tekst = uitkomstTekst(r.resultaat, { at: r.at, totaalMs: r.klok?.elapsedMs, minuten, tekst: r.tekst });
       uitkomst(leiding ? tekst.replace('Jullie tijd', 'Tijd') : tekst, {
         goed, leiding, sub: teamNaam ? `Patrouille ${teamNaam}` : '' });

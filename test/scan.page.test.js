@@ -62,7 +62,7 @@ test('patrouille, QR-blad en sw: vaste teksten en shell', () => {
   assert.ok(read('js/qr-blad.js').includes('Finishen gaat via de leiding'));
   assert.ok((read('leiding.html') + read('js/leiding/main.js')).includes('Finish-code tonen'));
   const sw = read('sw.js');
-  assert.match(sw, /ht-shell-v65/);
+  assert.match(sw, /ht-shell-v66/);
   assert.ok(sw.includes("'/scan.html'") && sw.includes("'/js/scan.js'"));
 });
 

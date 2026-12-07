@@ -129,7 +129,7 @@ const cleanName = (v, msg, max = 80) => {
   return s;
 };
 
-export function createHikeService({ repo, now, realtime, walkGraph, nauwkeurigheidKaart, risico = null, voorstelService = null }) {
+export function createHikeService({ repo, now, realtime, walkGraph, nauwkeurigheidKaart, risico = null, voorstelService = null, postPauze = null }) {
   const getHike = (id) => repo.getHike(Number(id)) ?? fail(404, 'Niet gevonden');
   const getTeam = (id) => repo.getTeam(Number(id)) ?? fail(404, 'Niet gevonden');
 
@@ -281,6 +281,8 @@ export function createHikeService({ repo, now, realtime, walkGraph, nauwkeurighe
         // Ronde 5 Taak 6 (P9): voorstellen na de hike; de run staat al op 'bezig', zodat een herstart hem inhaalt.
         repo.zetVoorstelRun(hike.id, { status: 'bezig', gestartOp: at });
       });
+      // Ronde 6 Taak 5: open postbezoeken (ook een lopende postpauze) dicht met reden 'klok'.
+      for (const t of repo.actieveTeams(hike.id)) { try { postPauze?.sync(t.id, at); } catch (e) { console.error('postPauze', e); } }
       realtime?.setActiveHike(null);
       realtime?.emitHike?.(hike.id, { id: hike.id, status: 'finished' });
       // Ronde 4 Taak 4: anonieme bijdrage aan de nauwkeurigheidskaart; een fout hier mag het afronden niet breken

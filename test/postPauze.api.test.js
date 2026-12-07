@@ -9,7 +9,7 @@ import { createRepo } from '../server/db/repo.js';
 
 const POST = { lat: 52.2872, lon: 4.9651 };
 
-async function metServer(fn, { inst = { pauze: true } } = {}) {
+async function metServer(fn, { inst = { pauze: true }, start = true } = {}) {
   const config = loadConfig({ LEIDING_CODE: 'L', TOKEN_SECRET: 's' });
   const db = openDb(':memory:');
   const clock = { t: 10_000_000 };
@@ -33,7 +33,7 @@ async function metServer(fn, { inst = { pauze: true } } = {}) {
   assert.equal(tr.status, 200, JSON.stringify(tr.body));
   const ta = tr.body.token;
   assert.equal((await req('POST', `/api/hikes/${hikeId}/activate`, {}, anna)).status, 200);
-  repo.insertClockEvent({ teamId, type: 'start', at: clock.t - 60_000, by: 'auto' });
+  if (start) repo.insertClockEvent({ teamId, type: 'start', at: clock.t - 60_000, by: 'auto' });
   const svg = await (await raw('GET', `/api/hikes/${hikeId}/qr/post/${cp.id}.svg`, undefined, anna)).text();
   const code = Object.fromEntries(new URL(/<title>([^<]*)<\/title>/.exec(svg)[1].replace(/&amp;/g, '&')).searchParams);
   const sock = (tk) => new Promise((resolve, reject) => {
@@ -114,3 +114,23 @@ test('postWaarschuwMin: 1–10 geheel, anders 400', () => metServer(async ({ req
   assert.equal((await req('PATCH', `/api/hikes/${hikeId}`, { settings: { postWaarschuwMin: 5 } }, anna)).status, 200);
   for (const v of [0, 11, 2.5]) assert.equal((await req('PATCH', `/api/hikes/${hikeId}`, { settings: { postWaarschuwMin: v } }, anna)).status, 400);
 }));
+
+test('fixronde 1: al op pauze → 409 met duidelijke tekst; post zonder pauze → 200 bezocht', () => metServer(async ({ req, cp, teamId, anna }) => {
+  const r = await req('POST', `/api/teams/${teamId}/post-pauze`, { actie: 'start', checkpointId: cp.id }, anna);
+  assert.equal(r.status, 200); assert.equal(r.body.bezocht, true); assert.equal(r.body.gepauzeerd, false);
+}, { inst: { pauze: false } }));
+
+test('fixronde 1: tweede leidingstart → "Staat al op pauze bij deze post"; hike afronden sluit het bezoek met klok', () => metServer(async ({ req, repo, hikeId, cp, teamId, anna }) => {
+  await req('POST', `/api/teams/${teamId}/post-pauze`, { actie: 'start', checkpointId: cp.id }, anna);
+  const r = await req('POST', `/api/teams/${teamId}/post-pauze`, { actie: 'start', checkpointId: cp.id }, anna);
+  assert.equal(r.status, 409); assert.equal(r.body.error, 'Staat al op pauze bij deze post');
+  assert.equal((await req('POST', `/api/hikes/${hikeId}/finish`, {}, anna)).status, 200);
+  assert.deepEqual(repo.listPostBezoeken(hikeId).map((b) => `${b.soort}:${b.reden}`), ['aan:leiding', 'af:klok']);
+}));
+
+test('fixronde 1: postscan vóór de klokstart → bezoek, met de tekst dat de klok nog niet loopt', () => metServer(async ({ req, repo, teamId, ta, code }) => {
+  const r = await scanPost(req, code, ta);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.resultaat, 'post_niet_gestart'); assert.equal(r.body.tekst, 'Post 1 is gescand. Jullie klok is nog niet gestart.');
+  assert.equal(repo.listClockEvents(teamId).length, 0);
+}, { start: false }));

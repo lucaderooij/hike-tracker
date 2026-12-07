@@ -8,7 +8,7 @@ import { qrSvg } from '../services/qrSvg.js';
 const fail409 = () => { throw new HttpError(409, 'Dat kan nu niet'); };
 const POST_FOUT = {
   niet_actief: 'Hike is niet actief', geen_post: 'Dit checkpoint is geen post', geen_pauze: 'Deze post heeft geen pauze',
-  regel_uit: 'Dat staat uit voor deze post', klok_loopt_niet: 'De klok loopt niet', geen_postpauze: 'Er is geen pauze bij een post',
+  regel_uit: 'Dat staat uit voor deze post', klok_loopt_niet: 'De klok loopt niet', al_op_pauze: 'Staat al op pauze bij deze post', geen_postpauze: 'Er is geen pauze bij een post',
 };
 
 export function teamsRouter(deps) {
@@ -34,8 +34,10 @@ export function teamsRouter(deps) {
     const uit = actie === 'start' ? pp.start(team.id, req.body?.checkpointId, { reden: 'leiding' }, who(req))
       : actie === 'einde' ? pp.einde(team.id, { reden: 'leiding' }, who(req)) : null;
     if (!uit) throw new HttpError(400, 'Onbekende actie');
+    // Post zonder pauze: leiding bevestigt alleen het bezoek (200, gepauzeerd false, bezocht true).
+    if (uit.bezocht) return { ok: true, gepauzeerd: false, bezocht: true };
     if (!uit.ok || (actie === 'start' && !uit.gepauzeerd)) throw new HttpError(409, POST_FOUT[uit.reden] ?? 'Dat kan nu niet');
-    return { ok: true, at: uit.at, clock: uit.clock };
+    return { ok: true, gepauzeerd: actie === 'start', at: uit.at, clock: uit.clock };
   }));
   r.put('/:id/checkpoints/:seq', handle((req) => timing.setOverride(req.params.id, req.params.seq, req.body, who(req))));
 

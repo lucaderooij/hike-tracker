@@ -9,6 +9,7 @@ import { createPostPauze } from '../server/services/postPauze.js';
 import { createTimingService } from '../server/services/timingService.js';
 import { createTracking } from '../server/services/tracking.js';
 import { createAlertLoop } from '../server/services/alertLoop.js';
+import { describeAction } from '../public/js/hike/logTekst.js';
 
 const M = 60_000, T0 = 1_000_000_000;
 const POST = { lat: 52.2872, lon: 4.9651 };
@@ -147,7 +148,7 @@ test('weglopen uit: GPS beëindigt de pauze niet', () => {
   const bij = s.fixes(T0 + 5 * M, 30);
   s.fixes(bij.at(-1).ts + 5000, 20, () => noord(200));
   assert.equal(s.status(), 'paused');
-  assert.ok(!s.pp.some((x) => x.status === 'vertrek_twijfel'));
+  assert.deepEqual(s.pp.map((x) => x.status), ['aan'], 'geen twijfel en geen vertrek_vervalt als weglopen uit staat');
 });
 
 test('einde door leiding: aan beëindigt, uit niet', () => {
@@ -282,6 +283,28 @@ test('30 min op pauze zonder maximale tijd → één melding aan leiding, ook ni
 
 // ---- Q8: geen stilstandmelding tijdens een postpauze ----
 
+test('Q8: geen routeminuten uit een postpauze — van de route tijdens de pauze telt na het einde niet mee', () => {
+  const s = setup({ inst: { straalM: 100, einde: { weglopen: false } } });
+  s.repo.setRoute(s.hikeId, [[POST.lat - 0.01, POST.lon + 0.001], [POST.lat + 0.01, POST.lon + 0.001]], 2200); // ~68 m oostelijk
+  const realtime = { emitAlert: (h, a) => s.alerts.push(a), emitPostPauze: () => {}, emitClock: () => {} };
+  const tracking = createTracking({ repo: s.repo, realtime, now: () => s.clock.t });
+  const loop = createAlertLoop({ repo: s.repo, realtime, tracking, postPauze: s.svc, now: () => s.clock.t, startupGraceMs: 0 });
+  s.at(1); s.svc.start(s.teamId, s.cp.id, { reden: 'leiding' }, 'Anna');
+  // 20 min op de post (68 m van de route, > offRouteM 50), fix elke 30 s.
+  const rij = (van, tot) => { const r = []; for (let t = van; t <= tot; t += 30_000) r.push({ ...POST, accuracy: 5, ts: t, hikeId: s.hikeId, teamId: s.teamId, receivedAt: t }); return r; };
+  s.repo.insertFixes(rij(T0 + M, T0 + 21 * M));
+  for (let m = 2; m <= 21; m++) { s.at(m); loop.tick(); }
+  s.at(21); s.svc.einde(s.teamId, { reden: 'leiding' }, 'Anna');
+  s.repo.insertFixes(rij(T0 + 21 * M + 30_000, T0 + 23 * M));
+  s.at(23); loop.tick();
+  assert.deepEqual(s.alerts.filter((a) => a.kind === 'off_route'), [], 'geen routemelding direct na het einde');
+  s.repo.insertFixes(rij(T0 + 23 * M + 30_000, T0 + 25 * M));
+  s.at(25); loop.tick();
+  const r = s.alerts.filter((a) => a.kind === 'off_route');
+  assert.equal(r.length, 1, 'na het einde telt van de route gewoon weer');
+  assert.ok(r[0].minutes <= 4, `minuten vanaf het einde, niet uit de pauze: ${r[0].minutes}`);
+});
+
 test('Q8: geen stilstand- of routemelding tijdens een postpauze (alertLoop)', () => {
   const s = setup();
   const realtime = { emitAlert: (h, a) => s.alerts.push(a), emitPostPauze: () => {}, emitClock: () => {} };
@@ -298,4 +321,46 @@ test('postPauze-status voor de patrouille: postNaam (ingestelde naam), sinds, ei
   s.at(5); s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr');
   const st = s.svc.status(s.teamId);
   assert.equal(st.postNaam, 'Knopen'); assert.equal(st.sinds, T0 + 5 * M); assert.equal(st.eindigtOm, T0 + 20 * M);
+});
+
+// ---- Fixronde 1 ----
+
+test('leiding: geweigerde start schrijft geen bezoek; post zonder pauze → bezoek bevestigd (aan en af)', () => {
+  const s = setup({ inst: { start: { leiding: false } } });
+  s.at(5); assert.equal(s.svc.start(s.teamId, s.cp.id, { reden: 'leiding' }, 'Anna').gepauzeerd, false);
+  assert.deepEqual(s.bezoeken(), []);
+  const k = setup({ start: false });
+  k.at(5); assert.equal(k.svc.start(k.teamId, k.cp.id, { reden: 'leiding' }, 'Anna').reden, 'klok_loopt_niet');
+  assert.deepEqual(k.bezoeken(), []);
+  const z = setup({ inst: { pauze: false } });
+  z.at(5); const r = z.svc.start(z.teamId, z.cp.id, { reden: 'leiding' }, 'Anna');
+  assert.equal(r.bezocht, true); assert.equal(r.gepauzeerd, false);
+  assert.deepEqual(z.bezoeken(), ['aan:leiding', 'af:leiding']);
+  assert.equal(z.status(), 'running');
+});
+
+test('leiding start terwijl al op pauze bij deze post → al_op_pauze, niets geschreven', () => {
+  const s = setup();
+  s.at(5); s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr');
+  s.at(6); assert.equal(s.svc.start(s.teamId, s.cp.id, { reden: 'leiding' }, 'Anna').reden, 'al_op_pauze');
+  assert.deepEqual(s.bezoeken(), ['aan:qr']);
+});
+
+test('na een herstart sluit een stop door leiding het open bezoek toch (afgeleid uit de opgeslagen bezoeken)', () => {
+  const s = setup();
+  s.at(5); s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr');
+  const opnieuw = createPostPauze({ repo: s.repo, realtime: { emitPostPauze: (h, t, p) => s.pp.push(p) }, now: () => s.clock.t });
+  const timing = createTimingService({ repo: s.repo, realtime: { emitClock: () => {}, emitTotals: () => {} }, postPauze: opnieuw, now: () => s.clock.t });
+  s.at(6); timing.teamClock(s.teamId, 'stop', 'Anna');
+  assert.deepEqual(s.bezoeken(), ['aan:qr', 'af:klok']);
+  assert.equal(s.pp.at(-1).status, 'uit');
+});
+
+test('logtekst noemt de post', () => {
+  const s = setup({ inst: { naam: 'Knopen' } });
+  s.at(5); s.svc.start(s.teamId, s.cp.id, { reden: 'gps', at: T0 + 5 * M }, 'gps');
+  s.at(6); s.svc.einde(s.teamId, { reden: 'leiding' }, 'Anna');
+  const log = s.repo.listLog(s.hikeId).filter((l) => l.action.startsWith('post.'));
+  assert.deepEqual(log.map((l) => describeAction(l, () => 'Rood')),
+    ['Rood: pauze bij post Knopen (GPS)', 'Rood: pauze bij post Knopen voorbij (leiding)']);
 });
