@@ -1008,33 +1008,82 @@ Eigen testserver (`PORT=3001`, lege scratch-`DATA_DIR`, testleidingcode, `OVERPA
 Lopen gaat 10× versneld; **stilstaan bij een post is echte tijd** (de server rekent met wandtijd: WEG_S 60 s, maximaal 5 min, alertLoop).
 Duur ± 15 min.
 
-**Scenario `posten`:** post 1 "Knopen" = checkpoint 32 (1601 m): pauze, maximaal 5 min, alle start- en eind-regels aan. Post 2 "Kompas" =
-checkpoint 64 (5131 m): verplicht, pauze, QR en postleiding aan, geen maximale tijd. Iedereen staat 120 s bij post 1 en 75 s bij post 2.
-Patrouille 2 staat 420 s bij post 1 (maximale tijd). 3 = telefoonklasse **T3** (budget, foutfactor 1,6: de slechtste klasse), 4 = T1
-(referentie), ruis uit `scripts/simulatie/ruis.js` (dorp); de rest ± 5 m normale ruis. 5 slaat post 2 over (omweg); leiding drukt daarna
-**"Post bezocht"** (override `hit`, zoals de knop). 6 slaat post 2 over, loopt door tot na checkpoint 67 en loopt dan terug naar de post.
-**Plandefect (R6):** het plan noemt "1 met slechte GPS (T1)", maar T1 is in de bank de béste klasse; gebruikt is T3, T1 als referentie.
+**Scenario `posten` (fixronde 1, run 3, 12 patrouilles; `--teams 12 --qr-db <scratch-db>`):** post 1 "Knopen" = checkpoint 32 (1601 m): pauze,
+maximaal 5 min, alle start- en eind-regels aan, **alleen bedienen op de post** (100 m). Post 2 "Kompas" = checkpoint 64 (5131 m): verplicht,
+pauze, QR en postleiding aan, geen maximale tijd. **Echte loopsnelheid** (1,4 m/s, echte tijd) binnen straalM + 20 m van een post en
+**één fix per 3 s** binnen 150 m van een post (zoals een telefoon en de Task 4-bank); daarbuiten 10× versneld. Iedereen staat 120 s bij post 1
+en 75 s bij post 2 (± 3 m rond het postpunt).
+- 2: 420 s bij post 1 (maximale tijd). 3: telefoonklasse **T3, omgeving bos** (T3 heeft de grootste foutfactor; voor aanwezigheid is T5
+  het lastigst). 4: T1, dorp (referentie). 7: **T5, bos, staat 22 m naast het postpunt** (post naast het kruispunt). De rest: ± 5 m normale ruis.
+- 5 slaat post 2 over (40 m zijwaartse omweg); na de finish drukt leiding **"Post bezocht"**. 6 slaat post 2 over en loopt na checkpoint 67
+  terug. 10: leiding **stopt de klok** 30 s na het begin van de pauze bij post 2. 11: leiding bedient post 1 (eerst zonder locatie, dan met een
+  leidinglocatie bij de post: Verder, Pauze aan, Verder) en geeft post 2 **vrij zonder bezoek**. 12 slaat post 2 over en scant daarna (na
+  checkpoint 69) **laat de QR-code** van post 2.
+- **Plandefect (R6):** het plan noemt "1 met slechte GPS (T1)", maar T1 is in de bank de béste klasse; gebruikt zijn T3 en T5 in bos, T1 als referentie.
 
-**Uitkomst (run 2, 10 patrouilles):**
+**Waartegen gemeten:** (a) **tijd binnen de straal** (het ware pad binnen straalM = 30 m, de grondwaarheid van de Task 4-bank) en
+(b) de **stilstand** (aankomen tot vertrek bij de post). De server zet het begin terug naar de eerste fix met kans ≥ 0,9 binnen de straal en
+het einde naar de laatste fix binnen de straal; de pauze volgt dus (a), niet (b).
 
-| | aantal |
+| Uitkomst run 3 (echte loopsnelheid) | aantal / waarde |
 |---|---|
-| Pauzes bij post 1 | 10 (1 per patrouille); einde 9× weglopen, 1× maximale tijd (patrouille 2) |
-| Pauzes bij post 2 | 9 (alle behalve patrouille 5); einde 9× weglopen (patrouille 6 bij de late terugkeer) |
-| Tweede automatische pauze (Q7) | 0 (patrouille 2 stond na het einde van de 5 min nog 120 s bij de post) |
-| Pauzeduur − echte stilstand (weglopen) | +4 tot +5 s (post 1, 9×) en +4 tot +6 s (post 2, 9×); begin −1 tot −2 s, einde +2 tot +3 s |
-| Maximale tijd (patrouille 2) | pauze precies 300 s (echte stilstand 420 s) |
-| T3 tegenover T1 tegenover ruis 5 m | gelijk: +4 s (post 1) en +5 s (post 2) bij alle drie |
-| Melding `post_verplicht` | 2: patrouille 5 en 6, elk precies 1, bij post 2; beide later vanzelf afgehandeld (`auto`) |
-| Melding `post_pauze` (30 min) | 0 (geen pauze zonder einde) |
-| Patrouille 6 vlak vóór de terugkeer | 64 hit, 1 open (post 2), **3 wacht_op_post**, 37 nog niet bereikt |
-| Patrouille 5 na de finish, vóór "Post bezocht" | 64 hit, 1 open (post 2), **40 wacht_op_post** |
-| Na terugkeer / "Post bezocht" | alle 10 patrouilles 105 van 105 hit, 0 wacht_op_post |
-| Uitslag "Pauze bij posten" | 203–205 s (8 patrouilles), 379 s (2), 125 s (5) |
-| CSV | 10 rijen; "Wacht op post" 0 bij iedereen; "Pauze bij posten" 3 min (8×), 6 min (2), 2 min (5) |
+| Pauzes, automatisch (GPS) | 21 bij 21 bezoeken met GPS (post 1: 12, post 2: 9); hoogstens 1 per post per patrouille (Q7); 0 nooit aangekomen |
+| Einde | weglopen 18×, maximale tijd 1× (2, precies 300 s), leiding 1× + 1 extra leidingpauze (11), klok gestopt 1× (10, reden `klok`, geen fout) |
+| Fout t.o.v. tijd binnen de straal (± 5 m ruis en T1, 17 bezoeken) | begin −3 tot +7 s, einde −3 tot +2 s |
+| Fout t.o.v. de stilstand (zelfde 17) | begin −14 tot −25 s, einde +18 tot +24 s: pauze **+35 tot +44 s** langer dan het stilstaan (de looptijd door de straal) |
+| T3 in bos (3) | t.o.v. binnen de straal: begin +13 / +18 s, einde −9 / −3 s |
+| T5 in bos, 22 m naast de post (7) | wel aangekomen, maar laat: begin +117 / +67 s t.o.v. binnen de straal; pauze 49 s / 46 s bij 120 s / 75 s stilstand |
+| Weglopen bevestigd na het echte vertrek | 91–100 s (60 s regel + de tijd om de straal + 10 m uit te lopen) |
+| "We controleren het nog even" (`vertrek_twijfel`) | 1–3 per patrouille; 2× ingetrokken (`vertrek_vervalt`) terwijl de patrouille nog stond (1 en 8, ± 5 m ruis); nooit een tweede pauze |
+| Waarschuwing "nog 2 min" bij post 1 | 11× verstuurd; bij 10 patrouilles kwam hij **nadat** de patrouille al vertrokken was (pauze ± 160 s, einde pas ± 95 s na vertrek bevestigd) |
+| Leiding zonder locatie, "Alleen bedienen op de post" | 403 "Je bent niet bij deze post"; met locatie bij de post: 200 (Verder, Pauze aan, Verder) |
+| Melding `post_verplicht` | 4: 5, 6, 11, 12, elk precies 1; alle 4 later vanzelf afgehandeld |
+| 6 vóór de terugkeer → erna | 3 wacht_op_post → 0; post hit |
+| 5 na de finish → na "Post bezocht" | 40 wacht_op_post → 0; post hit |
+| 11 vrijgeven | 6 wacht_op_post → 0; post blijft "overgeslagen open" (telt niet als gehaald) |
+| 12 late QR-scan | 6 wacht_op_post → 0; post hit; resultaat `post_pauze` (zie bevinding 1) |
+| CSV | 12 rijen; "Wacht op post" 0 bij iedereen; "Pauze bij posten" klopt met de uitslag (2–10 min) |
 
-Run 1 (zelfde scenario, post 2 op checkpoint 63, 19 m na checkpoint 62) gaf voor patrouille 5 toch een GPS-hit op de post: de omweg kwam
-te dicht langs. Geen fout van de app (de patrouille kwam binnen de afstreepstraal); de simulator kiest post 2 nu met ≥ 100 m naar beide buren.
+**Bevindingen (niet opgelost in deze taak, gemeld aan de controller):**
+1. **Late QR-scan start een pauze die niet vanzelf stopt.** Patrouille 12 scant de code van post 2 als ze al 5 checkpoints verder is. De scan
+   start de pauze (start.qr aan, nog geen automatische pauze bij deze post). Weglopen eindigt hem niet: de GPS heeft de patrouille nooit bij de
+   post gezien, dus er komt nooit "weg". Post 2 heeft geen maximale tijd. De klok bleef staan tot het einde van de run (582 s pauze bij posten;
+   bij de finish bleef de klok op pauze, niet gefinisht); pas na 30 min komt de melding aan leiding. Reproductie: verplichte post met pauze, QR
+   aan, geen maximum; patrouille slaat de post over en scant de postcode later ergens anders (`POST /api/scan {h, s:'post', k, cp}`).
+2. **Waarschuwing na vertrek:** bij een maximale tijd van 5 min en ± 2,5 min echt bij de post komt de waarschuwing "nog 2 min" vaak pas
+   als de patrouille al weg is, omdat het einde pas ± 95 s na vertrek bevestigd wordt (het einde zelf wordt wel teruggezet).
+3. **Stilstaan naast de post (22 m, T5 in bos):** de pauze begint 45–117 s te laat en is 29–71 s te kort (de Task 4-bank: nooit aangekomen
+   kan hier 17–40 % zijn; in deze ene run niet).
+
+**Run 2 (10×, ter vergelijking, vóór fixronde 1):** alles 10× versneld en ~2 fixes per seconde; dan is de pauze maar +4 tot +6 s langer dan
+de stilstand, omdat door de straal lopen dan maar ± 2 s duurt. Die getallen gelden **niet** voor echte snelheid.
+
+**Aandachtspunt B4 (aanvulling op het plan):** "bezocht" telt ook een gewone hit op de post (Q6(2), bron 1). Een hit vraagt geen stilstaan en
+gebruikt de afstreepstraal (15 m) plus de GPS-fout. Run 1 (post 2 op checkpoint 63, 19 m na checkpoint 62): de patrouille die hem oversloeg
+kreeg toch een hit op de post. Een verplichte post binnen ± 25–30 m van een ander checkpoint of een parallelle straat kan overslaan dus **niet**
+zien. Advies: zet een verplichte post niet op een verspringend of dubbel kruispunt, of vertrouw daar op QR of postleiding. Het postscherm toont
+bij zo'n bezoek "Geweest" zonder aanmelding in het logboek. De simulator waarschuwt nu als hij post 2 niet met ≥ 100 m naar beide buren kan kiezen.
+
+**Dekking (J's en Review Focus):**
+
+| Eis | e2e-run 3 | unit-/API-tests | browser 375 px |
+|---|---|---|---|
+| J1–J4 post, pauze, GPS-start, regels | ja (21 GPS-pauzes) | `post.test.js`, `post.api.test.js`, `postPauze.test.js` | beheer-pop-up |
+| J3b QR-start | ja, alleen de late scan (12) | `scan.api.test.js` ("QR-scan van een post: eerste scan pauzeert…", "start.qr uit…") | – |
+| J5 aanwezigheid / Kalman | ja (T1, T3 bos, T5 bos 22 m) | `postAanwezig.test.js` | – |
+| J6–J8 patrouillescherm | – | `patrol.post.test.js` | ja (pauze, aftelling, melding) |
+| J9 waarschuwing vóór max | ja (11× live `waarschuwing`) | `postPauze.test.js` ("maximale tijd…", "postWaarschuwMin 5…") | – |
+| J10 maximale tijd | ja (2: 300 s) | `postPauze.test.js` | – |
+| J11 verplicht (B), Q6 1–6 | ja (overslaan, terugkeer, Post bezocht, vrijgeven, late QR; 4 meldingen) | `post.verplicht.test.js`, `postVerplicht.logic.test.js` | ja (meldingen, knoppen) |
+| J12 uitslag, CSV, log | ja | `postscherm.api.test.js`, `post.verplicht.test.js` | ja (uitslag) |
+| J15 alleen bedienen op de post | ja (403 zonder, 200 met locatie) | `postscherm.api.test.js`, `postPauze.api.test.js` | knoppen grijs: niet bekeken |
+| J16 postscherm, logboek | ja (logboek per post) | `postscherm.api.test.js`, `postscherm.page.test.js`, `postStand.test.js` | ja |
+| RF1 30 min-melding | – (geen pauze zonder einde in 30 min) | `postPauze.test.js` ("30 min op pauze…") | – |
+| RF2 handmatige pauze nooit automatisch beëindigd | – | `postPauze.test.js` ("handmatige pauze van leiding…") | – |
+| RF3 stop/finish tijdens pauze | stop ja (10); finish tijdens pauze: – | `postPauze.test.js` ("stoppen door leiding…", "finish door GPS…") | – |
+| RF4 slechte GPS bij de rand | ja (max 1 pauze; twijfel 1–3×, 2× ingetrokken) | `postPauze.test.js` ("even buiten de post…") | – |
+| RF5 herladen / tweede telefoon | – | `patrol.post.test.js`, `postPauze.api.test.js` | – |
+| RF6 later bezocht (late QR, akkoord achteraf) | ja (12 late QR, 5 Post bezocht, 6 terugkeer) | `post.verplicht.test.js` ("late QR-scan zet de checkpoints erna terug…") | – |
 
 **Browsercontrole 375 px** (ingebouwde browser, alleen nepdata: patrouilles "1"–"10", gesimuleerde fixes):
 - Postscherm (Knopen, Kompas): "Nog niet geweest" → "Nu hier · klok staat stil" met "Verder", logboek "Patrouille N aangemeld (GPS)";

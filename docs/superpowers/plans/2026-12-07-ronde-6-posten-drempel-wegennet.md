@@ -370,8 +370,10 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   - één verplicht (keuze B), met QR en postleiding aan; één patrouille slaat hem over en één komt laat terug.
 
   10 teams, waarvan 1 met slechte GPS (T1). Leg de uitkomst vast in VALIDATION.
-  _(`--scenario posten`; slechte GPS = T3 (T1 is de beste klasse, R6), T1 als referentie; 19 pauzes, elk 1 per post per patrouille, fout +4 tot +6 s,
-  max precies 300 s; 2 meldingen post_verplicht (1 per patrouille); wacht_op_post 3 → 0 (terugkeer) en 40 → 0 ("Post bezocht"); CSV klopt. VALIDATION "Ronde 6 Taak 9")_
+  _(`--scenario posten`, fixronde 1: echte loopsnelheid en een fix per 3 s bij posten, 12 patrouilles; slechte GPS = T3 en T5 in bos (T1 is de beste klasse, R6), T1 als referentie;
+  21 GPS-pauzes, hoogstens 1 per post per patrouille; fout t.o.v. tijd binnen de straal −3 tot +7 s, t.o.v. de stilstand +35 tot +44 s; max precies 300 s;
+  4 meldingen post_verplicht (1 per patrouille); wacht_op_post → 0 na terugkeer, "Post bezocht", vrijgeven en late QR; CSV klopt; dekkingstabel en 3 bevindingen
+  (o.a. late QR-scan start een pauze die niet vanzelf stopt). VALIDATION "Ronde 6 Taak 9")_
 - [x] Browsercontrole op 375 px: beheer, patrouille, leiding en postscherm. Screenshots alleen met nepdata.
   _(alle knoppen ≥ 48 px, geen horizontale scroll; aandachtspunt: post-pop-up in beheer breder dan de kaart — VALIDATION)_
 - [x] DoD afgevinkt; commit `docs: validatie posten` en push.

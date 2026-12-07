@@ -60,6 +60,7 @@ import { findJunctions } from '../server/geo/junctions.js';
 import { haversineM, makeProjector, polylineLengths } from '../server/geo/geo.js';
 import { ruisVoor } from './simulatie/ruis.js';
 import { rng } from './vergelijk-adaptief.js';
+import { qrSleutel } from '../server/logic/qr.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WALK_MS = 5 / 3.6;
@@ -100,6 +101,7 @@ function parseArgs(argv) {
       case '--codes-out': o.codesOut = v(); break;
       case '--codes-file': o.codesFile = v(); break;
       case '--uitvoer': o.uitvoer = v(); break;
+      case '--qr-db': o.qrDb = v(); break; // alleen dev: scratch-database om de QR-sleutel van de post te lezen (late QR-scan)
       default: throw new Error(`Onbekende optie ${k}`);
     }
   }
@@ -184,7 +186,8 @@ async function setupHike(o, gpxXml, fallbackCps) {
 }
 
 // ---------- scenario posten (ronde 6 Taak 9) ----------
-const POST1 = { naam: 'Knopen', pauze: true, maxMin: 5, start: { gps: true, qr: true, leiding: true }, einde: { weglopen: true, leiding: true } };
+const POST1 = { naam: 'Knopen', pauze: true, maxMin: 5, start: { gps: true, qr: true, leiding: true }, einde: { weglopen: true, leiding: true },
+  alleenOpLocatie: true, bedienAfstandM: 100 };
 const POST2 = { naam: 'Kompas', pauze: true, verplicht: true, start: { gps: true, qr: true, leiding: true }, einde: { weglopen: true, leiding: true } };
 
 async function zetPosten(o, hikeId, token) {
@@ -209,6 +212,8 @@ async function zetPosten(o, hikeId, token) {
 function postSeqs(cps) {
   const n = cps.length, p1 = Math.round(n * 0.3), d = (s) => cps.find((c) => c.seq === s).routeDistanceM;
   for (let s = Math.round(n * 0.6); s < n - 5; s++) if (d(s) - d(s - 1) >= 100 && d(s + 1) - d(s) >= 100) return [p1, s];
+  console.warn('[waarschuwing] posten: geen checkpoint met ≥ 100 m naar beide buren; post 2 ligt dicht bij een ander checkpoint, '
+    + 'dus een hit op de post kan ook door een patrouille komen die hem overslaat');
   return [p1, Math.round(n * 0.6)];
 }
 
@@ -216,12 +221,54 @@ function postenScenario(checkpoints, ctx, route) {
   const posten = checkpoints.filter((c) => c.post).sort((a, b) => a.seq - b.seq);
   if (posten.length !== 2) throw new Error('posten: verwacht 2 posten (gebruik --setup)');
   const [c1, c2] = posten;
-  const st = (t) => ({ '2': 420 })[t] ?? 120;
-  const sc = { skip: { '5': [[c2.seq, c2.seq]], '6': [[c2.seq, c2.seq]] }, stall: {}, badGps: {}, offline: {},
-    klasse: { '3': 'T3', '4': 'T1' }, posten: [c1, c2],
-    standen: (t) => [{ cp: c1, wallS: st(t) }, ...(['5', '6'].includes(t) ? [] : [{ cp: c2, wallS: 75 }])],
-    terug: { '6': { cp: c2, na: checkpoints.find((c) => c.seq === c2.seq + 3), wallS: 75 } } };
-  console.log(`[posten] post 1 = checkpoint ${c1.seq}, post 2 (verplicht) = checkpoint ${c2.seq}; 2: 420 s bij post 1; 3: T3; 4: T1; 5: slaat post 2 over; 6: komt terug na ${c2.seq + 3}`);
+  const overslaan = ['5', '6', '11', '12'];
+  const st1 = (t) => ({ '2': 420, '11': 180 })[t] ?? 120;
+  const naast = (t) => (t === '7' ? 22 : 0); // 7 staat 22 m naast het postpunt (post naast het kruispunt, Task 4-bank)
+  const na = c2.seq + 5; // acties na de overgeslagen post: de melding is er dan zeker
+  const bijPost = (cp, s) => (t) => t.staat?.cpId === cp.id && Date.now() - t.staat.in >= s * 1000;
+  const voorbij = (t) => t.moved >= t.b.dNa;
+  // Leiding deelt zijn locatie bij de post (nodig met "Alleen bedienen op de post"), dan de actie.
+  const leidingBij = (env, cp) => api(env.o.url, 'POST', '/api/locations', { token: env.setup.leidingToken,
+    body: { fixes: [{ lat: cp.lat + 0.00005, lon: cp.lon, accuracy: 5, ts: Date.now() }] } });
+  const postPauze = (env, t, actie, cp) => api(env.o.url, 'POST', `/api/teams/${t.team.id}/post-pauze`,
+    { token: env.setup.leidingToken, body: { actie, checkpointId: cp.id } });
+  const stand = async (env, t) => {
+    const r = (await api(env.o.url, 'GET', `/api/hikes/${env.setup.hikeId}/results`, { token: env.setup.leidingToken })).teams.find((x) => x.id === t.team.id);
+    return `${r.statuses.filter((x) => x === 'wacht_op_post').length} wacht_op_post, post ${r.statuses[c2.seq]}`;
+  };
+  const acties = {
+    '11': [
+      { wat: 'leiding Verder zonder locatie (verwacht 403)', wanneer: bijPost(c1, 40), doe: (env, t) => postPauze(env, t, 'einde', c1) },
+      { wat: 'leiding Verder bij de post', wanneer: bijPost(c1, 45), doe: async (env, t) => { await leidingBij(env, c1); return postPauze(env, t, 'einde', c1); } },
+      { wat: 'leiding Pauze aan bij de post', wanneer: bijPost(c1, 75), doe: async (env, t) => { await leidingBij(env, c1); return postPauze(env, t, 'start', c1); } },
+      { wat: 'leiding Verder bij de post', wanneer: bijPost(c1, 130), doe: async (env, t) => { await leidingBij(env, c1); return postPauze(env, t, 'einde', c1); } },
+      { wat: 'leiding Vrijgeven zonder bezoek (post 2)', wanneer: voorbij, doe: async (env, t) => {
+        const voor = await stand(env, t);
+        await api(env.o.url, 'PUT', `/api/teams/${t.team.id}/checkpoints/${c2.seq}`, { token: env.setup.leidingToken, body: { status: 'vrijgegeven' } });
+        return { voor, na: await stand(env, t) };
+      } },
+    ],
+    '12': [{ wat: 'late QR-scan van post 2', wanneer: voorbij, doe: async (env, t) => {
+      if (!env.o.qrDb) return { overgeslagen: 'geen --qr-db' };
+      const voor = await stand(env, t);
+      await fetch(`${env.o.url}/api/hikes/${env.setup.hikeId}/qr/post/${c2.id}.svg`, { headers: { authorization: `Bearer ${env.setup.leidingToken}` } }); // maakt de sleutel
+      const { DatabaseSync } = await import('node:sqlite');
+      const db = new DatabaseSync(env.o.qrDb, { readOnly: true });
+      const sleutel = db.prepare('SELECT qr_sleutel FROM hikes WHERE id = ?').get(env.setup.hikeId)?.qr_sleutel; db.close();
+      const k = qrSleutel(sleutel, `${env.setup.hikeId}:post:${c2.id}`);
+      const r = await api(env.o.url, 'POST', '/api/scan', { token: t.token, body: { h: env.setup.hikeId, s: 'post', k, cp: c2.id } });
+      return { resultaat: r.resultaat, voor, na: await stand(env, t) };
+    } }],
+    '10': [{ wat: 'leiding stopt de klok tijdens de pauze bij post 2', wanneer: bijPost(c2, 30),
+      doe: (env, t) => api(env.o.url, 'POST', `/api/teams/${t.team.id}/clock`, { token: env.setup.leidingToken, body: { action: 'stop' } }) }],
+  };
+  const sc = { skip: Object.fromEntries(overslaan.map((t) => [t, [[c2.seq, c2.seq]]])), stall: {}, badGps: {}, offline: {},
+    klasse: { '3': 'T3', '4': 'T1', '7': 'T5' }, omgeving: { '3': 'bos', '7': 'bos' }, posten: [c1, c2], naSeq: na,
+    standen: (t) => [{ cp: c1, wallS: st1(t), offsetM: naast(t) }, ...(overslaan.includes(t) ? [] : [{ cp: c2, wallS: 75, offsetM: naast(t) }])],
+    terug: { '6': { cp: c2, na: checkpoints.find((c) => c.seq === c2.seq + 3), wallS: 75 } }, acties: (t) => acties[t] ?? [] };
+  console.log(`[posten] post 1 = checkpoint ${c1.seq} (alleen bedienen op de post), post 2 (verplicht) = checkpoint ${c2.seq}; `
+    + `2: 420 s bij post 1; 3: T3 bos; 4: T1; 7: T5 bos, 22 m naast de post; 5: slaat post 2 over ("Post bezocht"); 6: komt terug na ${c2.seq + 3}; `
+    + `10: leiding stopt de klok tijdens de pauze bij post 2; 11: leiding bedient post 1 en geeft post 2 vrij; 12: late QR-scan van post 2`);
   return sc;
 }
 
@@ -413,8 +460,10 @@ class TeamSim {
     this.stallLeftWall = null; this.stalled = false; this.done = false; this.badFixes = []; this.finishFixes = 2;
     // Taak 9: stilstaan bij posten ({ d, wallS, cpId }) en ruis per telefoonklasse
     this.standen = [...(behaviour.standen ?? [])].sort((a, b) => a.d - b.d); this.staat = null; this.waar = []; this.wx = 0; this.wy = 0;
-    this.ruis = behaviour.klasse ? ruisVoor({ omgevingSoort: 'dorp', telefoonKlasse: behaviour.klasse, rng: rng('sim', this.key, behaviour.klasse) }) : null;
+    this.ruis = behaviour.klasse ? ruisVoor({ omgevingSoort: behaviour.omgeving ?? 'dorp', telefoonKlasse: behaviour.klasse, rng: rng('sim', this.key, behaviour.klasse) }) : null;
     this.t0 = null;
+    // Taak 9 fixronde 1: bij posten echte loopsnelheid (binnen straalM + 20 m) en een fix per 3 s (binnen 150 m), zoals een telefoon.
+    this.postPts = behaviour.postPts ?? []; this.lastFixAt = 0; this.binnen = {}; this.acties = [...(behaviour.acties ?? [])]; this.actieLog = [];
   }
   inWin(wins) { return wins.some(([a, b]) => this.simT >= a && this.simT < b); }
   log(msg) { if (!this.o.stil) console.log(`[${this.key.padEnd(5)}] ${msg}`); }
@@ -423,6 +472,9 @@ class TeamSim {
     if (this.wachtWall > 0) { this.wachtWall -= dtWall; return; }
     const speed = this.o.speed;
     this.t0 ??= Date.now();
+    const hier = this.line.at(this.moved);
+    const dPost = this.postPts.reduce((m, q) => Math.min(m, haversineM(hier, q) - q.straalM), Infinity);
+    const echtTempo = dPost < 20; // binnen straalM + 20 m: 1× (echte tijd)
     if (this.staat) {
       this.staat.left -= dtWall; this.simT += dtWall * speed;
       this.wx = Math.max(-3, Math.min(3, this.wx + 0.3 * gauss())); this.wy = Math.max(-3, Math.min(3, this.wy + 0.3 * gauss()));
@@ -431,7 +483,7 @@ class TeamSim {
     else if (this.stallLeftWall != null && this.stallLeftWall > 0) { this.stallLeftWall -= dtWall; this.simT += dtWall * speed; }
     else {
       this.simT += dtWall * speed;
-      let step = dtWall * speed * WALK_MS;
+      let step = dtWall * (echtTempo ? 1 : speed) * WALK_MS;
       const half = this.line.length / 2;
       if (this.b.stall && !this.stalled && this.moved < half && this.moved + step >= half) {
         step = half - this.moved; this.stalled = true;
@@ -441,7 +493,7 @@ class TeamSim {
       const sd = this.standen[0];
       if (sd && this.moved + step >= sd.d) {
         step = Math.max(0, sd.d - this.moved); this.standen.shift();
-        this.staat = { cpId: sd.cpId, left: sd.wallS, in: Date.now() };
+        this.staat = { cpId: sd.cpId, left: sd.wallS, in: Date.now(), wallS: sd.wallS, offsetM: sd.offsetM ?? 0 };
         if (sd.snapshot) this.snapshotNodig = true;
         this.log(`staat ${sd.wallS} s (echt) bij post (cp ${sd.cpId})`);
       }
@@ -450,7 +502,20 @@ class TeamSim {
     const bad = this.inWin(this.b.badGps);
     const sigma = bad ? 40 : this.o.noise;
     let echt = this.line.at(this.moved);
-    if (this.staat) { const k = 111195 * Math.cos((echt.lat * Math.PI) / 180); echt = { lat: echt.lat + this.wy / 111195, lon: echt.lon + this.wx / k }; }
+    if (this.staat) {
+      // offsetM: de patrouille staat zoveel meter naar het noorden (naast het postpunt); in 16 s erheen en terug (± 1,4 m/s)
+      const al = this.staat.wallS - this.staat.left, f = Math.max(0, Math.min(1, al / 16, this.staat.left / 16));
+      const k = 111195 * Math.cos((echt.lat * Math.PI) / 180);
+      echt = { lat: echt.lat + (this.wy + f * this.staat.offsetM) / 111195, lon: echt.lon + this.wx / k };
+    }
+    // grondwaarheid: echte positie binnen de straal van een post (aaneengesloten stukken, gat < 5 s)
+    for (const q of this.postPts) {
+      if (haversineM(echt, q) > q.straalM) continue;
+      const lijst = (this.binnen[q.id] ??= []), laatst = lijst.at(-1), nu = Date.now();
+      if (laatst && nu - laatst.uit < 5000) laatst.uit = nu; else lijst.push({ in: nu, uit: nu });
+    }
+    if ((dPost < 150 || this.staat) && Date.now() - this.lastFixAt < 3000 && this.moved < this.line.length) { await this.flush(); return; }
+    this.lastFixAt = Date.now();
     let p, acc;
     if (this.ruis && !bad) {
       const f = this.ruis.fout(echt.lat, echt.lon, (Date.now() - this.t0) / 1000);
@@ -556,7 +621,7 @@ async function main() {
   if (o.scenario === 'posten' && !setup) throw new Error('--scenario posten werkt alleen met --setup');
   const sc = o.scenario === 'grondig' ? grondig(checkpoints, ctx, route, o.speed) : o.scenario === 'posten' ? postenScenario(checkpoints, ctx, route) : o.scenario ? (() => { throw new Error(`Onbekend scenario ${o.scenario}`); })() : { skip: {}, stall: {}, badGps: {}, offline: {} };
   const beh = (color) => ({ skip: [...(sc.skip[color] ?? [])], stall: sc.stall[color] ?? 0, badGps: [...(sc.badGps[color] ?? [])], offline: [...(sc.offline[color] ?? [])],
-    klasse: sc.klasse?.[color] ?? null });
+    klasse: sc.klasse?.[color] ?? null, omgeving: sc.omgeving?.[color] ?? null });
   const behaviours = Object.fromEntries(logins.map((l) => [teamKey(l.team), beh(teamKey(l.team))]));
   for (const s of o.skip) { const [t, r] = splitTeam(s); (behaviours[t] ??= beh(t)).skip.push(range(r)); }
   for (const s of o.stall) { const [t, r] = splitTeam(s); (behaviours[t] ??= beh(t)).stall = Number(r); }
@@ -568,13 +633,18 @@ async function main() {
     const plan = buildPlan(route, checkpoints, ctx, b.skip);
     if (sc.posten) {
       const k = teamKey(login.team);
-      b.standen = sc.standen(k).map((s) => ({ d: dOpLijn(plan.line, s.cp, Math.max(0, s.cp.routeDistanceM - 300)), wallS: s.wallS, cpId: s.cp.id }));
+      b.standen = sc.standen(k).map((s) => ({ d: dOpLijn(plan.line, s.cp, Math.max(0, s.cp.routeDistanceM - 300)), wallS: s.wallS, cpId: s.cp.id, offsetM: s.offsetM }));
+      b.postPts = sc.posten.map((c) => ({ id: c.id, lat: c.lat, lon: c.lon, straalM: c.postInstellingen?.straalM ?? 30 }));
+      b.acties = sc.acties(k);
+      const cpNa = checkpoints.find((c) => c.seq === sc.naSeq);
+      b.dNa = dOpLijn(plan.line, cpNa, Math.max(0, cpNa.routeDistanceM - 1500));
       const tr = sc.terug[k];
       if (tr) { // na checkpoint `na` rechtdoor terug naar de post, daar staan, en terug naar hetzelfde punt
         const dI = dOpLijn(plan.line, tr.na, b.standen.at(-1)?.d ?? 0), q = plan.line.at(dI);
         const pts = [...plan.line.slice(0, dI), { lat: tr.cp.lat, lon: tr.cp.lon }, q, ...plan.line.slice(dI, plan.line.length)];
         plan.line = makeLine(pts.filter((p, i) => i === 0 || haversineM(p, pts[i - 1]) > 0.01));
         b.standen.push({ d: dI + haversineM(q, tr.cp), wallS: tr.wallS, cpId: tr.cp.id, snapshot: true });
+        b.dNa = dOpLijn(plan.line, checkpoints.find((c) => c.seq === sc.naSeq), dI + 2 * haversineM(q, tr.cp));
         plan.notes.push(`komt na checkpoint ${tr.na.seq} terug naar post ${tr.cp.seq} (${Math.round(haversineM(q, tr.cp))} m)`);
       }
     }
@@ -583,6 +653,16 @@ async function main() {
     return sim;
   });
 
+  // Taak 9 fixronde 1: realtime-berichten aan leiding tellen (postPauze-standen, meldingen) per team.
+  const live = { postPauze: {}, alert: {}, uit: [] };
+  let sock = null;
+  if (sc.posten && setup) {
+    const { io } = await import('socket.io-client');
+    sock = io(o.url, { auth: { token: setup.leidingToken }, transports: ['websocket'] });
+    const tel = (soort, teamId, k) => { const m = (live[soort][teamId] ??= {}); m[k] = (m[k] ?? 0) + 1; };
+    sock.on('postPauze', (p) => { tel('postPauze', p.teamId, p.status); if (p.status === 'uit') live.uit.push(p); });
+    sock.on('alert', (a) => tel('alert', a.teamId, a.kind ?? 'route'));
+  }
   // fix-interval: ~1 s, maar korter bij hoge speed zodat er max. ~6 m tussen fixes zit (dichte checkpoints); --interval-ms zet het vast.
   const tickMs = o.intervalMs ?? Math.max(150, Math.min(1000, (6 / (WALK_MS * o.speed)) * 1000));
   // Taak 16: gespreide start.
@@ -592,6 +672,15 @@ async function main() {
   while (teams.some((t) => !t.done)) {
     const now = Date.now(), dt = (now - last) / 1000; last = now;
     await Promise.all(teams.map((t) => t.tick(Math.min(dt, Math.max(3, tickMs / 1000)))));
+    for (const t of teams) { // Taak 9 fixronde 1: acties van leiding of patrouille op het juiste moment
+      while (t.acties.length && t.acties[0].wanneer(t)) {
+        const a = t.acties.shift();
+        let uit;
+        try { uit = { status: 200, antwoord: await a.doe({ o, setup }, t) }; } catch (e) { uit = { status: e.status ?? 'fout', fout: e.message }; }
+        t.actieLog.push({ wat: a.wat, ...uit });
+        console.log(`[actie] ${teamKey(t.team)}: ${a.wat} → ${JSON.stringify(uit)}`);
+      }
+    }
     for (const t of teams.filter((x) => x.snapshotNodig)) { // Taak 9: stand vlak vóór de late terugkeer
       t.snapshotNodig = false;
       const res = await api(o.url, 'GET', `/api/hikes/${setup.hikeId}/results`, { token: setup.leidingToken });
@@ -610,7 +699,7 @@ async function main() {
   }
 
   const fatal = teams.filter((t) => t.fatal);
-  if (sc.posten && setup) await postenVerslag(o, setup, sc, teams);
+  if (sc.posten && setup) { await postenVerslag(o, setup, sc, teams, live); sock?.close(); }
 
   console.log('\n[samenvatting]');
   if (o.stil) console.log(`  ${teams.length} teams: ${teams.reduce((s, t) => s + t.sent, 0)} fixes verstuurd, ${teams.filter((t) => t.done && !t.fatal).length} klaar`);
@@ -636,7 +725,7 @@ async function main() {
 }
 
 // ---------- verslag scenario posten ----------
-async function postenVerslag(o, setup, sc, teams) {
+async function postenVerslag(o, setup, sc, teams, live = { postPauze: {}, alert: {} }) {
   const get = (p) => api(o.url, 'GET', p, { token: setup.leidingToken });
   const naam = (t) => teamKey(t.team);
   const telStat = (r) => Object.fromEntries(['hit', 'wacht_op_post', 'skipped_open', 'skipped_approved', 'rejected', 'pending']
@@ -658,22 +747,31 @@ async function postenVerslag(o, setup, sc, teams) {
       const log = overz[cp.id].logboek.filter((b) => b.teamId === t.team.id).reverse();
       const aan = log.filter((b) => b.soort === 'aan');
       const paren = aan.map((a) => ({ reden: a.reden, aan: a.at, af: log.find((b) => b.soort === 'af' && b.at >= a.at && b.id > a.id) ?? null }));
-      const w = t.waar.filter((x) => x.cpId === cp.id);
-      const p = paren[0], ww = w.at(-1);
+      const ww = t.waar.filter((x) => x.cpId === cp.id).at(-1);
+      // grondwaarheid 2: het stuk "echt binnen de straal" dat de stilstand bevat (of het laatste)
+      const bn = (t.binnen[cp.id] ?? []).filter((x) => !ww || (x.uit >= ww.in && x.in <= ww.uit));
+      const bin = bn.length ? { in: bn[0].in, uit: bn.at(-1).uit } : null;
+      const p = paren[0], s = (x) => (x == null ? null : Math.round(x / 1000));
       return { post: cp.seq, aanmeldingen: aan.length, reden: paren.map((x) => `${x.reden}→${x.af?.reden ?? 'open'}`).join(','),
-        duurS: p?.af ? Math.round((p.af.at - p.aan) / 1000) : null, echtS: ww ? Math.round((ww.uit - ww.in) / 1000) : null,
-        startFoutS: p && ww ? Math.round((p.aan - ww.in) / 1000) : null, eindFoutS: p?.af && ww ? Math.round((p.af.at - ww.uit) / 1000) : null };
+        duren: paren.map((x) => (x.af ? s(x.af.at - x.aan) : null)),
+        duurS: p?.af ? s(p.af.at - p.aan) : null, staanS: ww ? s(ww.uit - ww.in) : null, binnenS: bin ? s(bin.uit - bin.in) : null,
+        startVsStaan: p && ww ? s(p.aan - ww.in) : null, eindVsStaan: p?.af && ww ? s(p.af.at - ww.uit) : null,
+        startVsBinnen: p && bin ? s(p.aan - bin.in) : null, eindVsBinnen: p?.af && bin ? s(p.af.at - bin.uit) : null,
+        // hoe lang na het echte vertrek de server het einde (weglopen) bevestigde: bevestigdOp van het live 'uit'-bericht
+        bevestigdNaVertrekS: (() => { const u = (live.uit ?? []).find((x) => x.teamId === t.team.id && x.checkpointId === cp.id && x.reden === 'weg');
+          return u && ww ? s(u.bevestigdOp - ww.uit) : null; })() };
     });
     const al = res.alerts.filter((a) => a.teamId === t.team.id);
     const perKind = {};
     for (const a of al) { const k = a.kind === 'post_verplicht' ? `${a.kind}@cp${sc.posten.find((c) => c.id === a.refAt)?.seq ?? a.refAt}` : a.kind; perKind[k] = (perKind[k] ?? 0) + 1; }
     uit.teams.push({ team: naam(t), klasse: t.b.klasse ?? 'jitter', klok: r.clock.status, postPauzeS: Math.round((r.postPauzeMs ?? 0) / 1000),
-      statussen: telStat(r), voorTerug: t.voorTerug ? telStat(t.voorTerug) : undefined, perPost, meldingen: perKind });
+      statussen: telStat(r), voorTerug: t.voorTerug ? telStat(t.voorTerug) : undefined, perPost, meldingen: perKind,
+      live: { postPauze: live.postPauze[t.team.id] ?? {}, alert: live.alert[t.team.id] ?? {} }, acties: t.actieLog, nietGedaan: t.acties.map((a) => a.wat) });
   }
   for (const x of uit.teams) {
     console.log(`  ${x.team.padStart(2)} ${x.klasse.padEnd(6)} klok ${x.klok}; pauze bij posten ${x.postPauzeS} s; ${JSON.stringify(x.statussen)}${x.voorTerug ? ` (vóór terugkeer ${JSON.stringify(x.voorTerug)})` : ''}`);
-    for (const p of x.perPost) console.log(`       post cp${p.post}: ${p.aanmeldingen}× aan [${p.reden}] duur ${p.duurS} s, echt ${p.echtS} s, start ${p.startFoutS} s, eind ${p.eindFoutS} s`);
-    console.log(`       meldingen ${JSON.stringify(x.meldingen)}`);
+    for (const p of x.perPost) console.log(`       post cp${p.post}: ${p.aanmeldingen}× aan [${p.reden}] duren ${JSON.stringify(p.duren)} s; staan ${p.staanS} s (start ${p.startVsStaan}, eind ${p.eindVsStaan}); binnen straal ${p.binnenS} s (start ${p.startVsBinnen}, eind ${p.eindVsBinnen}); weg bevestigd ${p.bevestigdNaVertrekS} s na vertrek`);
+    console.log(`       meldingen ${JSON.stringify(x.meldingen)}; live ${JSON.stringify(x.live)}${x.nietGedaan.length ? `; NIET GEDAAN ${JSON.stringify(x.nietGedaan)}` : ''}`);
   }
   const csv = await api(o.url, 'GET', `/api/hikes/${setup.hikeId}/export.csv`, { token: setup.leidingToken });
   const regels = String(csv).trim().split(/\r?\n/);
