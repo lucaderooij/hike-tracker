@@ -354,7 +354,7 @@ const MB = (b) => Math.round(b / 1048576);
  * Lokale resultaten gaan niet in osm_cache: een verse import wint dus altijd (DECISIONS, Taak 1c).
  */
 export function createOsmLocal({ dataDir, region, fetchImpl = globalThis.fetch, runImport = runImportWorker, now = Date.now, log = console,
-  idleMs = 60_000, minFreeBytes = 4 * 1024 ** 3, freeBytes = (d) => { const f = statfsSync(d); return f.bavail * f.bsize; } }) {
+  idleMs = 60_000, minFreeBytes = 5 * 1024 ** 3, freeBytes = (d) => { const f = statfsSync(d); return f.bavail * f.bsize; } }) {
   const file = join(dataDir, 'osm.db');
   const tmp = file + '.nieuw';
   const dlDir = join(dataDir, 'osm-download');

@@ -811,3 +811,8 @@ Lokaal `PORT=3001` met een verse testmap (testhike "Testhike QR" op de demoroute
 - `test/hmm-gatregel.test.js` (4 tests): eerst rood (module ontbrak), daarna groen. `npm test` (concurrency 4): 779/779 groen.
 - Volle runs met `--werkers 4`: bank (5400 wandelingen, 1940 s), GPX-proef (a) (2400 tellen, 1333 s), (b) (5400, 1639 s), gevoeligheid (5400, 2078 s). Controle exact gelijk aan ronde 4 en Taak 7.
 - Uitkomst: geen van beide beslisregels gehaald → Task 11 vervalt. Rapport `docs/onderzoek/2026-12-07-wegennet-beslismoment.md`; ruwe uitvoer alleen in de scratchpad.
+
+## Ronde 5 — fixgolf eindreview — 2026-12-07
+- TDD: `test/progress.test.js` (+3: voorstel seq 5 vóór live 0–4 → hit ×6; voorstel seq 3 tussen live 0 en 1 → alles hit; conflict → ondergrens). De oude bewering "voorstel seq 2 vóór live seq 1 → seq 1 overgeslagen" is bewust omgezet naar alles hit. `test/scan.api.test.js` (+2: scan wint na pauze → correctie −looptijd en minLooptijd vanaf de scan; herhaalde te vroege scan → één open melding en één realtime melding per patrouille). Beide eerst rood op de oude code. `test/voorstellen.page.test.js` (+1: `infoTekst` bij `overgeslagen`).
+- **Rekentijd risico, groot bos (Veluwe):** `bepaalRisico` voor 40 checkpoints op een ring van ± 2 km rond Ginkelse heide/Ede (52,03 N 5,73 O), lokale `osm.db` van heel Nederland (tabel `vlak`), deze laptop, Node 24. Koud 1841 ms (46 ms per checkpoint); warm 1629 / 1740 / 1807 ms. Klassen: 28 hoog, 2 midden, 10 laag; 0–10 vlakken per checkpoint. Onder de 2 s, dus geen aandachtspunt in DEPLOY; wel krap. Meetscript alleen in de scratchpad.
+- `npm test --test-concurrency=4` → 783/783 groen. M-3 niet in de browser bekeken; gedekt door de unittest op `infoTekst` (`teken` gebruikt die direct).

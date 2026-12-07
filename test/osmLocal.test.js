@@ -367,7 +367,7 @@ test('bijwerken: te weinig schijfruimte → duidelijke melding, geen download', 
   local.startUpdate();
   const s = await waitJob(local);
   assert.equal(s.job.state, 'mislukt');
-  assert.match(s.job.message, /Te weinig vrije schijfruimte.*1,5 GB vrij.*ongeveer 4 GB/);
+  assert.match(s.job.message, /Te weinig vrije schijfruimte.*1,5 GB vrij.*ongeveer 5 GB/);
   assert.equal(fetched, 0);
   local.close();
 });

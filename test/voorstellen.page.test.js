@@ -1,7 +1,7 @@
 // Ronde 5 Taak 8: pure helpers van de sectie "Voorstellen" op de hikepagina.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { groepeerPerPatrouille, telOpen, bulkAantal, wachtTekst, teamsOpen, zonderTekst } from '../public/js/hike/voorstellen.js';
+import { groepeerPerPatrouille, telOpen, bulkAantal, wachtTekst, teamsOpen, zonderTekst, infoTekst } from '../public/js/hike/voorstellen.js';
 import { describeAction } from '../public/js/hike/logTekst.js';
 
 const v = (id, seq, status = 'open', kans = 0.5) => ({ id, seq, at: 1, kans, afstandM: 5, locaties: 2, status, uitleg: 'x' });
@@ -34,6 +34,13 @@ test('wachtTekst: banner per runstatus', () => {
   assert.equal(wachtTekst({ run: { status: 'klaar' }, teams: [] }), null);
   assert.equal(wachtTekst({ run: { status: 'overgeslagen' }, teams: [] }), null);
   assert.equal(wachtTekst({ run: { status: 'fout' }, teams: [] }), null);
+});
+
+test('infoTekst: overgeslagen zegt dat er niet is gerekend (eindreview M-3)', () => {
+  assert.equal(infoTekst({ run: { status: 'overgeslagen' }, teams: [] }), 'Voor deze hike zijn geen voorstellen berekend (afgerond vóór deze functie).');
+  assert.equal(infoTekst({ run: { status: 'klaar' }, teams: [] }), 'Geen voorstellen voor deze hike.');
+  assert.equal(infoTekst({ run: { status: 'bezig' }, teams: [] }), 'Voorstellen worden berekend …');
+  assert.match(infoTekst(lijst), /^Controleer per patrouille/);
 });
 
 test('zonderTekst', () => {

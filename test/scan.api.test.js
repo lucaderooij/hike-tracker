@@ -245,3 +245,59 @@ test('migratie: database zonder scans en qr_sleutel start zonder fouten', () => 
   assert.equal(repo.getHike(1).name, 'Oud');
   assert.equal(repo.qrSleutel(1), null);
 });
+
+// Eindreview ronde 5 M-1: "scan wint" na een pauze trekt de looptijd af, niet de wandkloktijd.
+test('scan wint na GPS-start, pauze en hervat: looptijd bij de scan precies 0; minLooptijd telt vanaf de scan', () => withScan(async ({ repo, teamA, ta, code, scan, clock }) => {
+  repo.insertClockEvent({ teamId: teamA, type: 'start', at: clock.t, by: 'auto' });
+  clock.t += 3 * 60_000;
+  repo.insertClockEvent({ teamId: teamA, type: 'pause', at: clock.t, by: 'Anna' });
+  clock.t += 5 * 60_000;
+  repo.insertClockEvent({ teamId: teamA, type: 'resume', at: clock.t, by: 'Anna' });
+  clock.t += 2 * 60_000;
+  const r = await scan(await code('start'), ta);
+  assert.equal(r.body.resultaat, 'gestart');
+  const c = repo.listCorrections(teamA);
+  assert.equal(c.length, 1); assert.equal(c[0].deltaMs, -5 * 60_000);
+  // 39 min na de scan (44 min na de valse start): nog te vroeg (voorstel 40 min).
+  clock.t += 39 * 60_000;
+  assert.equal((await scan(await code('finish'), ta)).body.resultaat, 'te_vroeg');
+  clock.t += 2 * 60_000;
+  assert.equal((await scan(await code('finish'), ta)).body.resultaat, 'gefinisht');
+}));
+
+// Eindreview ronde 5 M-2: hoogstens één open te_vroeg-melding per patrouille; een herhaling geeft geen nieuwe melding.
+test('herhaalde te vroege finish-scan: direct gezien, geen nieuwe realtime melding', () => withScan(async ({ req, hikeId, db, teamA, teamB, ta, tb, anna, code, scan, clock, sock }) => {
+  const s = await sock(anna);
+  await scan(await code('start'), ta); await scan(await code('start'), tb);
+  clock.t += 60_000;
+  for (let i = 0; i < 3; i++) assert.equal((await scan(await code('finish'), ta)).body.resultaat, 'te_vroeg');
+  assert.equal((await scan(await code('finish'), tb)).body.resultaat, 'te_vroeg');
+  await new Promise((r) => setTimeout(r, 80));
+  const open = (await req('GET', `/api/hikes/${hikeId}/scans`, undefined, anna)).body.filter((x) => x.melding === 'te_vroeg' && x.gezienOp == null);
+  assert.deepEqual(open.map((x) => x.teamId).sort(), [teamA, teamB].sort());
+  assert.equal(scansVan(db, teamA).filter((x) => x.melding === 'te_vroeg').length, 3);
+  assert.equal(s.got.filter((m) => m.teamId === teamA && m.melding === 'te_vroeg').length, 1);
+  // Is de open melding gezien, dan geeft een nieuwe te vroege scan weer één melding.
+  assert.equal((await req('POST', `/api/scans/${open.find((x) => x.teamId === teamA).id}/gezien`, {}, anna)).status, 200);
+  await scan(await code('finish'), ta);
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(s.got.filter((m) => m.teamId === teamA && m.melding === 'te_vroeg').length, 2);
+}));
+
+// Fix 2: "scan wint" en minLooptijd negeren straffen en handmatige correcties (alleen de vervang-correctie telt).
+test('scan wint met straf tussen GPS-start en scan: straf blijft, vervang = −kale looptijd; minLooptijd zonder straf', () => withScan(async ({ repo, teamA, ta, code, scan, clock }) => {
+  repo.insertClockEvent({ teamId: teamA, type: 'start', at: clock.t, by: 'auto' });
+  clock.t += 2 * 60_000;
+  repo.insertCorrection({ teamId: teamA, deltaMs: 10 * 60_000, reason: 'Straf power-up', by: 'Anna', at: clock.t });
+  clock.t += 4 * 60_000;
+  assert.equal((await scan(await code('start'), ta)).body.resultaat, 'gestart');
+  const c = repo.listCorrections(teamA);
+  const vervang = c.find((x) => x.reason === 'QR-start vervangt GPS-start');
+  assert.equal(vervang.deltaMs, -6 * 60_000);
+  assert.equal(6 * 60_000 + c.reduce((t, x) => t + x.deltaMs, 0), 10 * 60_000); // totaal = kale looptijd 6 + correcties: 0 + straf 10 min
+  // Met de straf meegeteld zou 31 min al 41 min zijn; minLooptijd (40 min) telt zonder straf.
+  clock.t += 31 * 60_000;
+  assert.equal((await scan(await code('finish'), ta)).body.resultaat, 'te_vroeg');
+  clock.t += 10 * 60_000;
+  assert.equal((await scan(await code('finish'), ta)).body.resultaat, 'gefinisht');
+}));

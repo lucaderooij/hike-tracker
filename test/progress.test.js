@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeProgress, applyOverrides, statusesFrom, detectHits, MAX_SPEED_MPS, PROGRESS_SLACK_M, inProgressWindow } from '../server/logic/progress.js';
+import { computeProgress, applyOverrides, statusesFrom, hitSortKeys, detectHits, MAX_SPEED_MPS, PROGRESS_SLACK_M, inProgressWindow } from '../server/logic/progress.js';
 import { routeIndex, matchProgress, passageCandidates, distToRouteM } from '../server/geo/route.js';
 
 test('consecutive hits', () => {
@@ -178,10 +178,10 @@ test('statusesFrom: voorstel-hit die niet te laat is houdt zijn tijdsvolgorde', 
   const hits = [{ id: 1, checkpointSeq: 0, at: 100, bron: null }, { id: 2, checkpointSeq: 1, at: 200, bron: 'voorstel' },
     { id: 3, checkpointSeq: 2, at: 300, bron: null }];
   assert.deepEqual(statusesFrom({ count: 3, hits, overrides: [] }), ['hit', 'hit', 'hit']);
-  // Voorstel op seq 2 vóór live seq 1 (tijd): blijft in tijdsvolgorde → seq 1 daarna genegeerd.
+  // Voorstel op seq 2 vóór live seq 1 (tijd): sinds eindreview I-1 begrensd op na de live hit van seq 1 → alles hit.
   const h2 = [{ id: 1, checkpointSeq: 0, at: 100, bron: null }, { id: 2, checkpointSeq: 2, at: 150, bron: 'voorstel' },
     { id: 3, checkpointSeq: 1, at: 200, bron: null }];
-  assert.deepEqual(statusesFrom({ count: 3, hits: h2, overrides: [] }), ['hit', 'skipped_open', 'hit']);
+  assert.deepEqual(statusesFrom({ count: 3, hits: h2, overrides: [] }), ['hit', 'hit', 'hit']);
 });
 
 test('statusesFrom: wegennet-hit krijgt geen voorstel-sortering', () => {
@@ -193,4 +193,28 @@ test('bronnenVan: bron alleen bij status hit zonder override en zonder live hit 
   const { bronnenVan } = await import('../server/logic/progress.js');
   const hits = [{ checkpointSeq: 0, bron: null }, { checkpointSeq: 1, bron: 'voorstel' }, { checkpointSeq: 2, bron: 'voorstel' }, { checkpointSeq: 3, bron: 'wegennet' }];
   assert.deepEqual(bronnenVan(['hit', 'hit', 'hit', 'pending'], hits, [{ checkpointSeq: 2, status: 'hit' }]), [null, 'voorstel', null, null]);
+});
+
+// Eindreview ronde 5 (I-1): een voorstel-hit sorteert nooit vóór de laatste live hit met een lager seq.
+test('statusesFrom: voorstel seq 5 met tijd vóór alle live hits 0–4 → hit ×6', () => {
+  const live = [0, 1, 2, 3, 4].map((s, i) => ({ id: i + 1, checkpointSeq: s, at: (s + 1) * 100, bron: null }));
+  const hits = [...live, { id: 9, checkpointSeq: 5, at: 50, bron: 'voorstel' }];
+  assert.deepEqual(statusesFrom({ count: 6, hits, overrides: [] }), Array(6).fill('hit'));
+});
+
+test('statusesFrom: voorstel seq 3 tussen live hit 0 en 1 (live 0,1,2,4–7) → 1, 2 en 3 hit', () => {
+  const live = [0, 1, 2, 4, 5, 6, 7].map((s, i) => ({ id: i + 1, checkpointSeq: s, at: (s + 1) * 100, bron: null }));
+  const hits = [...live, { id: 9, checkpointSeq: 3, at: 150, bron: 'voorstel' }];
+  assert.deepEqual(statusesFrom({ count: 8, hits, overrides: [] }), Array(8).fill('hit'));
+});
+
+test('hitSortKeys: conflict (live hits zelf niet op volgorde) → ondergrens wint', () => {
+  // live seq 1 om 400 na live seq 3 om 300; voorstel seq 2 om 50. Bovengrens 299 < ondergrens 401 → 401.
+  const hits = [
+    { id: 1, checkpointSeq: 0, at: 100, bron: null }, { id: 2, checkpointSeq: 1, at: 400, bron: null },
+    { id: 3, checkpointSeq: 3, at: 300, bron: null }, { id: 9, checkpointSeq: 2, at: 50, bron: 'voorstel' },
+  ];
+  assert.deepEqual(hitSortKeys(hits), [100, 400, 300, 401]);
+  // Alleen de hitSortKeys-bewering (401) vangt een regressie; checkpoint 0 blijft ook met de oude sleutel (299) hit.
+  assert.equal(statusesFrom({ count: 4, hits, overrides: [] })[0], 'hit');
 });

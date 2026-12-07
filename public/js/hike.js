@@ -398,15 +398,20 @@ function toonBanner() {
 }
 
 /** Na een besluit: uitslag opnieuw ophalen en klassement, checkpoints en log opnieuw tekenen (het zoekfilter blijft). */
-let herlaadBezig = null;
+// Loopt er al een verzoek, dan na afloop nog één keer herladen (anders mist het overzicht het laatste besluit).
+let herlaadBezig = null, herlaadNogEens = false;
 async function herlaadUitslag() {
-  if (herlaadBezig) return herlaadBezig;
+  if (herlaadBezig) { herlaadNogEens = true; return herlaadBezig; }
   herlaadBezig = (async () => {
-    try {
-      const data = await apiFetch(`/api/hikes/${hikeId}/results`);
-      renderRanking(data.teams); renderCheckpointResults(data); renderLog(data);
-      if (wedstrijd) filterOpNummer();
-    } catch (e) { say(e.message); } finally { herlaadBezig = null; }
+    do {
+      herlaadNogEens = false;
+      try {
+        const data = await apiFetch(`/api/hikes/${hikeId}/results`);
+        renderRanking(data.teams); renderCheckpointResults(data); renderLog(data);
+        if (wedstrijd) filterOpNummer();
+      } catch (e) { say(e.message); }
+    } while (herlaadNogEens);
+    herlaadBezig = null;
   })();
   return herlaadBezig;
 }

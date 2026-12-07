@@ -29,14 +29,20 @@ export function applyOverrides(statuses, overrides) {
 
 /**
  * Sorteersleutel per hit (ronde 5 Taak 8). Live hits: at. Een voorstel-hit (bron 'voorstel') die later is dan de vroegste
- * hit met een hoger seq, sorteert 1 ms vóór die hit, zodat akkoord ook voor een late beoordeling telt. Het opgeslagen at blijft.
+ * hit met een hoger seq, sorteert 1 ms vóór die hit, zodat akkoord ook voor een late beoordeling telt; en nooit vóór de laatste live hit met een
+ * lager seq (+1 ms), zodat akkoord geen eerder live gehaald checkpoint weghaalt. Het opgeslagen at blijft.
  */
 export function hitSortKeys(hits) {
   return hits.map((h) => {
     if (h.bron !== 'voorstel') return h.at;
     let eerste = Infinity;
     for (const o of hits) if (o.checkpointSeq > h.checkpointSeq && o.at < eerste) eerste = o.at;
-    return eerste < h.at ? eerste - 1 : h.at;
+    let k = eerste < h.at ? eerste - 1 : h.at;
+    // Ondergrens (eindreview I-1): nooit vóór de laatste live hit met een lager seq. Bij conflict wint de ondergrens.
+    let laatste = -Infinity;
+    for (const o of hits) if (o.bron !== 'voorstel' && o.checkpointSeq < h.checkpointSeq && o.at > laatste) laatste = o.at;
+    if (laatste + 1 > k) k = laatste + 1;
+    return k;
   });
 }
 

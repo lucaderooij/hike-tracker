@@ -17,6 +17,16 @@ export const bulkAantal = (lijst) => alleVoorstellen(lijst).filter((v) => v.stat
 export const teamsOpen = (lijst) => new Set((lijst?.teams ?? []).filter((t) => t.voorstellen.some((v) => v.status === 'open')).map((t) => t.teamId));
 
 /** Bannertekst: tijdens het rekenen, of zolang er open voorstellen zijn; anders null. */
+/** Uitlegregel boven de sectie, per runstatus (eindreview M-3: bij 'overgeslagen' is er niet gerekend). */
+export function infoTekst(lijst) {
+  const status = lijst?.run?.status ?? null;
+  return status === 'bezig' ? 'Voorstellen worden berekend …'
+    : status === 'fout' ? 'Voorstellen konden niet worden berekend.'
+      : status === 'overgeslagen' ? 'Voor deze hike zijn geen voorstellen berekend (afgerond vóór deze functie).'
+        : !alleVoorstellen(lijst).length ? 'Geen voorstellen voor deze hike.'
+          : 'Controleer per patrouille de voorgestelde checkpoints. Akkoord telt het checkpoint als gehaald.';
+}
+
 export function wachtTekst(lijst) {
   if (lijst?.run?.status === 'bezig') return 'Voorstellen worden berekend …';
   const n = telOpen(lijst);
@@ -151,10 +161,7 @@ export function maakVoorstellen({ hike, teams, els, naamVan, onVeranderd, meldin
     els.lijst.replaceChildren();
     const status = lijst?.run?.status ?? null;
     const groepen = status === 'klaar' ? groepeerPerPatrouille(lijst, teams) : [];
-    els.info.textContent = status === 'bezig' ? 'Voorstellen worden berekend …'
-      : status === 'fout' ? 'Voorstellen konden niet worden berekend.'
-        : !alleVoorstellen(lijst).length ? 'Geen voorstellen voor deze hike.'
-          : 'Controleer per patrouille de voorgestelde checkpoints. Akkoord telt het checkpoint als gehaald.';
+    els.info.textContent = infoTekst(lijst);
     if (status !== 'klaar') { els.bulk.hidden = true; return; }
     tekenKop();
     for (const g of groepen) {

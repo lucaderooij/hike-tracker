@@ -158,7 +158,7 @@ landgebruik tot de volgende keer bijwerken. Er is geen aparte migratie.
 | Tijd | download (afhankelijk van de verbinding) + ± 3,5–4 minuten verwerken (gemeten 207 s; was 181 s) |
 
 Docker Desktop draait in WSL2: controleer dat WSL genoeg geheugen mag gebruiken (standaard de helft van het RAM; een eigen grens
-staat in `%UserProfile%\.wslconfig` onder `[wsl2]` als `memory=`; houd minstens 2 GB aan) en dat de schijf van WSL/Docker
+staat in `%UserProfile%\.wslconfig` onder `[wsl2]` als `memory=`; houd minstens 3 GB aan; de import piekt op ± 1,1 GB bovenop de draaiende app) en dat de schijf van WSL/Docker
 (`docker system df`) ± 5 GB vrije ruimte heeft vóór het bijwerken.
 
 **Back-up en terugzetten**: de back-up uit hoofdstuk 4 neemt `osm.db` mee (± 1,1 GB extra, maakt het archief groter). Dat hoeft niet:

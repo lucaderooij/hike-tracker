@@ -1,6 +1,6 @@
 // Ronde 5 Taak 2 (I2, I3, I5, P3–P6): QR-scans bij start en finish. Geen routecontrole.
 import { userFromRequest, checkActiveTeam, WACHT_MSG } from '../auth.js';
-import { clockState } from '../logic/clock.js';
+import { clockState, totalWithCorrections } from '../logic/clock.js';
 import { haversineM } from '../geo/geo.js';
 import { SOORTEN_SCAN, LAATSTE_FIX_MS, WISSEL_MS, controleerCode, scanUrl, beslisScan, qrInstellingen, voorstelMinuten } from '../logic/qr.js';
 import { HttpError, ARCHIVED_MSG, nieuweQrSleutel } from './hikeService.js';
@@ -80,8 +80,12 @@ export function createScanService(deps) {
       if (soort === 'team' && !qr.leidingScant.aan) fail(409, 'Leiding scant de patrouille staat uit.');
 
       const events = repo.listClockEvents(team.id);
-      const klok = clockState(events, nu);
       const startEv = events.find((e) => e.type === 'start');
+      // Eindreview M-1: looptijd plus alleen de vervang-correctie (geen straffen of handmatige correcties), zodat
+      // minLooptijd na "scan wint" vanaf de scan telt.
+      const kale = clockState(events, nu);
+      const correcties = startEv ? repo.listCorrections(team.id).filter((c) => c.at >= startEv.at && c.reason === VERVANG_REDEN) : [];
+      const klok = { ...kale, elapsedMs: totalWithCorrections(kale.elapsedMs, correcties) };
       const hits = repo.listHits(team.id).filter((h) => startEv && h.at >= startEv.at).length
         + repo.listOverrides(team.id).filter((o) => o.status === 'hit' && startEv && o.at >= startEv.at).length;
       // Locatie: van de scanpagina, anders de laatste fix van de patrouille van ≤ 2 min oud.
@@ -92,7 +96,7 @@ export function createScanService(deps) {
         lat = vers ? f.lat : null; lon = vers ? f.lon : null; accuracy = vers ? f.accuracy ?? null : null;
       }
       const route = (hike.route ?? []).map(pt);
-      const alVervangen = !!startEv && repo.listCorrections(team.id).some((c) => c.reason === VERVANG_REDEN && c.at >= startEv.at);
+      const alVervangen = correcties.some((c) => c.reason === VERVANG_REDEN && c.at >= startEv.at);
       const beslis = (afstandM) => beslisScan({ qr, soort, klok, startBy: startEv?.by ?? null, startAt: startEv?.at ?? null,
         hitsSindsStart: hits, nu, afstandM, accuracyM: accuracy, alVervangen });
       const isStartActie = ['start', 'vervang_start'].includes(beslis(null).actie) || soort === 'start';
@@ -106,14 +110,20 @@ export function createScanService(deps) {
         else resultaat = b.actie === 'start' ? 'al_gestart' : clockState(repo.listClockEvents(team.id), nu).status === 'finished' ? 'al_gefinisht' : 'niet_gestart';
       } else if (b.actie === 'vervang_start') {
         // P5: de starttijd wordt de scantijd, via een correctie die leiding ziet.
-        const deltaMs = startEv.at - nu;
+        // Eindreview M-1: -kale looptijd (zonder correcties), niet de wandkloktijd (die telt pauzes mee). Straffen blijven staan.
+        const deltaMs = -kale.elapsedMs;
         if (deltaMs < 0) timing.addCorrection(team.id, { deltaSeconds: deltaMs / 1000, reason: VERVANG_REDEN }, by);
       }
       const melding = resultaat === b.resultaat ? b.melding : null;
       const id = repo.insertScan({ hikeId, teamId: team.id, soort, resultaat, door, lat, lon, accuracy,
         afstandM: afstandM == null ? null : Math.round(afstandM), melding, at: nu });
       repo.log(hikeId, by, 'scan', { scanId: id, teamId: team.id, soort, resultaat, melding }, nu);
-      realtime?.emitScan?.(hikeId, { teamId: team.id, resultaat, melding, at: nu });
+      // Eindreview M-2: hoogstens één open te_vroeg-melding per patrouille. Een herhaling wordt direct als gezien opgeslagen
+      // en geeft geen nieuwe melding (geen toast of piep).
+      const herhaling = melding === 'te_vroeg' && repo.listScans(hikeId)
+        .some((x) => x.id !== id && x.teamId === team.id && x.melding === 'te_vroeg' && x.gezienOp == null);
+      if (herhaling) repo.setScanGezien(id, nu, 'herhaling');
+      realtime?.emitScan?.(hikeId, { teamId: team.id, resultaat, melding: herhaling ? null : melding, at: nu });
       return { resultaat, tekst: TEKST[resultaat](qr.minLooptijd.minuten), at, klok: clockState(repo.listClockEvents(team.id), now()), gpsControle };
     },
 
