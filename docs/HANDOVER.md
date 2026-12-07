@@ -1,6 +1,6 @@
 # Overdracht — Hike Tracker
 
-Datum: 2026-12-07 (ronde 5 gebouwd en uitgerold; ronde 4 uitgerold; 2026-12-06 ronde 4 gepland; 2026-12-05 ronde 3; eerder ronde 2 op dezelfde dag, 2026-12-04 uitbreidingen na eerste hike, 2026-12-03 Bospad, 2026-12-02 bouwplan) · Fase: **ronde 5 uitgerold op 2026-12-07** (productie draait `7a7a1d2`, `ht-shell-v59`); **plan ronde 6 wacht op goedkeuring**
+Datum: 2026-12-07 (ronde 5 gebouwd en uitgerold; ronde 4 uitgerold; 2026-12-06 ronde 4 gepland; 2026-12-05 ronde 3; eerder ronde 2 op dezelfde dag, 2026-12-04 uitbreidingen na eerste hike, 2026-12-03 Bospad, 2026-12-02 bouwplan) · Fase: **ronde 5 uitgerold op 2026-12-07** (productie draait `7a7a1d2`, `ht-shell-v59`); **plan ronde 6 goedgekeurd, klaar voor development**
 
 ## Ronde 5 (2026-12-07, autonoom, subagent-driven) — af en uitgerold (2026-12-07)
 Plan: `docs/superpowers/plans/2026-12-07-ronde-5-qr-risico-voorstellen-wegennet.md` (taken 1–12; eisen I1–I16; keuzes P1–P16; meetlat).
@@ -37,7 +37,7 @@ Elke taak: implementer (opus/low) → review (opus/high) → fixrondes → één
     (echte proefloopdata, een HMM die bij een verschoven route niet meer vals afstreept, een nieuwe vooraf vastgelegde regel).
   - Let op: de bank heeft geen tijdgaten in de fixes. De gat-regel is daar dus nooit echt getoetst.
 - **Knop "Alles met kans ≥ 90 %" (opnieuw gemeten na de eindreview):** met de huidige app-volgorde haalt 90 % alle zes criteria; strenger (95/99 %) faalt zonder risicostraal op criterium 6. Zie `docs/onderzoek/2026-12-07-voorstellen-drempel.md`. Instelbare drempel: plan ronde 6 Task 2.
-- **Plan ronde 6** (posten met automatisch pauzeren, instelbare drempel, wegennet vervolg): `docs/superpowers/plans/2026-12-07-ronde-6-posten-drempel-wegennet.md`, **wacht op goedkeuring**.
+- **Plan ronde 6** (posten met automatisch pauzeren, instelbare drempel, wegennet vervolg): `docs/superpowers/plans/2026-12-07-ronde-6-posten-drempel-wegennet.md`, **goedgekeurd op 2026-12-07**. Start met `docs/superpowers/plans/2026-12-07-startprompt-ronde-6.md`.
 
 **Uitrol fase 1 en 2 (Task 9), 2026-12-07 na go van de gebruiker:**
 - back-up van het hele volume `hike-data` (database én `osm.db`) als tar in de scratchpad (321 MB); vrij op C: vóór de import 121 GB;
@@ -334,8 +334,9 @@ Het design system "Bospad" (`DESIGN.md`, `docs/design-system/`) is in 8 taken op
 - Repository: https://github.com/lucaderooij/hike-tracker (privé), branch `main`.
 
 ## Zo start je de development-sessie
-**Actueel:** ronde 5 (plan `docs/superpowers/plans/2026-12-07-ronde-5-qr-risico-voorstellen-wegennet.md`) is goedgekeurd op 2026-12-07. Start de
-development-sessie met de prompt uit `docs/superpowers/plans/2026-12-07-startprompt-ronde-5.md`.
+**Actueel:** ronde 6 (plan `docs/superpowers/plans/2026-12-07-ronde-6-posten-drempel-wegennet.md`) is goedgekeurd op 2026-12-07. Start de
+development-sessie met de prompt uit `docs/superpowers/plans/2026-12-07-startprompt-ronde-6.md` (begint bij Task 2; Task 1 = uitrol ronde 5 is gedaan).
+Ronde 5 (plan `docs/superpowers/plans/2026-12-07-ronde-5-qr-risico-voorstellen-wegennet.md`) is af en uitgerold op 2026-12-07; gestart met `docs/superpowers/plans/2026-12-07-startprompt-ronde-5.md`.
 Ronde 4 (plan `docs/superpowers/plans/2026-12-06-ronde-4-gps-nauwkeurigheid.md`) is gebouwd; gestart met `docs/superpowers/plans/2026-12-06-startprompt-ronde-4.md`.
 Ronde 3 (plan `docs/superpowers/plans/2026-12-05-verbeteringen-ronde-3.md`) is af en uitgerold op 2026-12-05.
 Ronde 3 is gestart met de prompt uit `docs/superpowers/plans/2026-12-05-startprompt-ronde-3.md`.

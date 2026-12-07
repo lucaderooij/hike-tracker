@@ -18,7 +18,8 @@
 **Spec:** `docs/superpowers/specs/2026-12-02-hike-tracker-design.md` + de wensen van de gebruiker van 2026-12-07 (eisen J1–J14 hieronder)
 + `docs/onderzoek/2026-12-07-wegennet-beslismoment.md` (Advies) + `docs/onderzoek/2026-12-07-voorstellen-drempel.md` (meting van de knop).
 
-**Status:** ⏳ **wacht op goedkeuring van de gebruiker.** Er is nog niets gebouwd.
+**Status:** ✅ **goedgekeurd door de gebruiker op 2026-12-07** ("Ik keur het plan goed"). Task 1 is gedaan; de rest is nog niet gebouwd.
+Startprompt: `docs/superpowers/plans/2026-12-07-startprompt-ronde-6.md`.
 **Volgorde:** eerst de uitrol van ronde 5 (Task 1 = ronde 5 Task 9, alleen na go). Daarna Task 2, 2b en 3–9 (functies) en Task 10–12 (onderzoek).
 Het onderzoek wacht niet op de functies.
 
@@ -43,7 +44,7 @@ Het onderzoek wacht niet op de functies.
 | J17 | De teller "Nog te versturen" op het patrouillescherm **springt niet meer** tussen 0 en 1 bij een goede verbinding (zie Q11). | 2b |
 | J14 | Het wegennet-onderzoek gaat verder, met: de getekende route eerst op het wegennet leggen; wegennet-hits als voorstel in routevolgorde; opnieuw meten bij verschoven routes. | 10–12 |
 
-## Keuzes (ter goedkeuring; een aanbeveling staat steeds voorop)
+## Keuzes (goedgekeurd op 2026-12-07; een aanbeveling staat steeds voorop)
 | # | Vraag | Aanbeveling | Alternatief |
 |---|---|---|---|
 | Q1 | Hoe wordt de pauze opgeslagen? | Als gewone klokpauze (`pause`/`resume`) met `by = 'post:<checkpointId>'`. Uitslag, export en "Hervat" werken dan al goed. Een automatische einde-regel beëindigt **alleen** een pauze die door de post begonnen is. Een pauze die leiding met de hand zette, blijft staan. | Een aparte tabel met postpauzes die van de looptijd wordt afgetrokken. |
