@@ -62,6 +62,19 @@ De risicoberekening bij het activeren duurt in een groot bos ± 1,6–1,8 s per 
 - productie: hike 4 "Test 2" staat nog op actief.
 - Kleine punten die bewust open blijven staan in `docs/DECISIONS.md`.
 
+**Volgende functie (wens gebruiker 2026-12-07; pas ná de uitrol van ronde 5 / Task 9 plannen, nog niet bouwen): checkpoint als post met
+automatisch pauzeren.**
+- Leiding kan in beheer een checkpoint aanvinken als **post** (een plek waar leiding staat en patrouilles iets doen).
+- Per post een keuze **"Automatisch pauzeren" aan/uit**: met "aan" pauzeert de patrouilleklok vanzelf zolang de patrouille bij de post is,
+  zodat wachten bij een drukke post de looptijd niet beïnvloedt.
+- De klok kent al `running ⇄ paused` (`server/logic/clock.js`); de functie bouwt daarop voort.
+- Vragen voor het ontwerp (brainstorm in de planningssessie):
+  - wanneer begint de pauze: GPS binnen de cirkel van de post, een QR-scan bij de post, of een tik door de postleiding;
+  - wanneer stopt hij: bij het verlaten van de cirkel, door de postleiding, of na een maximale tijd;
+  - wat gebeurt er bij slechte GPS of een telefoon die uitvalt bij de post;
+  - ziet de patrouille dat de klok stilstaat, en hoe ziet leiding het (live paneel, uitslag, log);
+  - telt een post ook als gewoon checkpoint (afstrepen, overslaanregel), en mag een post ook een punt zijn dat geen kruispunt is.
+
 ## Ronde 4 (2026-12-06/07, autonoom, subagent-driven) — af en uitgerold (2026-12-07)
 Plan: `docs/superpowers/plans/2026-12-06-ronde-4-gps-nauwkeurigheid.md` (taken 1–13; eisen H1–H12; keuzes M1–M10; meetlat).
 Taken 1–12 zijn gebouwd, gereviewd en gepusht; na de eindreview is één fixgolf gedaan (legenda, band 0 "5 m of beter",

@@ -795,6 +795,7 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
 - [x] De eindreview (subagent-driven) is klaar en de fixgolf is verwerkt. *(eindreview 485ff67..0c9ca68 "with fixes"; fixgolf `0c8621d`, herreview goedgekeurd)*
 
 ## Buiten dit plan (later, geen taak)
+- **Checkpoint als post met automatisch pauzeren** (wens 2026-12-07): plannen ná de uitrol van Task 9, niet in deze ronde. Zie `docs/HANDOVER.md` → "Volgende functie".
 - **`gpsAdaptief`** (K8, N3): aanzetten, weghalen of laten, na echte data uit fase 2 en eventueel fase 3.
 - **Testen op echte telefoons:** jij bepaalt wanneer. Het plan wacht er niet op.
   - een solo-proefloop op de Speeltuin-route, eventueel met iemand met een Android-telefoon;
