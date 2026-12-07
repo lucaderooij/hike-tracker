@@ -364,3 +364,35 @@ test('logtekst noemt de post', () => {
   assert.deepEqual(log.map((l) => describeAction(l, () => 'Rood')),
     ['Rood: pauze bij post Knopen (GPS)', 'Rood: pauze bij post Knopen voorbij (leiding)']);
 });
+
+// ---- Fixronde 2: sync herhaalt zich niet ----
+
+test('rescan na Hervat door leiding: vijf ticks schrijven en sturen niets extra', () => {
+  const s = setup();
+  s.at(5); s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr');
+  s.at(8); s.timing.teamClock(s.teamId, 'resume', 'Anna');
+  s.at(9); assert.equal(s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr').gepauzeerd, false);
+  const rijen = s.bezoeken(), n = s.pp.length;
+  assert.deepEqual(rijen, ['aan:qr', 'af:leiding', 'aan:qr']);
+  for (let i = 0; i < 6; i++) { s.at(9 + i / 10); s.tick(); }
+  assert.deepEqual(s.bezoeken(), rijen); assert.equal(s.pp.length, n);
+  assert.deepEqual(s.pp.map((x) => x.status), ['aan', 'uit']);
+});
+
+test('scan na een stop: het bezoek gaat één keer dicht, vijf ticks schrijven en sturen niets extra', () => {
+  const s = setup();
+  s.at(5); s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr');
+  s.at(7); s.timing.teamClock(s.teamId, 'stop', 'Anna');
+  s.at(9); s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr');
+  for (let i = 0; i < 6; i++) { s.at(9 + i / 10); s.tick(); }
+  const b = s.repo.listPostBezoeken(s.hikeId).map((x) => `${x.soort}:${x.reden}@${(x.at - T0) / M}`);
+  assert.deepEqual(b, ['aan:qr@5', 'af:klok@7', 'aan:qr@9', 'af:klok@9'], 'bezoek van na de stop blijft niet open');
+  assert.deepEqual(s.pp.map((x) => x.status), ['aan', 'uit']);
+});
+
+test('Q8-grens: een handmatige pauze na een postpauze laat de grens op het einde van de postpauze', async () => {
+  const { laatstePostpauze } = await import('../server/services/postPauze.js');
+  const lp = laatstePostpauze([{ type: 'start', at: 0 }, { type: 'pause', at: 10, by: 'post:3' }, { type: 'resume', at: 20, by: 'post:3' },
+    { type: 'pause', at: 30, by: 'Anna' }, { type: 'resume', at: 40, by: 'Anna' }]);
+  assert.equal(lp.checkpointId, 3); assert.equal(lp.eind, 20);
+});

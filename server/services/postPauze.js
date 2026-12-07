@@ -38,7 +38,7 @@ export function postPauzeUitKlok(events, t) {
 export function laatstePostpauze(events) {
   const s = sorted(events);
   let i = s.length - 1;
-  while (i >= 0 && s[i].type !== 'pause') i--;
+  while (i >= 0 && !(s[i].type === 'pause' && /^post:\d+$/.test(s[i].by ?? ''))) i--; // laatste POSTpauze, ook vóór een handmatige
   const m = i >= 0 ? /^post:(\d+)$/.exec(s[i].by ?? '') : null;
   if (!m) return null;
   const e = s.slice(i + 1).find((x) => x.type === 'resume' || x.type === 'stop');
@@ -177,10 +177,13 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
     const klok = clockState(events, t);
     const lp = laatstePostpauze(events);
     const alle = repo.listPostBezoeken(hike.id).filter((b) => b.teamId === id);
-    const openPosten = [...new Set(alle.map((b) => b.checkpointId))].filter((c) => alle.findLast((b) => b.checkpointId === c).soort === 'aan');
+    // Open bezoek per post: de laatste rij is een 'aan' → { aanAt }. Na het sluiten is de laatste rij 'af', dus een tweede
+    // sync schrijft niets (idempotent, Fixronde 2).
+    const open = new Map();
+    for (const b of alle) if (b.soort === 'aan') open.set(b.checkpointId, b.at); else open.delete(b.checkpointId);
     const sluit = (cpId, reden, at) => {
-      if (!openPosten.includes(cpId)) return false;
-      repo.insertPostBezoek({ hikeId: hike.id, teamId: id, checkpointId: cpId, soort: 'af', reden, at, by: 'klok' });
+      if (!open.has(cpId)) return false;
+      repo.insertPostBezoek({ hikeId: hike.id, teamId: id, checkpointId: cpId, soort: 'af', reden, at: Math.max(at, open.get(cpId)), by: 'klok' });
       return true;
     };
     const uitVoor = (cpId, reden, at) => {
@@ -188,12 +191,17 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
       stuur(hike, team, cp, 'uit', { reden, at, t });
     };
     if (klok.status === 'finished') {
-      let gesloten = false;
-      for (const c of openPosten) gesloten = sluit(c, 'klok', klok.finishedAt) || gesloten;
-      if (gesloten && lp?.eindType === 'stop' && lp.eind === klok.finishedAt) uitVoor(lp.checkpointId, 'klok', klok.finishedAt);
+      // Gestopt: elk open bezoek dicht (een bezoek van ná de stop op zijn eigen aan-moment, zodat het niet open blijft).
+      // 'uit' alleen voor het bezoek van de postpauze die door deze stop eindigde.
+      for (const [c, aanAt] of [...open]) {
+        const vanPauze = lp?.eindType === 'stop' && lp.eind === klok.finishedAt && c === lp.checkpointId && aanAt <= lp.eind;
+        if (sluit(c, 'klok', klok.finishedAt) && vanPauze) uitVoor(c, 'klok', klok.finishedAt);
+      }
       return;
     }
-    if (lp?.eindType === 'resume' && !/^post:/.test(lp.eindBy ?? '') && sluit(lp.checkpointId, 'leiding', lp.eind)) {
+    // Hervat door leiding: alleen het bezoek dat al open was tijdens die postpauze (aan ≤ einde); een later bezoek blijft open.
+    if (lp?.eindType === 'resume' && !/^post:/.test(lp.eindBy ?? '') && open.has(lp.checkpointId) && open.get(lp.checkpointId) <= lp.eind) {
+      sluit(lp.checkpointId, 'leiding', lp.eind);
       uitVoor(lp.checkpointId, 'leiding', lp.eind);
     }
   }
