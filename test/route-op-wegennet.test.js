@@ -100,3 +100,30 @@ test('een lus en een rotonde blijven één doorlopende lijn', () => {
   assert.ok(dichtbij(200, 85) <= 1 && dichtbij(85, 200) <= 1, 'begin en eind op de armen');
   assert.equal(r2.stukkenZonderWeg, 0);
 });
+
+test('het eind blijft: route die net na een bocht eindigt, heen-en-terug, lus vanaf een hoek', () => {
+  const eindOp = (pts, x, y, tol = 1) => {
+    const u = xyVan(legOpWegennet(pts.map(([a, b]) => ll(a, b)), RASTER).route);
+    assert.ok(Math.hypot(u.at(-1).x - x, u.at(-1).y - y) <= tol, `eind (${u.at(-1).x.toFixed(1)}, ${u.at(-1).y.toFixed(1)})`);
+    return u;
+  };
+  // Eindigt < 10 m na een bocht: de lijn haalt de hoekknoop en eindigt hoogstens zo ver van het getekende eind als dat stukje lang is.
+  for (const n of [5, 8]) {
+    const u = eindOp([[0, 0], [200, 0], [200, n]], 200, n, n + 0.5);
+    assert.ok(Math.min(...dicht(u).map((p) => Math.hypot(p.x - 200, p.y))) <= 0.5, 'langs de hoekknoop');
+  }
+  eindOp([[0, 0], [200, 0], [200, 30]], 200, 30);
+  const u3 = eindOp([[0, 0], [150, 0], [0, 0]], 0, 0);
+  assert.ok(Math.min(...dicht(u3).map((p) => Math.hypot(p.x - 150, p.y))) <= 1, 'keerpunt blijft');
+  // Lus vanaf een hoek, op de weg getekend: sluit precies en is 400 m.
+  const u5 = xyVan(legOpWegennet([[0, 0], [100, 0], [100, 100], [0, 100], [0, 0]].map(([a, b]) => ll(a, b)), RASTER).route);
+  assert.ok(Math.hypot(u5[0].x - u5.at(-1).x, u5[0].y - u5.at(-1).y) <= 1, 'lus op de weg sluit');
+  let L5 = 0; for (let i = 1; i < u5.length; i++) L5 += Math.hypot(u5[i].x - u5[i - 1].x, u5[i].y - u5[i - 1].y);
+  assert.ok(Math.abs(L5 - 400) <= 1, `lengte ${L5.toFixed(1)}`);
+  const u4 = xyVan(legOpWegennet([[3, 3], [97, 3], [97, 97], [3, 97], [3, 3]].map(([a, b]) => ll(a, b)), RASTER).route);
+  // Begin en eind liggen op de projectie van (3, 3) op een van beide wegen: hoogstens 3·√2 ≈ 4,3 m uit elkaar; samen ≤ 5 m.
+  assert.ok(Math.hypot(u4[0].x - u4.at(-1).x, u4[0].y - u4.at(-1).y) <= 5, 'lus sluit binnen 5 m');
+  let L = 0; for (let i = 1; i < u4.length; i++) L += Math.hypot(u4[i].x - u4[i - 1].x, u4[i].y - u4[i - 1].y);
+  assert.ok(L >= 393.5, // 400 m min. twee keer 3 m (begin en eind op de projectie van (3, 3))
+    `lengte ${L.toFixed(1)}`);
+});

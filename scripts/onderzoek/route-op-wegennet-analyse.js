@@ -31,7 +31,21 @@ function verschoven(route, naam, metDp) {
 }
 function alleenDp(route) { const P = projector(route[0]); return dp(route.map(P.xy), 5).map(P.ll); }
 const gedeeld = (A, W) => A.filter((c) => W.some((w) => haversineM(c, w) <= 12)).length;
-const redenen = (A) => { const t = {}; for (const c of A) { const k = c.kind ?? c.type ?? c.reason ?? '?'; t[k] = (t[k] ?? 0) + 1; } return t; };
+/** Soort van elk checkpoint: bron (osm-node / crossing / roundabout) + highway-typen van de ways bij die knoop of de overgestoken way. */
+function redenen(A, wegen) {
+  const tags = new Map(), bijKnoop = new Map();
+  for (const e of wegen.elements) if (e.type === 'way') {
+    const h = e.tags?.highway + (e.tags?.footway ? `/${e.tags.footway}` : '');
+    tags.set(e.id, h);
+    for (const n of e.nodes ?? []) { if (!bijKnoop.has(n)) bijKnoop.set(n, new Set()); bijKnoop.get(n).add(h); }
+  }
+  const t = {};
+  for (const c of A) {
+    const w = c.osmWayId != null ? tags.get(c.osmWayId) : [...(bijKnoop.get(c.osmNodeId) ?? [])].sort().join('+');
+    const k = `${c.source} ${w ?? '?'}`; t[k] = (t[k] ?? 0) + 1;
+  }
+  return t;
+}
 
 const rijen = [];
 for (const { naam } of OMGEVINGEN) {
@@ -46,7 +60,9 @@ for (const { naam } of OMGEVINGEN) {
     dp: cps(alleenDp(b.route), b.wegen), wegVanWaar: cps(legOpWegennet(b.route, G).route, b.wegen) };
   const rij = { naam, punten: { waar: b.route.length, getekend: get.length, weg: w.route.length }, afwijkingM: w.afwijkingM, stukkenZonderWeg: w.stukkenZonderWeg, ms };
   for (const [k, A] of Object.entries(c)) rij[k] = { n: A.length, gedeeld: gedeeld(A, waar), extra: A.length - gedeeld(A, waar), gemist: waar.length - gedeeld(waar, A) };
-  rij.soortenExtraGetekend = redenen(c.getekend.filter((x) => !waar.some((y) => haversineM(x, y) <= 12)));
+  rij.soortenExtraGetekend = redenen(c.getekend.filter((x) => !waar.some((y) => haversineM(x, y) <= 12)), b.wegen);
+  // Dubbel geteld: echte checkpoints met meer dan één getekend checkpoint binnen 12 m.
+  rij.dubbelGetekend = waar.filter((w) => c.getekend.filter((x) => haversineM(x, w) <= 12).length > 1).length;
   rijen.push(rij);
   console.log(JSON.stringify(rij));
 }
