@@ -8,6 +8,7 @@ import { startSending } from './shared/geoSender.js';
 import { startTelefoonCheck, meldingTeksten, bouwChecklist } from './shared/telefoonCheck.js';
 import { promptContactIfMissing } from './shared/contact.js';
 import { wachtrijStand } from './patrol/wachtrij.js';
+import { pauzeTekst, verwerkPostPauze, klokVerschil } from './patrol/postPauze.js';
 
 // Zender-scherm: geen checkpoints of voortgang (spec-antidoel). De tab Kaart (Uitbreiding Taak 11) toont alleen
 // de eigen stip en het eigen spoor; Leaflet wordt pas bij openen van die tab geladen.
@@ -198,6 +199,7 @@ async function sync() {
     fatal('');
     applyTeam(data.team, data.hike);
     applyClock(data.clock, data.serverNow);
+    applyPostPauze(data.postPauze ?? null);
     // Ook als de socket weg was bij het behalen: banner voor nog niet geziene markeringen (vlag voorkomt herhaling).
     for (const t of data.techniques || []) { addTechnique(t); showTechniqueBanner(t); }
     applyPatrolMap(data.patrolMap !== false);
@@ -353,6 +355,53 @@ function connectSocketWhenReady() {
   socket.on('technique', (t) => { addTechnique(t); showTechniqueBanner(t); });
   socket.on('patrolMap', (m) => applyPatrolMap(m?.patrolMap !== false));
   socket.on('bericht', (m) => { voegBerichtToe(m); meldBericht(m); });
+  socket.on('postPauze', (p) => { if (p?.teamId === teamId) onPostPauze(p); });
+}
+
+// ---- Ronde 6 Taak 6 (J6–J10): pauze bij een post. De stand komt altijd uit /api/patrol/status (ook na herladen of op
+// een tweede telefoon); het realtime-bericht geeft alleen de melding, de regel "we controleren het nog even" en de +m:ss.
+let postPauze = null; // { postNaam, sinds, eindigtOm } | null
+let postTik = null;
+let plusTot = 0;
+function applyPostPauze(p) {
+  postPauze = p;
+  if (!p) zetTwijfel(null);
+  renderPostPauze();
+  clearInterval(postTik); postTik = null;
+  if (p?.eindigtOm != null || plusTot > Date.now()) postTik = setInterval(renderPostPauze, 1000);
+}
+function renderPostPauze() {
+  $('post-pauze').hidden = !postPauze;
+  if (postPauze) setText($('post-pauze-tekst'), pauzeTekst(postPauze, serverNowEst()));
+  if (plusTot && Date.now() >= plusTot) { plusTot = 0; $('post-plus').hidden = true; }
+  if (!postPauze && !plusTot && postTik) { clearInterval(postTik); postTik = null; }
+}
+function zetTwijfel(t) { $('post-twijfel').hidden = !t; if (t) setText($('post-twijfel'), t); }
+function piep() {
+  try { navigator.vibrate?.(300); } catch { /* negeren */ }
+  try {
+    const A = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!A) return;
+    const a = new A(); const o = a.createOscillator(); const g = a.createGain();
+    o.frequency.value = 880; g.gain.value = 0.15; o.connect(g); g.connect(a.destination);
+    o.start(); o.stop(a.currentTime + 0.2); o.onended = () => a.close();
+  } catch { /* geen geluid mogelijk */ }
+}
+function onPostPauze(p) {
+  if (p.bevestigdOp) offset = klokVerschil(p.bevestigdOp);
+  const r = verwerkPostPauze(p);
+  if (r.twijfel !== undefined) zetTwijfel(r.twijfel);
+  if (r.plus) {
+    $('post-plus').textContent = r.plus; $('post-plus').hidden = false; plusTot = Date.now() + 30000;
+    if (!postTik) postTik = setInterval(renderPostPauze, 1000);
+  }
+  if (r.melding) {
+    // Eén sleutel: de nieuwe stand vervangt de vorige melding. Herhaalfilter niet gebruiken (zelfde tekst mag opnieuw).
+    openMeldingen.get('post')?.sluit();
+    openMeldingen.set('post', toonMelding({ tekst: r.melding.tekst, detail: r.melding.detail, soort: p.status === 'uit' ? 'succes' : 'info', duurMs: PATROL_DUUR_MS }));
+    piep();
+  }
+  if (p.status === 'aan' || p.status === 'uit') sync(); // stand opnieuw uit de server
 }
 
 // ---- Ronde 2 Taak 13: berichten van de leiding (alleen lezen; de server stuurt alleen wat voor dit team is) ----
