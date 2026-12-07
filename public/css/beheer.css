@@ -119,3 +119,11 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
 .bh-dialoog { max-width: min(92vw, 420px); border: 1px solid var(--lijn); border-radius: var(--radius-m); padding: var(--ruimte-4); background: var(--vlak); color: var(--inkt); box-shadow: var(--schaduw-zwevend); }
 .bh-dialoog::backdrop { background: rgb(0 0 0 / .4); }
 .bh-dialoog__knoppen { display: flex; flex-wrap: wrap; gap: var(--ruimte-2); justify-content: flex-end; }
+
+/* Ronde 5 Taak 3: QR bij start en finish */
+.bh-qr-keuze { border: 0; margin: var(--ruimte-3) 0 0; padding: 0; display: grid; gap: var(--ruimte-1); }
+.bh-qr-optie { display: flex; align-items: center; gap: var(--ruimte-2); min-height: var(--raak); cursor: pointer; }
+.bh-qr-optie input { width: 22px; height: 22px; flex: none; accent-color: var(--den); }
+.bh-qr-waarschuwing { margin-top: var(--ruimte-3); }
+.bh-qr-kop { margin-top: var(--ruimte-4); }
+#qr-opties[hidden], #qr-minuten-veld[hidden], #qr-acties[hidden] { display: none; }

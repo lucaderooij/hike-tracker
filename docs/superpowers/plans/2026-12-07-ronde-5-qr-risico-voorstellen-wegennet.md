@@ -332,12 +332,12 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
   - **Bij "Nieuwe codes maken":** "Oude afgedrukte codes werken daarna niet meer."
   - **Klokbron bij leiding:** "Gestart: 10:02 (QR-scan)" / "(GPS)" / "(leiding: Naam)", en hetzelfde voor "Gestopt".
 
-- [ ] **Stap 1: Schrijf de falende tests** in `test/scan.page.test.js` voor de pure helpers in `public/js/scan.js`:
+- [x] **Stap 1: Schrijf de falende tests** in `test/scan.page.test.js` voor de pure helpers in `public/js/scan.js`: *(RED: ERR_MODULE_NOT_FOUND public/js/scan.js)*
   - `leesScanUrl(search) → { h, s, k, t, team } | null`: een ontbrekende of ongeldige `s` → null;
   - `uitkomstTekst(resultaat, { at, totaalMs, minuten })` → een vaste tekst per resultaat, bijvoorbeeld "Gestart om 10:02", "Gefinisht om 12:47. Jullie tijd: 2:45" of "De finish telt pas na 40 min.".
 
   Draai de tests → FAIL.
-- [ ] **Stap 2: Scanpagina:**
+- [x] **Stap 2: Scanpagina:** *(scan.html + scan.js; 401 → patrouillecode → één nieuwe poging; leidingvraag; GREEN 8/8)*
   - de pagina leest de link en vraagt één locatie op (alleen als `gpsControle` aan staat; de server zegt dat in de 401- of 200-reactie);
   - daarna `POST /api/scan`;
   - bij een 401: het formulier "Patrouillecode", `POST /api/auth/team`, en dan precies één keer opnieuw;
@@ -345,21 +345,21 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
   - grote uitkomst, knop "Naar de patrouille-app" (`/patrol.html`).
 
   Draai de tests → groen.
-- [ ] **Stap 3: Beheer**, sectie "QR bij start en finish" (alleen leiding, in concept en actief; alleen-lezen bij afgerond):
+- [x] **Stap 3: Beheer**, sectie "QR bij start en finish" (alleen leiding, in concept en actief; alleen-lezen bij afgerond): *(eigen formulier in beheer, alleen-lezen bij afgerond, geen routecontrole)*
   - schakelaar QR aan of uit;
   - keuze één of twee codes, met de waarschuwing bij één code;
   - vier beveiligingsschakelaars; bij minimale looptijd een getalveld met het voorstel `voorstelMinuten`;
   - **geen** routecontrole;
   - knoppen "Codes afdrukken" (naar het QR-blad) en "Nieuwe codes maken" (met bevestiging).
-- [ ] **Stap 4: QR-blad:**
+- [x] **Stap 4: QR-blad:** *(`qr-blad.html?hike=…&soort=startfinish`)*
   - een A4-pagina met de startcode en de finishcode (of één code "Start en finish"), groot, met uitleg in één zin;
   - bij `wisselCode` of `leidingScant` alleen de startcode, met de regel "Finishen gaat via de leiding".
-- [ ] **Stap 5: Leiding:**
+- [x] **Stap 5: Leiding:** *(menu, klokbron via `clockState.startedBy/stoppedBy`, scanmeldingen met Gezien)*
   - menu "Finish-code tonen": volledig scherm, ververst elke 30 s, met `geldigTot` als aftelling;
   - in de patrouille-details de klokbron;
   - scanmeldingen ("scan op afstand (± 80 m)", "finish-scan te vroeg") in de bestaande meldingenlijst, met "gezien".
-- [ ] **Stap 6: Patrouille:** bij `leidingScant` en een lopende klok de knop "Mijn finish-code". Die toont de QR groot, met de tekst "Laat deze code scannen door de leiding bij de finish."
-- [ ] **Stap 7: Controle in de ingebouwde browser** op 375 px (`PORT=3001`, testhike):
+- [x] **Stap 6: Patrouille:** bij `leidingScant` en een lopende klok de knop "Mijn finish-code". Die toont de QR groot, met de tekst "Laat deze code scannen door de leiding bij de finish." *(`/api/patrol/status` → `mijnFinishCode`)*
+- [x] **Stap 7: Controle in de ingebouwde browser** op 375 px (`PORT=3001`, testhike): *(alle scenario's doorlopen, zie VALIDATION; sw v55)*
   - beheer: aanzetten, één code met waarschuwing, afdrukken;
   - scannen: link openen als patrouille, en uitgelogd (code invullen);
   - start, te vroeg, finish;
@@ -368,13 +368,13 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
   - meldingen bij leiding.
 
   Tikdoelen ≥ 48 px. Verhoog `sw.js` en voeg `scan.html` en `scan.js` toe aan de shell als dat past.
-- [ ] **Stap 8:** VALIDATION (de doorlopen scenario's). Commit `feat(qr): beheer, QR-blad, scanpagina en leiding` en push.
+- [x] **Stap 8:** VALIDATION (de doorlopen scenario's). Commit `feat(qr): beheer, QR-blad, scanpagina en leiding` en push. *(VALIDATION bijgewerkt; push door de controller na review)*
 
 **Definition of Done:**
-- [ ] `test/scan.page.test.js` groen; `npm test` volledig groen.
-- [ ] Alle scenario's uit Stap 7 doorlopen en in VALIDATION genoteerd, zonder echte data.
-- [ ] De waarschuwing bij één code staat er letterlijk; routecontrole komt nergens voor.
-- [ ] `sw.js` verhoogd; DoD afgevinkt; commit gepusht.
+- [x] `test/scan.page.test.js` groen; `npm test` volledig groen. *(8/8; npm test 720/720)*
+- [x] Alle scenario's uit Stap 7 doorlopen en in VALIDATION genoteerd, zonder echte data. *(VALIDATION "Ronde 5 — Task 3")*
+- [x] De waarschuwing bij één code staat er letterlijk; routecontrole komt nergens voor. *(test in scan.page.test.js)*
+- [ ] `sw.js` verhoogd; DoD afgevinkt; commit gepusht. *(sw v55, DoD afgevinkt; push door de controller na review)*
 
 ### Task 4: Landgebruik in de kaartdata (I8, P7)
 **Files:**

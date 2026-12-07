@@ -71,6 +71,8 @@
       </div>
     </section>
 
+    <button type="button" id="mijn-code-knop" class="ht-btn ht-btn--secundair ht-btn--blok patrouille__mijncode" hidden>Mijn finish-code</button>
+
     <p id="wake-hint" class="ht-banner ht-banner--let-op patrouille__banner" hidden><span data-icon="scherm"></span><span>Tik op de knop om het scherm aan te houden</span></p>
     <button type="button" id="start" class="ht-btn ht-btn--primair ht-btn--groot ht-btn--blok">Start tracking</button>
     <p class="ht-muted patrouille__instructie"><span data-icon="scherm"></span><span>Laat dit scherm open staan en vergrendel je telefoon niet.</span></p>
@@ -102,6 +104,13 @@
     <div id="pu-kaartvel-map" class="patrouille__kaartvelmap"></div>
   </div>
 
+  <!-- Ronde 5 Taak 3 (P4): eigen finish-code als de leiding de patrouille scant. -->
+  <div id="mijn-code" class="patrouille__mijncodevel" role="dialog" aria-modal="true" aria-labelledby="mijn-code-titel" hidden>
+    <h2 id="mijn-code-titel" class="patrouille__mijncodetitel">Mijn finish-code</h2>
+    <div id="mijn-code-qr" class="patrouille__mijncodeqr"></div>
+    <p class="patrouille__mijncodetekst">Laat deze code scannen door de leiding bij de finish.</p>
+    <button type="button" id="mijn-code-dicht" class="ht-btn ht-btn--primair ht-btn--blok">Sluiten</button>
+  </div>
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/js/patrol.js"></script>
   <script src="/js/sw-register.js"></script>

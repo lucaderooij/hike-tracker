@@ -371,6 +371,57 @@ socket.on('powerup', (m) => {
   hub.emit('powerup', m);
 });
 socket.on('hike', (h) => { hub.emit('hike', h); load(); });
+// Ronde 5 Taak 3 (I3): scan met een melding → paneel haalt de open scanmeldingen op.
+socket.on('scan', (m) => hub.emit('scan', m));
+
+// ---- Ronde 5 Taak 3 (P4): menu "Finish-code tonen" (alleen als de wisselende finish-code aan staat) ----
+const fcKnop = $('finishcode-btn');
+let fcTimer = null, fcTik = null, fcGeldigTot = 0, fcOpener = null;
+const wisselAan = () => { const q = hub.state?.hike?.settings?.qr; return !!(q?.aan && q?.wisselCode?.aan); };
+function fcKnopBijwerken() { fcKnop.hidden = !wisselAan(); if (fcKnop.hidden && !$('finishcode').hidden) sluitFinishCode(); }
+async function laadFinishCode() {
+  clearTimeout(fcTimer);
+  const id = hub.state?.hike?.id;
+  if (!id || $('finishcode').hidden) return;
+  try {
+    const r = await apiFetch(`/api/hikes/${id}/qr/wissel`);
+    const svg = new DOMParser().parseFromString(r.svg, 'image/svg+xml').documentElement;
+    if (svg.nodeName === 'svg') {
+      svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Finish-code');
+      $('finishcode-qr').replaceChildren(document.importNode(svg, true));
+    }
+    fcGeldigTot = r.geldigTot;
+  } catch (e) {
+    $('finishcode-qr').replaceChildren(Object.assign(document.createElement('p'), { textContent: e.message || 'Laden mislukt' }));
+    fcGeldigTot = 0;
+  }
+  // Elke 30 s (en net na het einde van het tijdvak) een nieuwe code.
+  fcTimer = setTimeout(laadFinishCode, Math.max(1000, Math.min(30_000, fcGeldigTot - Date.now() + 300)));
+  tikFinishCode();
+}
+function tikFinishCode() {
+  const s = Math.max(0, Math.ceil((fcGeldigTot - Date.now()) / 1000));
+  $('finishcode-tijd').textContent = fcGeldigTot ? `Nog ${s} s geldig` : '';
+}
+function openFinishCode() {
+  fcOpener = document.activeElement;
+  document.querySelector('.ht-menu')?.removeAttribute('open');
+  $('finishcode').hidden = false;
+  $('finishcode-qr').replaceChildren();
+  $('finishcode-dicht').focus();
+  laadFinishCode();
+  fcTik = setInterval(tikFinishCode, 1000);
+}
+function sluitFinishCode() {
+  $('finishcode').hidden = true;
+  clearTimeout(fcTimer); clearInterval(fcTik);
+  if (fcOpener?.isConnected) fcOpener.focus();
+}
+fcKnop.addEventListener('click', openFinishCode);
+$('finishcode-dicht').addEventListener('click', sluitFinishCode);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('finishcode').hidden) sluitFinishCode(); });
+hub.on('live', fcKnopBijwerken);
+fcKnopBijwerken();
 for (const evt of ['alert', 'alertDismissed']) socket.on(evt, (msg) => { if (loading) pending.push([evt, msg]); else applyAlertEvent(evt, msg); hub.emit(evt, msg); });
 
 // ---- Eigen locatie delen ----

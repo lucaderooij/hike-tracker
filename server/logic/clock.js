@@ -37,34 +37,36 @@ function transitionError(status, type) {
 // Loopt de events af (gesorteerd, ongeldige overgangen genegeerd) en levert
 // lopende- en pauze-intervallen; een open interval heeft end = null.
 function replay(events) {
-  let status = 'not_started', startedAt = null, finishedAt = null, mark = null, stopFrom = null;
+  let status = 'not_started', startedAt = null, finishedAt = null, mark = null, stopFrom = null, startedBy = null, stoppedBy = null;
   const running = [], paused = [];
   for (const e of sorted(events)) {
     if (transitionError(status, e.type)) continue;
-    if (e.type === 'start') { startedAt = e.at; mark = e.at; status = 'running'; }
+    if (e.type === 'start') { startedAt = e.at; startedBy = e.by ?? null; mark = e.at; status = 'running'; }
     else if (e.type === 'pause') { running.push([mark, e.at]); mark = e.at; status = 'paused'; }
     else if (e.type === 'stop') {
       (status === 'running' ? running : paused).push([mark, e.at]);
-      stopFrom = status; finishedAt = e.at; status = 'finished';
+      stopFrom = status; finishedAt = e.at; stoppedBy = e.by ?? null; status = 'finished';
     } else if (e.type === 'resume') {
       if (status === 'paused') paused.push([mark, e.at]);
       // Hervat na Stop vanuit running: lopen vanaf het stopmoment (gat telt mee).
       // Hervat na Stop vanuit paused (R8): het gat stop..resume telt als pauze.
       if (status === 'finished' && stopFrom === 'paused') paused.push([finishedAt, e.at]);
       mark = status === 'finished' && stopFrom === 'running' ? finishedAt : e.at;
-      finishedAt = null; status = 'running';
+      finishedAt = null; stoppedBy = null; status = 'running';
     }
   }
   if (status === 'running') running.push([mark, null]);
   if (status === 'paused') paused.push([mark, null]);
-  return { status, startedAt, finishedAt, running, paused };
+  return { status, startedAt, finishedAt, running, paused, startedBy, stoppedBy };
 }
 
 const sum = (ivs, now) => ivs.reduce((t, [a, b]) => t + Math.max(0, (b ?? now) - a), 0);
 
 export function clockState(events, now) {
   const r = replay(events);
-  return { status: r.status, elapsedMs: sum(r.running, now), pausedMs: sum(r.paused, now), startedAt: r.startedAt, finishedAt: r.finishedAt };
+  return { status: r.status, elapsedMs: sum(r.running, now), pausedMs: sum(r.paused, now), startedAt: r.startedAt, finishedAt: r.finishedAt,
+    // Ronde 5 Taak 3: klokbron voor de leiding ('auto' = GPS, 'qr' = QR-scan, anders de naam van de leiding).
+    startedBy: r.startedBy, stoppedBy: r.stoppedBy };
 }
 
 export function canApply(events, type) {

@@ -133,6 +133,34 @@
       </form>
     </section>
 
+    <!-- Ronde 5 Taak 3 (I2–I4, P1–P5): QR bij start en finish. -->
+    <section class="ht-kaart" id="qr-sectie">
+      <div class="ht-kaart__kop"><span data-icon="vlag"></span><h2 class="ht-kaart__titel">QR bij start en finish</h2><span id="qr-chip" class="ht-chip ht-chip--rust"></span></div>
+      <form id="qr-form" class="bh-instellingen">
+        <div class="bh-schakelrij"><label class="ht-schakel"><input type="checkbox" name="aan" id="qr-aan"><span class="ht-schakel__baan"></span>Start en finish met een QR-code</label><span data-info="De patrouille scant bij de start en bij de finish een afgedrukte code. Dan start of stopt haar klok precies op dat moment." data-titel="QR bij start en finish"></span></div>
+        <div id="qr-opties">
+          <fieldset class="bh-qr-keuze">
+            <legend class="bh-groep__kop">Hoeveel codes?</legend>
+            <label class="bh-qr-optie"><input type="radio" name="codes" value="twee"> Twee codes: een startcode en een finishcode</label>
+            <label class="bh-qr-optie"><input type="radio" name="codes" value="een"> Eén code voor start en finish</label>
+          </fieldset>
+          <p id="qr-waarschuwing" class="ht-banner ht-banner--let-op bh-qr-waarschuwing" role="note" hidden>Let op: met één code kan een patrouille door twee keer te scannen tegelijk starten en finishen. Zet 'minimale looptijd' aan. Een foto van de code kan ook later gebruikt worden; 'GPS-controle bij de scan' helpt daartegen.</p>
+          <h3 class="bh-groep__kop bh-qr-kop">Beveiliging</h3>
+          <div class="bh-schakelrij"><label class="ht-schakel"><input type="checkbox" name="minLooptijd" id="qr-minLooptijd"><span class="ht-schakel__baan"></span>Minimale looptijd</label><span data-info="Een finish-scan telt pas als de klok minstens zo lang loopt. Zo kan een patrouille niet meteen na de start finishen." data-titel="Minimale looptijd"></span></div>
+          <div class="ht-veld" id="qr-minuten-veld"><div class="ht-veld__kop"><label class="ht-veld__label" for="qr-minuten">Minimale looptijd (min)</label></div><input class="ht-invoer ht-num" id="qr-minuten" name="minuten" type="number" min="5" max="600" step="1"><p id="qr-voorstel" class="ht-muted bh-hulp"></p></div>
+          <div class="bh-schakelrij"><label class="ht-schakel"><input type="checkbox" name="gpsControle" id="qr-gpsControle"><span class="ht-schakel__baan"></span>GPS-controle bij de scan</label><span data-info="Is de telefoon bij de scan ver van de start of finish, dan krijg je een melding. De scan telt wel." data-titel="GPS-controle bij de scan"></span></div>
+          <div class="bh-schakelrij"><label class="ht-schakel"><input type="checkbox" name="wisselCode" id="qr-wisselCode"><span class="ht-schakel__baan"></span>Wisselende finish-code</label><span data-info="De leiding toont de finish-code op haar telefoon. Die code wisselt elke 30 seconden, dus een foto werkt later niet." data-titel="Wisselende finish-code"></span></div>
+          <div class="bh-schakelrij"><label class="ht-schakel"><input type="checkbox" name="leidingScant" id="qr-leidingScant"><span class="ht-schakel__baan"></span>Leiding scant de patrouille</label><span data-info="De patrouille toont bij de finish haar eigen code. De leiding scant die en finisht de patrouille." data-titel="Leiding scant de patrouille"></span></div>
+        </div>
+        <button type="submit" class="ht-btn ht-btn--primair">QR-instellingen opslaan</button>
+      </form>
+      <div id="qr-acties" class="bh-acties">
+        <a id="qr-afdrukken" class="ht-btn ht-btn--secundair" href="/qr-blad.html"><span data-icon="export"></span>Codes afdrukken</a>
+        <button type="button" id="qr-nieuw" class="ht-btn ht-btn--secundair">Nieuwe codes maken</button>
+      </div>
+      <p id="qr-alleenlezen" class="ht-muted bh-hulp" hidden>Deze hike is afgerond. De QR-instellingen kun je alleen bekijken.</p>
+    </section>
+
     <section class="ht-kaart">
       <div class="ht-kaart__kop"><span class="bh-stap" aria-hidden="true">4</span><h2 id="teams-titel" class="ht-kaart__titel" tabindex="-1">Teams</h2><span id="team-count" class="ht-chip ht-chip--rust"></span></div>
       <p class="bh-acties bh-qrlink"><a id="qr-blad-link" class="ht-btn ht-btn--secundair" href="/qr-blad.html">QR-codes afdrukken</a></p>

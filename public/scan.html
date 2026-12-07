@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="nl" data-theme="dag">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e8ebdc">
+  <title>Hike Tracker - Scan</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/css/bospad.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    .scan { max-width: 480px; margin: 0 auto; padding: var(--ruimte-4); display: grid; gap: var(--ruimte-4); }
+    .scan .ht-kaart { padding: var(--ruimte-5) var(--ruimte-4); display: grid; gap: var(--ruimte-3); }
+    .scan__groot { font: 400 30px/1.25 var(--font-display); margin: 0; overflow-wrap: break-word; }
+    .scan__groot:focus { outline: none; }
+    #scan-uitkomst[data-soort="goed"] .scan__groot { color: var(--den); }
+    #scan-uitkomst[data-soort="let-op"] { background: var(--let-op-zacht); border: 1px solid var(--let-op); }
+    #scan-uitkomst[data-soort="let-op"] .scan__groot { color: var(--let-op); }
+    .scan .ht-btn { min-height: var(--raak); }
+    .scan__knoppen { display: grid; gap: var(--ruimte-2); }
+  </style>
+</head>
+<body class="ht">
+  <main id="scan-app" class="scan">
+    <div class="inloggen__kop"><span class="ht-logo"><span data-logo></span>Hike Tracker</span></div>
+
+    <section id="scan-bezig" class="ht-kaart" role="status" aria-live="polite">
+      <p id="scan-bezig-tekst" class="scan__groot">Scan versturen…</p>
+    </section>
+
+    <section id="scan-vraag" class="ht-kaart" hidden>
+      <p id="scan-vraag-tekst" class="scan__groot"></p>
+      <div class="scan__knoppen">
+        <button type="button" id="scan-ja" class="ht-btn ht-btn--primair ht-btn--blok">Ja, finishen</button>
+        <button type="button" id="scan-nee" class="ht-btn ht-btn--secundair ht-btn--blok">Nee</button>
+      </div>
+    </section>
+
+    <section id="scan-login" class="ht-kaart" hidden>
+      <h1 class="scan__groot">Log eerst in</h1>
+      <p class="ht-muted">Vul jullie patrouillecode in. Daarna telt de scan meteen.</p>
+      <form id="scan-login-form" class="inloggen__form" novalidate>
+        <div class="ht-veld"><label class="ht-veld__label" for="login-code">Patrouillecode</label>
+          <input id="login-code" class="ht-invoer ht-invoer--code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required></div>
+        <div class="ht-veld"><label class="ht-veld__label" for="login-naam">Jouw naam</label>
+          <input id="login-naam" class="ht-invoer" maxlength="60" autocomplete="name" required></div>
+        <div class="ht-veld"><label class="ht-veld__label" for="login-tel">Telefoonnummer</label>
+          <input id="login-tel" class="ht-invoer" type="tel" inputmode="tel" autocomplete="tel" required></div>
+        <p id="login-fout" class="ht-veld__fout" role="alert" hidden></p>
+        <button type="submit" class="ht-btn ht-btn--primair ht-btn--blok">Inloggen en scannen</button>
+      </form>
+    </section>
+
+    <section id="scan-login-leiding" class="ht-kaart" hidden>
+      <h1 class="scan__groot">Log in als leiding</h1>
+      <p class="ht-muted">Deze code is van een patrouille. Alleen leiding kan hem scannen.</p>
+      <form id="scan-login-leiding-form" class="inloggen__form" novalidate>
+        <div class="ht-veld"><label class="ht-veld__label" for="lleiding-code">Leidingcode</label>
+          <input id="lleiding-code" class="ht-invoer" type="password" autocomplete="current-password" required></div>
+        <div class="ht-veld"><label class="ht-veld__label" for="lleiding-naam">Naam</label>
+          <input id="lleiding-naam" class="ht-invoer" maxlength="60" autocomplete="name" required></div>
+        <div class="ht-veld"><label class="ht-veld__label" for="lleiding-tel">Telefoonnummer</label>
+          <input id="lleiding-tel" class="ht-invoer" type="tel" inputmode="tel" autocomplete="tel" required></div>
+        <p id="lleiding-fout" class="ht-veld__fout" role="alert" hidden></p>
+        <button type="submit" class="ht-btn ht-btn--primair ht-btn--blok">Inloggen</button>
+      </form>
+    </section>
+
+    <section id="scan-uitkomst" class="ht-kaart" role="status" aria-live="polite" hidden>
+      <p id="scan-uitkomst-tekst" class="scan__groot" tabindex="-1"></p>
+      <p id="scan-uitkomst-sub" class="ht-muted" hidden></p>
+      <div class="scan__knoppen">
+        <button type="button" id="scan-opnieuw" class="ht-btn ht-btn--primair ht-btn--blok" hidden>Opnieuw proberen</button>
+        <a id="scan-naar" class="ht-btn ht-btn--secundair ht-btn--blok" href="/patrol.html">Naar de patrouille-app</a>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/js/scan.js"></script>
+</body>
+</html>

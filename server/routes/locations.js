@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireRole, requireActiveTeam } from '../auth.js';
 import { clockState, stoppedByLeiding } from '../logic/clock.js';
+import { qrInstellingen } from '../logic/qr.js';
 import { naarFinish } from '../logic/naarFinish.js';
 import { SOORTEN, POWERUP_NAMEN, powerupSettings } from '../logic/powerups.js';
 import { MAX_FIXES } from '../services/tracking.js';
@@ -33,7 +34,9 @@ export function locationsRouter(deps) {
       techniques: deps.tracking.techniquesOf(team, hike, deps.repo.listCheckpoints(hike.id)),
       patrolMap: patrolMapOn(hike), powerups: aangezettePowerups(hike),
       // Ronde 3 Taak 9 (L9): gestopt door leiding → patrouillescherm toont de kaart met een route naar de finish.
-      naarFinish: stoppedByLeiding(events, t) });
+      naarFinish: stoppedByLeiding(events, t),
+      // Ronde 5 Taak 3 (P4): knop "Mijn finish-code" als leiding de patrouille scant.
+      mijnFinishCode: (() => { const q = qrInstellingen(hike.settings); return q.aan && q.leidingScant.aan; })() });
   });
   // Ronde 3 Taak 9 (G11, L9): route van de opgegeven eigen positie naar de finish; alleen het eigen team (token), alleen
   // na een stop door leiding. Het antwoord bevat geen gegevens van andere teams. Na "Hike afronden" 403 (requireActiveTeam).

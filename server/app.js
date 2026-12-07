@@ -50,6 +50,8 @@ export function createApp({ db, config, fetchOverpass, osmLocal = null, now = Da
 
   // Ronde 2 Taak 3: "Geschiedenis" heet nu "Archief"; oude links en bladwijzers blijven werken.
   app.get('/geschiedenis.html', (req, res) => res.redirect(301, '/archief.html'));
+  // Ronde 5 Taak 3: scanlinks van de QR-codes (/scan?h=…&s=…&k=…) openen de scanpagina.
+  app.get('/scan', (req, res) => res.sendFile('scan.html', { root: publicDir }));
   app.use(express.static(publicDir));
   app.use('/vendor/leaflet', express.static(leafletDir));
   app.get('/api/health', (req, res) => res.json({ ok: true }));

@@ -201,6 +201,7 @@ async function sync() {
     applyPatrolMap(data.patrolMap !== false);
     applyNaarFinish(data.naarFinish === true);
     applyPowerups(data.powerups || []);
+    mijnCodeAan = data.mijnFinishCode === true; renderMijnCode();
     laadBerichten();
     connectSocketWhenReady();
     if (!contactChecked) { contactChecked = true; promptContactIfMissing($('contact-prompt')).then((ok) => { if (!ok) contactChecked = false; }); }
@@ -797,6 +798,38 @@ document.addEventListener('keydown', (e) => {
   if (e.shiftKey && i <= 0) { e.preventDefault(); f.at(-1).focus(); }
   else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
 });
+
+// ---- Ronde 5 Taak 3 (P4): "Mijn finish-code" (leiding scant de patrouille; alleen met een lopende klok) ----
+let mijnCodeAan = false, mijnCodeOpener = null;
+function renderMijnCode() {
+  const toon = mijnCodeAan && (clock?.status === 'running' || clock?.status === 'paused') && !wachten;
+  $('mijn-code-knop').hidden = !toon;
+  if (!toon && !$('mijn-code').hidden) sluitMijnCode();
+}
+async function openMijnCode() {
+  mijnCodeOpener = document.activeElement;
+  $('mijn-code').hidden = false;
+  $('mijn-code-dicht').focus();
+  const plek = $('mijn-code-qr');
+  plek.replaceChildren(Object.assign(document.createElement('p'), { className: 'ht-muted', textContent: 'Laden…' }));
+  try {
+    const r = await fetch('/api/scan/mijn-code.svg', { headers: { Authorization: `Bearer ${getToken()}` } });
+    if (!r.ok) { let m = `Fout ${r.status}`; try { m = (await r.json()).error || m; } catch { /* geen json */ } throw new Error(m); }
+    const svg = new DOMParser().parseFromString(await r.text(), 'image/svg+xml').documentElement;
+    if (svg.nodeName !== 'svg') throw new Error('Laden mislukt');
+    svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Mijn finish-code');
+    plek.replaceChildren(document.importNode(svg, true));
+  } catch (e) {
+    plek.replaceChildren(Object.assign(document.createElement('p'), { className: 'ht-veld__fout', textContent: e.message || 'Geen verbinding' }));
+  }
+}
+function sluitMijnCode() {
+  $('mijn-code').hidden = true;
+  if (mijnCodeOpener?.isConnected && !mijnCodeOpener.hidden) mijnCodeOpener.focus();
+}
+$('mijn-code-knop').addEventListener('click', openMijnCode);
+$('mijn-code-dicht').addEventListener('click', sluitMijnCode);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('mijn-code').hidden) sluitMijnCode(); });
 
 decorate();
 for (const b of document.querySelectorAll('#patrol-tabs [data-view]')) b.addEventListener('click', () => showView(b.dataset.view));

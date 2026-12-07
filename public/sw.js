@@ -1,4 +1,4 @@
-const CACHE = 'ht-shell-v54';
+const CACHE = 'ht-shell-v55';
 const SHELL = [
   '/', '/index.html', '/css/app.css', '/manifest.webmanifest',
   '/js/login.js', '/js/sw-register.js', '/patrol.html', '/js/patrol.js', '/js/patrol/map.js',
@@ -6,7 +6,7 @@ const SHELL = [
   '/vendor/leaflet/leaflet.js', '/vendor/leaflet/leaflet.css',
   '/icons/icon-192.png', '/icons/icon-512.png',
   '/leiding.html', '/js/leiding/main.js', '/js/leiding/map.js', '/js/leiding/panel.js', '/js/leiding/volgorde.js', '/js/leiding/chat.js', '/css/leiding.css',
-  '/beheer.html', '/js/beheer.js', '/css/beheer.css',
+  '/beheer.html', '/js/beheer.js', '/css/beheer.css', '/scan.html', '/js/scan.js',
   '/archief.html', '/js/archief.js', '/hike.html', '/js/hike.js', '/js/hike/tijdlijn.js', '/js/hike/logTekst.js', '/css/archief.css',
   '/nauwkeurigheid.html', '/js/nauwkeurigheid.js', '/css/nauwkeurigheid.css', '/js/shared/mediaanBand.js',
   '/css/bospad.css', '/js/shared/icons.js', '/js/shared/bos.js', '/js/shared/ui.js',

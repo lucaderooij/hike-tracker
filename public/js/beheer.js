@@ -6,6 +6,7 @@ import { decorate } from './shared/ui.js';
 import { maakMenu } from './shared/menu.js';
 import { toonMelding } from './shared/melding.js';
 import { infoKnop } from './shared/info.js';
+import { voorstelMinuten } from './scan.js';
 
 maakMenu(document.querySelector('.bh-balk'), { actief: 'beheer' });
 // Ronde 2 Taak 12: standaard straftijd per power-up (K7).
@@ -174,6 +175,8 @@ function render() {
   $('wedstrijd-slot').textContent = slot;
   $('wedstrijd-slot').hidden = !slot;
 
+  renderQr(hike);
+
   // teams
   $('team-count').textContent = `${teams.length}/${wedstrijd ? MAX_WEDSTRIJD : MAX_PATROUILLES}`;
   $('qr-blad-link').href = `/qr-blad.html?hike=${hike.id}`;
@@ -209,6 +212,61 @@ function render() {
   $('team-form').hidden = st !== 'concept' || teams.length >= MAX_PATROUILLES;
   // Ronde 3 Taak 3 (G4): aanwijzing naar de wedstrijdmodus, alleen in een concept in de gewone modus.
   $('teams-wedstrijd-hint').hidden = st !== 'concept';
+}
+
+/* ---------------- Ronde 5 Taak 3: QR bij start en finish ---------------- */
+const QR_STD = { aan: false, codes: 'twee', minLooptijd: { aan: true, minuten: null }, gpsControle: { aan: true },
+  wisselCode: { aan: false }, leidingScant: { aan: false } }; // gelijk aan QR_DEFAULT in server/logic/qr.js
+const QR_SUB = ['minLooptijd', 'gpsControle', 'wisselCode', 'leidingScant'];
+const qrVan = (hike) => {
+  const q = hike.settings?.qr ?? {};
+  return { ...QR_STD, ...q, ...Object.fromEntries(QR_SUB.map((k) => [k, { ...QR_STD[k], ...(q[k] ?? {}) }])) };
+};
+function qrZichtbaarheid() {
+  const f = $('qr-form');
+  $('qr-opties').hidden = !f.aan.checked;
+  $('qr-waarschuwing').hidden = !(f.aan.checked && f.codes.value === 'een');
+  $('qr-minuten-veld').hidden = !f.minLooptijd.checked;
+}
+function renderQr(hike) {
+  const f = $('qr-form');
+  const q = qrVan(hike);
+  const alleenLezen = hike.status === 'finished';
+  if (!dirty.has(f)) {
+    f.aan.checked = q.aan;
+    f.codes.value = q.codes;
+    for (const k of QR_SUB) f[k].checked = q[k].aan;
+    f.minuten.value = q.minLooptijd.minuten ?? '';
+  }
+  const voorstel = voorstelMinuten(hike.routeLengthM);
+  f.minuten.placeholder = String(voorstel);
+  $('qr-voorstel').textContent = `Voorstel: ${voorstel} min (60% van de looptijd bij 4 km per uur). Laat leeg voor het voorstel.`;
+  for (const i of f.elements) if (!i.closest('.ht-info, .ht-info__pop')) i.disabled = alleenLezen;
+  $('qr-alleenlezen').hidden = !alleenLezen;
+  $('qr-chip').textContent = q.aan ? 'Aan' : 'Uit';
+  $('qr-chip').className = `ht-chip ${q.aan ? 'ht-chip--goed' : 'ht-chip--rust'}`;
+  $('qr-acties').hidden = !q.aan;
+  $('qr-nieuw').hidden = alleenLezen;
+  $('qr-afdrukken').href = `/qr-blad.html?hike=${hike.id}&soort=startfinish`;
+  qrZichtbaarheid();
+}
+function wireQr() {
+  const f = $('qr-form');
+  f.addEventListener('input', () => { dirty.add(f); qrZichtbaarheid(); });
+  f.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const m = f.minuten.value.trim();
+    const qr = { aan: f.aan.checked, codes: f.codes.value === 'een' ? 'een' : 'twee',
+      minLooptijd: { aan: f.minLooptijd.checked, minuten: m === '' ? null : Number(m) },
+      gpsControle: { aan: f.gpsControle.checked }, wisselCode: { aan: f.wisselCode.checked }, leidingScant: { aan: f.leidingScant.checked } };
+    if (await api(`/api/hikes/${hikeId}`, { method: 'PATCH', body: { settings: { qr } } })) {
+      say('QR-instellingen opgeslagen'); dirty.delete(f); await reload();
+    }
+  });
+  $('qr-nieuw').addEventListener('click', async () => {
+    if (!confirm('Nieuwe codes maken? Oude afgedrukte codes werken daarna niet meer.')) return;
+    if (await api(`/api/hikes/${hikeId}/qr/nieuw`, { method: 'POST' })) say('Nieuwe codes gemaakt. Druk ze opnieuw af.');
+  });
 }
 
 const qrUrls = new Map(); // teamId -> {code, url}
@@ -805,6 +863,7 @@ decorate();
 if (hikeId) {
   $('list-view').hidden = true; $('detail-view').hidden = false;
   wireDetail();
+  wireQr();
   if (await reload() && state) loadAccuracy(); // state blijft leeg bij doorsturen naar het archief
 } else {
   showList();

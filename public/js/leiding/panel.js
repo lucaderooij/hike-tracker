@@ -7,6 +7,7 @@ import { formatAgo, formatDuration, formatTime, formatDistance } from '../shared
 import { sorteerTeams, plaatsen } from './volgorde.js';
 import { letOpReden } from '../shared/telefoonCheck.js';
 import { isWedstrijd, pastBijNummer, weergaveNaam } from '../shared/stand.js';
+import { klokBronTekst } from '../scan.js';
 import { groepeerMeldingen, meldingVolgorde, zetMeldingVolgorde, VOLGORDES, maakPiepRem } from '../shared/meldingVolgorde.js';
 
 // Ronde 2 Taak 12: namen van de power-ups (zelfde als server/logic/powerups.js).
@@ -113,6 +114,8 @@ export function createPanel(els, hub, api) {
   const dirty = new Set();
   let rankingRefs = [];
   let alerts = [];           // open meldingen {id, teamId, teamName, color, kind, minutes, createdAt}
+  let scanMeldingen = [];    // Ronde 5 Taak 3: scans met een melding (afstand/te_vroeg), nog niet gezien; id 'scan-<id>'
+  const alleMeldingen = () => [...alerts, ...scanMeldingen];
   let audio = null;
   let soundOn = (() => { try { return localStorage.getItem(SOUND_KEY) === 'aan'; } catch { return false; } })();
 
@@ -327,12 +330,12 @@ export function createPanel(els, hub, api) {
   function rankRow(t) {
     const r = {
       pos: el('span', { class: 'ht-plaats rank-pos' }), disc: disc(t.color, true), name: el('span', { class: 'rank-name' }),
-      chip: el('span', { class: 'ht-chip' }), start: el('span'), corr: el('ul', { class: 'corr-list' }),
+      chip: el('span', { class: 'ht-chip' }), start: el('span'), bron: el('div', { class: 'rank-times ht-muted rank-bron' }), corr: el('ul', { class: 'corr-list' }),
       ref: { t, measured: el('span', { class: 'ht-num' }), final: el('strong', { class: 'ht-num' }), paused: el('span', { class: 'ht-num' }) },
     };
     r.root = el('div', { class: 'rank-row' },
       el('div', { class: 'rank-head' }, r.pos, r.disc, r.name, r.chip),
-      el('div', { class: 'rank-times ht-muted' }, r.start, r.ref.paused),
+      el('div', { class: 'rank-times ht-muted' }, r.start, r.ref.paused), r.bron,
       el('div', { class: 'rank-times' }, el('span', { text: 'Gemeten: ' }), r.ref.measured, el('span', { text: ' · Eindtijd: ' }), r.ref.final),
       r.corr, formFor(t));
     return r;
@@ -396,6 +399,9 @@ export function createPanel(els, hub, api) {
       r.root.hidden = !past(t);
       r.chip.className = `ht-chip ${CLOCK_CHIP[status] ?? 'ht-chip--rust'}`; r.chip.textContent = CLOCK_LABELS[status] ?? status;
       r.start.textContent = `Start: ${t.clock?.startedAt ? formatTime(t.clock.startedAt) : '—'} · Pauzeduur: `;
+      // Ronde 5 Taak 3: hoe de klok startte en stopte (QR-scan, GPS of leiding).
+      const bron = [klokBronTekst('Gestart', t.clock?.startedAt, t.clock?.startedBy), klokBronTekst('Gestopt', t.clock?.finishedAt, t.clock?.stoppedBy)].filter(Boolean).join(' · ');
+      zet(r.bron, bron); r.bron.hidden = !bron;
       // Correctielijst alleen vervangen als die echt veranderd is (geen focusverlies op een Verwijder-knop bij andere updates).
       const sleutel = (t.corrections ?? []).map((c) => `${c.id}:${c.deltaMs}:${c.reason}`).join('|');
       if (r.corr.dataset.sleutel !== sleutel) {
@@ -449,7 +455,9 @@ export function createPanel(els, hub, api) {
       o.start(); o.stop(audio.currentTime + 0.6);
     } catch { /* geen geluid */ }
   }
-  const alertText = (a) => `${weergaveNaam({ name: a.teamName }, hub.state?.hike)}: ${a.minutes} min ${a.kind === 'off_route' ? 'buiten de route' : 'geen checkpoint'}`;
+  const alertText = (a) => `${weergaveNaam({ name: a.teamName }, hub.state?.hike)}: ${
+    a.kind === 'scan_afstand' ? `scan op afstand (± ${a.afstandM} m)` : a.kind === 'scan_te_vroeg' ? 'finish-scan te vroeg'
+      : `${a.minutes} min ${a.kind === 'off_route' ? 'buiten de route' : 'geen checkpoint'}`}`;
   // Toast per melding: kruisje sluit alleen de toast; de melding blijft in het tabblad Meldingen (K3).
   // "Gezien" handelt de melding af (zoals voorheen).
   const toasts = new Map();
@@ -462,10 +470,12 @@ export function createPanel(els, hub, api) {
     }));
   }
   function dismiss(id, btn) {
-    return guarded(`alert${id}`, btn, async () => { if (await call(`/api/alerts/${id}/dismiss`, {})) removeAlert(id); });
+    const pad = String(id).startsWith('scan-') ? `/api/scans/${String(id).slice(5)}/gezien` : `/api/alerts/${id}/dismiss`;
+    return guarded(`alert${id}`, btn, async () => { if (await call(pad, {})) removeAlert(id); });
   }
   function removeAlert(id) {
     alerts = alerts.filter((a) => a.id !== id);
+    scanMeldingen = scanMeldingen.filter((a) => a.id !== id);
     toasts.get(id)?.sluit(); toasts.delete(id);
     renderAlerts();
   }
@@ -513,8 +523,9 @@ export function createPanel(els, hub, api) {
   }
   function renderAlertsNu() {
     els.alerts.replaceChildren(el('h2', { class: 'panel-kop', text: 'Meldingen' }), el('div', { class: 'melding-keuzes' }, volgordeKeuze, duurKeuze));
-    if (!alerts.length) { els.alerts.append(el('p', { class: 'ht-muted', text: 'Geen open meldingen' })); }
-    const groepen = groepeerMeldingen(alerts, { volgorde: volgordeSelect.value, hike: hub.state?.hike, teams: hub.state?.teams });
+    const lijst = alleMeldingen();
+    if (!lijst.length) { els.alerts.append(el('p', { class: 'ht-muted', text: 'Geen open meldingen' })); }
+    const groepen = groepeerMeldingen(lijst, { volgorde: volgordeSelect.value, hike: hub.state?.hike, teams: hub.state?.teams });
     for (const g of groepen) {
       const ul = el('ul', { class: 'alert-list' });
       for (const a of g.meldingen) {
@@ -526,7 +537,7 @@ export function createPanel(els, hub, api) {
       if (g.team) els.alerts.append(el('section', { class: 'alert-groep' }, el('h3', { class: 'alert-groep__kop', text: groepKop(g) }), ul));
       else els.alerts.append(ul);
     }
-    els.onAlertCount?.(alerts.length);
+    els.onAlertCount?.(lijst.length);
   }
 
   // Geluid aan/uit; voorkeur in localStorage. Browsers staan geluid pas toe na een aanraking van de pagina,
@@ -694,7 +705,27 @@ export function createPanel(els, hub, api) {
     }));
     setUndo(st?.canUndoStop);
     renderAll(); renderAlerts();
+    laadScans();
   }
+  // Ronde 5 Taak 3 (I3): scanmeldingen ("scan op afstand", "finish-scan te vroeg") in dezelfde lijst, met "Gezien".
+  let scanSeq = 0;
+  async function laadScans({ nieuw = false } = {}) {
+    const hike = hub.state?.hike;
+    const my = ++scanSeq;
+    if (!hike) { scanMeldingen = []; return; }
+    let lijst;
+    try { lijst = await api(`/api/hikes/${hike.id}/scans`); } catch { return; }
+    if (my !== scanSeq) return;
+    const oud = new Set(scanMeldingen.map((a) => a.id));
+    scanMeldingen = (lijst ?? []).filter((s) => s.melding && s.gezienOp == null && s.teamId != null).map((s) => {
+      const t = hub.state?.teams.get(s.teamId);
+      return { id: `scan-${s.id}`, teamId: s.teamId, teamName: t?.name ?? s.teamName ?? '?', color: t?.color,
+        kind: s.melding === 'afstand' ? 'scan_afstand' : 'scan_te_vroeg', afstandM: s.afstandM, createdAt: s.at };
+    });
+    renderAlerts();
+    if (nieuw && !wd()) for (const a of scanMeldingen) if (!oud.has(a.id)) { toast(a); beep(); }
+  }
+  hub.on('scan', (m) => { if (m?.melding) laadScans({ nieuw: true }); });
   hub.on('live', onLive);
   hub.on('location', (loc) => { if (loc.kind === 'team') dirty.add(loc.id); });
   hub.on('progress', (p) => { dirty.add(p.teamId); });

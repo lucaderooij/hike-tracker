@@ -6,7 +6,15 @@ const S = 1000;
 const ev = (type, s) => ({ type, at: s * S });
 
 test('not_started: lege klok', () => {
-  assert.deepEqual(clockState([], 100 * S), { status: 'not_started', elapsedMs: 0, pausedMs: 0, startedAt: null, finishedAt: null });
+  assert.deepEqual(clockState([], 100 * S), { status: 'not_started', elapsedMs: 0, pausedMs: 0, startedAt: null, finishedAt: null, startedBy: null, stoppedBy: null });
+});
+
+test('Ronde 5 Taak 3: klokbron startedBy/stoppedBy volgt de toegepaste events; hervat wist stoppedBy', () => {
+  const e = [{ type: 'start', at: 0, by: 'qr' }, { type: 'start', at: 5 * S, by: 'Anna' }, { type: 'stop', at: 60 * S, by: 'auto' }];
+  const s = clockState(e, 100 * S);
+  assert.equal(s.startedBy, 'qr'); assert.equal(s.stoppedBy, 'auto');
+  const h = clockState([...e, { type: 'resume', at: 70 * S, by: 'Anna' }], 100 * S);
+  assert.equal(h.stoppedBy, null);
 });
 
 test('start → pause → resume: pauze telt niet', () => {

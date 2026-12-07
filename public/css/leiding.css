@@ -242,3 +242,16 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 .wd-rij[open] > summary { background: var(--mos-zacht); }
 .wd-rij > .ht-teamkaart { margin: var(--ruimte-2); }
 .wd-geen { padding: var(--ruimte-3); }
+
+/* Ronde 5 Taak 3 (P4): wisselende finish-code op volledig scherm; klokbron in het klassement. */
+.ht-menu .leiding-finishcode-knop { width: 100%; justify-content: flex-start; }
+.leiding-finishcode { position: fixed; inset: 0; z-index: 3000; display: grid; align-content: center; justify-items: center; gap: var(--ruimte-3);
+  padding: var(--ruimte-4); background: #fff; color: #1b2a20; text-align: center; overflow: auto; }
+.leiding-finishcode[hidden] { display: none; }
+.leiding-finishcode__titel, .leiding-finishcode__tijd, .leiding-finishcode p { color: #1b2a20; }
+.leiding-finishcode__titel { margin: 0; font: 400 26px/1.2 var(--font-display); }
+.leiding-finishcode__qr { width: min(88vw, 70vh, 520px); aspect-ratio: 1; }
+.leiding-finishcode__qr > svg { width: 100%; height: 100%; display: block; }
+.leiding-finishcode__tijd { margin: 0; font: 700 22px/1 var(--font-cijfer); }
+.leiding-finishcode .ht-btn { max-width: 360px; }
+.rank-bron[hidden] { display: none; }

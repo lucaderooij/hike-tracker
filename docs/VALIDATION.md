@@ -757,3 +757,17 @@ Gemeten op commit 4cb3914 met `node scripts/vergelijk-adaptief.js --seeds 30 --s
 - RED: 2 nieuwe tests faalden (30/30/90/30… s: melding viel even weg; 10 willekeurige loopjes 15–90 s: 22 aan→uit). GREEN: `telefoonCheck` + `mediaanBand` 25/25.
 - 200 loopjes × 30 min, aan→uit (deel 3 / vóór eindreview): 15–90 s 31/23, 30–90 s 11/9, 20–60 s 0/0, 40–80 s 2/2. Uitschieterproef: 0 valse meldingen. Vaste gaten ongewijzigd.
 - `color-mix` (legendablok) vraagt Safari ≥ 16.2; dat geldt al voor `app.css`/`bospad.css`, dus geen nieuwe eis. Cache `ht-shell-v53`.
+
+## Ronde 5 — Task 3 (QR: beheer, QR-blad, scanpagina, leiding) — 2026-12-07
+Lokaal `PORT=3001` met een verse testmap (testhike "Testhike QR" op de demoroute, teams Rood/Geel/Blauw met testcodes, geen echte data); ingebouwde browser op 375 × 812.
+- Beheer: QR aanzetten, "Eén code" → waarschuwing letterlijk zichtbaar; opslaan → `settings.qr` klopt, chip "Aan"; voorstel minimale looptijd 70 min (7,2 km). Tikdoelen in de sectie allemaal 48 px; sectie 351 px breed. "Nieuwe codes maken" → vraag "…Oude afgedrukte codes werken daarna niet meer." → oude code daarna 403 "Deze code is niet geldig.".
+- QR-blad: één code → "Start en finish" + uitleg; twee codes → Start en Finish; wisselcode/leiding scant aan → alleen Start + "Finishen gaat via de leiding".
+- Scannen uitgelogd: formulier "Patrouillecode" → inloggen → precies één nieuwe poging → "Gestart om 03:52". (Eerst "Deze patrouille doet niet mee…" omdat de testteams bij activeren nog niet aangemeld waren; na "alle aanzetten" goed.)
+- Opnieuw scannen (één code, minimale looptijd 70 min) → "De finish telt pas na 70 min."; minimale looptijd uit → "Gefinisht om 03:52. Jullie tijd: 0:00".
+- Wisselcode met verlopen tijdvak (t − 2 en t − 3) → "Deze code is niet geldig." + "De finish-code wisselt elke 30 seconden. Scan de code bij de leiding opnieuw."
+- Patrouille (Geel, klok loopt, leiding scant aan): knop "Mijn finish-code" (48 px) → QR op wit volledig scherm met "Laat deze code scannen door de leiding bij de finish." (ook leesbaar in het nachtthema na fix).
+- `team`-code door leiding: "Patrouille Geel finishen?" → Ja → "Gefinisht om 03:54. Tijd: 0:01", knop "Naar de live kaart".
+- Leiding: "Finish-code tonen" (menu, 48 px) → volledig scherm, aftelling "Nog 11 s geldig" → loopt af, na het tijdvak nieuwe code ("Nog 24 s geldig", andere QR). Klokbron in het klassement: "Gestart: 03:52 (QR-scan) · Gestopt: 03:52 (QR-scan)", "(leiding: Testleider)"; "(GPS)" alleen in de unittest.
+- Meldingen: "Blauw: scan op afstand (± 49828 m)" en "finish-scan te vroeg" in de lijst (teller 3, ook realtime met pop-up); "Gezien" haalt hem weg (teller 2).
+- Tests: `test/scan.page.test.js` RED (module ontbreekt) → GREEN 8/8; `npm test -- --test-concurrency=4` 720/720. Cache `ht-shell-v55`.
+- Fixronde 1 (review, verse testmap, 375 px): team-code zonder token → "Log in als leiding" → leidinglogin → "Patrouille Geel finishen?" → twee keer op Ja getikt → "Gefinisht… Tijd: 0:00", in `/scans` precies één scan (`team:gefinisht:leiding:…`). Nep-teamtoken van hike 99 + startlink hike 1 → eerst het patrouilleformulier, na inloggen "Gestart om 04:03" en het token hoort bij hike 1. Locatie zonder opgeslagen waarde: één keer gevraagd. Uitkomst "let-op": volle rand + `--let-op-zacht` (geen zijbalk). `scan.page` 10/10, volledig 722/722.

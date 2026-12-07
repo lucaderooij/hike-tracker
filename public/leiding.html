@@ -18,6 +18,7 @@
     <h1 id="hike-name" class="ht-balk__titel">Laden…</h1>
     <div id="menu-schakelaars" hidden>
       <button type="button" id="sound-btn" class="leiding-geluid" aria-pressed="false" aria-label="Geluid"><span data-icon="geluiduit"></span><span class="leiding-geluid__tekst">Geluid<span class="leiding-geluid__staat" aria-hidden="true">uit</span></span></button>
+      <button type="button" id="finishcode-btn" class="ht-btn ht-btn--secundair leiding-finishcode-knop"><span data-icon="vlag"></span>Finish-code tonen</button>
       <div class="leiding-deel">
         <label class="ht-schakel share-toggle"><input type="checkbox" id="share-loc" autocomplete="off"><span class="ht-schakel__baan"></span>Deel mijn locatie</label>
         <span id="share-status" class="share-status ht-muted" aria-live="polite"></span>
@@ -46,6 +47,14 @@
       <section id="chat-section" class="panel-chat" aria-label="Chat"></section>
     </aside>
   </main>
+  <!-- Ronde 5 Taak 3 (P4): wisselende finish-code op volledig scherm; ververst elke 30 s. -->
+  <div id="finishcode" class="leiding-finishcode" role="dialog" aria-modal="true" aria-labelledby="finishcode-titel" hidden>
+    <h2 id="finishcode-titel" class="leiding-finishcode__titel">Finish-code</h2>
+    <div id="finishcode-qr" class="leiding-finishcode__qr"></div>
+    <p id="finishcode-tijd" class="leiding-finishcode__tijd" aria-live="off"></p>
+    <p class="ht-muted">Laat de patrouille deze code scannen. Hij wisselt elke 30 seconden.</p>
+    <button type="button" id="finishcode-dicht" class="ht-btn ht-btn--primair ht-btn--blok">Sluiten</button>
+  </div>
   <script src="/vendor/leaflet/leaflet.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/js/leiding/main.js"></script>

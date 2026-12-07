@@ -37,22 +37,64 @@ function bouwPaginas() {
 }
 
 const hikeId = Number(new URLSearchParams(location.search).get('hike'));
+// Ronde 5 Taak 3 (I2, P1–P4): met ?soort=… toont het blad de start- en finishcode van de hike in plaats van de patrouillecodes.
+const startFinish = new URLSearchParams(location.search).has('soort');
+const UITLEG = {
+  start: { titel: 'Start', uitleg: 'Scan deze code bij de start. Dan start jullie klok.' },
+  finish: { titel: 'Finish', uitleg: 'Scan deze code bij de finish. Dan stopt jullie klok.' },
+  startfinish: { titel: 'Start en finish', uitleg: 'Scan deze code bij de start en nog een keer bij de finish.' },
+};
 
-async function laadQr(team, plek) {
+async function laadSvg(pad, label, plek) {
   try {
-    const r = await fetch(`/api/teams/${team.id}/qr.svg`, { headers: { Authorization: `Bearer ${getToken()}` } });
+    const r = await fetch(pad, { headers: { Authorization: `Bearer ${getToken()}` } });
     if (!r.ok) throw new Error(`fout ${r.status}`);
-    const doc = new DOMParser().parseFromString(await r.text(), 'image/svg+xml');
-    const svg = doc.documentElement;
+    const svg = new DOMParser().parseFromString(await r.text(), 'image/svg+xml').documentElement;
     if (svg.nodeName !== 'svg') throw new Error('geen SVG');
     svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', `QR-code voor ${team.name}`);
+    svg.setAttribute('aria-label', label);
     plek.replaceChildren(document.importNode(svg, true));
     return true;
   } catch (e) {
     plek.replaceChildren(Object.assign(document.createElement('p'), { className: 'qb-fout', textContent: `QR laden mislukt (${e.message})` }));
     return false;
   }
+}
+
+/** Welke codes er op het start/finish-blad komen. Bij wisselende code of "leiding scant" alleen de startcode. */
+function startFinishCodes(qr = {}) {
+  const viaLeiding = !!(qr.wisselCode?.aan || qr.leidingScant?.aan);
+  if (viaLeiding) return { codes: ['start'], viaLeiding };
+  return { codes: qr.codes === 'een' ? ['startfinish'] : ['start', 'finish'], viaLeiding };
+}
+
+async function toonStartFinish(d) {
+  document.title = `Start en finish - ${d.hike.name}`;
+  $('qb-titel').textContent = `Start en finish: ${d.hike.name}`;
+  $('qb-per').closest('label').style.display = 'none';
+  const { codes, viaLeiding } = startFinishCodes(d.hike.settings?.qr ?? {});
+  const blad = Object.assign(document.createElement('div'), { className: 'qb-sf' });
+  blad.dataset.aantal = String(codes.length);
+  const taken = codes.map((soort) => {
+    const qr = Object.assign(document.createElement('div'), { className: 'qb-sf__qr' });
+    const vak = Object.assign(document.createElement('section'), { className: 'qb-sf__vak' });
+    vak.append(Object.assign(document.createElement('h2'), { className: 'qb-sf__titel', textContent: UITLEG[soort].titel }), qr,
+      Object.assign(document.createElement('p'), { className: 'qb-sf__uitleg', textContent: UITLEG[soort].uitleg }));
+    blad.append(vak);
+    return laadSvg(`/api/hikes/${hikeId}/qr/${soort}.svg`, `QR-code ${UITLEG[soort].titel}`, qr);
+  });
+  if (viaLeiding) blad.append(Object.assign(document.createElement('p'), { className: 'qb-sf__leiding', textContent: 'Finishen gaat via de leiding' }));
+  $('qb-blad').replaceChildren(blad);
+  status('QR-codes laden…');
+  const ok = (await Promise.all(taken)).every(Boolean);
+  status(ok ? 'Klaar om af te drukken.' : 'Niet alle codes zijn geladen. Laad de pagina opnieuw voordat je afdrukt.');
+  $('qb-print').disabled = false;
+}
+
+async function laadQr(team, plek) {
+  try {
+    return await laadSvg(`/api/teams/${team.id}/qr.svg`, `QR-code voor ${team.name}`, plek);
+  } catch { return false; }
 }
 
 async function start() {
@@ -63,6 +105,7 @@ async function start() {
     status(e.status === 401 || e.status === 403 ? 'Dit blad is alleen voor leiding. Log in als leiding.' : `Laden mislukt: ${e.message}`);
     return;
   }
+  if (startFinish) { await toonStartFinish(d); return; }
   const wedstrijd = d.hike.settings?.wedstrijd === true;
   document.title = `QR-codes - ${d.hike.name}`;
   $('qb-titel').textContent = `QR-codes: ${d.hike.name}`;
