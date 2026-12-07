@@ -13,7 +13,7 @@ const skipReason = (action, status) =>
 const STATUSES = ['pending', 'hit', 'skipped_open', 'skipped_approved', 'rejected'];
 const MAX_DELTA_S = 24 * 3600;
 
-export function createTimingService({ repo, realtime, tracking, now = Date.now }) {
+export function createTimingService({ repo, realtime, tracking, postPauze = null, now = Date.now }) {
   const teamOf = (id) => repo.getTeam(Number(id)) ?? fail(404, 'Niet gevonden');
   const hikeOf = (team) => repo.getHike(team.hikeId);
   const requireActive = (hike) => { if (hike?.status !== 'active') fail(409, 'Hike is niet actief'); };
@@ -28,6 +28,7 @@ export function createTimingService({ repo, realtime, tracking, now = Date.now }
     realtime?.emitClock(hikeId, teamId, clock);
     const corrections = repo.listCorrections(teamId);
     realtime?.emitTotals?.(hikeId, { teamId, corrections, totalMs: totalWithCorrections(clock.elapsedMs, corrections) });
+    postPauze?.sync(teamId, t); // Ronde 6 Taak 5: stop/finish/Hervat tijdens een postpauze sluit hem netjes
     return clock;
   };
   // Auto-events gebruiken de telefoon-ts (tot 60 s in de toekomst); een handmatig event moet niet

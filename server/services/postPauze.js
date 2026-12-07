@@ -1,0 +1,239 @@
+// Ronde 6 Taak 5 (J2–J4, J9, Q1–Q3, Q5, Q7, Q8): de klok van een patrouille automatisch pauzeren bij een post.
+// Een postpauze is een gewone klokpauze (pause/resume in clock_events) met by = 'post:<checkpointId>' (Q1).
+//  - Start: GPS (aanwezigheid uit Taak 4), QR-scan van de post of leiding; alleen als die regel aan staat en de klok loopt.
+//  - Einde: weglopen (GPS), leiding, maximale tijd; alleen een pauze die de post zelf startte. Stopt of finisht de klok
+//    tijdens een postpauze, dan sluit de service hem netjes (af, reden 'klok') zonder klokevent.
+//  - Q7: hoogstens één automatische pauze (gps/qr) per post per patrouille; leiding kan altijd opnieuw.
+//  - GPS-tijden zijn teruggezet (Task 4), maar nooit vóór het laatste klokevent van die patrouille.
+// Welke post een pauze heeft, volgt uit de klokevents (blijft dus goed na een herstart). In het geheugen staan alleen de
+// aanwezigheid per (team, post), de verstuurde waarschuwingen en de twijfel bij vertrek (zie DECISIONS, Taak 5).
+import { clockState } from '../logic/clock.js';
+import { normaliseerPost } from '../logic/post.js';
+import { maakAanwezigheid, AANWEZIG } from '../logic/postAanwezig.js';
+
+export const POST_MELDING_MIN = 30;
+export const POST_WAARSCHUW_STANDAARD = 2;
+const AUTO = new Set(['gps', 'qr']);
+const START_REGEL = { gps: 'gps', qr: 'qr', leiding: 'leiding' };
+const EINDE_REGEL = { weg: 'weglopen', leiding: 'leiding', max: null, klok: null };
+
+/** Naam van een post voor patrouille en leiding: de ingestelde naam, anders "Post <nummer>" (seq + 1). */
+export const postNaamVan = (cp) => cp?.postInstellingen?.naam || `Post ${(cp?.seq ?? 0) + 1}`;
+const postLabel = (cp) => cp?.postInstellingen?.naam || String((cp?.seq ?? 0) + 1); // "… bij post Knopen" / "… bij post 2"
+const instVan = (cp) => { try { return normaliseerPost(cp.postInstellingen ?? {}); } catch { return normaliseerPost({}); } };
+const sorted = (events) => [...events].sort((a, b) => a.at - b.at);
+
+/** Lopende postpauze uit de klokevents: { checkpointId, sinds } of null. */
+export function postPauzeUitKlok(events, t) {
+  if (clockState(events, t).status !== 'paused') return null;
+  const p = sorted(events).findLast((e) => e.type === 'pause');
+  const m = /^post:(\d+)$/.exec(p?.by ?? '');
+  return m ? { checkpointId: Number(m[1]), sinds: p.at } : null;
+}
+
+export function createPostPauze({ repo, realtime, now = Date.now }) {
+  const aanwezig = new Map(); // `${teamId}:${cpId}` -> { inst, sleutel, twijfel }
+  const open = new Map(); // teamId -> { checkpointId, sinds } zoals laatst gezien (voor het sluiten bij stop/finish)
+  const gewaarschuwd = new Set(); // `${teamId}:${sinds}`
+
+  const teamEnHike = (teamId) => {
+    const team = repo.getTeam(Number(teamId));
+    return { team, hike: team && repo.getHike(team.hikeId) };
+  };
+  const postVan = (hike, cpId) => {
+    const cp = repo.listCheckpoints(hike.id).find((c) => c.id === Number(cpId));
+    return cp?.post ? cp : null;
+  };
+  const bezoeken = (hikeId, teamId, cpId) =>
+    repo.listPostBezoeken(hikeId).filter((b) => b.teamId === teamId && b.checkpointId === cpId);
+  const isOpen = (hikeId, teamId, cpId) => bezoeken(hikeId, teamId, cpId).at(-1)?.soort === 'aan';
+  // Q7: een automatische pauze bij deze post staat in het logboek (blijft na een herstart).
+  const hadAuto = (hikeId, teamId, cpId) => repo.listLog(hikeId)
+    .some((l) => l.action === 'post.pauze' && l.detail?.teamId === teamId && l.detail?.checkpointId === cpId && AUTO.has(l.detail?.reden));
+  const laatsteKlokAt = (events) => events.reduce((m, e) => Math.max(m, e.at), -Infinity);
+  const waarschuwMin = (hike) => hike.settings?.postWaarschuwMin ?? POST_WAARSCHUW_STANDAARD;
+
+  function stuur(hike, team, cp, status, { reden = null, eindigtOm = null, at, t }) {
+    const p = { teamId: team.id, checkpointId: cp?.id ?? null, postNaam: cp ? postNaamVan(cp) : null, status, reden,
+      eindigtOm, at, bevestigdOp: t };
+    realtime?.emitPostPauze?.(hike.id, team.id, p);
+  }
+  const eindigtOmVan = (cp, sinds) => { const m = instVan(cp).maxMin; return m == null ? null : sinds + m * 60_000; };
+
+  /** Huidige postpauze voor GET /api/patrol/status: { postNaam, sinds, eindigtOm } of null. */
+  function status(teamId, t = now()) {
+    const { hike } = teamEnHike(teamId);
+    if (!hike) return null;
+    const pp = postPauzeUitKlok(repo.listClockEvents(Number(teamId)), t);
+    if (!pp) return null;
+    const cp = repo.listCheckpoints(hike.id).find((c) => c.id === pp.checkpointId);
+    return { checkpointId: pp.checkpointId, postNaam: postNaamVan(cp), sinds: pp.sinds, eindigtOm: cp ? eindigtOmVan(cp, pp.sinds) : null };
+  }
+
+  /**
+   * Start de pauze bij post `checkpointId`. reden 'gps' | 'qr' | 'leiding'. opts.at = teruggezet moment (GPS).
+   * Schrijft altijd een aanmelding in post_bezoeken (als er nog geen open bezoek is); pauzeert alleen als de post pauze heeft,
+   * de start-regel aan staat, de klok loopt en (gps/qr) er nog geen automatische pauze bij deze post was.
+   * → { ok, gepauzeerd, reden? }
+   */
+  function start(teamId, checkpointId, { reden, at: atIn } = {}, by = null) {
+    const { team, hike } = teamEnHike(teamId);
+    if (!team || !hike || hike.status !== 'active') return { ok: false, gepauzeerd: false, reden: 'niet_actief' };
+    const cp = postVan(hike, checkpointId);
+    if (!cp || !START_REGEL[reden]) return { ok: false, gepauzeerd: false, reden: 'geen_post' };
+    const t = now(), inst = instVan(cp);
+    let uit = { ok: true, gepauzeerd: false }, at = t, clock = null;
+    repo.transaction(() => {
+      const events = repo.listClockEvents(team.id);
+      at = Math.max(atIn ?? t, laatsteKlokAt(events));
+      if (!Number.isFinite(at)) at = atIn ?? t;
+      const status = clockState(events, t).status;
+      let waarom = null;
+      if (!inst.pauze) waarom = 'geen_pauze';
+      else if (!inst.start[START_REGEL[reden]]) waarom = 'regel_uit';
+      else if (status !== 'running') waarom = 'klok_loopt_niet';
+      else if (AUTO.has(reden) && hadAuto(hike.id, team.id, cp.id)) waarom = 'al_gepauzeerd';
+      if (!isOpen(hike.id, team.id, cp.id)) {
+        repo.insertPostBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'aan', reden, at: waarom ? (atIn ?? t) : at, by });
+      }
+      if (waarom) { uit = { ok: true, gepauzeerd: false, reden: waarom }; return; }
+      repo.insertClockEvent({ teamId: team.id, type: 'pause', at, by: `post:${cp.id}` });
+      repo.log(hike.id, by ?? `post:${cp.id}`, 'post.pauze', { teamId: team.id, checkpointId: cp.id, reden, at }, t);
+      uit = { ok: true, gepauzeerd: true };
+    });
+    if (uit.gepauzeerd) {
+      open.set(team.id, { checkpointId: cp.id, sinds: at });
+      clock = clockState(repo.listClockEvents(team.id), t);
+      realtime?.emitClock(hike.id, team.id, clock);
+      stuur(hike, team, cp, 'aan', { reden, eindigtOm: eindigtOmVan(cp, at), at, t });
+    }
+    return { ...uit, at, clock };
+  }
+
+  /**
+   * Beëindigt de lopende postpauze. reden 'weg' | 'leiding' | 'max' | 'klok'. Een handmatige pauze (by zonder 'post:')
+   * wordt nooit beëindigd. opts.at = teruggezet moment (weglopen) of het einde van de maximale tijd.
+   */
+  function einde(teamId, { reden, at: atIn } = {}, by = null) {
+    const { team, hike } = teamEnHike(teamId);
+    if (!team || !hike || !(reden in EINDE_REGEL)) return { ok: false, reden: 'ongeldig' };
+    if (reden === 'klok') { sync(team.id); return { ok: true }; } // de klok zelf is al gestopt: alleen netjes sluiten
+    const t = now();
+    const pp = postPauzeUitKlok(repo.listClockEvents(team.id), t);
+    if (!pp) return { ok: false, reden: 'geen_postpauze' };
+    const cp = repo.listCheckpoints(hike.id).find((c) => c.id === pp.checkpointId);
+    const regel = EINDE_REGEL[reden];
+    if (cp && regel && !instVan(cp).einde[regel]) return { ok: false, reden: 'regel_uit' };
+    let at = t;
+    repo.transaction(() => {
+      const events = repo.listClockEvents(team.id);
+      at = Math.max(atIn ?? t, laatsteKlokAt(events));
+      repo.insertClockEvent({ teamId: team.id, type: 'resume', at, by: `post:${pp.checkpointId}` });
+      repo.insertPostBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: pp.checkpointId, soort: 'af', reden, at, by });
+      repo.log(hike.id, by ?? `post:${pp.checkpointId}`, 'post.einde', { teamId: team.id, checkpointId: pp.checkpointId, reden, at }, t);
+    });
+    open.delete(team.id);
+    const clock = clockState(repo.listClockEvents(team.id), t);
+    realtime?.emitClock(hike.id, team.id, clock);
+    stuur(hike, team, cp, 'uit', { reden, at, t });
+    return { ok: true, at, clock };
+  }
+
+  /**
+   * Na elke klokwijziging buiten deze service (stop, finish, Hervat door leiding): was er een postpauze en is die er niet
+   * meer, dan de aanmelding sluiten ('klok' bij een gestopte klok, anders 'leiding') en 'uit' sturen. Nooit een klokevent.
+   */
+  function sync(teamId, t = now()) {
+    const id = Number(teamId);
+    const { team, hike } = teamEnHike(id);
+    if (!team || !hike) return;
+    const events = repo.listClockEvents(id);
+    const pp = postPauzeUitKlok(events, t);
+    const was = open.get(id);
+    if (pp && (!was || was.sinds === pp.sinds)) { open.set(id, pp); return; }
+    if (!was) return;
+    if (pp) open.set(id, pp); else open.delete(id);
+    const reden = clockState(events, t).status === 'finished' ? 'klok' : 'leiding';
+    const at = Math.min(t, laatsteKlokAt(events));
+    if (isOpen(hike.id, id, was.checkpointId)) {
+      repo.insertPostBezoek({ hikeId: hike.id, teamId: id, checkpointId: was.checkpointId, soort: 'af', reden, at, by: 'klok' });
+    }
+    const cp = repo.listCheckpoints(hike.id).find((c) => c.id === was.checkpointId);
+    stuur(hike, team, cp, 'uit', { reden, at, t });
+  }
+
+  /**
+   * Na het opslaan van fixes (tracking, dezelfde fixes als het live volgen): aanwezigheid per post bijwerken.
+   * 'aangekomen' → start (reden 'gps', teruggezet moment); 'weg' → einde (reden 'weg') of alleen een afmelding.
+   */
+  function verwerkFixes(team, hike, fixes) {
+    if (!fixes?.length || hike?.status !== 'active') return;
+    const posten = repo.listCheckpoints(hike.id).filter((c) => c.post);
+    for (const cp of posten) {
+      const inst = instVan(cp);
+      const sleutel = `${team.id}:${cp.id}`;
+      const plek = `${cp.lat}:${cp.lon}:${inst.straalM}`;
+      let a = aanwezig.get(sleutel);
+      if (!a || a.plek !== plek) { a = { plek, m: maakAanwezigheid({ post: { lat: cp.lat, lon: cp.lon, straalM: inst.straalM } }), twijfel: false }; aanwezig.set(sleutel, a); }
+      for (const f of fixes) {
+        const ev = a.m.stap(f);
+        if (ev?.soort === 'aangekomen') { a.twijfel = false; start(team.id, cp.id, { reden: 'gps', at: ev.at }, 'gps'); continue; }
+        if (ev?.soort === 'weg') { a.twijfel = false; vertrokken(team, hike, cp, inst, ev); continue; }
+        twijfelBij(team, hike, cp, a);
+      }
+    }
+  }
+
+  function vertrokken(team, hike, cp, inst, ev) {
+    const pp = postPauzeUitKlok(repo.listClockEvents(team.id), now());
+    if (pp?.checkpointId === cp.id && inst.einde.weglopen) { einde(team.id, { reden: 'weg', at: ev.at }, 'gps'); return; }
+    if (pp?.checkpointId === cp.id) stuur(hike, team, cp, 'vertrek_vervalt', { at: ev.at, t: now() }); // blijft gepauzeerd
+    if (pp?.checkpointId !== cp.id && isOpen(hike.id, team.id, cp.id)) {
+      repo.insertPostBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'af', reden: 'weg', at: ev.at, by: 'gps' });
+    }
+  }
+
+  // Q2: tussen de eerste fix buiten de post en het bevestigde vertrek (~60 s) ziet de patrouille "we controleren het nog even".
+  function twijfelBij(team, hike, cp, a) {
+    const l = a.m.laatste;
+    if (a.m.toestand !== 'bij' || !l) { a.twijfel = false; return; }
+    const buiten = l.kansRuim <= AANWEZIG.KANS_WEG;
+    if (buiten === a.twijfel) return;
+    const pp = postPauzeUitKlok(repo.listClockEvents(team.id), now());
+    a.twijfel = buiten;
+    if (pp?.checkpointId !== cp.id || !instVan(cp).einde.weglopen) return;
+    stuur(hike, team, cp, buiten ? 'vertrek_twijfel' : 'vertrek_vervalt', { at: l.ts, t: now() });
+  }
+
+  /** alertLoop: maximale tijd, waarschuwing vóór het einde, melding na 30 min zonder einde-regel. */
+  function tick(hike, team, t = now()) {
+    sync(team.id, t);
+    const pp = postPauzeUitKlok(repo.listClockEvents(team.id), t);
+    if (!pp) return;
+    const cp = repo.listCheckpoints(hike.id).find((c) => c.id === pp.checkpointId);
+    if (!cp) return;
+    const eindigtOm = eindigtOmVan(cp, pp.sinds);
+    if (eindigtOm != null) {
+      if (t >= eindigtOm) { einde(team.id, { reden: 'max', at: eindigtOm }, 'max'); return; }
+      const sleutel = `${team.id}:${pp.sinds}`;
+      if (t >= eindigtOm - waarschuwMin(hike) * 60_000 && !gewaarschuwd.has(sleutel)) {
+        gewaarschuwd.add(sleutel);
+        stuur(hike, team, cp, 'waarschuwing', { eindigtOm, at: pp.sinds, t });
+      }
+      return;
+    }
+    // Review Focus 1: geen maximale tijd → na 30 min een melding aan leiding (één keer per pauze, ook na een herstart).
+    if (t - pp.sinds < POST_MELDING_MIN * 60_000) return;
+    let alert = null;
+    repo.transaction(() => {
+      if (repo.maxAlertN(team.id, pp.sinds, 'post_pauze') >= 1) return;
+      const id = repo.insertAlert({ teamId: team.id, refAt: pp.sinds, n: 1, createdAt: t, kind: 'post_pauze' });
+      const postNaam = postNaamVan(cp);
+      alert = { id, teamId: team.id, teamName: team.name, color: team.color, kind: 'post_pauze', minutes: POST_MELDING_MIN,
+        checkpointId: cp.id, postNaam, tekst: `Patrouille ${team.name} staat al ${POST_MELDING_MIN} minuten op pauze bij post ${postLabel(cp)}`, createdAt: t };
+    });
+    if (alert) realtime?.emitAlert(hike.id, alert);
+  }
+
+  return { start, einde, sync, status, verwerkFixes, tick };
+}

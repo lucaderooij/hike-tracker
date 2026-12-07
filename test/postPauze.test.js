@@ -1,0 +1,301 @@
+// Ronde 6 Taak 5 (J2–J4, J9, Q1–Q3, Q5, Q7, Q8): automatisch pauzeren bij een post — service.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { openDb } from '../server/db/index.js';
+import { createRepo } from '../server/db/repo.js';
+import { normaliseerPost } from '../server/logic/post.js';
+import { clockState } from '../server/logic/clock.js';
+import { createPostPauze } from '../server/services/postPauze.js';
+import { createTimingService } from '../server/services/timingService.js';
+import { createTracking } from '../server/services/tracking.js';
+import { createAlertLoop } from '../server/services/alertLoop.js';
+
+const M = 60_000, T0 = 1_000_000_000;
+const POST = { lat: 52.2872, lon: 4.9651 };
+const noord = (m) => ({ lat: POST.lat + m / 111_195, lon: POST.lon });
+
+function setup({ inst = {}, settings = {}, start = true } = {}) {
+  const repo = createRepo(openDb(':memory:'));
+  const hikeId = repo.createHike({ name: 'P', settings });
+  repo.replaceCheckpoints(hikeId, [
+    { seq: 0, lat: 52.28, lon: 4.96, routeDistanceM: 0 },
+    { seq: 1, ...POST, routeDistanceM: 800 },
+    { seq: 2, lat: 52.29, lon: 4.97, routeDistanceM: 1600 },
+  ]);
+  const cp = repo.listCheckpoints(hikeId).find((c) => c.seq === 1);
+  repo.setCheckpointPost(cp.id, true, normaliseerPost({ pauze: true, ...inst }));
+  const teamId = repo.createTeam({ hikeId, name: 'Rood', color: 'rood', code: 'AAAAAA' });
+  repo.setHikeStatus(hikeId, 'active', T0);
+  if (start) repo.insertClockEvent({ teamId, type: 'start', at: T0, by: 'auto' });
+  const clock = { t: T0 };
+  const pp = [], alerts = [], klok = [];
+  const realtime = {
+    emitPostPauze: (h, tId, p) => pp.push(p), emitAlert: (h, a) => alerts.push(a), emitClock: (h, tId, c) => klok.push(c), emitTotals: () => {},
+  };
+  const now = () => clock.t;
+  const svc = createPostPauze({ repo, realtime, now });
+  const timing = createTimingService({ repo, realtime, postPauze: svc, now });
+  const team = () => repo.getTeam(teamId), hike = () => repo.getHike(hikeId);
+  /** Fixes elke 5 s op `plek(i)` vanaf t0, n stuks; de klok van de server staat daarna op de laatste fix. */
+  const fixes = (t0, n, plek = () => POST, accuracy = 5) => {
+    const fs = Array.from({ length: n }, (_, i) => ({ ...plek(i), accuracy, ts: t0 + i * 5000 }));
+    clock.t = fs.at(-1).ts;
+    svc.verwerkFixes(team(), hike(), fs);
+    return fs;
+  };
+  const events = () => repo.listClockEvents(teamId);
+  const status = () => clockState(events(), clock.t).status;
+  const bezoeken = () => repo.listPostBezoeken(hikeId).map((b) => `${b.soort}:${b.reden}`);
+  return { repo, hikeId, cp, teamId, clock, svc, timing, pp, alerts, klok, fixes, events, status, bezoeken,
+    at: (min) => { clock.t = T0 + min * M; }, tick: () => svc.tick(hike(), team(), clock.t) };
+}
+const laatste = (s) => s.events().at(-1);
+
+// ---- start-regels ----
+
+test('GPS-start: aankomen bij de post pauzeert de klok met by post:<id> op het teruggezette moment', () => {
+  const s = setup();
+  const fs = s.fixes(T0 + 5 * M, 6);
+  assert.equal(s.status(), 'paused');
+  const p = laatste(s);
+  assert.equal(p.type, 'pause'); assert.equal(p.by, `post:${s.cp.id}`);
+  assert.equal(p.at, fs[0].ts, 'at = eerste fix van de reeks (teruggezet)');
+  assert.deepEqual(s.bezoeken(), ['aan:gps']);
+  const aan = s.pp.find((x) => x.status === 'aan');
+  assert.equal(aan.reden, 'gps'); assert.equal(aan.at, fs[0].ts); assert.ok(aan.bevestigdOp > aan.at);
+  assert.equal(aan.postNaam, 'Post 2'); assert.equal(aan.eindigtOm, null); assert.equal(aan.checkpointId, s.cp.id);
+});
+
+test('GPS-start uit: aankomen pauzeert niet, maar het bezoek staat wel in post_bezoeken', () => {
+  const s = setup({ inst: { start: { gps: false } } });
+  s.fixes(T0 + 5 * M, 6);
+  assert.equal(s.status(), 'running');
+  assert.deepEqual(s.bezoeken(), ['aan:gps']);
+});
+
+test('post zonder pauze: GPS houdt het bezoek bij (aan en af), de klok loopt door', () => {
+  const s = setup({ inst: { pauze: false } });
+  s.fixes(T0 + 5 * M, 6);
+  s.fixes(T0 + 6 * M, 20, () => noord(200));
+  assert.equal(s.status(), 'running');
+  assert.deepEqual(s.bezoeken(), ['aan:gps', 'af:weg']);
+});
+
+test('QR-start: start.qr aan pauzeert, uit niet', () => {
+  const s = setup();
+  s.at(5); assert.equal(s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr').gepauzeerd, true);
+  assert.equal(laatste(s).by, `post:${s.cp.id}`); assert.equal(laatste(s).at, T0 + 5 * M);
+  const u = setup({ inst: { start: { qr: false } } });
+  u.at(5); assert.equal(u.svc.start(u.teamId, u.cp.id, { reden: 'qr' }, 'qr').gepauzeerd, false);
+  assert.equal(u.status(), 'running');
+});
+
+test('leiding-start: start.leiding aan pauzeert, uit niet', () => {
+  const s = setup();
+  s.at(5); assert.equal(s.svc.start(s.teamId, s.cp.id, { reden: 'leiding' }, 'Anna').gepauzeerd, true);
+  assert.equal(s.repo.listPostBezoeken(s.hikeId)[0].by, 'Anna');
+  const u = setup({ inst: { start: { leiding: false } } });
+  u.at(5); assert.equal(u.svc.start(u.teamId, u.cp.id, { reden: 'leiding' }, 'Anna').gepauzeerd, false);
+});
+
+test('geen start als de klok niet loopt (niet gestart, handmatig gepauzeerd, gestopt)', () => {
+  const a = setup({ start: false });
+  a.fixes(T0 + 5 * M, 6); assert.equal(a.status(), 'not_started');
+  assert.equal(a.events().length, 0);
+  const b = setup();
+  b.repo.insertClockEvent({ teamId: b.teamId, type: 'pause', at: T0 + M, by: 'Anna' });
+  b.fixes(T0 + 5 * M, 6);
+  assert.equal(laatste(b).by, 'Anna', 'handmatige pauze blijft, geen tweede pauze');
+  const c = setup();
+  c.repo.insertClockEvent({ teamId: c.teamId, type: 'stop', at: T0 + M, by: 'auto' });
+  c.at(5); assert.equal(c.svc.start(c.teamId, c.cp.id, { reden: 'leiding' }, 'Anna').gepauzeerd, false);
+  assert.equal(c.status(), 'finished');
+});
+
+// ---- einde-regels ----
+
+test('einde door weglopen: hervat op het teruggezette moment (pauze niet 60 s te lang), twijfel vooraf gemeld', () => {
+  const s = setup();
+  const bij = s.fixes(T0 + 5 * M, 60); // 5 min bij de post
+  const weg = s.fixes(bij.at(-1).ts + 5000, 20, () => noord(200));
+  assert.equal(s.status(), 'running');
+  const r = laatste(s);
+  assert.equal(r.type, 'resume'); assert.equal(r.by, `post:${s.cp.id}`);
+  assert.equal(r.at, bij.at(-1).ts, 'at = laatste fix nog binnen de straal');
+  assert.ok(weg.at(-1).ts - r.at >= 60_000);
+  assert.deepEqual(s.bezoeken(), ['aan:gps', 'af:weg']);
+  const st = s.pp.map((x) => x.status);
+  assert.deepEqual(st, ['aan', 'vertrek_twijfel', 'uit']);
+  const uit = s.pp.at(-1); assert.equal(uit.reden, 'weg'); assert.equal(uit.at, r.at); assert.ok(uit.bevestigdOp > uit.at);
+  // Looptijd telt de postpauze niet mee.
+  const c = clockState(s.events(), s.clock.t);
+  assert.equal(c.pausedMs, r.at - bij[0].ts);
+  assert.equal(c.elapsedMs, s.clock.t - T0 - c.pausedMs);
+});
+
+test('even buiten de post en weer terug → vertrek_twijfel en dan vertrek_vervalt; klok blijft op pauze', () => {
+  const s = setup();
+  const bij = s.fixes(T0 + 5 * M, 30);
+  const uit = s.fixes(bij.at(-1).ts + 5000, 4, () => noord(200));
+  s.fixes(uit.at(-1).ts + 5000, 10);
+  assert.equal(s.status(), 'paused');
+  assert.deepEqual(s.pp.map((x) => x.status), ['aan', 'vertrek_twijfel', 'vertrek_vervalt']);
+});
+
+test('weglopen uit: GPS beëindigt de pauze niet', () => {
+  const s = setup({ inst: { einde: { weglopen: false } } });
+  const bij = s.fixes(T0 + 5 * M, 30);
+  s.fixes(bij.at(-1).ts + 5000, 20, () => noord(200));
+  assert.equal(s.status(), 'paused');
+  assert.ok(!s.pp.some((x) => x.status === 'vertrek_twijfel'));
+});
+
+test('einde door leiding: aan beëindigt, uit niet', () => {
+  const s = setup();
+  s.at(5); s.svc.start(s.teamId, s.cp.id, { reden: 'leiding' }, 'Anna');
+  s.at(9); assert.equal(s.svc.einde(s.teamId, { reden: 'leiding' }, 'Anna').ok, true);
+  assert.equal(s.status(), 'running'); assert.deepEqual(s.bezoeken(), ['aan:leiding', 'af:leiding']);
+  const u = setup({ inst: { einde: { leiding: false } } });
+  u.at(5); u.svc.start(u.teamId, u.cp.id, { reden: 'leiding' }, 'Anna');
+  u.at(9); assert.equal(u.svc.einde(u.teamId, { reden: 'leiding' }, 'Anna').ok, false);
+  assert.equal(u.status(), 'paused');
+});
+
+test('maximale tijd: einde precies op sinds + maxMin, waarschuwing 2 min vooraf (standaard)', () => {
+  const s = setup({ inst: { maxMin: 10 } });
+  s.at(5); s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr');
+  assert.equal(s.pp[0].eindigtOm, T0 + 15 * M);
+  s.at(12.9); s.tick(); assert.ok(!s.pp.some((x) => x.status === 'waarschuwing'));
+  s.at(13); s.tick(); s.at(13.5); s.tick();
+  assert.equal(s.pp.filter((x) => x.status === 'waarschuwing').length, 1);
+  assert.equal(s.pp.find((x) => x.status === 'waarschuwing').eindigtOm, T0 + 15 * M);
+  s.at(15.2); s.tick();
+  assert.equal(s.status(), 'running');
+  assert.equal(laatste(s).at, T0 + 15 * M);
+  assert.deepEqual(s.bezoeken(), ['aan:qr', 'af:max']);
+  assert.equal(s.pp.at(-1).reden, 'max');
+});
+
+test('postWaarschuwMin 5 → waarschuwing 5 min vóór het einde', () => {
+  const s = setup({ inst: { maxMin: 10 }, settings: { postWaarschuwMin: 5 } });
+  s.at(5); s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr');
+  s.at(9.9); s.tick(); assert.ok(!s.pp.some((x) => x.status === 'waarschuwing'));
+  s.at(10); s.tick(); assert.ok(s.pp.some((x) => x.status === 'waarschuwing'));
+});
+
+test('handmatige pauze van leiding wordt nooit automatisch beëindigd (weg, max, leiding-einde)', () => {
+  const s = setup({ inst: { maxMin: 1 } });
+  const bij = s.fixes(T0 + 5 * M, 3); // GPS: aangekomen → pauze bij de post
+  s.svc.einde(s.teamId, { reden: 'leiding' }, 'Anna');
+  s.repo.insertClockEvent({ teamId: s.teamId, type: 'pause', at: s.clock.t + 1000, by: 'Anna' });
+  s.clock.t += 2000;
+  s.fixes(bij.at(-1).ts + 10_000, 20, () => noord(200));
+  s.at(60); s.tick();
+  assert.equal(s.svc.einde(s.teamId, { reden: 'leiding' }, 'Piet').ok, false);
+  assert.equal(laatste(s).by, 'Anna'); assert.equal(s.status(), 'paused');
+});
+
+// ---- klok stopt tijdens een postpauze (Review Focus 3) ----
+
+test('stoppen door leiding tijdens een postpauze → pauze netjes dicht, geen fout, geen waarschuwing meer', () => {
+  const s = setup({ inst: { maxMin: 10 } });
+  s.at(5); s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr');
+  s.at(7); s.timing.teamClock(s.teamId, 'stop', 'Anna');
+  assert.equal(s.status(), 'finished');
+  assert.deepEqual(s.bezoeken(), ['aan:qr', 'af:klok']);
+  const uit = s.pp.at(-1); assert.equal(uit.status, 'uit'); assert.equal(uit.reden, 'klok'); assert.equal(uit.eindigtOm, null);
+  const n = s.pp.length, ev = s.events().length;
+  s.at(13); s.tick(); s.at(16); s.tick();
+  assert.equal(s.pp.length, n, 'geen waarschuwing en geen einde na de stop');
+  assert.equal(s.events().length, ev, 'geen klokevent na de stop');
+  assert.equal(s.svc.status(s.teamId), null);
+});
+
+test('finish door GPS tijdens een postpauze (sync na de klokwijziging) → af klok', () => {
+  const s = setup();
+  s.at(5); s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr');
+  s.repo.insertClockEvent({ teamId: s.teamId, type: 'stop', at: T0 + 6 * M, by: 'auto' });
+  s.at(6); s.svc.sync(s.teamId);
+  assert.deepEqual(s.bezoeken(), ['aan:qr', 'af:klok']);
+  s.svc.sync(s.teamId); assert.equal(s.bezoeken().length, 2, 'één keer');
+});
+
+test('Hervat door leiding (klokknop) tijdens een postpauze → af leiding', () => {
+  const s = setup();
+  s.at(5); s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr');
+  s.at(6); s.timing.teamClock(s.teamId, 'resume', 'Anna');
+  assert.deepEqual(s.bezoeken(), ['aan:qr', 'af:leiding']);
+});
+
+// ---- Q7 ----
+
+test('Q7: na het einde start de GPS geen tweede pauze bij dezelfde post, leiding wel', () => {
+  const s = setup();
+  const bij = s.fixes(T0 + 5 * M, 30);
+  const weg = s.fixes(bij.at(-1).ts + 5000, 20, () => noord(200));
+  assert.equal(s.status(), 'running');
+  s.fixes(weg.at(-1).ts + 5000, 10); // terug bij de post
+  assert.equal(s.status(), 'running');
+  assert.deepEqual(s.bezoeken(), ['aan:gps', 'af:weg', 'aan:gps']);
+  assert.equal(s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr').gepauzeerd, false, 'ook QR niet');
+  assert.equal(s.svc.start(s.teamId, s.cp.id, { reden: 'leiding' }, 'Anna').gepauzeerd, true);
+  assert.equal(s.status(), 'paused');
+});
+
+test('Q7 blijft gelden na een herstart van de server (nieuwe service)', () => {
+  const s = setup();
+  s.at(5); s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr');
+  s.at(6); s.svc.einde(s.teamId, { reden: 'leiding' }, 'Anna');
+  const opnieuw = createPostPauze({ repo: s.repo, realtime: null, now: () => s.clock.t });
+  s.at(7); assert.equal(opnieuw.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr').gepauzeerd, false);
+});
+
+// ---- teruggezette tijd en het laatste klokevent ----
+
+test('een teruggezet moment vóór het laatste klokevent wordt dat klokevent', () => {
+  const s = setup();
+  s.repo.insertClockEvent({ teamId: s.teamId, type: 'pause', at: T0 + 2 * M, by: 'Anna' });
+  s.repo.insertClockEvent({ teamId: s.teamId, type: 'resume', at: T0 + 3 * M + 7000, by: 'Anna' });
+  s.clock.t = T0 + 3 * M + 7000;
+  const fs = Array.from({ length: 4 }, (_, i) => ({ ...POST, accuracy: 5, ts: T0 + 3 * M + i * 5000 }));
+  s.clock.t = fs.at(-1).ts;
+  s.svc.verwerkFixes(s.repo.getTeam(s.teamId), s.repo.getHike(s.hikeId), fs);
+  assert.equal(laatste(s).type, 'pause');
+  assert.equal(laatste(s).at, T0 + 3 * M + 7000, 'niet vóór de resume van leiding');
+  assert.ok(fs[0].ts < laatste(s).at);
+});
+
+// ---- 30 min zonder einde-regel (Review Focus 1) ----
+
+test('30 min op pauze zonder maximale tijd → één melding aan leiding, ook niet dubbel na een herstart', () => {
+  const s = setup({ inst: { einde: { weglopen: true, leiding: false } } });
+  s.at(5); s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr');
+  s.at(34.9); s.tick(); assert.equal(s.alerts.length, 0);
+  s.at(35); s.tick(); s.at(36); s.tick();
+  assert.equal(s.alerts.length, 1);
+  assert.equal(s.alerts[0].kind, 'post_pauze');
+  assert.equal(s.alerts[0].tekst, 'Patrouille Rood staat al 30 minuten op pauze bij post 2');
+  const opnieuw = createPostPauze({ repo: s.repo, realtime: { emitAlert: (h, a) => s.alerts.push(a) }, now: () => s.clock.t });
+  s.at(40); opnieuw.tick(s.repo.getHike(s.hikeId), s.repo.getTeam(s.teamId), s.clock.t);
+  assert.equal(s.alerts.length, 1);
+});
+
+// ---- Q8: geen stilstandmelding tijdens een postpauze ----
+
+test('Q8: geen stilstand- of routemelding tijdens een postpauze (alertLoop)', () => {
+  const s = setup();
+  const realtime = { emitAlert: (h, a) => s.alerts.push(a), emitPostPauze: () => {}, emitClock: () => {} };
+  const tracking = createTracking({ repo: s.repo, realtime, now: () => s.clock.t });
+  const loop = createAlertLoop({ repo: s.repo, realtime, tracking, postPauze: s.svc, now: () => s.clock.t, startupGraceMs: 0 });
+  s.at(1); s.svc.start(s.teamId, s.cp.id, { reden: 'leiding' }, 'Anna');
+  for (let m = 2; m <= 25; m++) { s.at(m); loop.tick(); }
+  assert.deepEqual(s.alerts.filter((a) => a.kind !== 'post_pauze'), []);
+});
+
+test('postPauze-status voor de patrouille: postNaam (ingestelde naam), sinds, eindigtOm', () => {
+  const s = setup({ inst: { naam: 'Knopen', maxMin: 15 } });
+  assert.equal(s.svc.status(s.teamId), null);
+  s.at(5); s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr');
+  const st = s.svc.status(s.teamId);
+  assert.equal(st.postNaam, 'Knopen'); assert.equal(st.sinds, T0 + 5 * M); assert.equal(st.eindigtOm, T0 + 20 * M);
+});

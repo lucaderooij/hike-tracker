@@ -9,7 +9,10 @@ export const CP_LABELS = {
 export const CLOCK = { start: 'gestart', pause: 'gepauzeerd', resume: 'hervat', stop: 'gestopt', undo_stop: 'stop teruggedraaid' };
 export const signed = (ms) => (ms >= 1000 ? '+' : '') + formatDuration(ms);
 const SCAN = { gestart: 'gestart', gefinisht: 'gefinisht', al_gestart: 'liep al', te_vroeg: 'finish te vroeg', niet_gestart: 'nog niet gestart',
-  al_gefinisht: 'al gefinisht', finish_via_leiding: 'deze code finisht niet' };
+  al_gefinisht: 'al gefinisht', finish_via_leiding: 'deze code finisht niet',
+  post_pauze: 'pauze bij de post', post_al_pauze: 'stond al op pauze', post_bezocht: 'post gescand' };
+// Ronde 6 Taak 5: redenen van een postpauze.
+const POST_REDEN = { gps: 'GPS', qr: 'QR-scan', leiding: 'leiding', weg: 'weggelopen', max: 'maximale tijd' };
 const patrouilles = (n) => (n === 1 ? '1 patrouille' : `${n ?? '?'} patrouilles`);
 
 /** Leesbare Nederlandse omschrijving van een actielog-regel; teamName(id) geeft de weergavenaam of null. */
@@ -47,6 +50,8 @@ export function describeAction(entry, teamName) {
     case 'override.set': return `Checkpoint ${(d.seq ?? 0) + 1} voor ${tn()}: ${d.status ? CP_LABELS[d.status] ?? d.status : 'automatisch (override verwijderd)'}`;
     // Ronde 5 Taak 2: QR-scans.
     case 'scan': return `QR-scan ${d.soort ?? ''} van ${tn()}: ${SCAN[d.resultaat] ?? d.resultaat ?? '?'}${d.melding === 'afstand' ? ' (op afstand)' : ''}`;
+    case 'post.pauze': return `Pauze bij post voor ${tn()} (${POST_REDEN[d.reden] ?? d.reden ?? '?'})`;
+    case 'post.einde': return `Pauze bij post voor ${tn()} voorbij (${POST_REDEN[d.reden] ?? d.reden ?? '?'})`;
     case 'qr.nieuw': return 'Nieuwe QR-codes gemaakt (oude codes werken niet meer)';
     // Ronde 5 Taak 6 (P10): voorstellen na de hike.
     // Ronde 5 Taak 8 (I16): "via voorstel goedgekeurd door Naam".

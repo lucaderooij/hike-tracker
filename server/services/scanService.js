@@ -5,6 +5,7 @@ import { haversineM } from '../geo/geo.js';
 import { SOORTEN_SCAN, LAATSTE_FIX_MS, WISSEL_MS, controleerCode, scanUrl, beslisScan, qrInstellingen, voorstelMinuten } from '../logic/qr.js';
 import { HttpError, ARCHIVED_MSG, nieuweQrSleutel } from './hikeService.js';
 import { createTimingService } from './timingService.js';
+import { postNaamVan } from './postPauze.js';
 
 const fail = (status, message, extra) => { const e = new HttpError(status, message); e.extra = extra; throw e; };
 const VERVANG_REDEN = 'QR-start vervangt GPS-start';
@@ -35,6 +36,43 @@ export function createScanService(deps) {
     if (qr.minLooptijd.minuten == null) qr.minLooptijd = { ...qr.minLooptijd, minuten: voorstelMinuten(hike.routeLengthM) };
     return qr;
   };
+  // Ronde 6 Taak 5 (Q3): scan van de vaste code van een post. Alleen de patrouille (teamcode-login van de scanpagina);
+  // de eerste scan start de pauze als start.qr aan staat, een tweede scan beëindigt hem niet.
+  function scanPost(req, body, hikeId) {
+    const cpId = body.cp == null ? NaN : Number(body.cp);
+    const hike = repo.getHike(hikeId);
+    const nu = now();
+    if (!hike || !Number.isInteger(cpId)
+      || !controleerCode({ sleutel: repo.qrSleutel(hikeId), hikeId, soort: 'post', k: body.k, checkpointId: cpId, nu })) fail(403, ONGELDIG_MSG);
+    if (hike.status === 'concept') fail(409, WACHT_MSG);
+    if (hike.status === 'finished') fail(409, ARCHIVED_MSG);
+    if (hike.status !== 'active') fail(409, 'Deze hike is niet actief');
+    const cp = repo.getCheckpoint(cpId);
+    if (!cp || cp.hikeId !== hikeId || !cp.post) fail(403, ONGELDIG_MSG);
+    const user = userFromRequest(req, deps.config.tokenSecret);
+    if (!user || (user.role !== 'team' && user.role !== 'leiding')) fail(401, 'Niet ingelogd', { gpsControle: false });
+    if (user.role !== 'team') fail(403, 'Deze code is voor patrouilles. Scan hem met de telefoon van de patrouille.');
+    const r = checkActiveTeam(repo, user, deps.config.tokenSecret);
+    if (r.error) fail(r.status, r.error);
+    if (r.team.hikeId !== hikeId) fail(403, ONGELDIG_MSG);
+    const team = r.team, naam = postNaamVan(cp);
+    const al = deps.postPauze?.status(team.id, nu);
+    let resultaat, at = nu;
+    if (al?.checkpointId === cp.id) resultaat = 'post_al_pauze';
+    else {
+      const s = deps.postPauze?.start(team.id, cp.id, { reden: 'qr' }, 'qr');
+      resultaat = s?.gepauzeerd ? 'post_pauze' : 'post_bezocht';
+      if (s?.gepauzeerd) at = s.at;
+    }
+    const tekst = { post_pauze: `Pauze bij ${naam}. De klok staat stil.`, post_al_pauze: `De klok staat al stil bij ${naam}.`,
+      post_bezocht: `${naam} is gescand.` }[resultaat];
+    const id = repo.insertScan({ hikeId, teamId: team.id, soort: 'post', resultaat, door: 'patrouille', lat: getal(body.lat),
+      lon: getal(body.lon), accuracy: getal(body.accuracy), afstandM: null, melding: null, at: nu });
+    repo.log(hikeId, 'qr', 'scan', { scanId: id, teamId: team.id, soort: 'post', checkpointId: cp.id, resultaat }, nu);
+    realtime?.emitScan?.(hikeId, { teamId: team.id, resultaat, melding: null, at: nu });
+    return { resultaat, tekst, at, klok: clockState(repo.listClockEvents(team.id), now()), gpsControle: false };
+  }
+
   const sleutelVan = (hike) => {
     let s = repo.qrSleutel(hike.id);
     if (!s) { s = nieuweQrSleutel(); repo.setQrSleutel(hike.id, s); }
@@ -49,6 +87,7 @@ export function createScanService(deps) {
       const hikeId = Number(body.h), soort = body.s;
       const t = body.t == null ? undefined : Number(body.t);
       const teamId = body.team == null ? undefined : Number(body.team);
+      if (soort === 'post' && Number.isInteger(hikeId) && typeof body.k === 'string') return scanPost(req, body, hikeId);
       if (!Number.isInteger(hikeId) || !SOORTEN_SCAN.includes(soort) || typeof body.k !== 'string') fail(400, 'Ongeldige scan');
       const hike = repo.getHike(hikeId);
       const nu = now();

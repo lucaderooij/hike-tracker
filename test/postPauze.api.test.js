@@ -1,0 +1,116 @@
+// Ronde 6 Taak 5: postpauze via de API — QR-scan van een post, GPS via /api/locations, leiding, /api/patrol/status, realtime.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { io as ioc } from 'socket.io-client';
+import { createApp } from '../server/app.js';
+import { loadConfig } from '../server/config.js';
+import { openDb } from '../server/db/index.js';
+import { createRepo } from '../server/db/repo.js';
+
+const POST = { lat: 52.2872, lon: 4.9651 };
+
+async function metServer(fn, { inst = { pauze: true } } = {}) {
+  const config = loadConfig({ LEIDING_CODE: 'L', TOKEN_SECRET: 's' });
+  const db = openDb(':memory:');
+  const clock = { t: 10_000_000 };
+  const { httpServer, io } = createApp({ db, config, fetchOverpass: async () => ({}), now: () => clock.t });
+  const repo = createRepo(db);
+  await new Promise((r) => httpServer.listen(0, r));
+  const base = `http://localhost:${httpServer.address().port}`;
+  const sockets = [];
+  try {
+  const raw = (method, p, body, token) => fetch(base + p, { method, headers: { 'content-type': 'application/json',
+    ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const req = async (method, p, body, token) => { const r = await raw(method, p, body, token); return { status: r.status, body: await r.json().catch(() => null) }; };
+  const hikeId = repo.createHike({ name: 'Post' });
+  repo.setRoute(hikeId, [[52.28, 4.96], [52.29, 4.97]], 2000);
+  repo.replaceCheckpoints(hikeId, [{ seq: 0, ...POST, routeDistanceM: 900 }]);
+  const cp = repo.listCheckpoints(hikeId)[0];
+  const teamId = repo.createTeam({ hikeId, name: 'Rood', color: 'rood', code: 'AAAAAA' });
+  const anna = (await req('POST', '/api/auth/leiding', { code: 'L', name: 'Anna', phone: '0612345678' })).body.token;
+  assert.equal((await req('PUT', `/api/checkpoints/${cp.id}/post`, { post: true, instellingen: inst }, anna)).status, 200);
+  const tr = await req('POST', '/api/auth/team', { code: 'AAAAAA', name: 'Piet', phone: '0611111111' });
+  assert.equal(tr.status, 200, JSON.stringify(tr.body));
+  const ta = tr.body.token;
+  assert.equal((await req('POST', `/api/hikes/${hikeId}/activate`, {}, anna)).status, 200);
+  repo.insertClockEvent({ teamId, type: 'start', at: clock.t - 60_000, by: 'auto' });
+  const svg = await (await raw('GET', `/api/hikes/${hikeId}/qr/post/${cp.id}.svg`, undefined, anna)).text();
+  const code = Object.fromEntries(new URL(/<title>([^<]*)<\/title>/.exec(svg)[1].replace(/&amp;/g, '&')).searchParams);
+  const sock = (tk) => new Promise((resolve, reject) => {
+    const s = ioc(base, { auth: { token: tk }, transports: ['websocket'], reconnection: false });
+    sockets.push(s); s.got = [];
+    s.on('postPauze', (m) => s.got.push(m));
+    s.on('connect', () => resolve(s)); s.on('connect_error', reject);
+  });
+    await fn({ req, repo, clock, hikeId, cp, teamId, anna, ta, code, sock });
+  } finally {
+    for (const s of sockets) s.close();
+    io.close(); await new Promise((r) => httpServer.close(() => r()));
+  }
+}
+const wacht = (ms) => new Promise((r) => setTimeout(r, ms));
+const scanPost = (req, code, token) => req('POST', '/api/scan', { h: Number(code.h), s: 'post', k: code.k, cp: Number(code.cp) }, token);
+
+test('QR-scan van een post: eerste scan pauzeert, tweede beëindigt niet; status en realtime naar team en leiding', () => metServer(async ({ req, repo, clock, cp, teamId, anna, ta, code, sock }) => {
+  const st = await sock(ta), sl = await sock(anna);
+  const r = await scanPost(req, code, ta);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.resultaat, 'post_pauze'); assert.equal(r.body.klok.status, 'paused');
+  assert.equal(repo.listClockEvents(teamId).at(-1).by, `post:${cp.id}`);
+  clock.t += 60_000;
+  const r2 = await scanPost(req, code, ta);
+  assert.equal(r2.body.resultaat, 'post_al_pauze'); assert.equal(r2.body.klok.status, 'paused');
+  const s = (await req('GET', '/api/patrol/status', undefined, ta)).body;
+  assert.deepEqual(s.postPauze, { postNaam: 'Post 1', sinds: clock.t - 60_000, eindigtOm: null });
+  await wacht(100);
+  for (const x of [st, sl]) {
+    assert.equal(x.got.length, 1);
+    assert.deepEqual(Object.keys(x.got[0]).sort(), ['at', 'bevestigdOp', 'checkpointId', 'eindigtOm', 'postNaam', 'reden', 'status', 'teamId']);
+    assert.equal(x.got[0].status, 'aan'); assert.equal(x.got[0].reden, 'qr');
+  }
+}));
+
+test('QR-scan van een post: leiding mag hem niet scannen, vervalste code 403, zonder login 401', () => metServer(async ({ req, code, anna }) => {
+  assert.equal((await scanPost(req, code, anna)).status, 403);
+  assert.equal((await scanPost(req, { ...code, k: 'x'.repeat(16) }, undefined)).status, 403);
+  assert.equal((await scanPost(req, code, undefined)).status, 401);
+}));
+
+test('start.qr uit: scan telt als bezoek, klok loopt door', () => metServer(async ({ req, repo, hikeId, ta, code }) => {
+  const r = await scanPost(req, code, ta);
+  assert.equal(r.body.resultaat, 'post_bezocht'); assert.equal(r.body.klok.status, 'running');
+  assert.deepEqual(repo.listPostBezoeken(hikeId).map((b) => `${b.soort}:${b.reden}`), ['aan:qr']);
+}, { inst: { pauze: true, start: { qr: false } } }));
+
+test('GPS via /api/locations pauzeert bij de post en hervat na weglopen', () => metServer(async ({ req, repo, clock, teamId, ta }) => {
+  const t0 = clock.t;
+  const fixes = Array.from({ length: 6 }, (_, i) => ({ ...POST, accuracy: 5, ts: t0 + i * 5000 }));
+  clock.t = fixes.at(-1).ts;
+  assert.equal((await req('POST', '/api/locations', { fixes }, ta)).status, 200);
+  assert.equal((await req('GET', '/api/patrol/status', undefined, ta)).body.clock.status, 'paused');
+  const weg = Array.from({ length: 20 }, (_, i) => ({ lat: POST.lat + 200 / 111_195, lon: POST.lon, accuracy: 5, ts: clock.t + 5000 + i * 5000 }));
+  clock.t = weg.at(-1).ts;
+  const r = await req('POST', '/api/locations', { fixes: weg }, ta);
+  assert.equal(r.body.clock.status, 'running');
+  assert.equal(repo.listClockEvents(teamId).at(-1).at, fixes.at(-1).ts);
+  assert.equal((await req('GET', '/api/patrol/status', undefined, ta)).body.postPauze, null);
+}));
+
+test('leiding start en beëindigt de postpauze; patrouille mag dat niet; stoppen sluit hem netjes', () => metServer(async ({ req, repo, hikeId, cp, teamId, anna, ta }) => {
+  assert.equal((await req('POST', `/api/teams/${teamId}/post-pauze`, { actie: 'start', checkpointId: cp.id }, ta)).status, 403);
+  const a = await req('POST', `/api/teams/${teamId}/post-pauze`, { actie: 'start', checkpointId: cp.id }, anna);
+  assert.equal(a.status, 200, JSON.stringify(a.body)); assert.equal(a.body.clock.status, 'paused');
+  assert.equal((await req('POST', `/api/teams/${teamId}/post-pauze`, { actie: 'start', checkpointId: cp.id }, anna)).status, 409);
+  const e = await req('POST', `/api/teams/${teamId}/post-pauze`, { actie: 'einde' }, anna);
+  assert.equal(e.status, 200); assert.equal(e.body.clock.status, 'running');
+  await req('POST', `/api/teams/${teamId}/post-pauze`, { actie: 'start', checkpointId: cp.id }, anna);
+  const stop = await req('POST', `/api/teams/${teamId}/clock`, { action: 'stop' }, anna);
+  assert.equal(stop.status, 200, JSON.stringify(stop.body));
+  assert.deepEqual(repo.listPostBezoeken(hikeId).map((b) => `${b.soort}:${b.reden}`), ['aan:leiding', 'af:leiding', 'aan:leiding', 'af:klok']);
+  assert.equal(repo.listClockEvents(teamId).at(-1).type, 'stop');
+}));
+
+test('postWaarschuwMin: 1–10 geheel, anders 400', () => metServer(async ({ req, hikeId, anna }) => {
+  assert.equal((await req('PATCH', `/api/hikes/${hikeId}`, { settings: { postWaarschuwMin: 5 } }, anna)).status, 200);
+  for (const v of [0, 11, 2.5]) assert.equal((await req('PATCH', `/api/hikes/${hikeId}`, { settings: { postWaarschuwMin: v } }, anna)).status, 400);
+}));

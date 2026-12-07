@@ -255,7 +255,7 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   - Een GPS-start of GPS-einde schrijft het klokevent met het teruggezette `at` uit Task 4, maar nooit vóór het laatste klokevent van
     die patrouille. Elke aan- en afmelding komt in `post_bezoeken`.
 
-- [ ] **Stap 1: Falende tests:**
+- [x] **Stap 1: Falende tests:** _(test/postPauze.test.js 22 tests, test/postPauze.api.test.js 6 tests; zie task-5-report)_
   - elke start-regel apart (GPS, QR, leiding) start de pauze, maar alleen als die regel aan staat;
   - elke einde-regel apart (weg, leiding, max) beëindigt hem, maar alleen als die regel aan staat;
   - een handmatige pauze van leiding (`by` zonder `post:`) wordt niet automatisch beëindigd;
@@ -268,11 +268,11 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   - de looptijd in de uitslag telt de postpauze niet mee;
   - het einde door weglopen staat op het teruggezette moment, dus de pauze is niet 60 s te lang;
   - een teruggezet moment vóór het laatste klokevent wordt dat klokevent.
-- [ ] **Stap 2: Bouwen**, tot de tests groen zijn; `npm test`.
-- [ ] **Stap 3:** DECISIONS. Commit `feat(post): automatisch pauzeren bij een post` en push.
+- [x] **Stap 2: Bouwen**, tot de tests groen zijn; `npm test`. _(volledige suite 859/859 groen)_
+- [x] **Stap 3:** DECISIONS. Commit `feat(post): automatisch pauzeren bij een post` en push.
 
 **DoD:**
-- [ ] Alle regels uit J3, J4, Q1, Q7 en Q8 getest; Review Focus 1–3 getest; commit gepusht.
+- [x] Alle regels uit J3, J4, Q1, Q7 en Q8 getest; Review Focus 1–3 getest; commit gepusht. _(28 tests; gepusht met de taakcommit)_
 
 ### Task 6: Post — patrouillescherm (J6–J10)
 **Files:**

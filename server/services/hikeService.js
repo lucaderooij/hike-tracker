@@ -42,6 +42,8 @@ const SETTING_RULES = {
   risicoStraal: { boolean: true, msg: 'Ongeldige waarde voor ruimere straal bij hoog risico' },
   // Ronde 6 Taak 2 (J13, Q9): drempel van "Alles met kans ≥ X % overnemen" in procenten. Ontbreekt → 90.
   voorstelDrempel: { min: 50, max: 99, integer: true, msg: 'Drempel moet tussen 50 en 99 % liggen' },
+  // Ronde 6 Taak 5 (Q5): waarschuwing aan de patrouille zoveel minuten vóór het einde van de maximale posttijd. Ontbreekt → 2.
+  postWaarschuwMin: { min: 1, max: 10, integer: true, msg: 'Waarschuwing vóór het einde van de post moet tussen 1 en 10 minuten liggen' },
 };
 export const MAX_WEDSTRIJD = 150;
 /** Wedstrijdnummer: geheel getal 0–9999 als tekst ("07" → 7), anders null. */

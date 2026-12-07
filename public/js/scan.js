@@ -2,7 +2,7 @@
 // Bovenaan pure helpers (ook in Node te importeren, zie test/scan.page.test.js); de pagina zelf start alleen als #scan-app bestaat.
 // Alleen start- en finishcodes (geen controle van de gelopen route).
 
-export const SOORTEN = ['start', 'finish', 'startfinish', 'wissel', 'team'];
+export const SOORTEN = ['start', 'finish', 'startfinish', 'wissel', 'team', 'post'];
 const geheel = (v) => (v != null && /^\d+$/.test(v) ? Number(v) : null);
 
 /** Leest de scanlink. Ontbreekt iets of is het ongeldig, dan null. */
@@ -13,7 +13,9 @@ export function leesScanUrl(search) {
   const t = geheel(p.get('t')), team = geheel(p.get('team'));
   if (s === 'wissel' && t == null) return null;
   if (s === 'team' && !team) return null;
-  return { h, s, k, t: s === 'wissel' ? t : null, team: s === 'team' ? team : null };
+  const cp = geheel(p.get('cp')); // Ronde 6 Taak 5: code van een post
+  if (s === 'post' && !cp) return null;
+  return { h, s, k, t: s === 'wissel' ? t : null, team: s === 'team' ? team : null, ...(s === 'post' ? { cp } : {}) };
 }
 
 const twee = (n) => String(n).padStart(2, '0');
@@ -23,8 +25,9 @@ export const uurMinuut = (ts) => { const d = new Date(ts); return `${twee(d.getH
 export const urenMinuten = (ms) => { const m = Math.floor(Math.max(0, ms) / 60_000); return `${Math.floor(m / 60)}:${twee(m % 60)}`; };
 
 /** Vaste tekst per resultaat van POST /api/scan. */
-export function uitkomstTekst(resultaat, { at, totaalMs, minuten } = {}) {
+export function uitkomstTekst(resultaat, { at, totaalMs, minuten, tekst } = {}) {
   switch (resultaat) {
+    case 'post_pauze': case 'post_al_pauze': case 'post_bezocht': return tekst ?? 'De scan is verwerkt.'; // Ronde 6 Taak 5
     case 'gestart': return `Gestart om ${uurMinuut(at)}`;
     case 'gefinisht': return `Gefinisht om ${uurMinuut(at)}. Jullie tijd: ${urenMinuten(totaalMs ?? 0)}`;
     case 'te_vroeg': return `De finish telt pas na ${minuten} min.`;
@@ -115,14 +118,14 @@ async function startPagina() {
     toon('scan-bezig');
     const plek = gpsBekend() ? await locatie() : null;
     $('scan-bezig-tekst').textContent = 'Scan versturen…';
-    const body = { h: p.h, s: p.s, k: p.k, ...(p.t != null ? { t: p.t } : {}), ...(p.team != null ? { team: p.team } : {}), ...(plek ?? {}) };
+    const body = { h: p.h, s: p.s, k: p.k, ...(p.t != null ? { t: p.t } : {}), ...(p.team != null ? { team: p.team } : {}), ...(p.cp != null ? { cp: p.cp } : {}), ...(plek ?? {}) };
     const leiding = rol() === 'leiding';
     try {
       const r = await apiFetch('/api/scan', { method: 'POST', body, timeoutMs: 15_000 });
       onthoudGps(!!r.gpsControle);
       const minuten = Number(/(\d+) min/.exec(r.tekst ?? '')?.[1]) || null;
-      const goed = r.resultaat === 'gestart' || r.resultaat === 'gefinisht';
-      const tekst = uitkomstTekst(r.resultaat, { at: r.at, totaalMs: r.klok?.elapsedMs, minuten });
+      const goed = ['gestart', 'gefinisht', 'post_pauze', 'post_al_pauze', 'post_bezocht'].includes(r.resultaat);
+      const tekst = uitkomstTekst(r.resultaat, { at: r.at, totaalMs: r.klok?.elapsedMs, minuten, tekst: r.tekst });
       uitkomst(leiding ? tekst.replace('Jullie tijd', 'Tijd') : tekst, {
         goed, leiding, sub: teamNaam ? `Patrouille ${teamNaam}` : '' });
     } catch (e) {

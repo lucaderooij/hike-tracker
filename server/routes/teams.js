@@ -5,6 +5,12 @@ import { handle } from './hikes.js';
 import { createTimingService } from '../services/timingService.js';
 import { qrSvg } from '../services/qrSvg.js';
 
+const fail409 = () => { throw new HttpError(409, 'Dat kan nu niet'); };
+const POST_FOUT = {
+  niet_actief: 'Hike is niet actief', geen_post: 'Dit checkpoint is geen post', geen_pauze: 'Deze post heeft geen pauze',
+  regel_uit: 'Dat staat uit voor deze post', klok_loopt_niet: 'De klok loopt niet', geen_postpauze: 'Er is geen pauze bij een post',
+};
+
 export function teamsRouter(deps) {
   const svc = createHikeService(deps);
   const r = Router();
@@ -20,6 +26,17 @@ export function teamsRouter(deps) {
   const timing = deps.timingService;
   r.post('/:id/clock', handle((req) => timing.teamClock(req.params.id, req.body?.action, who(req))));
   r.post('/:id/corrections', handle((req) => timing.addCorrection(req.params.id, req.body, who(req))));
+  // Ronde 6 Taak 5: postpauze door leiding (reden 'leiding'); de locatiecontrole (J15) en de knoppen volgen in Taak 7.
+  r.post('/:id/post-pauze', handle((req) => {
+    const pp = deps.postPauze ?? fail409();
+    const team = svc.getTeam(req.params.id);
+    const actie = req.body?.actie;
+    const uit = actie === 'start' ? pp.start(team.id, req.body?.checkpointId, { reden: 'leiding' }, who(req))
+      : actie === 'einde' ? pp.einde(team.id, { reden: 'leiding' }, who(req)) : null;
+    if (!uit) throw new HttpError(400, 'Onbekende actie');
+    if (!uit.ok || (actie === 'start' && !uit.gepauzeerd)) throw new HttpError(409, POST_FOUT[uit.reden] ?? 'Dat kan nu niet');
+    return { ok: true, at: uit.at, clock: uit.clock };
+  }));
   r.put('/:id/checkpoints/:seq', handle((req) => timing.setOverride(req.params.id, req.params.seq, req.body, who(req))));
 
   r.get('/:id/qr.svg', async (req, res, next) => {

@@ -56,7 +56,7 @@ export function schoonTelefoon(raw) {
   return Object.fromEntries(TELEFOON_VLAGGEN.map((k) => [k, raw[k] === true]));
 }
 
-export function createTracking({ repo, realtime, now = Date.now, walkGraph = null }) {
+export function createTracking({ repo, realtime, now = Date.now, walkGraph = null, postPauze = null }) {
   // sleutel 'team:<id>' of 'leiding:<naam>' -> { vlaggen, at }; een stand zonder vlag laat de vorige aflopen.
   const telefoonStanden = new Map();
   function zetTelefoon(key, raw, t) {
@@ -339,13 +339,20 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
       realtime?.emitProgress(hike.id, { teamId: team.id, ...progressOf(team, cps) });
       emitNewTechniques(team, hike, cps);
     }
-    if (clockChanged) realtime?.emitClock(hike.id, team.id, clock);
+    if (clockChanged) { realtime?.emitClock(hike.id, team.id, clock); postPauze?.sync(team.id, t); }
+    // Ronde 6 Taak 5: aanwezigheid per post met de ruwe opgeslagen fixes (zoals postAanwezig.js vraagt; het filter dempt sprongen en
+    // neemt de nauwkeurigheidsgrens zelf mee); ná een finish in deze batch.
+    if (accepted.length && postPauze) {
+      try { postPauze.verwerkFixes(team, hike, accepted); }
+      catch (e) { console.error('postPauze', e); }
+    }
     // Alleen naar de hike-room (leiding), gedrosseld: hoogstens eens per 25 s per team.
     if (accepted.length && t - (distanceSentAt.get(team.id) ?? -Infinity) >= DISTANCE_EVERY_MS) {
       distanceSentAt.set(team.id, t);
       realtime?.emitDistance?.(hike.id, { teamId: team.id, ...distanceInfo(team, hike, t) });
     }
-    return { accepted: accepted.length, clock };
+    // Een postpauze kan de klok in verwerkFixes nog veranderd hebben.
+    return { accepted: accepted.length, clock: postPauze ? clockState(repo.listClockEvents(team.id), t) : clock };
   }
 
   return {

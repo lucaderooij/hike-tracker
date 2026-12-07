@@ -12,6 +12,7 @@ import { exportRouter } from './routes/export.js';
 import { alertsRouter } from './routes/alerts.js';
 import { createRealtime } from './realtime.js';
 import { createTracking } from './services/tracking.js';
+import { createPostPauze } from './services/postPauze.js';
 import { createWalkGraph } from './services/walkGraph.js';
 import { createOsmData } from './services/osmData.js';
 import { navigateRouter } from './routes/navigate.js';
@@ -47,11 +48,12 @@ export function createApp({ db, config, fetchOverpass, osmLocal = null, now = Da
   const realtime = createRealtime(io, { verifyToken, secret: config?.tokenSecret, repo });
   const osmData = repo && fetchOverpass ? createOsmData({ repo, fetchOverpass, local: osmLocal, now }) : null;
   const walkGraph = repo ? createWalkGraph({ repo, fetchOverpass, osmData, now }) : null;
-  const tracking = repo ? createTracking({ repo, realtime, now, walkGraph }) : null;
+  const postPauze = repo ? createPostPauze({ repo, realtime, now }) : null; // Ronde 6 Taak 5
+  const tracking = repo ? createTracking({ repo, realtime, now, walkGraph, postPauze }) : null;
   const nauwkeurigheidKaart = repo ? createNauwkeurigheidKaart({ repo, now }) : null;
   const risico = repo ? createRisico({ repo, osmLocal }) : null; // Ronde 5 Taak 5
   const voorstelService = repo ? createVoorstelService({ repo, realtime, now }) : null; // Ronde 5 Taak 6
-  app.locals.deps = { db, repo, config, fetchOverpass, osmData, osmLocal, now, realtime, tracking, walkGraph, nauwkeurigheidKaart, risico, voorstelService };
+  app.locals.deps = { db, repo, config, fetchOverpass, osmData, osmLocal, now, realtime, tracking, walkGraph, nauwkeurigheidKaart, risico, voorstelService, postPauze };
 
   // Ronde 2 Taak 3: "Geschiedenis" heet nu "Archief"; oude links en bladwijzers blijven werken.
   app.get('/geschiedenis.html', (req, res) => res.redirect(301, '/archief.html'));

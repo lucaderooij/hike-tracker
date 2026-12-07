@@ -10,7 +10,7 @@ import { effectieveInstellingen } from '../config.js';
 
 const setting = (hike, k) => hike.settings?.[k] ?? DEFAULT_SETTINGS[k];
 
-export function createAlertLoop({ repo, realtime, tracking, now = Date.now, intervalMs = 5000, startupGraceMs = 90000 }) {
+export function createAlertLoop({ repo, realtime, tracking, postPauze = null, now = Date.now, intervalMs = 5000, startupGraceMs = 90000 }) {
   let timer = null;
   // Na een herstart eerst even niets melden (geen meldingsburst; patrouilles uploaden hun buffer eerst).
   const graceUntil = now() + startupGraceMs;
@@ -24,6 +24,8 @@ export function createAlertLoop({ repo, realtime, tracking, now = Date.now, inte
   };
 
   function checkTeam(hike, team, cps, t, index) {
+    // Ronde 6 Taak 5: maximale posttijd, waarschuwing en de melding na 30 min (eigen try: mag de rest niet overslaan).
+    try { postPauze?.tick(hike, team, t); } catch (e) { console.error('alertLoop postPauze', e); }
     const clockEvents = repo.listClockEvents(team.id);
     const { statuses, lastHitAt } = tracking.progressOf(team, cps);
     const lastCpHit = cps.length > 0 && statuses[cps.length - 1] === 'hit';
