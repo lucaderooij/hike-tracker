@@ -35,12 +35,45 @@ test('offline met 12: direct "12 locaties wachten op verbinding"', () => {
   assert.equal(t.tekst, 'Alles verstuurd');
 });
 
-test('laatste verzending > 3 min geleden tijdens tracking: fout', () => {
-  const s = wachtrijStand({ queued: 5, online: true, lastSentAt: T0 - 181000, tracking: true }, T0, null);
-  assert.equal(s.toestand, 'fout');
-  assert.equal(s.tekst, '5 locaties wachten');
-  const z = wachtrijStand({ queued: 5, online: true, lastSentAt: T0 - 181000, tracking: false }, T0, null);
+test('iets wacht > 3 min tijdens tracking: fout', () => {
+  let v = null;
+  for (let t = 0; t <= 181000; t += 1000) v = wachtrijStand({ queued: 5, online: true, lastSentAt: T0 - 1000, tracking: true }, T0 + t, v);
+  assert.equal(v.toestand, 'fout');
+  assert.equal(v.tekst, '5 locaties wachten');
+  let z = null;
+  for (let t = 0; t <= 181000; t += 1000) z = wachtrijStand({ queued: 5, online: true, lastSentAt: T0 - 1000, tracking: false }, T0 + t, z);
   assert.notEqual(z.toestand, 'fout');
+});
+
+test('offline en > 3 min wachten: rood, tekst blijft "op verbinding"', () => {
+  let v = null;
+  for (let t = 0; t <= 600000; t += 1000) v = wachtrijStand({ queued: 12, online: false, lastSentAt: T0 - 1000, tracking: true }, T0 + t, v);
+  assert.equal(v.tekst, '12 locaties wachten op verbinding');
+  assert.equal(v.toestand, 'fout');
+});
+
+test('start met koude GPS: eerste fix (lastSentAt null) geeft geen rood of oranje', () => {
+  let v = wachtrijStand({ queued: 0, online: true, lastSentAt: null, tracking: true }, T0, null);
+  v = wachtrijStand({ queued: 1, online: true, lastSentAt: null, tracking: true }, T0 + 8000, v);
+  assert.equal(v.tekst, 'Alles verstuurd'); assert.equal(v.toestand, 'goed');
+  v = wachtrijStand({ queued: 0, online: true, lastSentAt: T0 + 8300, tracking: true }, T0 + 8300, v);
+  assert.equal(v.toestand, 'goed');
+  // ook met een bewaarde wachtrij bij hervatten (eerste aanroep, queued > 0)
+  const h = wachtrijStand({ queued: 4, online: true, lastSentAt: null, tracking: true }, T0, null);
+  assert.equal(h.toestand, 'goed');
+});
+
+test('na ≥ 30 s zonder fixes: één nieuwe fix geeft geen oranje', () => {
+  let v = wachtrijStand({ queued: 0, online: true, lastSentAt: T0, tracking: true }, T0, null);
+  v = wachtrijStand({ queued: 0, online: true, lastSentAt: T0, tracking: true }, T0 + 40000, v);
+  v = wachtrijStand({ queued: 1, online: true, lastSentAt: T0, tracking: true }, T0 + 40000, v);
+  assert.equal(v.tekst, 'Alles verstuurd');
+});
+
+test('klok teruggezet: oude stand vervalt', () => {
+  const a = wachtrijStand({ queued: 0, online: true, lastSentAt: T0, tracking: true }, T0, null);
+  const b = wachtrijStand({ queued: 1, online: false, lastSentAt: T0, tracking: true }, T0 - 60000, a);
+  assert.equal(b.sinds, T0 - 60000);
 });
 
 test('tekst verandert hoogstens één keer per 5 s (online)', () => {
@@ -57,10 +90,13 @@ test('tekst verandert hoogstens één keer per 5 s (online)', () => {
 
 test('enkelvoud', () => {
   assert.equal(wachtrijStand({ queued: 1, online: false, lastSentAt: T0, tracking: true }, T0, null).tekst, '1 locatie wacht op verbinding');
-  assert.equal(wachtrijStand({ queued: 1, online: true, lastSentAt: T0 - 40000, tracking: true }, T0, null).tekst, '1 locatie wacht');
+  let v = null;
+  for (let t = 0; t <= 31000; t += 1000) v = wachtrijStand({ queued: 1, online: true, lastSentAt: T0 - 40000, tracking: true }, T0 + t, v);
+  assert.equal(v.tekst, '1 locatie wacht');
 });
 
-test('online, ≤ 2 wachtend maar laatste verzending ≥ 30 s: aantal als let-op', () => {
-  const s = wachtrijStand({ queued: 2, online: true, lastSentAt: T0 - 31000, tracking: true }, T0, null);
-  assert.equal(s.tekst, '2 locaties wachten'); assert.equal(s.toestand, 'let-op');
+test('online, ≤ 2 wachtend die ≥ 30 s wachten: aantal als let-op', () => {
+  let v = null;
+  for (let t = 0; t <= 31000; t += 1000) v = wachtrijStand({ queued: 2, online: true, lastSentAt: T0 - 1000, tracking: true }, T0 + t, v);
+  assert.equal(v.tekst, '2 locaties wachten'); assert.equal(v.toestand, 'let-op');
 });
