@@ -2,6 +2,8 @@ import { generateTeamCode } from '../auth.js';
 import { clockState, totalWithCorrections } from '../logic/clock.js';
 import { SOORTEN, powerupSettings } from '../logic/powerups.js';
 import { gpsAdaptiefToegestaan } from '../config.js';
+import { randomBytes } from 'node:crypto';
+import { qrInstellingen } from '../logic/qr.js';
 
 export const TEAM_COLORS = ['rood', 'geel', 'blauw', 'groen', 'oranje', 'paars'];
 export const MAX_TEAMS = 6;
@@ -68,12 +70,44 @@ function validatePowerups(v) {
   return out;
 }
 
+// Ronde 5 Taak 2 (I3, P1–P4): { aan?, codes?: 'een'|'twee', minLooptijd?: { aan?, minuten?: null|5–600 }, gpsControle?: { aan? },
+// wisselCode?: { aan? }, leidingScant?: { aan? } } (gedeeltelijk mag). Geen routecontrole.
+const QR_SUB = ['minLooptijd', 'gpsControle', 'wisselCode', 'leidingScant'];
+export function validateQr(v) {
+  if (!isObj(v)) fail(400, 'Ongeldige instelling voor QR');
+  const out = {};
+  const aanUit = (x) => { if (typeof x !== 'boolean') fail(400, 'Ongeldige waarde voor een QR-schakelaar'); return x; };
+  for (const [k, w] of Object.entries(v)) {
+    if (k === 'aan') out.aan = aanUit(w);
+    else if (k === 'codes') {
+      if (w !== 'een' && w !== 'twee') fail(400, 'Kies één code of twee codes');
+      out.codes = w;
+    } else if (QR_SUB.includes(k)) {
+      if (!isObj(w)) fail(400, 'Ongeldige instelling voor QR');
+      const o = {};
+      for (const [kk, ww] of Object.entries(w)) {
+        if (kk === 'aan') o.aan = aanUit(ww);
+        else if (kk === 'minuten' && k === 'minLooptijd') {
+          if (ww !== null && (!Number.isInteger(ww) || ww < 5 || ww > 600)) fail(400, 'Minimale looptijd moet een geheel aantal minuten tussen 5 en 600 zijn');
+          o.minuten = ww;
+        } else fail(400, 'Onbekende instelling voor QR');
+      }
+      out[k] = o;
+    } else fail(400, 'Onbekende instelling voor QR');
+  }
+  return out;
+}
+
+/** Nieuwe geheime QR-sleutel (P3): 32 willekeurige bytes. */
+export const nieuweQrSleutel = () => randomBytes(32).toString('base64url');
+
 export function validateSettings(settings) {
   if (settings == null || typeof settings !== 'object' || Array.isArray(settings)) fail(400, 'Ongeldige instellingen');
   const out = {};
   for (const [k, v] of Object.entries(settings)) {
     const rule = SETTING_RULES[k];
     if (k === 'powerups') { out[k] = validatePowerups(v); continue; }
+    if (k === 'qr') { out[k] = validateQr(v); continue; }
     if (!rule) continue; // onbekende sleutels negeren
     if (rule.boolean) { if (typeof v !== 'boolean') fail(400, rule.msg); out[k] = v; continue; }
     if (typeof v !== 'number' || !Number.isFinite(v) || v < rule.min || v > rule.max
@@ -180,7 +214,15 @@ export function createHikeService({ repo, now, realtime, walkGraph, nauwkeurighe
         const cur = powerupSettings(hike.settings);
         patch.settings.powerups = Object.fromEntries(Object.entries(cur).map(([k, v]) => [k, { ...v, ...(patch.settings.powerups[k] ?? {}) }]));
       }
+      // Ronde 5 Taak 2: per onderdeel samenvoegen (zoals power-ups).
+      if (patch.settings?.qr) {
+        const cur = qrInstellingen(hike.settings), nw = patch.settings.qr;
+        patch.settings.qr = { ...cur, ...nw,
+          ...Object.fromEntries(['minLooptijd', 'gpsControle', 'wisselCode', 'leidingScant'].map((k) => [k, { ...cur[k], ...(nw[k] ?? {}) }])) };
+      }
       repo.transaction(() => {
+        // Sleutel bij het aanzetten van QR (P3); bestaat hij al, dan blijft hij (alleen "nieuwe codes" vervangt hem).
+        if (patch.settings?.qr?.aan && !repo.qrSleutel(hike.id)) repo.setQrSleutel(hike.id, nieuweQrSleutel());
         if (teVerwijderen.length) {
           // Contacten, aanmelding, fixes enz. gaan mee via ON DELETE CASCADE; tokens werken daarna niet meer (team bestaat niet).
           for (const t of teVerwijderen) repo.deleteTeam(t.id);

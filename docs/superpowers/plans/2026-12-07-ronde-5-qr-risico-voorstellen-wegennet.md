@@ -277,7 +277,7 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
   - een scan door leiding schrijft `by: <naam>`, met `door = 'leiding:<naam>'` in `scans`;
   - "vervang_start" schrijft een correctie met de reden "QR-start vervangt GPS-start".
 
-- [ ] **Stap 1: Schrijf de falende tests** in `test/qr.test.js`:
+- [x] **Stap 1: Schrijf de falende tests** in `test/qr.test.js`:
   - `qrSleutel` is stabiel en verschilt per hike, soort en sleutel;
   - `controleerCode` weigert een andere hike, een andere soort, een oude sleutel, en `wissel` met `t − 2`; het accepteert `t − 1`;
   - `voorstelMinuten(4000)` → 40 (4 km bij 4 km/u = 60 min × 0,6 = 36 → naar boven 40). `voorstelMinuten(0)` → 5;
@@ -288,9 +288,9 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
     - `finish` met `wisselCode` aan → `finish_via_leiding`;
     - een GPS-start (`auto`) 10 min oud zonder hits → `vervang_start`; 20 min oud of met een hit → `al_gestart`;
     - afstand 80 m met accuracy 20 → melding `afstand`; 80 m met accuracy 40 → geen melding; geen locatie → geen melding.
-- [ ] **Stap 2: Draai de tests** met `node --test test/qr.test.js` → FAIL ("Cannot find module").
-- [ ] **Stap 3: Bouw `server/logic/qr.js`** volgens de interfaces hierboven.
-- [ ] **Stap 4: Schrijf de API-tests** in `test/scan.api.test.js`, met de opzet van de bestaande api-tests:
+- [x] **Stap 2: Draai de tests** met `node --test test/qr.test.js` → FAIL ("Cannot find module").
+- [x] **Stap 3: Bouw `server/logic/qr.js`** volgens de interfaces hierboven.
+- [x] **Stap 4: Schrijf de API-tests** in `test/scan.api.test.js`, met de opzet van de bestaande api-tests:
   - een patrouillescan van `start` start de klok, met `by 'qr'` en een rij in `scans`;
   - een scan met een verkeerde `k` → 403, en de klok verandert niet;
   - na `POST /qr/nieuw` → de oude code geeft 403;
@@ -303,14 +303,14 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
   - `wissel` geeft 409 als `wisselCode` uit staat;
   - `validateQr`: onbekende sleutels, `codes` niet in `een|twee`, of `minuten` buiten 5–600 → 400 met een Nederlandse tekst;
   - een migratietest: een database zonder `scans` en zonder `qr_sleutel` start zonder fouten.
-- [ ] **Stap 5: Bouw** de migratie, de repo, de service, de routes en de timing-koppeling, tot de tests groen zijn. Draai daarna `npm test`: alles groen.
-- [ ] **Stap 6:** DECISIONS: P3–P6 als uitgevoerd, met de sleutel per hike, de 30 s-vakken en de 15 min "scan wint". Commit `feat(qr): scan bij start en finish — server` en push.
+- [x] **Stap 5: Bouw** de migratie, de repo, de service, de routes en de timing-koppeling, tot de tests groen zijn. Draai daarna `npm test`: alles groen.
+- [x] **Stap 6:** DECISIONS: P3–P6 als uitgevoerd, met de sleutel per hike, de 30 s-vakken en de 15 min "scan wint". Commit `feat(qr): scan bij start en finish — server` en push.
 
 **Definition of Done:**
-- [ ] `test/qr.test.js` en `test/scan.api.test.js` groen; `npm test` volledig groen; de migratie is additief (migratietest).
-- [ ] De klok start of stopt alleen via `canApply`, en een geweigerde scan verandert niets aan `clock_events`.
-- [ ] Er is geen routecontrole in de code of de instellingen.
-- [ ] DECISIONS bijgewerkt; DoD afgevinkt; commit gepusht.
+- [x] `test/qr.test.js` en `test/scan.api.test.js` groen; `npm test` volledig groen; de migratie is additief (migratietest). *(qr 8/8, scan.api 12/12, npm test 710/710)*
+- [x] De klok start of stopt alleen via `canApply`, en een geweigerde scan verandert niets aan `clock_events`.
+- [x] Er is geen routecontrole in de code of de instellingen.
+- [x] DECISIONS bijgewerkt; DoD afgevinkt; commit gepusht. *(push door de controller na review)*
 
 ### Task 3: QR bij start en finish — beheer, QR-blad, scanpagina en leiding (I2–I4, P1–P5)
 **Files:**

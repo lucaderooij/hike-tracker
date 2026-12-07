@@ -47,6 +47,8 @@ export function createRealtime(io, { verifyToken: verify = verifyToken, secret, 
     // Uitbreiding Taak 14: gelopen afstand { teamId, distanceM }, alleen naar de leiding (hike-room).
     emitDistance: (hikeId, p) => hikeRoom(hikeId).emit('distance', p),
     emitClock: (hikeId, teamId, clock) => io.to([`hike:${hikeId}`, `team:${teamId}`]).emit('clock', { teamId, clock }),
+    // Ronde 5 Taak 2: scan (met melding afstand/te_vroeg) naar de leidingkamer van de hike.
+    emitScan: (hikeId, payload) => hikeRoom(hikeId).emit('scan', payload),
     emitAlert: (hikeId, alert) => hikeRoom(hikeId).emit('alert', alert),
     emitAlertDismissed: (hikeId, payload) => hikeRoom(hikeId).emit('alertDismissed', payload),
     // Naar alle leiding-sockets (ook als ze nog in geen enkele hike-room zitten).

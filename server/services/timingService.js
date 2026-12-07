@@ -45,6 +45,20 @@ export function createTimingService({ repo, realtime, tracking, now = Date.now }
     return { undo: events.filter(isLast), changed: events.filter((e) => !isLast(e)) };
   };
 
+  function klokDoorScan(team, type, by) {
+    const hike = hikeOf(team);
+    requireActive(hike);
+    let t = now(), ok = true;
+    repo.transaction(() => {
+      const events = repo.listClockEvents(team.id);
+      if (!canApply(events, type).ok) { ok = false; return; }
+      t = eventTime(events, t);
+      repo.insertClockEvent({ teamId: team.id, type, at: t, by });
+      repo.log(hike.id, by, `clock.${type}`, { teamId: team.id, at: t, via: 'qr' }, t);
+    });
+    return ok ? { ok, at: t, clock: emitClock(hike.id, team.id, t) } : { ok };
+  }
+
   return {
     teamClock(teamId, action, by) {
       if (!TEAM_ACTIONS.includes(action)) fail(400, 'Onbekende klokactie');
@@ -106,6 +120,13 @@ export function createTimingService({ repo, realtime, tracking, now = Date.now }
       for (const id of applied) emitClock(hike.id, id, tMax);
       return action === 'undo_stop' ? { applied, skipped, restored } : { applied, skipped };
     },
+
+    /**
+     * Ronde 5 Taak 2 (I5, P5, P6): klok starten of stoppen door een QR-scan. Alleen via canApply; geweigerd → { ok: false }
+     * en er verandert niets. `by` = 'qr' (patrouille) of de naam van de leiding.
+     */
+    startDoorScan: (team, by) => klokDoorScan(team, 'start', by),
+    stopDoorScan: (team, by) => klokDoorScan(team, 'stop', by),
 
     /** Is er een "Stop alle" die nog ongedaan gemaakt kan worden? (zelfde regel als undo_stop) */
     canUndoStop: (hikeId) => undoableStop(Number(hikeId)).undo.length > 0,

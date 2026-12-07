@@ -99,6 +99,25 @@ const MIGRATIONS = [
     hike_id INTEGER PRIMARY KEY,
     verwerkt_op INTEGER NOT NULL
   );`),
+  // Ronde 5 Taak 2 (I2, P3): geheime QR-sleutel per hike en de scans (ook geweigerde, met resultaat en melding).
+  addColumn('hikes', 'qr_sleutel', 'TEXT NULL'),
+  (db) => db.exec(`CREATE TABLE IF NOT EXISTS scans (
+    id INTEGER PRIMARY KEY,
+    hike_id INTEGER NOT NULL REFERENCES hikes(id) ON DELETE CASCADE,
+    team_id INTEGER REFERENCES teams(id) ON DELETE CASCADE,
+    soort TEXT NOT NULL,
+    resultaat TEXT NOT NULL,
+    door TEXT,
+    lat REAL,
+    lon REAL,
+    accuracy REAL,
+    afstand_m REAL,
+    melding TEXT,
+    gezien_op INTEGER,
+    gezien_door TEXT,
+    at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS scans_hike ON scans(hike_id, at);`),
 ];
 
 const NIEUWE_KLEUREN = "CHECK (color IN ('rood','geel','blauw','groen','oranje','paars','geen'))";

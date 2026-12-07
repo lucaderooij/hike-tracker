@@ -1,4 +1,5 @@
 import { wisPersoonsgegevens } from './privacy.js';
+import { QR_DEFAULT } from '../logic/qr.js';
 export const DEFAULT_SETTINGS = Object.freeze({
   radiusM: 15, alertMinutes: 5, lookahead: 8, mergeM: 5, maxAccuracyM: 50, matchToleranceM: 12,
   maxSpeedMps: 3, progressSlackM: 75, progressWindowM: 40, startRadiusM: 30, offRouteM: 50, offRouteMinutes: 3,
@@ -7,6 +8,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // Ronde 2 Taak 11 (K7): power-ups, standaard uit (ontbreekt bij oude hikes → telt ook als uit).
   // Ronde 2 Taak 15 (K9): wedstrijdmodus (ontbreekt → uit) en afstand over de weg (ontbreekt → aan).
   wedstrijd: false, afstandOverWeg: true,
+  // Ronde 5 Taak 2 (P1): QR bij start en finish, standaard uit (ontbreekt bij oude hikes → ook uit).
+  qr: QR_DEFAULT,
   powerups: { opRoute: { aan: false, strafMin: 5 }, welkKruispunt: { aan: false, strafMin: 5 }, terugNaarLaatste: { aan: false, strafMin: 10 } },
 });
 
@@ -42,6 +45,9 @@ const alertRow = (r) => ({
   id: r.id, teamId: r.team_id, kind: r.kind ?? 'no_checkpoint', refAt: r.ref_at, n: r.n, createdAt: r.created_at,
   dismissedAt: r.dismissed_at, dismissedBy: r.dismissed_by,
 });
+const scanRow = (r) => ({ id: num(r.id), hikeId: num(r.hike_id), teamId: r.team_id == null ? null : num(r.team_id),
+  teamName: r.team_name ?? null, soort: r.soort, resultaat: r.resultaat, door: r.door, lat: r.lat, lon: r.lon, accuracy: r.accuracy,
+  afstandM: r.afstand_m, melding: r.melding, gezienOp: r.gezien_op, gezienDoor: r.gezien_door, at: num(r.at) });
 const logRow = (r) => ({
   id: r.id, hikeId: r.hike_id, actor: r.actor, action: r.action, detail: parse(r.detail_json), at: r.at,
 });
@@ -91,6 +97,16 @@ export function createRepo(db) {
         name, date, 'concept', JSON.stringify({ ...DEFAULT_SETTINGS, ...settings }), createdAt);
     },
     getHike: (id) => hikeRow(one('SELECT * FROM hikes WHERE id = ?', id)),
+    // Ronde 5 Taak 2: geheime QR-sleutel per hike (niet in hikeRow, zodat hij nooit in een hike-antwoord meegaat).
+    qrSleutel: (id) => one('SELECT qr_sleutel FROM hikes WHERE id = ?', id)?.qr_sleutel ?? null,
+    setQrSleutel: (id, sleutel) => { db.prepare('UPDATE hikes SET qr_sleutel = ? WHERE id = ?').run(sleutel, id); },
+    insertScan: (s) => ins(`INSERT INTO scans (hike_id, team_id, soort, resultaat, door, lat, lon, accuracy, afstand_m, melding, at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)`, s.hikeId, s.teamId ?? null, s.soort, s.resultaat, s.door ?? null, s.lat ?? null, s.lon ?? null,
+      s.accuracy ?? null, s.afstandM ?? null, s.melding ?? null, s.at),
+    getScan: (id) => { const r = one('SELECT * FROM scans WHERE id = ?', id); return r && scanRow(r); },
+    listScans: (hikeId) => all(`SELECT s.*, t.name AS team_name FROM scans s LEFT JOIN teams t ON t.id = s.team_id
+      WHERE s.hike_id = ? ORDER BY s.at DESC, s.id DESC`, hikeId).map(scanRow),
+    setScanGezien: (id, at, door) => { db.prepare('UPDATE scans SET gezien_op = ?, gezien_door = ? WHERE id = ?').run(at, door, id); },
     /** Na ronde 3: afgeronde hikes met minstens één patrouillemeting met accuracy, nieuwste eerst. */
     recentFinishedWithAccuracy: (limit) => all(`SELECT id, name, date, finished_at AS finishedAt FROM hikes h WHERE status = 'finished'
       AND EXISTS (SELECT 1 FROM fixes f WHERE f.hike_id = h.id AND f.team_id IS NOT NULL AND f.accuracy IS NOT NULL)

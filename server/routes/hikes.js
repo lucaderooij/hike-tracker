@@ -6,6 +6,8 @@ import { createCheckpointService } from '../services/checkpointService.js';
 import { clockState, totalWithCorrections } from '../logic/clock.js';
 import { createTimingService } from '../services/timingService.js';
 import { BANDEN as ACC_BANDEN } from '../logic/nauwkeurigheidKaart.js';
+import { createScanService } from '../services/scanService.js';
+import { qrSvg } from '../services/qrSvg.js';
 
 /** Wraps a sync handler: HttpError -> {error} with its status. */
 export const handle = (fn) => (req, res, next) => {
@@ -150,6 +152,19 @@ export function hikesRouter(deps) {
   r.get('/:id/checkpoints/compute', handle((req) => cps.status(req.params.id)));
   deps.timingService ??= createTimingService(deps);
   r.post('/:id/clock', handle((req) => deps.timingService.hikeClock(req.params.id, req.body?.action, who(req))));
+  // Ronde 5 Taak 2 (I2, P3, P4): QR-codes bij start en finish, wisselende finish-code en scans.
+  deps.scanService ??= createScanService(deps);
+  const scans = deps.scanService;
+  const host = (req) => `${req.protocol}://${req.get('host')}`;
+  r.get('/:id/qr/wissel', handleAsync(async (req) => {
+    const { url, geldigTot } = scans.wisselUrl(host(req), req.params.id);
+    return { svg: await qrSvg(url), geldigTot };
+  }));
+  r.get('/:id/qr/:soort.svg', handleAsync(async (req, res) => {
+    res.type('image/svg+xml').send(await qrSvg(scans.codeUrl(host(req), req.params.id, req.params.soort)));
+  }));
+  r.post('/:id/qr/nieuw', handle((req) => { scans.nieuweSleutel(req.params.id, who(req)); }));
+  r.get('/:id/scans', handle((req) => scans.list(req.params.id)));
   r.post('/:id/checkpoints', handle((req) => cps.add(req.params.id, req.body ?? {}, who(req))));
   return r;
 }

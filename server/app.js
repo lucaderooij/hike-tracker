@@ -18,6 +18,7 @@ import { navigateRouter } from './routes/navigate.js';
 import { osmRouter } from './routes/osm.js';
 import { powerupsRouter } from './routes/powerups.js';
 import { chatRouter } from './routes/chat.js';
+import { scanRouter } from './routes/scan.js';
 import { nauwkeurigheidRouter } from './routes/nauwkeurigheid.js';
 import { createNauwkeurigheidKaart } from './services/nauwkeurigheidKaart.js';
 import { verifyToken } from './auth.js';
@@ -64,6 +65,7 @@ export function createApp({ db, config, fetchOverpass, osmLocal = null, now = Da
     app.use('/api', locationsRouter(app.locals.deps));
     app.use('/api/patrol/powerups', powerupsRouter(app.locals.deps));
     app.use('/api', chatRouter(app.locals.deps));
+    app.use('/api', scanRouter(app.locals.deps));
     app.use('/api', exportRouter(app.locals.deps));
     app.use('/api/nauwkeurigheid', nauwkeurigheidRouter(app.locals.deps));
   }
