@@ -404,3 +404,60 @@ test('Taak 6 fix: postLabel (naam, anders nummer) in emit en status voor een pos
   assert.equal(aan.postLabel, '2'); assert.equal(aan.postNaam, 'Post 2');
   assert.equal(s.svc.status(s.teamId, s.clock.t).postLabel, '2');
 });
+
+// ---- Uitspraak R7 (Task 9-fix): late QR ver van de post; QR/leiding-pauze eindigt bij weglopen ----
+
+const fixOp = (s, plek, ts) => s.repo.insertFixes([{ ...plek, accuracy: 5, ts, hikeId: s.hikeId, teamId: s.teamId, receivedAt: ts }]);
+
+test('R7: late QR-scan, verse fix ver van de post → geen pauze, bezoek (aan+af) vastgelegd', () => {
+  const s = setup();
+  fixOp(s, noord(400), T0 + 10 * M - 30_000);
+  s.at(10); const r = s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr');
+  assert.equal(r.gepauzeerd, false); assert.equal(r.bezocht, true); assert.equal(r.reden, 'ver_weg');
+  assert.equal(s.status(), 'running');
+  assert.deepEqual(s.bezoeken(), ['aan:qr', 'af:qr']);
+});
+
+test('R7: QR-scan zonder verse fix (oude fix ver weg) → pauze zoals voorheen', () => {
+  const s = setup();
+  fixOp(s, noord(400), T0 + 10 * M - 3 * M);
+  s.at(10); assert.equal(s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr').gepauzeerd, true);
+});
+
+test('R7: QR-scan met verse fix bij de post → pauze', () => {
+  const s = setup();
+  fixOp(s, noord(20), T0 + 10 * M - 10_000);
+  s.at(10); assert.equal(s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr').gepauzeerd, true);
+});
+
+for (const [reden, by] of [['qr', 'qr'], ['leiding', 'Anna']]) {
+  test(`R7: ${reden}-pauze en daarna weglopen (GPS) → pauze eindigt via de weg-regel, niet vóór de start`, () => {
+    const s = setup();
+    s.at(10); assert.equal(s.svc.start(s.teamId, s.cp.id, { reden }, by).gepauzeerd, true);
+    const sinds = laatste(s).at;
+    s.fixes(T0 + 10 * M + 5000, 25, () => noord(300)); // telefoon pas nu weer GPS, ver weg
+    assert.equal(s.status(), 'running');
+    const r = laatste(s);
+    assert.equal(r.type, 'resume'); assert.equal(r.by, `post:${s.cp.id}`);
+    assert.ok(r.at >= sinds, 'einde niet vóór de start');
+    assert.deepEqual(s.bezoeken(), [`aan:${reden}`, 'af:weg']);
+  });
+}
+
+test('R7: handmatige klokpauze van leiding wordt door weglopen niet beëindigd', () => {
+  const s = setup();
+  s.at(10); s.timing.teamClock(s.teamId, 'pause', 'Anna');
+  s.fixes(T0 + 10 * M + 5000, 25, () => noord(300));
+  assert.equal(s.status(), 'paused'); assert.equal(laatste(s).by, 'Anna');
+});
+
+test('R7: late QR ver weg bij een verplichte post → wachtende checkpoints tellen weer', async () => {
+  const { teamVoortgang } = await import('../server/services/postVerplicht.js');
+  const s = setup({ inst: { verplicht: true } });
+  s.repo.insertHit({ teamId: s.teamId, checkpointSeq: 2, at: T0 + 8 * M });
+  const st = () => teamVoortgang(s.repo, s.repo.getTeam(s.teamId), s.repo.listCheckpoints(s.hikeId)).statuses[2];
+  assert.equal(st(), 'wacht_op_post');
+  fixOp(s, noord(400), T0 + 10 * M - 30_000);
+  s.at(10); assert.equal(s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr').gepauzeerd, false);
+  assert.equal(st(), 'hit');
+});

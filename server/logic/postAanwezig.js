@@ -77,5 +77,13 @@ export function maakAanwezigheid({ post, P = M1, A = AANWEZIG }) {
     } else wegSinds = null;
     return null;
   }
-  return { stap, get toestand() { return toestand; }, get laatste() { return laatste; } };
+  /**
+   * Ronde 6 Taak 5 (uitspraak R7): de pauze begon door QR of leiding → de patrouille staat bij de post vanaf `ts`. Daarna
+   * kan de gewone weg-regel hem beëindigen (at nooit vóór ts). Alleen voor pauzes van de post zelf.
+   */
+  function zetBij(ts) {
+    if (toestand === 'bij') return;
+    toestand = 'bij'; wegSinds = null; reeksN = 0; terugStart = null; laatsteBinnen = ts;
+  }
+  return { stap, zetBij, get toestand() { return toestand; }, get laatste() { return laatste; } };
 }

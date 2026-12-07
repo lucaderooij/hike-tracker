@@ -57,15 +57,16 @@ export function createScanService(deps) {
     if (r.team.hikeId !== hikeId) fail(403, ONGELDIG_MSG);
     const team = r.team, naam = postNaamVan(cp);
     const al = deps.postPauze?.status(team.id, nu);
-    let resultaat, at = nu;
+    let resultaat, at = nu, verWeg = false;
     if (al?.checkpointId === cp.id) resultaat = 'post_al_pauze';
     else {
       const s = deps.postPauze?.start(team.id, cp.id, { reden: 'qr' }, 'qr');
       resultaat = s?.gepauzeerd ? 'post_pauze' : s?.klok === 'not_started' ? 'post_niet_gestart' : 'post_bezocht';
+      if (s?.reden === 'ver_weg') verWeg = true;
       if (s?.gepauzeerd) at = s.at;
     }
     const tekst = { post_pauze: `Pauze bij ${naam}. De klok staat stil.`, post_al_pauze: `De klok staat al stil bij ${naam}.`,
-      post_bezocht: `${naam} is gescand.`, post_niet_gestart: `${naam} is gescand. Jullie klok is nog niet gestart.` }[resultaat];
+      post_bezocht: verWeg ? `${naam} is geregistreerd. Jullie klok loopt door.` : `${naam} is gescand.`, post_niet_gestart: `${naam} is gescand. Jullie klok is nog niet gestart.` }[resultaat];
     const id = repo.insertScan({ hikeId, teamId: team.id, soort: 'post', resultaat, door: 'patrouille', lat: getal(body.lat),
       lon: getal(body.lon), accuracy: getal(body.accuracy), afstandM: null, melding: null, at: nu });
     repo.log(hikeId, 'qr', 'scan', { scanId: id, teamId: team.id, soort: 'post', checkpointId: cp.id, resultaat }, nu);

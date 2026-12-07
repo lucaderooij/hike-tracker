@@ -10,6 +10,8 @@
 import { clockState } from '../logic/clock.js';
 import { normaliseerPost } from '../logic/post.js';
 import { maakAanwezigheid, AANWEZIG } from '../logic/postAanwezig.js';
+import { M1 } from '../logic/voorstellen.js';
+const VERS_FIX_MS = 120_000;
 import { postStanden } from '../logic/postStand.js';
 import { haversineM } from '../geo/geo.js';
 import { teamVoortgang, controleerVerplicht, verplichtePosten } from './postVerplicht.js';
@@ -121,10 +123,17 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
       else if (!inst.start[START_REGEL[reden]]) waarom = 'regel_uit';
       else if (status !== 'running') waarom = 'klok_loopt_niet';
       else if (AUTO.has(reden) && hadAuto(hike.id, team.id, cp.id)) waarom = 'al_gepauzeerd';
+      // Uitspraak R7: QR-scan terwijl een verse fix (≤ 2 min) duidelijk buiten de post ligt (> straalM + EXTRA_WEG_M) → geen
+      // pauze (anders eindigt hij nooit), wel een bezoek. Geen verse fix (telefoon zonder GPS, B2) → pauze zoals altijd.
+      else if (reden === 'qr') {
+        const f = repo.lastFix(team.id);
+        if (f && t - f.ts <= VERS_FIX_MS && f.ts <= t + 60_000 && (f.accuracy ?? 0) <= M1.MAX_ACC_M
+          && haversineM(f, cp) > inst.straalM + AANWEZIG.EXTRA_WEG_M) waarom = 'ver_weg';
+      }
       const open = isOpen(hike.id, team.id, cp.id);
       // Fixronde 1: leiding meldt alleen echt aan (pauze gestart, of bezoek bevestigd bij een post zonder pauze); een geweigerde
       // leidingstart schrijft niets. GPS en QR zijn echte waarnemingen: die tellen altijd als bezoek.
-      if (reden === 'leiding' && waarom === 'geen_pauze') {
+      if ((reden === 'leiding' && waarom === 'geen_pauze') || waarom === 'ver_weg') {
         if (!open) {
           insertBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'aan', reden, at: t, by });
           insertBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'af', reden, at: t, by });
@@ -146,6 +155,8 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
       realtime?.emitProgress?.(hike.id, { teamId: team.id, ...teamVoortgang(repo, team, cps) });
       controleerVerplicht({ repo, realtime, teamId: team.id, t });
     }
+    // Uitspraak R7: een pauze door QR of leiding zet de aanwezigheid op 'bij', zodat weglopen (GPS) hem kan beëindigen.
+    if (uit.gepauzeerd && reden !== 'gps') aanwezigVoor(team.id, cp, inst).m.zetBij(at);
     if (uit.gepauzeerd) {
       clock = clockState(repo.listClockEvents(team.id), t);
       realtime?.emitClock(hike.id, team.id, clock);
@@ -231,15 +242,20 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
    * Na het opslaan van fixes (tracking, dezelfde fixes als het live volgen): aanwezigheid per post bijwerken.
    * 'aangekomen' → start (reden 'gps', teruggezet moment); 'weg' → einde (reden 'weg') of alleen een afmelding.
    */
+  const aanwezigVoor = (teamId, cp, inst = instVan(cp)) => {
+    const sleutel = `${teamId}:${cp.id}`;
+    const plek = `${cp.lat}:${cp.lon}:${inst.straalM}`;
+    let a = aanwezig.get(sleutel);
+    if (!a || a.plek !== plek) { a = { plek, m: maakAanwezigheid({ post: { lat: cp.lat, lon: cp.lon, straalM: inst.straalM } }), twijfel: false }; aanwezig.set(sleutel, a); }
+    return a;
+  };
+
   function verwerkFixes(team, hike, fixes) {
     if (!fixes?.length || hike?.status !== 'active') return;
     const posten = repo.listCheckpoints(hike.id).filter((c) => c.post);
     for (const cp of posten) {
       const inst = instVan(cp);
-      const sleutel = `${team.id}:${cp.id}`;
-      const plek = `${cp.lat}:${cp.lon}:${inst.straalM}`;
-      let a = aanwezig.get(sleutel);
-      if (!a || a.plek !== plek) { a = { plek, m: maakAanwezigheid({ post: { lat: cp.lat, lon: cp.lon, straalM: inst.straalM } }), twijfel: false }; aanwezig.set(sleutel, a); }
+      const a = aanwezigVoor(team.id, cp, inst);
       for (const f of fixes) {
         const ev = a.m.stap(f);
         if (ev?.soort === 'aangekomen') { a.twijfel = false; start(team.id, cp.id, { reden: 'gps', at: ev.at }, 'gps'); continue; }

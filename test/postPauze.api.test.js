@@ -134,3 +134,12 @@ test('fixronde 1: postscan vóór de klokstart → bezoek, met de tekst dat de k
   assert.equal(r.body.resultaat, 'post_niet_gestart'); assert.equal(r.body.tekst, 'Post 1 is gescand. Jullie klok is nog niet gestart.');
   assert.equal(repo.listClockEvents(teamId).length, 0);
 }, { start: false }));
+
+test('R7: late QR-scan ver van de post → post_bezocht met "klok loopt door", geen pauze', () => metServer(async ({ req, repo, clock, teamId, ta, code }) => {
+  const f = { lat: POST.lat + 400 / 111_195, lon: POST.lon, accuracy: 5, ts: clock.t - 20_000 };
+  assert.equal((await req('POST', '/api/locations', { fixes: [f] }, ta)).status, 200);
+  const r = await scanPost(req, code, ta);
+  assert.equal(r.body.resultaat, 'post_bezocht'); assert.equal(r.body.tekst, 'Post 1 is geregistreerd. Jullie klok loopt door.');
+  assert.equal(r.body.klok.status, 'running');
+  assert.equal(repo.listClockEvents(teamId).at(-1).type, 'start');
+}));
