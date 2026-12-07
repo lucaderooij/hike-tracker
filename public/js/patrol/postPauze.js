@@ -53,6 +53,13 @@ export function verwerkPostPauze(p) {
       }
       // Klok gestopt (finish, hike afgerond): geen "De klok loopt weer."; het finishscherm legt het uit.
       if (p.reden === 'klok') return { melding: null, twijfel: null, plus: null };
+      // Eindreview M-d: ook een ander teruggezet einde (maximale tijd, leiding) altijd uitleggen.
+      if (isTeruggezet(p)) {
+        const diff = p.bevestigdOp - p.at, min = Math.round(diff / 60000), van = tijdHM(p.at);
+        const toen = p.reden === 'max' ? `toen de maximale pauzetijd bij post ${naam} voorbij was` : `toen de pauze bij post ${naam} eindigde`;
+        const wat = min <= 1 ? `De minuut sinds ${van} telt mee.` : `De ${min} minuten sinds ${van} tellen mee.`;
+        return { melding: { tekst: `De klok loopt weer sinds ${van}, ${toen}. ${wat}` }, twijfel: null, plus: `+${mss(diff)} (sinds ${van})` };
+      }
       return { melding: { tekst: 'De klok loopt weer.' }, twijfel: null, plus: null };
     }
     case 'vertrek_twijfel':

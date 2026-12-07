@@ -74,6 +74,7 @@ test('postlogboek: elke aan- en afmelding met tijd en reden, nieuwste bovenaan, 
   assert.equal(logboekRegels(data.logboek, naam, tijd)[0], '14:12 Patrouille Vos aangemeld (leiding: Anna)');
   assert.equal(postBezoekRegel({ soort: 'af', reden: 'klok', at: om(15, 0), by: 'klok' }, 'Patrouille Uil', tijd), '15:00 Patrouille Uil afgemeld (klok gestopt)');
   assert.equal(postBezoekRegel({ soort: 'aan', reden: 'qr', at: om(15, 0), by: null }, 'Patrouille Uil', tijd), '15:00 Patrouille Uil aangemeld (QR)');
+  assert.equal(postBezoekRegel({ soort: 'aan', reden: 'qr', at: om(15, 0), by: null, opAfstandM: 400 }, 'Patrouille Uil', tijd), '15:00 Patrouille Uil aangemeld (QR, op afstand, ± 400 m)');
 });
 
 test('paneel: label "Pauze bij post …" en melding na 30 min', () => {
@@ -90,7 +91,7 @@ test('leiding.html en sw: postscherm in de shell', () => {
   assert.ok(read('leiding.html').includes('id="postscherm"'));
   const sw = read('sw.js');
   assert.ok(sw.includes("'/js/leiding/postscherm.js'"));
-  assert.match(sw, /ht-shell-v69/);
+  assert.match(sw, /ht-shell-v70/);
 });
 
 // Fixronde 1 (Q4, J12)

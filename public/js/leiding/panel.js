@@ -833,6 +833,7 @@ export function createPanel(els, hub, api) {
   hub.on('alertDismissed', (m) => removeAlert(m.id));
   hub.on('powerup', (m) => { dirty.add(m.teamId); });
   hub.on('postPauze', (m) => { dirty.add(m.teamId); });
+  hub.on('postStand', (ids) => { for (const id of ids) dirty.add(id); scheduleRanking(); }); // Eindreview I2: lichte herlaad
 
   // Zware updates gedrosseld: hooguit elke 500 ms alleen de gewijzigde kaarten.
   setInterval(() => {

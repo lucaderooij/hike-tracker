@@ -135,7 +135,10 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
           insertBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'aan', reden, at: t, by });
           insertBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'af', reden, at: t, by });
         }
-        uit = { ok: true, gepauzeerd: false, bezocht: true, reden: waarom }; return;
+        uit = { ok: true, gepauzeerd: false, bezocht: true, reden: waarom };
+        // Eindreview I3: afstand meegeven, zodat de scan als "scan op afstand" bij leiding komt.
+        if (waarom === 'ver_weg') { const f = fixVoor(team.id, t, pos); if (f) uit.afstandM = Math.round(haversineM(f, cp)); }
+        return;
       }
       if (!open && waarom !== 'al_op_pauze' && (!waarom || reden !== 'leiding')) {
         insertBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'aan', reden, at: waarom ? (atIn ?? t) : at, by });
@@ -245,8 +248,9 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
    * (LOOP_MS = 1,5 m/s: stevig doorlopen; zo krijgt een patrouille die net is aangekomen met een oude fix toch zijn pauze).
    * Zonder bruikbare accuracy: niet duidelijk buiten.
    */
+  const fixVoor = (teamId, t, pos) => (pos && Number.isFinite(pos.lat) && Number.isFinite(pos.lon) ? { ...pos, ts: t } : repo.lastFix(teamId));
   function duidelijkBuiten(teamId, cp, inst, t, pos) {
-    const f = pos && Number.isFinite(pos.lat) && Number.isFinite(pos.lon) ? { ...pos, ts: t } : repo.lastFix(teamId);
+    const f = fixVoor(teamId, t, pos);
     if (!f || typeof f.accuracy !== 'number' || f.accuracy > M1.MAX_ACC_M || t - f.ts > VERS_FIX_MS) return false;
     const marge = f.accuracy + LOOP_MS * Math.max(0, t - f.ts) / 1000;
     return haversineM(f, cp) - marge > inst.straalM + AANWEZIG.EXTRA_WEG_M;
@@ -348,7 +352,10 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
     const inst = instVan(cp);
     const fix = (fixes ?? repo.lastFixesByLeiding(hike.id)).find((f) => f.leidingName === naam);
     const afstandM = fix ? Math.round(haversineM(fix, cp)) : null;
-    const oud = !fix || t - fix.ts > BEDIEN_LOCATIE_MAX_MS;
+    // Eindreview M-a: leeftijd vanaf ontvangst door de server (marge 15 s), zodat een telefoon met een achterlopende klok niet
+    // altijd 'te oud' is. Een fix die de server echt lang geleden ontving blijft te oud.
+    const sinds = fix ? Math.max(fix.ts, (fix.receivedAt ?? fix.ts) - 15_000) : null;
+    const oud = !fix || t - sinds > BEDIEN_LOCATIE_MAX_MS;
     return { ok: !inst.alleenOpLocatie || (!oud && haversineM(fix, cp) <= inst.bedienAfstandM), afstandM, oud };
   }
 
@@ -363,10 +370,11 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
     const teams = repo.actieveTeams(hike.id);
     const bez = repo.listPostBezoeken(hike.id);
     const hits = new Map(teams.map((tm) => [tm.id, repo.listHits(tm.id)]));
+    const overrides = new Map(teams.map((tm) => [tm.id, repo.listOverrides(tm.id)]));
     const pauzeCp = new Map(teams.map((tm) => [tm.id, postPauzeUitKlok(repo.listClockEvents(tm.id), t)?.checkpointId ?? null]));
     const fixes = repo.lastFixesByLeiding(hike.id);
     for (const cp of posten) {
-      const st = postStanden({ cp, teams, bezoeken: bez, hits, pauzeCp, t });
+      const st = postStanden({ cp, teams, bezoeken: bez, hits, pauzeCp, overrides, t });
       for (const tm of teams) {
         if (st.get(tm.id).stand !== 'nu_hier' || uit.has(tm.id)) continue;
         uit.set(tm.id, { checkpointId: cp.id, postLabel: postLabel(cp), pauze: pauzeCp.get(tm.id) === cp.id, bedienen: bedienStand(hike, cp, naam, t, fixes) });
@@ -384,16 +392,22 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
     const teams = repo.actieveTeams(hike.id);
     const bez = repo.listPostBezoeken(hike.id);
     const hits = new Map(teams.map((tm) => [tm.id, repo.listHits(tm.id)]));
+    const overrides = new Map(teams.map((tm) => [tm.id, repo.listOverrides(tm.id)]));
     const klok = new Map(teams.map((tm) => [tm.id, repo.listClockEvents(tm.id)]));
     const pauzeCp = new Map(teams.map((tm) => [tm.id, postPauzeUitKlok(klok.get(tm.id), t)?.checkpointId ?? null]));
-    const standen = postStanden({ cp, teams, bezoeken: bez, hits, pauzeCp, t });
+    const standen = postStanden({ cp, teams, bezoeken: bez, hits, pauzeCp, overrides, t });
     const patrouilles = teams.map((tm) => {
       const f = repo.lastFix(tm.id);
       return { id: tm.id, name: tm.name, color: tm.color, ...standen.get(tm.id), pauze: pauzeCp.get(tm.id) === cp.id,
         klok: clockState(klok.get(tm.id), t).status, afstandM: f ? Math.round(haversineM(f, cp)) : null, fixAt: f?.ts ?? null };
     });
+    // Eindreview I3: een QR-bezoek met een scan op afstand krijgt de afstand mee ("op afstand, ± N m" in het logboek).
+    const verScans = repo.listScans(hike.id).filter((x) => x.soort === 'post' && x.melding === 'afstand');
     const logboek = bez.filter((b) => b.checkpointId === cp.id).reverse()
-      .map(({ id, teamId, soort, reden, at, by }) => ({ id, teamId, soort, reden, at, by }));
+      .map(({ id, teamId, soort, reden, at, by }) => {
+        const sc = reden === 'qr' && soort === 'aan' ? verScans.find((x) => x.teamId === teamId && Math.abs(x.at - at) <= 5000) : null;
+        return { id, teamId, soort, reden, at, by, ...(sc ? { opAfstandM: sc.afstandM } : {}) };
+      });
     return { post: { id: cp.id, seq: cp.seq, lat: cp.lat, lon: cp.lon, naam: postNaamVan(cp), label: postLabel(cp), instellingen: instVan(cp) },
       patrouilles, logboek, bedienen: bedienStand(hike, cp, naam, t), serverNow: t };
   }

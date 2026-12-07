@@ -62,14 +62,20 @@ test('Q10: alleen op de post — geen locatie, te oud of te ver → 403; dichtbi
     assert.equal(geen.status, 403); assert.equal(geen.body.error, 'Je bent niet bij deze post');
     await plaats(anna, { lat: POST.lat + 0.01, lon: POST.lon }); // ± 1100 m
     assert.equal((await pauze(teamA, 'start')).status, 403);
-    await plaats(anna, POST, clock.t - 3 * 60_000); // dichtbij maar ouder dan 2 min
-    clock.t += 1000;
+    await plaats(anna, POST); // dichtbij, maar 3 min geleden ontvangen → te oud
+    clock.t += 3 * 60_000;
     assert.equal((await pauze(teamA, 'start')).status, 403);
     await plaats(anna, { lat: POST.lat + 0.0005, lon: POST.lon }); // ± 55 m
     assert.equal((await pauze(teamA, 'start')).status, 200);
     clock.t += 3 * 60_000; // locatie nu te oud: ook Verder geweigerd
     assert.equal((await pauze(teamA, 'einde')).status, 403);
     assert.equal((await req('GET', `/api/hikes/${hikeId}/posten/${cp.id}`, undefined, anna)).status, 200);
+  }, { inst: { pauze: true, alleenOpLocatie: true, bedienAfstandM: 100 } }));
+
+test('eindreview M-a: telefoon met een klok die 3 min achterloopt → leeftijd telt vanaf ontvangst, bedienen werkt', () =>
+  metServer(async ({ clock, teamA, anna, plaats, pauze }) => {
+    await plaats(anna, POST, clock.t - 3 * 60_000);
+    assert.equal((await pauze(teamA, 'start')).status, 200);
   }, { inst: { pauze: true, alleenOpLocatie: true, bedienAfstandM: 100 } }));
 
 test('Q10: schakelaar uit → werkt overal, ook zonder locatie', () => metServer(async ({ teamA, pauze }) => {

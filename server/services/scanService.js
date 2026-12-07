@@ -13,6 +13,8 @@ export const ONGELDIG_MSG = 'Deze code is niet geldig.';
 const QR_UIT_MSG = 'Scannen met QR staat uit voor deze hike.';
 const pt = (p) => (Array.isArray(p) ? { lat: p[0], lon: p[1] } : p);
 const getal = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+// Eindreview M-b: een negatieve nauwkeurigheid is ongeldig (telt als 'geen').
+const nauwk = (v) => { const n = getal(v); return n != null && n >= 0 ? n : null; };
 
 const TEKST = {
   gestart: () => 'Gestart! De klok loopt.',
@@ -57,22 +59,25 @@ export function createScanService(deps) {
     if (r.team.hikeId !== hikeId) fail(403, ONGELDIG_MSG);
     const team = r.team, naam = postNaamVan(cp);
     const al = deps.postPauze?.status(team.id, nu);
-    let resultaat, at = nu, verWeg = false;
+    let resultaat, at = nu, verWeg = false, afstandM = null;
     if (al?.checkpointId === cp.id) resultaat = 'post_al_pauze';
     else {
-      const lat = getal(body.lat), lon = getal(body.lon), acc = getal(body.accuracy);
+      const lat = getal(body.lat), lon = getal(body.lon), acc = nauwk(body.accuracy);
       const pos = lat != null && lon != null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && acc != null ? { lat, lon, accuracy: acc } : null;
       const s = deps.postPauze?.start(team.id, cp.id, { reden: 'qr', pos }, 'qr');
       resultaat = s?.gepauzeerd ? 'post_pauze' : s?.klok === 'not_started' ? 'post_niet_gestart' : 'post_bezocht';
-      if (s?.reden === 'ver_weg') verWeg = true;
+      if (pos) afstandM = Math.round(haversineM(pos, cp));
+      if (s?.reden === 'ver_weg') { verWeg = true; afstandM = s.afstandM ?? afstandM; }
       if (s?.gepauzeerd) at = s.at;
     }
+    // Eindreview I3: een post-scan duidelijk buiten de post telt als bezoek, maar leiding krijgt "scan op afstand" (zoals start/finish).
+    const melding = verWeg ? 'afstand' : null;
     const tekst = { post_pauze: `Pauze bij ${naam}. De klok staat stil.`, post_al_pauze: `De klok staat al stil bij ${naam}.`,
       post_bezocht: verWeg ? `${naam} is geregistreerd. Jullie klok loopt door.` : `${naam} is gescand.`, post_niet_gestart: `${naam} is gescand. Jullie klok is nog niet gestart.` }[resultaat];
     const id = repo.insertScan({ hikeId, teamId: team.id, soort: 'post', resultaat, door: 'patrouille', lat: getal(body.lat),
-      lon: getal(body.lon), accuracy: getal(body.accuracy), afstandM: null, melding: null, at: nu });
-    repo.log(hikeId, 'qr', 'scan', { scanId: id, teamId: team.id, soort: 'post', checkpointId: cp.id, resultaat }, nu);
-    realtime?.emitScan?.(hikeId, { teamId: team.id, resultaat, melding: null, at: nu });
+      lon: getal(body.lon), accuracy: nauwk(body.accuracy), afstandM, melding, at: nu });
+    repo.log(hikeId, 'qr', 'scan', { scanId: id, teamId: team.id, soort: 'post', checkpointId: cp.id, resultaat, melding }, nu);
+    realtime?.emitScan?.(hikeId, { teamId: team.id, resultaat, melding, at: nu });
     return { resultaat, tekst, at, klok: clockState(repo.listClockEvents(team.id), now()), gpsControle: false };
   }
 
@@ -131,7 +136,7 @@ export function createScanService(deps) {
       const hits = repo.listHits(team.id).filter((h) => startEv && h.at >= startEv.at).length
         + repo.listOverrides(team.id).filter((o) => o.status === 'hit' && startEv && o.at >= startEv.at).length;
       // Locatie: van de scanpagina, anders de laatste fix van de patrouille van ≤ 2 min oud.
-      let lat = getal(body.lat), lon = getal(body.lon), accuracy = getal(body.accuracy);
+      let lat = getal(body.lat), lon = getal(body.lon), accuracy = nauwk(body.accuracy);
       if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
         const f = repo.lastFix(team.id);
         const vers = f && nu - f.ts <= LAATSTE_FIX_MS;

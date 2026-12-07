@@ -42,3 +42,14 @@ test('checkpoint van de post gehaald zonder bezoek → Geweest', () => {
   const s = stand({ hits: new Map([[1, [{ checkpointSeq: 2, at: 50 * M }]]]) });
   assert.deepEqual(s, { stand: 'geweest', sinds: null, tijd: 50 * M });
 });
+
+test('eindreview M-e: override "Post bezocht" (hit) → Geweest; override afgewezen → Nog niet geweest (zoals bezochtOp)', () => {
+  const hit = stand({ overrides: new Map([[1, [{ checkpointSeq: 2, status: 'hit', at: 90 * M }]]]) });
+  assert.equal(hit.stand, 'geweest'); assert.equal(hit.tijd, 90 * M);
+  const afg = stand({ bezoeken: [b(1, 10, 'aan', 80 * M), b(1, 10, 'af', 85 * M, 'weg')],
+    overrides: new Map([[1, [{ checkpointSeq: 2, status: 'rejected', at: 90 * M }]]]) });
+  assert.equal(afg.stand, 'nog_niet');
+  const pauze = stand({ pauzeCp: new Map([[1, 10]]), overrides: new Map([[1, [{ checkpointSeq: 2, status: 'rejected', at: 90 * M }]]]) });
+  assert.equal(pauze.stand, 'nu_hier');
+  assert.equal(stand({ overrides: new Map([[1, [{ checkpointSeq: 5, status: 'hit', at: 90 * M }]]]) }).stand, 'nog_niet');
+});

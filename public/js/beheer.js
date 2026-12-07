@@ -107,6 +107,8 @@ async function showList() {
 /* ---------------- detail ---------------- */
 let state = null; // {hike, checkpoints, teams}
 let map, routeLine, cpLayer;
+// Eindreview I4: breedte van de inhoud = kaart − zoomknoppen (60) − rechts (12) − randen van de pop-up (± 50); hooguit 300 (Leaflet).
+const popupBreedte = () => Math.max(160, Math.min(300, (map?.getSize().x ?? 400) - 122));
 let reloadSeq = 0, dragging = false, pendingRender = false, computing = false;
 const dirty = new Set(); // formulieren met onopgeslagen wijzigingen
 
@@ -504,7 +506,9 @@ function renderMap() {
       });
       box.append(del);
     }
-    m.bindPopup(box);
+    // Eindreview I4: pop-up past binnen een smalle kaart (375 px) en blijft rechts van de zoomknoppen.
+    m.bindPopup(box, { maxWidth: popupBreedte(), minWidth: 0, autoPanPaddingTopLeft: [60, 16], autoPanPaddingBottomRight: [12, 16] });
+    m.on('popupopen', (e) => { const b = popupBreedte(); if (e.popup.options.maxWidth !== b) { e.popup.options.maxWidth = b; e.popup.update(); } });
     if (cp.techniqueLabel) m.bindTooltip(alsTekst(cp.techniqueLabel), { permanent: true, direction: 'top', offset: [0, -16], className: 'cp-techniek' });
     m.on('dragstart', () => { dragging = true; });
     m.on('dragend', async () => {

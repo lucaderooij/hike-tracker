@@ -143,3 +143,39 @@ test('R7: late QR-scan ver van de post → post_bezocht met "klok loopt door", g
   assert.equal(r.body.klok.status, 'running');
   assert.equal(repo.listClockEvents(teamId).at(-1).type, 'start');
 }));
+
+test('eindreview I3: post-scan ver weg → scan met afstand + melding "afstand", emit naar leiding, logboek "op afstand"', () => metServer(async ({ req, repo, clock, hikeId, cp, teamId, anna, ta, code, sock }) => {
+  const sl = await sock(anna); const scans = []; sl.on('scan', (m) => scans.push(m));
+  const pos = { lat: POST.lat + 400 / 111_195, lon: POST.lon, accuracy: 5 };
+  const r = await req('POST', '/api/scan', { h: Number(code.h), s: 'post', k: code.k, cp: Number(code.cp), ...pos }, ta);
+  assert.equal(r.body.resultaat, 'post_bezocht');
+  const sc = repo.listScans(hikeId).at(-1);
+  assert.equal(sc.melding, 'afstand'); assert.ok(Math.abs(sc.afstandM - 400) <= 2, String(sc.afstandM));
+  await wacht(100);
+  assert.equal(scans.at(-1)?.melding, 'afstand');
+  const o = (await req('GET', `/api/hikes/${hikeId}/posten/${cp.id}`, undefined, anna)).body;
+  const aan = o.logboek.find((b) => b.soort === 'aan' && b.teamId === teamId);
+  assert.ok(Math.abs(aan.opAfstandM - 400) <= 2, JSON.stringify(o.logboek));
+}));
+
+test('eindreview I3: post-scan vlakbij → geen melding, afstand wel bewaard; zonder fix en via laatste fix ver weg ook afstand', () => metServer(async ({ req, repo, clock, hikeId, ta, code }) => {
+  const r = await req('POST', '/api/scan', { h: Number(code.h), s: 'post', k: code.k, cp: Number(code.cp), lat: POST.lat + 10 / 111_195, lon: POST.lon, accuracy: 5 }, ta);
+  assert.equal(r.body.resultaat, 'post_pauze');
+  const sc = repo.listScans(hikeId).at(-1);
+  assert.equal(sc.melding, null); assert.equal(sc.afstandM, 10);
+}));
+
+test('eindreview I3: ver weg via de laatste GPS-fix (scan zonder positie) → melding afstand', () => metServer(async ({ req, repo, clock, hikeId, ta, code }) => {
+  const f = { lat: POST.lat + 400 / 111_195, lon: POST.lon, accuracy: 5, ts: clock.t - 20_000 };
+  assert.equal((await req('POST', '/api/locations', { fixes: [f] }, ta)).status, 200);
+  await scanPost(req, code, ta);
+  const sc = repo.listScans(hikeId).at(-1);
+  assert.equal(sc.melding, 'afstand'); assert.ok(sc.afstandM >= 398);
+}));
+
+test('eindreview M-b: negatieve nauwkeurigheid telt niet als positie', () => metServer(async ({ req, repo, hikeId, ta, code }) => {
+  const r = await req('POST', '/api/scan', { h: Number(code.h), s: 'post', k: code.k, cp: Number(code.cp), lat: POST.lat + 400 / 111_195, lon: POST.lon, accuracy: -5 }, ta);
+  assert.equal(r.body.resultaat, 'post_pauze');
+  const sc = repo.listScans(hikeId).at(-1);
+  assert.equal(sc.accuracy, null); assert.equal(sc.afstandM, null);
+}));

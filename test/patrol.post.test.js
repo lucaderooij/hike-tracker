@@ -68,3 +68,11 @@ test('fix: einde door gestopte klok → geen melding "De klok loopt weer."', () 
   const r = verwerkPostPauze({ status: 'uit', reden: 'klok', postNaam: 'Molen', postLabel: 'Molen', at: op(14, 0), bevestigdOp: op(14, 0) });
   assert.equal(r.melding, null);
 });
+
+test('eindreview M-d: einde teruggezet om een andere reden (maximale tijd, leiding) → altijd uitleg met de tijd en de minuten', () => {
+  const r = verwerkPostPauze({ status: 'uit', reden: 'max', postNaam: 'Molen', at: op(14, 9), bevestigdOp: op(14, 11, 0) });
+  assert.equal(r.melding.tekst, 'De klok loopt weer sinds 14:09, toen de maximale pauzetijd bij post Molen voorbij was. De 2 minuten sinds 14:09 tellen mee.');
+  assert.equal(r.plus, '+2:00 (sinds 14:09)');
+  const l = verwerkPostPauze({ status: 'uit', reden: 'leiding', postNaam: 'Molen', at: op(14, 9), bevestigdOp: op(14, 9, 30) });
+  assert.equal(l.melding.tekst, 'De klok loopt weer sinds 14:09, toen de pauze bij post Molen eindigde. De minuut sinds 14:09 telt mee.');
+});

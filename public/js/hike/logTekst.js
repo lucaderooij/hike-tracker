@@ -19,8 +19,9 @@ export const postReden = (reden, door) => (reden === 'leiding' && door && !/^(po
 /** Fixronde 1 (J12): "Pauze bij posten: 7 min" (hele minuten, afgerond zoals de CSV); leeg zonder pauze. */
 export const pauzeBijPostenTekst = (ms) => (ms > 0 ? `Pauze bij posten: ${Math.round(ms / 60_000)} min` : '');
 /** Ronde 6 Taak 7 (J16): regel in het postlogboek, bv. "14:02 Patrouille Uil aangemeld (GPS)". tijd(at) → "14:02". */
+// Eindreview I3: een QR-scan duidelijk buiten de post → "(QR, op afstand, ± 400 m)".
 export const postBezoekRegel = (b, naam, tijd) =>
-  `${tijd(b.at)} ${naam} ${b.soort === 'aan' ? 'aangemeld' : 'afgemeld'} (${postReden(b.reden, b.by)})`;
+  `${tijd(b.at)} ${naam} ${b.soort === 'aan' ? 'aangemeld' : 'afgemeld'} (${postReden(b.reden, b.by)}${b.opAfstandM != null ? `, op afstand, ± ${b.opAfstandM} m` : ''})`;
 const patrouilles = (n) => (n === 1 ? '1 patrouille' : `${n ?? '?'} patrouilles`);
 
 /** Leesbare Nederlandse omschrijving van een actielog-regel; teamName(id) geeft de weergavenaam of null. */

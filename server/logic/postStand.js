@@ -9,9 +9,12 @@ export const NU_HIER_MAX_MIN = 20;
 
 /**
  * cp {id, seq}; teams [{id}]; bezoeken: alle post_bezoeken van de hike (oplopend); hits: Map teamId → [{checkpointSeq, at}];
- * pauzeCp: Map teamId → checkpointId van de lopende postpauze. → Map teamId → { stand, sinds, tijd }.
+ * pauzeCp: Map teamId → checkpointId van de lopende postpauze; overrides: Map teamId → [{checkpointSeq, status, at}].
+ * → Map teamId → { stand, sinds, tijd }.
+ * Eindreview M-e: overrides zoals bezochtOp (postVerplicht.js): 'hit' ("Post bezocht") telt als Geweest, een andere status als
+ * Nog niet geweest. Alleen een lopende pauze bij deze post blijft "Nu hier" (de patrouille staat er echt).
  */
-export function postStanden({ cp, teams, bezoeken, hits, pauzeCp, t }) {
+export function postStanden({ cp, teams, bezoeken, hits, pauzeCp, overrides = new Map(), t }) {
   const uit = new Map();
   for (const team of teams) {
     const eigen = bezoeken.filter((b) => b.teamId === team.id);
@@ -31,6 +34,11 @@ export function postStanden({ cp, teams, bezoeken, hits, pauzeCp, t }) {
     else {
       const hit = th.find((h) => h.checkpointSeq === cp.seq);
       if (hit) { stand = 'geweest'; tijd = hit.at; }
+    }
+    const ov = (overrides.get(team.id) ?? []).find((o) => o.checkpointSeq === cp.seq);
+    if (ov && pauze !== cp.id) {
+      if (ov.status !== 'hit') { stand = 'nog_niet'; sinds = null; tijd = null; }
+      else if (stand === 'nog_niet') { stand = 'geweest'; tijd = ov.at; }
     }
     uit.set(team.id, { stand, sinds, tijd });
   }

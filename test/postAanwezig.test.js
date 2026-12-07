@@ -60,3 +60,19 @@ test('fixes zonder bruikbare nauwkeurigheid of terug in de tijd tellen niet', ()
   assert.equal(a.stap({ lat: post.lat, lon: post.lon, accuracy: 5, ts: 5000 }).soort, 'aangekomen');
   assert.equal(a.toestand, 'bij');
 });
+
+test('I1: QR-pauze (zetBij), patrouille staat 10 min op 38 m (in de band R..R+10) en loopt weg → weg.at bij het vertrek, niet bij de scan', () => {
+  const a = maakAanwezigheid({ post });
+  const t0 = 1_000_000;
+  a.zetBij(t0);
+  const k = Math.cos((post.lat * Math.PI) / 180), M = 111_195;
+  const op = (m, ts) => ({ lat: post.lat, lon: post.lon + m / (k * M), accuracy: 8, ts });
+  const e = [];
+  let ts = t0;
+  for (; ts <= t0 + 600_000; ts += 5000) { const r = a.stap(op(38, ts)); if (r) e.push(r); }
+  const vertrek = ts;
+  for (let m = 38; m < 300; m += 6.5, ts += 5000) { const r = a.stap(op(m, ts)); if (r) e.push(r); }
+  assert.equal(soorten(e), 'weg');
+  assert.ok(e[0].at >= vertrek - 30_000, `weg.at − scan = ${(e[0].at - t0) / 1000} s, vertrek op ${(vertrek - t0) / 1000} s`);
+  assert.ok(e[0].at <= e[0].bevestigdOp);
+});

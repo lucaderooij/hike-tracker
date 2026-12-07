@@ -4,7 +4,8 @@
 //   aangekomen: kans ≥ 0,9 binnen straalM, twee fixes op rij. at = eerste fix van die reeks. Aanvulling (DECISIONS, Taak 4): de
 //               reeks wordt pas bevestigd als de geschatte snelheid in die reeks ergens ≤ STIL_MS is (de patrouille staat stil);
 //               zo telt langslopen binnen de straal (bv. op 20 m) niet als aankomen. at blijft de eerste fix van de reeks.
-//   weg:        kans ≤ 0,1 binnen straalM + 10 m, 60 s aan één stuk. at = laatste fix met de schatting nog binnen straalM.
+//   weg:        kans ≤ 0,1 binnen straalM + 10 m, 60 s aan één stuk. at = laatste fix met de schatting nog binnen straalM, of (eindreview
+//               I1) later: de laatste fix vóór de weg-reeks met kans > 0,1 binnen straalM + 10 m (wie in de band blijft staan, is er nog).
 // bevestigdOp = moment (ts van de fix) dat de regel het zeker wist. Een gat > M1.GAP_S zonder fixes start het filter opnieuw;
 // een gat zelf is nooit een reden voor "weg" (Q2: alleen fixes die ver weg liggen tellen).
 import { M1, Phi, kalmanVoorspel, kalmanBijwerk } from './voorstellen.js';
@@ -32,7 +33,7 @@ export function maakAanwezigheid({ post, P = M1, A = AANWEZIG }) {
   const xy = (lat, lon) => ({ x: (lon - post.lon) * k * M, y: (lat - post.lat) * M });
   let toestand = 'weg', fx = null, fy = null, tLaatst = null;
   let reeksStart = null, reeksN = 0, reeksStil = false, terugStart = null; // aankomen
-  let wegSinds = null, laatsteBinnen = null; // weggaan
+  let wegSinds = null, laatsteBinnen = null, laatsteRuim = null; // weggaan (laatsteRuim: eindreview I1)
   let laatste = null;
   let bijVanaf = -Infinity; // zetBij: fixes van vóór dit moment (wachtrij) tellen niet voor 'weg'
 
@@ -74,9 +75,9 @@ export function maakAanwezigheid({ post, P = M1, A = AANWEZIG }) {
       if (wegSinds == null) wegSinds = f.ts;
       if (f.ts - wegSinds >= A.WEG_S * 1000) {
         toestand = 'weg'; wegSinds = null; reeksN = 0; terugStart = null;
-        return { soort: 'weg', at: laatsteBinnen, bevestigdOp: f.ts };
+        return { soort: 'weg', at: Math.max(laatsteBinnen, laatsteRuim ?? -Infinity), bevestigdOp: f.ts };
       }
-    } else wegSinds = null;
+    } else { wegSinds = null; laatsteRuim = f.ts; } // eindreview I1: nog niet zeker weg (band R..R+10) → telt als 'bij'
     return null;
   }
   /**

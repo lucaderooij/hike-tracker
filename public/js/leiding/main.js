@@ -3,6 +3,7 @@ import { TEAM_COLORS, TEAM_ON, TEAM_NAME, KLEUR_VOLGORDE } from '../shared/color
 import { startSending, identityOf } from '../shared/geoSender.js';
 import { decorate } from '../shared/ui.js';
 import { toonMelding, maakHerhaalFilter } from '../shared/melding.js';
+import { maakPostHerlaad, pasPostVeldenToe, moetPostHerladen } from './postHerlaad.js';
 import { startTelefoonCheck, meldingTeksten, bouwChecklist, telefoonOntvangen } from '../shared/telefoonCheck.js';
 import { maakMenu } from '../shared/menu.js';
 import { promptContactIfMissing } from '../shared/contact.js';
@@ -448,15 +449,23 @@ hub.on('live', () => {
   if (postUitHash && hub.state) { openPost(postUitHash); postUitHash = null; }
 });
 // Fixronde 1 (Q4): na een aan-/afmelding of pauze /live opnieuw (gedrosseld) voor postHier en postPauzeMs op kaart en klassement.
-let postHerlaad = null;
-const postHerlaadLater = () => { clearTimeout(postHerlaad); postHerlaad = setTimeout(load, 2000); };
-socket.on('postBezoek', (m) => { hub.emit('postBezoek', m); postHerlaadLater(); });
+// Eindreview I2: alleen /live en alleen de postvelden bijwerken (zie postHerlaad.js).
+const postHerlaad = maakPostHerlaad({
+  haalLive: () => (hub.state ? apiFetch(`/api/hikes/${hub.state.hike.id}/live`) : null),
+  pasToe: (live) => {
+    if (!hub.state || live.hike?.id !== hub.state.hike.id) return;
+    const anders = pasPostVeldenToe(hub.state.teams, live.teams);
+    for (const t of anders) mapApi.updateTeam(t);
+    if (anders.length) hub.emit('postStand', anders.map((t) => t.id));
+  },
+});
+socket.on('postBezoek', (m) => { hub.emit('postBezoek', m); postHerlaad.later(); });
 socket.on('postPauze', (m) => {
   const t = hub.state?.teams.get(m.teamId);
   if (t && m.status === 'aan') t.postPauze = { checkpointId: m.checkpointId, postNaam: m.postNaam, postLabel: m.postLabel, sinds: m.at, eindigtOm: m.eindigtOm };
   else if (t && m.status === 'uit') t.postPauze = null;
   hub.emit('postPauze', m);
-  postHerlaadLater();
+  if (moetPostHerladen('postPauze', m)) postHerlaad.later();
 });
 
 for (const evt of ['alert', 'alertDismissed']) socket.on(evt, (msg) => { if (loading) pending.push([evt, msg]); else applyAlertEvent(evt, msg); hub.emit(evt, msg); });
