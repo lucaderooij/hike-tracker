@@ -49,6 +49,12 @@ try {
   const { verwerkt } = app.locals.deps.nauwkeurigheidKaart.inhalen();
   if (verwerkt) console.info(`Nauwkeurigheidskaart: ${verwerkt} hike(s) verwerkt in ${Date.now() - t0} ms`);
 } catch (e) { console.error(`Nauwkeurigheidskaart: inhalen mislukt (${e.message})`); }
+// Ronde 5 Taak 6: voorstel-runs die bij een herstart nog 'bezig' waren opnieuw rekenen (oude voorstellen eerst weg).
+try {
+  const t0 = Date.now();
+  const { verwerkt } = app.locals.deps.voorstelService.inhalen();
+  if (verwerkt) console.info(`Voorstellen: ${verwerkt} hike(s) verwerkt in ${Date.now() - t0} ms`);
+} catch (e) { console.error(`Voorstellen: inhalen mislukt (${e.message})`); }
 // Loop draait altijd; tick() doet niets zolang er geen actieve hike is.
 const alertLoop = createAlertLoop(app.locals.deps);
 httpServer.listen(config.port, () => {

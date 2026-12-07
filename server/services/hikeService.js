@@ -125,7 +125,7 @@ const cleanName = (v, msg, max = 80) => {
   return s;
 };
 
-export function createHikeService({ repo, now, realtime, walkGraph, nauwkeurigheidKaart, risico = null }) {
+export function createHikeService({ repo, now, realtime, walkGraph, nauwkeurigheidKaart, risico = null, voorstelService = null }) {
   const getHike = (id) => repo.getHike(Number(id)) ?? fail(404, 'Niet gevonden');
   const getTeam = (id) => repo.getTeam(Number(id)) ?? fail(404, 'Niet gevonden');
 
@@ -274,12 +274,15 @@ export function createHikeService({ repo, now, realtime, walkGraph, nauwkeurighe
         repo.setHikeStatus(hike.id, 'finished', at);
         repo.wisPersoonsgegevens(hike.id, { metLosseLeiding: true }); // F19: namen + telefoonnummers direct weg
         repo.log(hike.id, actor, 'finish', { stoppedTeams: stopped }, at);
+        // Ronde 5 Taak 6 (P9): voorstellen na de hike; de run staat al op 'bezig', zodat een herstart hem inhaalt.
+        repo.zetVoorstelRun(hike.id, { status: 'bezig', gestartOp: at });
       });
       realtime?.setActiveHike(null);
       realtime?.emitHike?.(hike.id, { id: hike.id, status: 'finished' });
       // Ronde 4 Taak 4: anonieme bijdrage aan de nauwkeurigheidskaart; een fout hier mag het afronden niet breken
       // (inhalen bij opstarten probeert het opnieuw).
       nauwkeurigheidKaart?.planVerwerking(hike.id); // ná het antwoord, met pauzes tussen de patrouilles
+      voorstelService?.planVerwerking(hike.id); // idem; het antwoord van finish wacht hier niet op
     },
 
     remove(id) {
@@ -288,6 +291,7 @@ export function createHikeService({ repo, now, realtime, walkGraph, nauwkeurighe
       repo.transaction(() => {
         // Ronde 4 Taak 4 fixronde 1: het id komt vrij (geen AUTOINCREMENT); de kaartbijdrage blijft (M5) onder een negatief id.
         repo.nkHernummer(hike.id);
+        repo.deleteVoorstelRun(hike.id); // Ronde 5 Taak 6: geen foreign key (id wordt hergebruikt)
         repo.deleteHike(hike.id); // action_log cascadeert mee; loggen heeft hier geen zin
       });
     },

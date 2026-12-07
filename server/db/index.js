@@ -121,6 +121,46 @@ const MIGRATIONS = [
   // Ronde 5 Taak 5 (I6): risicoklasse per checkpoint en de redenen (JSON).
   addColumn('checkpoints', 'risico', 'TEXT NULL'),
   addColumn('checkpoints', 'risico_redenen', 'TEXT NULL'),
+  // Ronde 5 Taak 6 (I10, P9–P11): voorstellen na de hike. hits.bron: null = live, 'voorstel', 'wegennet'.
+  addColumn('hits', 'bron', 'TEXT NULL'),
+  (db) => db.exec(`CREATE TABLE IF NOT EXISTS voorstellen (
+    id INTEGER PRIMARY KEY,
+    hike_id INTEGER NOT NULL REFERENCES hikes(id) ON DELETE CASCADE,
+    team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    checkpoint_seq INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    kans REAL NOT NULL,
+    afstand_m REAL,
+    locaties INTEGER,
+    methode TEXT NOT NULL DEFAULT 'm1',
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','akkoord','geweigerd')),
+    beslist_door TEXT,
+    beslist_op INTEGER,
+    UNIQUE (team_id, checkpoint_seq, methode)
+  );
+  CREATE INDEX IF NOT EXISTS voorstellen_hike ON voorstellen(hike_id, team_id, checkpoint_seq);
+  CREATE TABLE IF NOT EXISTS voorstel_zonder (
+    hike_id INTEGER NOT NULL REFERENCES hikes(id) ON DELETE CASCADE,
+    team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    checkpoint_seq INTEGER NOT NULL,
+    reden TEXT NOT NULL,
+    dichtstbij_m REAL,
+    PRIMARY KEY (team_id, checkpoint_seq)
+  );`),
+  // voorstel_run zonder foreign key (zoals nk_hike); hikeService.remove ruimt de rij op. P11: bestaat de tabel nog niet,
+  // dan krijgen alle al afgeronde hikes 'overgeslagen' (eenmalig: alleen als de tabel in deze stap wordt aangemaakt).
+  (db) => {
+    const bestond = !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'voorstel_run'").get();
+    db.exec(`CREATE TABLE IF NOT EXISTS voorstel_run (
+      hike_id INTEGER PRIMARY KEY,
+      status TEXT NOT NULL CHECK (status IN ('bezig','klaar','overgeslagen','fout')),
+      gestart_op INTEGER,
+      klaar_op INTEGER,
+      ms INTEGER,
+      fout TEXT
+    );`);
+    if (!bestond) db.exec("INSERT OR IGNORE INTO voorstel_run (hike_id, status) SELECT id, 'overgeslagen' FROM hikes WHERE status = 'finished'");
+  },
 ];
 
 const NIEUWE_KLEUREN = "CHECK (color IN ('rood','geel','blauw','groen','oranje','paars','geen'))";

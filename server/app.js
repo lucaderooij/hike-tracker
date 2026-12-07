@@ -22,6 +22,8 @@ import { scanRouter } from './routes/scan.js';
 import { nauwkeurigheidRouter } from './routes/nauwkeurigheid.js';
 import { createNauwkeurigheidKaart } from './services/nauwkeurigheidKaart.js';
 import { createRisico } from './services/risico.js';
+import { createVoorstelService } from './services/voorstelService.js';
+import { voorstellenRouter } from './routes/voorstellen.js';
 import { verifyToken } from './auth.js';
 import { fileURLToPath } from 'node:url';
 
@@ -48,7 +50,8 @@ export function createApp({ db, config, fetchOverpass, osmLocal = null, now = Da
   const tracking = repo ? createTracking({ repo, realtime, now, walkGraph }) : null;
   const nauwkeurigheidKaart = repo ? createNauwkeurigheidKaart({ repo, now }) : null;
   const risico = repo ? createRisico({ repo, osmLocal }) : null; // Ronde 5 Taak 5
-  app.locals.deps = { db, repo, config, fetchOverpass, osmData, osmLocal, now, realtime, tracking, walkGraph, nauwkeurigheidKaart, risico };
+  const voorstelService = repo ? createVoorstelService({ repo, realtime, now }) : null; // Ronde 5 Taak 6
+  app.locals.deps = { db, repo, config, fetchOverpass, osmData, osmLocal, now, realtime, tracking, walkGraph, nauwkeurigheidKaart, risico, voorstelService };
 
   // Ronde 2 Taak 3: "Geschiedenis" heet nu "Archief"; oude links en bladwijzers blijven werken.
   app.get('/geschiedenis.html', (req, res) => res.redirect(301, '/archief.html'));
@@ -71,6 +74,7 @@ export function createApp({ db, config, fetchOverpass, osmLocal = null, now = Da
     app.use('/api', chatRouter(app.locals.deps));
     app.use('/api', scanRouter(app.locals.deps));
     app.use('/api', exportRouter(app.locals.deps));
+    app.use('/api', voorstellenRouter(app.locals.deps));
     app.use('/api/nauwkeurigheid', nauwkeurigheidRouter(app.locals.deps));
   }
 

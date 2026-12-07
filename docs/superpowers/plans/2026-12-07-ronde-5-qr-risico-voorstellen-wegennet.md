@@ -527,7 +527,7 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
 - Akkoord voegt `hits(team_id, checkpoint_seq, at, bron 'voorstel')` toe. Van akkoord naar geweigerd verwijdert alleen die hit. Elk besluit komt in `action_log`. Het werkt ook bij een afgeronde hike (de uitzondering uit P10).
 - `uitleg` is één regel, bijvoorbeeld "kans 94 %, 3 locaties rond de passage, dichtstbij 8 m" (decimale komma).
 
-- [ ] **Stap 1: Schrijf de falende tests:**
+- [x] **Stap 1: Schrijf de falende tests:** (RED: `voorstellen.api.test.js` ERR_MODULE_NOT_FOUND `voorstelService.js`; logica en gelijkheidstest zie rapport)
   - `test/voorstellen.gelijk.test.js`: op ≥ 200 bankwandelingen (alle omgevingen, alle telefoonklassen en paden; vaste seeds) geeft `m1Passages` exact dezelfde `seq` en `at` als `achteraf({ … methode: 'm1' }).methodes.m1.hits`;
   - `test/voorstellen.test.js`:
     - een checkpoint met een live hit of een override krijgt geen voorstel;
@@ -545,13 +545,13 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
     - een migratietest.
 
   Draai de tests → FAIL.
-- [ ] **Stap 2: Bouw** de logica (overnemen, niet herschrijven: dezelfde volgorde van rekenen), de service, de migratie, de finish-hook, het inhalen en de routes. Draai de tests → groen, en dan `npm test`.
-- [ ] **Stap 3:** DECISIONS (P9–P11, het klokvenster, "zonder"-redenen). Commit `feat(voorstellen): voorstellen na de hike — server` en push.
+- [x] **Stap 2: Bouw** de logica (overnemen, niet herschrijven: dezelfde volgorde van rekenen), de service, de migratie, de finish-hook, het inhalen en de routes. Draai de tests → groen, en dan `npm test`. (gelijk 2/2 op 280 bankwandelingen, logica 6/6, API 7/7; `npm test` 755/755)
+- [x] **Stap 3:** DECISIONS (P9–P11, het klokvenster, "zonder"-redenen). Commit `feat(voorstellen): voorstellen na de hike — server` en push. (DECISIONS: 1 regel; commit lokaal, push door de controller na review)
 
 **Definition of Done:**
-- [ ] De gelijkheidstest met het prototype is groen; alle tests groen; `npm test` volledig groen; de migratie is additief.
-- [ ] Een afgeronde hike blijft verder alleen-lezen: alleen de voorstel-routes mogen erin schrijven (getest).
-- [ ] DoD afgevinkt; commit gepusht.
+- [x] De gelijkheidstest met het prototype is groen; alle tests groen; `npm test` volledig groen; de migratie is additief. (280 wandelingen; 755/755; `addColumn` + `CREATE TABLE IF NOT EXISTS`, migratietest)
+- [x] Een afgeronde hike blijft verder alleen-lezen: alleen de voorstel-routes mogen erin schrijven (getest). (test "afgeronde hike blijft alleen-lezen" + bestaande `archive.readonly.test.js` groen)
+- [ ] DoD afgevinkt; commit gepusht. (DoD: ja; push door de controller na review)
 
 ### Task 7: Controle — voorstellen en risicostraal op de bank en echte hikes (I12, I13, meetlat)
 **Files:**

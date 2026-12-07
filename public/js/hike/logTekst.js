@@ -47,6 +47,9 @@ export function describeAction(entry, teamName) {
     // Ronde 5 Taak 2: QR-scans.
     case 'scan': return `QR-scan ${d.soort ?? ''} van ${tn()}: ${SCAN[d.resultaat] ?? d.resultaat ?? '?'}${d.melding === 'afstand' ? ' (op afstand)' : ''}`;
     case 'qr.nieuw': return 'Nieuwe QR-codes gemaakt (oude codes werken niet meer)';
+    // Ronde 5 Taak 6 (P10): voorstellen na de hike.
+    case 'voorstel.besluit': return `Voorstel checkpoint ${(d.seq ?? 0) + 1} voor ${tn()}: ${d.besluit === 'akkoord' ? 'akkoord' : 'geweigerd'}`;
+    case 'voorstel.alles': return `Alle voorstellen met kans ≥ 90 % overgenomen (${d.aantal ?? '?'})`;
     case 'alert.dismiss': return `Melding van ${tn()} afgehandeld`;
     default: return a;
   }

@@ -41,7 +41,11 @@ const fixRow = (r) => r && {
 };
 const nkRow = (r) => r && { sleutel: r.sleutel, lat: r.lat, lon: r.lon, n: r.n, bijdragen: r.bijdragen,
   gemeld: JSON.parse(r.gemeld_json), gemeten: JSON.parse(r.gemeten_json) };
-const hitRow = (r) => ({ id: r.id, teamId: r.team_id, checkpointSeq: r.checkpoint_seq, at: r.at });
+const hitRow = (r) => ({ id: r.id, teamId: r.team_id, checkpointSeq: r.checkpoint_seq, at: r.at, bron: r.bron ?? null });
+// Ronde 5 Taak 6: voorstellen na de hike.
+const voorstelRow = (r) => r && { id: num(r.id), hikeId: num(r.hike_id), teamId: num(r.team_id), checkpointSeq: r.checkpoint_seq, at: num(r.at),
+  kans: r.kans, afstandM: r.afstand_m, locaties: r.locaties, methode: r.methode, status: r.status, beslistDoor: r.beslist_door, beslistOp: r.beslist_op };
+const runRow = (r) => r && { hikeId: num(r.hike_id), status: r.status, gestartOp: r.gestart_op, klaarOp: r.klaar_op, ms: r.ms, fout: r.fout };
 const ovRow = (r) => ({ teamId: r.team_id, checkpointSeq: r.checkpoint_seq, status: r.status, by: r.by, at: r.at });
 const clockRow = (r) => ({ id: r.id, teamId: r.team_id, type: r.type, at: r.at, by: r.by });
 const corrRow = (r) => ({ id: r.id, teamId: r.team_id, deltaMs: r.delta_ms, reason: r.reason, by: r.by, at: r.at });
@@ -211,8 +215,39 @@ export function createRepo(db) {
         ORDER BY g.ts DESC, g.id DESC LIMIT 1) ORDER BY f.leiding_name`, hikeId).map(fixRow),
 
     // hits / overrides
-    insertHit: ({ teamId, checkpointSeq, at }) =>
-      ins('INSERT INTO hits (team_id, checkpoint_seq, at) VALUES (?,?,?)', teamId, checkpointSeq, at),
+    insertHit: ({ teamId, checkpointSeq, at, bron = null }) =>
+      ins('INSERT INTO hits (team_id, checkpoint_seq, at, bron) VALUES (?,?,?,?)', teamId, checkpointSeq, at, bron),
+    /** Ronde 5 Taak 6 (P10): alleen de hit die een voorstel toevoegde; live hits blijven altijd staan. */
+    deleteVoorstelHit: (teamId, checkpointSeq) => {
+      db.prepare("DELETE FROM hits WHERE team_id = ? AND checkpoint_seq = ? AND bron = 'voorstel'").run(teamId, checkpointSeq);
+    },
+    // Ronde 5 Taak 6: voorstellen, "zonder" en de run per hike.
+    voorstelRun: (hikeId) => runRow(one('SELECT * FROM voorstel_run WHERE hike_id = ?', hikeId)),
+    zetVoorstelRun: (hikeId, { status, gestartOp = null, klaarOp = null, ms = null, fout = null }) => {
+      db.prepare(`INSERT INTO voorstel_run (hike_id, status, gestart_op, klaar_op, ms, fout) VALUES (?,?,?,?,?,?)
+        ON CONFLICT(hike_id) DO UPDATE SET status = excluded.status, gestart_op = COALESCE(excluded.gestart_op, gestart_op),
+          klaar_op = excluded.klaar_op, ms = excluded.ms, fout = excluded.fout`).run(hikeId, status, gestartOp, klaarOp, ms, fout);
+    },
+    deleteVoorstelRun: (hikeId) => { db.prepare('DELETE FROM voorstel_run WHERE hike_id = ?').run(hikeId); },
+    voorstelRunsBezig: () => all("SELECT hike_id FROM voorstel_run WHERE status = 'bezig' ORDER BY hike_id").map((r) => num(r.hike_id)),
+    wisVoorstellen: (hikeId) => {
+      db.prepare('DELETE FROM voorstellen WHERE hike_id = ?').run(hikeId);
+      db.prepare('DELETE FROM voorstel_zonder WHERE hike_id = ?').run(hikeId);
+    },
+    insertVoorstel: ({ hikeId, teamId, checkpointSeq, at, kans, afstandM = null, locaties = null, methode = 'm1' }) =>
+      ins('INSERT INTO voorstellen (hike_id, team_id, checkpoint_seq, at, kans, afstand_m, locaties, methode) VALUES (?,?,?,?,?,?,?,?)',
+        hikeId, teamId, checkpointSeq, at, kans, afstandM, locaties, methode),
+    insertVoorstelZonder: ({ hikeId, teamId, checkpointSeq, reden, dichtstbijM = null }) => {
+      db.prepare('INSERT INTO voorstel_zonder (hike_id, team_id, checkpoint_seq, reden, dichtstbij_m) VALUES (?,?,?,?,?)')
+        .run(hikeId, teamId, checkpointSeq, reden, dichtstbijM);
+    },
+    listVoorstellen: (hikeId) => all('SELECT * FROM voorstellen WHERE hike_id = ? ORDER BY team_id, checkpoint_seq, id', hikeId).map(voorstelRow),
+    listVoorstelZonder: (hikeId) => all('SELECT * FROM voorstel_zonder WHERE hike_id = ? ORDER BY team_id, checkpoint_seq', hikeId)
+      .map((r) => ({ teamId: num(r.team_id), seq: r.checkpoint_seq, reden: r.reden, dichtstbijM: r.dichtstbij_m })),
+    getVoorstel: (id) => voorstelRow(one('SELECT * FROM voorstellen WHERE id = ?', id)),
+    zetVoorstelStatus: (id, status, door, at) => {
+      db.prepare('UPDATE voorstellen SET status = ?, beslist_door = ?, beslist_op = ? WHERE id = ?').run(status, door ?? null, at, id);
+    },
     listHits: (teamId) => all('SELECT * FROM hits WHERE team_id = ? ORDER BY at, id', teamId).map(hitRow),
     setOverride({ teamId, checkpointSeq, status, by = null, at }) {
       db.prepare(`INSERT INTO overrides (team_id, checkpoint_seq, status, by, at) VALUES (?,?,?,?,?)

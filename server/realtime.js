@@ -58,6 +58,8 @@ export function createRealtime(io, { verifyToken: verify = verifyToken, secret, 
     // Uitbreiding Taak 12: afgeronde routetechniek alleen naar het eigen team ({ seq, label, lat, lon, at }).
     // Ronde 2 Taak 1: voortgang "Kruispunten berekenen" ({ hikeId, state, stap, … }); alleen leiding (ook bij concept-hikes).
     emitCompute: (hikeId, job) => io.to('leiding').emit('compute', { hikeId, ...job }),
+    // Ronde 5 Taak 6: stand van de voorstellen { hikeId, stand } na een run of een besluit; alle leiding (de hike is afgerond).
+    emitVoorstellen: (hikeId, stand) => io.to('leiding').emit('voorstellen', { hikeId, stand }),
     emitTechnique: (teamId, payload) => io.to(`team:${teamId}`).emit('technique', payload),
     // Ronde 2 Taak 11: gekochte power-up { teamId, soort, strafMin, at }, alleen naar de leiding (hike-room).
     emitPowerup: (hikeId, payload) => hikeRoom(hikeId).emit('powerup', payload),
