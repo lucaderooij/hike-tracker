@@ -200,6 +200,7 @@ async function sync() {
     applyTeam(data.team, data.hike);
     applyClock(data.clock, data.serverNow);
     applyPostPauze(data.postPauze ?? null);
+    meldVerplicht(data.wachtOpPost ?? null);
     // Ook als de socket weg was bij het behalen: banner voor nog niet geziene markeringen (vlag voorkomt herhaling).
     for (const t of data.techniques || []) { addTechnique(t); showTechniqueBanner(t); }
     applyPatrolMap(data.patrolMap !== false);
@@ -356,6 +357,7 @@ function connectSocketWhenReady() {
   socket.on('patrolMap', (m) => applyPatrolMap(m?.patrolMap !== false));
   socket.on('bericht', (m) => { voegBerichtToe(m); meldBericht(m); });
   socket.on('postPauze', (p) => { if (p?.teamId === teamId) onPostPauze(p); });
+  socket.on('postVerplicht', (p) => { if (p?.teamId === teamId) meldVerplicht(p); });
 }
 
 // ---- Ronde 6 Taak 6 (J6–J10): pauze bij een post. De stand komt altijd uit /api/patrol/status (ook na herladen of op
@@ -402,6 +404,17 @@ function onPostPauze(p) {
     piep();
   }
   if (p.status === 'aan' || p.status === 'uit') sync(); // stand opnieuw uit de server
+}
+
+// ---- Ronde 6 Taak 8 (Q6 beveiliging 4): verplichte post nog niet gezien. De server stuurt dit één keer per post; na herladen of op
+// een tweede telefoon komt het uit /api/patrol/status zolang het geldt. Per post één keer per telefoon tonen (localStorage).
+function meldVerplicht(w) {
+  if (!w?.tekst) return;
+  const sleutel = `ht_verplicht_${teamId}_${w.checkpointId}`;
+  try { if (localStorage.getItem(sleutel)) return; localStorage.setItem(sleutel, '1'); } catch { /* negeren */ }
+  openMeldingen.get('verplicht')?.sluit();
+  openMeldingen.set('verplicht', toonMelding({ tekst: w.tekst, soort: 'info', duurMs: PATROL_DUUR_MS }));
+  piep();
 }
 
 // ---- Ronde 2 Taak 13: berichten van de leiding (alleen lezen; de server stuurt alleen wat voor dit team is) ----

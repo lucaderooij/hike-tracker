@@ -20,7 +20,7 @@ const $ = (id) => document.getElementById(id);
 const STATUS = { concept: 'Concept', active: 'Actief', finished: 'Afgerond' };
 const STATUS_CHIP = { concept: 'ht-chip--let-op', active: 'ht-chip--goed ht-chip--dot', finished: 'ht-chip--info' };
 /** Celklasse per checkpointstatus (pending = lege cel). */
-const CEL = { hit: 'ht-cel--gehaald', skipped_approved: 'ht-cel--goedgekeurd', skipped_open: 'ht-cel--open', rejected: 'ht-cel--afgekeurd', pending: '' };
+const CEL = { hit: 'ht-cel--gehaald', skipped_approved: 'ht-cel--goedgekeurd', skipped_open: 'ht-cel--open', rejected: 'ht-cel--afgekeurd', pending: '', wacht_op_post: 'ht-cel--wacht' };
 const hexOf = (c) => TEAM_COLORS[c] ?? LEIDING_COLOR;
 const hikeId = Number(new URLSearchParams(location.search).get('id'));
 
@@ -327,13 +327,14 @@ function renderCheckpointResults(data) {
   for (const t of wedstrijd ? sorteerTeams(data.teams, data.hike) : data.teams) {
     const li = node('li', null, 'gs-cpteam'); li.dataset.nummer = t.name;
     const kop = node('div', null, 'gs-cpkop'); kop.append(teamLabel(t));
-    const tel = Object.entries(CP_LABELS).map(([st, label]) => `${t.counts?.[st] ?? 0} ${label.toLowerCase()}`).join(' · ');
+    // Ronde 6 Taak 8: "wacht op post" alleen als het voorkomt.
+    const tel = Object.entries(CP_LABELS).filter(([st]) => st !== 'wacht_op_post' || t.counts?.[st]).map(([st, label]) => `${t.counts?.[st] ?? 0} ${label.toLowerCase()}`).join(' · ');
     kop.append(node('span', tel, 'gs-cptel'));
     const grid = node('div', null, 'ht-raster');
     order.forEach(({ i }, n) => {
       const st = t.statuses?.[i] ?? 'pending';
       const bron = bronLabel(t.bronnen?.[i]);
-      const c = node('span', String(n + 1), `ht-cel ${CEL[st] ?? ''} ht-team ht-team--${t.color}`); c.title = `Checkpoint ${n + 1}: ${CP_LABELS[st]}${bron ? ` (${bron})` : ''}`;
+      const c = node('span', String(n + 1), `ht-cel ${CEL[st] ?? ''} ht-team ht-team--${t.color}`); c.title = `Checkpoint ${n + 1}: ${CP_LABELS[st]}${st === 'wacht_op_post' && t.wachtOpPost ? ` ${t.wachtOpPost.postLabel}` : ''}${bron ? ` (${bron})` : ''}`;
       grid.append(c);
     });
     li.append(kop, grid);
@@ -344,7 +345,9 @@ function renderCheckpointResults(data) {
   }
   box.append(list);
   const leg = $('cp-legend'); leg.replaceChildren();
+  const metWacht = data.teams.some((t) => t.counts?.wacht_op_post);
   for (const [st, label] of Object.entries(CP_LABELS)) {
+    if (st === 'wacht_op_post' && !metWacht) continue;
     // Legenda in den-groen: in het raster krijgen gevulde cellen de teamkleur.
     const s = node('span'); const c = node('span', '', `ht-cel ${CEL[st]} ht-team gs-legcel`); c.setAttribute('aria-hidden', 'true');
     s.append(c, document.createTextNode(label)); leg.append(s);

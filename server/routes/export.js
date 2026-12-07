@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireRole } from '../auth.js';
 import { HttpError } from '../services/hikeService.js';
 import { handle } from './hikes.js';
+import { verplichtePosten } from '../services/postVerplicht.js';
 import { buildResults, statusTimeline, buildCsv, buildTeamGpx, decimateFixes, slug } from '../services/export.js';
 
 const round6 = (x) => Math.round(x * 1e6) / 1e6;
@@ -20,9 +21,10 @@ export function exportRouter({ repo, tracking, now = Date.now }) {
     const open = new Map();
     for (const v of repo.listVoorstellen(hike.id)) if (v.status === 'open') open.set(v.teamId, (open.get(v.teamId) ?? 0) + 1);
     const teams = repo.actieveTeams(hike.id).map((team) => ({
-      team, ...(({ statuses, bronnen }) => ({ statuses, bronnen }))(tracking.progressOf(team, checkpoints)), openVoorstellen: open.get(team.id) ?? 0,
+      team, ...(({ statuses, bronnen, wachtOpPost }) => ({ statuses, bronnen, wachtOpPost }))(tracking.progressOf(team, checkpoints)), openVoorstellen: open.get(team.id) ?? 0,
       statusTimeline: statusTimeline({ checkpointCount: checkpoints.length,
-        hits: repo.listHits(team.id), overrides: repo.listOverrides(team.id) }),
+        hits: repo.listHits(team.id), overrides: repo.listOverrides(team.id), posten: verplichtePosten(checkpoints),
+        bezoeken: repo.listPostBezoeken(hike.id).filter((b) => b.teamId === team.id) }),
       events: repo.listClockEvents(team.id), corrections: repo.listCorrections(team.id),
       ...tracking.distanceInfo(team, hike, t),
     }));

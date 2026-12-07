@@ -1,6 +1,7 @@
 // Locaties verwerken (spec §6, §6b): opslaan, afstrepen, automatisch starten/finishen, realtime pushen.
 import { haversineM } from '../geo/geo.js';
-import { statusesFrom, bronnenVan, detectHits } from '../logic/progress.js';
+import { detectHits } from '../logic/progress.js';
+import { teamVoortgang, controleerVerplicht } from './postVerplicht.js';
 import { clockState, stoppedByLeiding } from '../logic/clock.js';
 import { techniqueCompletions } from '../logic/technique.js';
 import { walkedDistanceM, teamWindow } from '../logic/distance.js';
@@ -94,14 +95,11 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
   // R17: gematchte routevoortgang P per team (geheugen; bij herstart/afwijking opnieuw vanaf het anker).
   const progressCache = new Map();
 
+  // Meldreferentie lastHitAt: laatste automatische hit of handmatige 'hit'-override, wat het laatst was.
+  // Ronde 5 Taak 8: bronnen (label "na controle") alleen naar leiding (progress/live/results); patrouilles krijgen dit niet.
+  // Ronde 6 Taak 8: met verplichte posten ('wacht_op_post', wachtOpPost) — zie services/postVerplicht.js.
   function progressOf(team, cps) {
-    const hits = repo.listHits(team.id);
-    const ovList = repo.listOverrides(team.id);
-    // Meldreferentie: laatste automatische hit of handmatige 'hit'-override, wat het laatst was.
-    const hitTimes = [...hits.map((h) => h.at), ...ovList.filter((o) => o.status === 'hit').map((o) => o.at)];
-    const statuses = statusesFrom({ count: cps.length, hits, overrides: ovList });
-    // Ronde 5 Taak 8: bronnen (label "na controle") alleen naar leiding (progress/live/results); patrouilles krijgen dit niet.
-    return { statuses, bronnen: bronnenVan(statuses, hits, ovList), lastHitAt: hitTimes.length ? Math.max(...hitTimes) : null };
+    return teamVoortgang(repo, team, cps);
   }
 
   // Uitbreiding Taak 12: afgeronde routetechnieken (alleen als de hike-instelling aan staat).
@@ -346,6 +344,8 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
       try { postPauze.verwerkFixes(team, hike, accepted); }
       catch (e) { console.error('postPauze', e); }
     }
+    // Ronde 6 Taak 8: verplichte post pas ná het verwerken van de postbezoeken uit deze batch (late wachtrij: geen onterechte melding).
+    if (hitsChanged) controleerVerplicht({ repo, realtime, teamId: team.id, t });
     // Alleen naar de hike-room (leiding), gedrosseld: hoogstens eens per 25 s per team.
     if (accepted.length && t - (distanceSentAt.get(team.id) ?? -Infinity) >= DISTANCE_EVERY_MS) {
       distanceSentAt.set(team.id, t);

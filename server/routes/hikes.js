@@ -9,6 +9,7 @@ import { BANDEN as ACC_BANDEN } from '../logic/nauwkeurigheidKaart.js';
 import { createScanService } from '../services/scanService.js';
 import { qrSvg } from '../services/qrSvg.js';
 import { pauzeBijPostenMs } from '../services/export.js';
+import { verrijkAlerts } from '../services/postVerplicht.js';
 
 /** Wraps a sync handler: HttpError -> {error} with its status. */
 export const handle = (fn) => (req, res, next) => {
@@ -139,7 +140,7 @@ export function hikesRouter(deps) {
     });
     const leiding = repo.lastFixesByLeiding(hike.id).map((f) => ({ name: f.leidingName, lastFix: f,
       phone: repo.contactForLeiding(f.leidingName)?.phone ?? null, telefoon: tracking.telefoonVan('leiding', f.leidingName, t) }));
-    return { hike, checkpoints, teams, leiding, openAlerts: repo.listAlerts(hike.id, { open: true }),
+    return { hike, checkpoints, teams, leiding, openAlerts: verrijkAlerts(repo, hike, repo.listAlerts(hike.id, { open: true }), t), // Ronde 6 Taak 8
       canUndoStop: deps.timingService.canUndoStop(hike.id) };
   }));
   // Ronde 6 Taak 7 (J12, J16): postscherm — stand per patrouille en postlogboek. Kijken mag altijd (geen locatiecheck).

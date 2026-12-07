@@ -24,6 +24,9 @@ export const STATUS_LABELS = {
   skipped_approved: 'Overgeslagen (goedgekeurd)', rejected: 'Afgekeurd',
 };
 
+/** Ronde 6 Taak 8: statussen die leiding niet zelf kiest (niet in legenda of keuzelijst). */
+export const EXTRA_LABELS = { wacht_op_post: 'Wacht op post' };
+
 let patternSeq = 0;
 const el = (tag, attrs = {}) => {
   const n = document.createElementNS(SVGNS, tag);
@@ -250,7 +253,7 @@ export function createMap(container) {
       for (const team of lijst) {
         const st = teams.get(team.id)?.statuses?.[cp.seq] ?? 'pending';
         const li = document.createElement('li');
-        const txt = document.createElement('span'); txt.textContent = `${weergaveNaam(team, modus())}: ${(STATUS_LABELS[st] ?? st).toLowerCase()}${bronTekst(team.id, cp.seq)}`;
+        const txt = document.createElement('span'); txt.textContent = `${weergaveNaam(team, modus())}: ${(STATUS_LABELS[st] ?? EXTRA_LABELS[st] ?? st).toLowerCase()}${bronTekst(team.id, cp.seq)}`;
         li.append(txt);
         if (overrideHandler) li.append(overrideSelect(team.id, cp.seq, st));
         ul.append(li);
@@ -262,7 +265,7 @@ export function createMap(container) {
         const st = t.statuses?.[cp.seq] ?? 'pending';
         const li = document.createElement('li');
         const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = hexOf(col);
-        const txt = document.createElement('span'); txt.textContent = `${t.team.name}: ${STATUS_LABELS[st] ?? st}${bronTekst(t.team.id, cp.seq)}`;
+        const txt = document.createElement('span'); txt.textContent = `${t.team.name}: ${STATUS_LABELS[st] ?? EXTRA_LABELS[st] ?? st}${bronTekst(t.team.id, cp.seq)}`;
         li.append(dot, txt);
         if (overrideHandler) li.append(overrideSelect(t.team.id, cp.seq, st));
         ul.append(li);

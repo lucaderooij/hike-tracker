@@ -281,3 +281,9 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 .leiding-postscherm__log li { font-variant-numeric: tabular-nums; }
 .team-postuitleg { margin: 0 0 var(--ruimte-1); font-size: 14px; }
 .team-postpauze .ht-btn:disabled, .postscherm__knop:disabled { opacity: .45; }
+/* Ronde 6 Taak 8: verplichte post — "Post bezocht" en "Vrijgeven zonder bezoek" op de teamkaart en in de melding. */
+.team-wacht { flex-wrap: wrap; justify-content: flex-start; }
+.team-wacht > span { flex-basis: 100%; }
+.alert-list li:has(.alert-acties) { flex-wrap: wrap; }
+.alert-acties { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--ruimte-2); }
+.alert-acties .ht-btn { min-height: var(--raak); }

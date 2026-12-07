@@ -28,6 +28,8 @@ export function pauzeAanKnop(t, checkpoints) {
   if (!inst?.pauze || inst.start?.leiding === false) return null;
   return { tekst: `Pauze aan bij post ${h.postLabel}`, grijs: !!h.bedienen && !h.bedienen.ok, uitleg: bedienTekst(h.bedienen) };
 }
+/** Ronde 6 Taak 8 (Q6 beveiliging 5): label op de teamkaart, bv. "Wacht op post Knopen"; leeg zonder wachten. */
+export const wachtOpPostLabel = (w) => (w ? `Wacht op post ${w.postLabel ?? '?'}` : '');
 export const postPauzeLabel = (pp) => (pp ? `Pauze bij post ${pp.postLabel ?? pp.postNaam ?? '?'}` : '');
 
 // Ronde 2 Taak 12: namen van de power-ups (zelfde als server/logic/powerups.js).
@@ -173,6 +175,23 @@ export function createPanel(els, hub, api) {
     try { await fn(); } finally { busy.delete(key); if (btn) btn.disabled = false; }
   }
 
+  /**
+   * Ronde 6 Taak 8: knoppen "Post bezocht" (override hit op de post) en "Vrijgeven zonder bezoek" (override vrijgegeven).
+   * post() → { seq, postLabel } van de verplichte post. De server handelt de melding daarna zelf af.
+   */
+  function verplichtKnoppen(teamId, post) {
+    const zet = (status, btn, klaar) => guarded(`verplicht${teamId}`, btn, async () => {
+      const p = post(); if (!p) return;
+      if (status === 'vrijgegeven' && !confirm(`Post ${p.postLabel} vrijgeven zonder bezoek? De checkpoints erna tellen dan mee, de post zelf niet.`)) return;
+      if (await call(`/api/teams/${teamId}/checkpoints/${p.seq}`, { status }, 'PUT')) say(klaar(p));
+    });
+    const bezocht = el('button', { type: 'button', class: 'ht-btn ht-btn--klein ht-btn--primair', text: 'Post bezocht' });
+    bezocht.onclick = () => zet('hit', bezocht, (p) => `Post ${p.postLabel} telt als bezocht`);
+    const vrij = el('button', { type: 'button', class: 'ht-btn ht-btn--klein ht-btn--secundair', text: 'Vrijgeven zonder bezoek' });
+    vrij.onclick = () => zet('vrijgegeven', vrij, (p) => `Post ${p.postLabel} vrijgegeven`);
+    return [bezocht, vrij];
+  }
+
   // ---- Klok ----
   async function teamClock(t, action) {
     if (action === 'stop' && !confirm(`Klok van ${weergaveNaam(t, hub.state?.hike)} stoppen?`)) return;
@@ -236,6 +255,10 @@ export function createPanel(els, hub, api) {
       }) });
     r.postUitleg = el('p', { class: 'ht-muted team-postuitleg', hidden: true });
     r.postAanRij = el('div', { class: 'team-postpauze', hidden: true }, r.postAan);
+    // Ronde 6 Taak 8 (Q6 beveiliging 5, B6): verplichte post niet bezocht → "Post bezocht" of "Vrijgeven zonder bezoek".
+    r.wachtTekst = el('span');
+    r.wachtKnoppen = verplichtKnoppen(t.id, () => hub.state?.teams.get(t.id)?.wachtOpPost);
+    r.wacht = el('div', { class: 'team-postpauze team-wacht', hidden: true }, r.wachtTekst, ...r.wachtKnoppen);
     r.counts = el('span');
     r.extra = el('span', { class: 'ht-muted' });
     r.fill = el('div', { class: 'ht-voortgang__vul' });
@@ -254,6 +277,7 @@ export function createPanel(els, hub, api) {
       r.tel,
       r.post,
       r.postAanRij, r.postUitleg,
+      r.wacht,
       r.pu,
       el('div', { class: 'ht-voortgang' }, el('div', { class: 'ht-voortgang__rij' }, r.counts, r.extra), r.bar),
       row);
@@ -337,6 +361,9 @@ export function createPanel(els, hub, api) {
     const ut = pk?.grijs ? pk.uitleg : hb && !hb.ok ? bedienTekst(hb) : '';
     if (r.postUitleg.textContent !== ut) r.postUitleg.textContent = ut;
     r.postUitleg.hidden = !ut;
+    const wl = wachtOpPostLabel(t.wachtOpPost);
+    if (r.wachtTekst.textContent !== wl) r.wachtTekst.textContent = wl;
+    r.wacht.hidden = !wl;
     const pu = powerupRegel(t.powerups);
     if (r.pu.textContent !== pu) { r.pu.textContent = pu; r.pu.hidden = !pu; }
     const v = validActions(status);
@@ -513,7 +540,7 @@ export function createPanel(els, hub, api) {
     } catch { /* geen geluid */ }
   }
   // Ronde 6 Taak 7: melding "al 30 minuten op pauze bij post …" (tekst van de server; na herladen opnieuw opgebouwd).
-  const alertText = (a) => (a.kind === 'post_pauze' ? postPauzeAlertTekst(a, hub.state?.teams.get(a.teamId)?.postPauze) : `${weergaveNaam({ name: a.teamName }, hub.state?.hike)}: ${
+  const alertText = (a) => (a.kind === 'post_verplicht' ? a.tekst ?? `${a.teamName}: nog niet bij post ${a.postLabel ?? '?'} gezien` : a.kind === 'post_pauze' ? postPauzeAlertTekst(a, hub.state?.teams.get(a.teamId)?.postPauze) : `${weergaveNaam({ name: a.teamName }, hub.state?.hike)}: ${
     a.kind === 'scan_afstand' ? `scan op afstand (± ${a.afstandM} m)` : a.kind === 'scan_te_vroeg' ? 'finish-scan te vroeg'
       : `${a.minutes} min ${a.kind === 'off_route' ? 'buiten de route' : 'geen checkpoint'}`}`);
   // Toast per melding: kruisje sluit alleen de toast; de melding blijft in het tabblad Meldingen (K3).
@@ -590,6 +617,8 @@ export function createPanel(els, hub, api) {
         const li = el('li', { class: teamClass(a.color), 'data-alert-id': String(a.id) }, disc(a.color, false, wd() ? String(a.teamName ?? '') : null),
           el('div', { class: 'alert-text' }, el('span', { text: alertText(a) }), el('small', { class: 'ht-muted', text: `Om ${formatTime(a.createdAt)}` })),
           iconBtn('ht-btn ht-btn--secundair ht-btn--klein', 'Gezien', 'vink', { onclick: (e) => dismiss(a.id, e.currentTarget) }));
+        // Ronde 6 Taak 8: verplichte post — direct beslissen vanuit de melding.
+        if (a.kind === 'post_verplicht' && a.seq != null) li.append(el('div', { class: 'alert-acties' }, ...verplichtKnoppen(a.teamId, () => a)));
         ul.append(li);
       }
       if (g.team) els.alerts.append(el('section', { class: 'alert-groep' }, el('h3', { class: 'alert-groep__kop', text: groepKop(g) }), ul));
@@ -758,6 +787,7 @@ export function createPanel(els, hub, api) {
     alerts = (st?.openAlerts ?? []).map((a) => ({
       tekst: a.tekst, id: a.id, teamId: a.teamId, teamName: a.teamName ?? names.get(a.teamId)?.name ?? '?',
       color: a.color ?? names.get(a.teamId)?.color, kind: a.kind ?? 'no_checkpoint', createdAt: a.createdAt,
+      seq: a.seq, checkpointId: a.checkpointId, postLabel: a.postLabel, voorstel: a.voorstel, // Ronde 6 Taak 8
       minutes: a.minutes ?? (a.kind === 'off_route' && a.refAt != null
         ? Math.floor((a.createdAt - a.refAt) / 60000) : (a.n ?? 1) * per),
     }));

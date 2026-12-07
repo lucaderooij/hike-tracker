@@ -218,3 +218,30 @@ test('hitSortKeys: conflict (live hits zelf niet op volgorde) → ondergrens win
   // Alleen de hitSortKeys-bewering (401) vangt een regressie; checkpoint 0 blijft ook met de oude sleutel (299) hit.
   assert.equal(statusesFrom({ count: 4, hits, overrides: [] })[0], 'hit');
 });
+
+// ---- Ronde 6 Taak 8 (J11, Q6): verplichte post ----
+const H = (seq, at, extra = {}) => ({ id: at, checkpointSeq: seq, at, ...extra });
+test('verplicht: hits ná een niet-bezochte verplichte post krijgen wacht_op_post; niets weg', () => {
+  const hits = [H(0, 1), H(2, 3), H(3, 4)];
+  const st = statusesFrom({ count: 5, hits, overrides: [], verplicht: new Map([[1, null]]) });
+  assert.deepEqual(st, ['hit', 'skipped_open', 'wacht_op_post', 'wacht_op_post', 'pending']);
+  assert.equal(hits.length, 3);
+});
+test('verplicht: bezocht (ook later) → de hits erna tellen weer, de post zelf gehaald', () => {
+  const hits = [H(0, 1), H(2, 3), H(3, 4)];
+  const st = statusesFrom({ count: 5, hits, overrides: [], verplicht: new Map([[1, 99]]) });
+  assert.deepEqual(st, ['hit', 'hit', 'hit', 'hit', 'pending']);
+});
+test('verplicht: regel van drie op rij keurt de verplichte post nooit goed', () => {
+  const hits = [H(0, 1), H(2, 3), H(3, 4), H(4, 5)];
+  const zonder = statusesFrom({ count: 5, hits, overrides: [] });
+  assert.equal(zonder[1], 'skipped_approved', 'gewoon checkpoint: zoals nu');
+  const st = statusesFrom({ count: 5, hits, overrides: [{ checkpointSeq: 1, status: 'vrijgegeven' }], verplicht: new Map([[1, null]]) });
+  assert.notEqual(st[1], 'skipped_approved');
+  assert.notEqual(st[1], 'hit');
+  assert.deepEqual(st.slice(2), ['hit', 'hit', 'hit'], 'vrijgegeven: de hits erna tellen');
+});
+test('verplicht: geen verplichte posten → zelfde uitkomst als voorheen', () => {
+  const hits = [H(0, 1), H(2, 3), H(3, 4), H(4, 5)];
+  assert.deepEqual(statusesFrom({ count: 5, hits, overrides: [], verplicht: new Map() }), statusesFrom({ count: 5, hits, overrides: [] }));
+});

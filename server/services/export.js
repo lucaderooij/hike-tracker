@@ -1,8 +1,9 @@
 import { clockState, totalWithCorrections } from '../logic/clock.js';
 import { statusesFrom } from '../logic/progress.js';
+import { bezochtOp } from '../logic/postVerplicht.js';
 
-export const CSV_HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist;afstand_m;Controle;Pauze bij posten';
-const STATUSES = ['hit', 'skipped_approved', 'skipped_open', 'rejected', 'pending'];
+export const CSV_HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist;Wacht op post;afstand_m;Controle;Pauze bij posten';
+const STATUSES = ['hit', 'skipped_approved', 'skipped_open', 'rejected', 'pending', 'wacht_op_post'];
 
 /** ms -> 'u:mm:ss' (uren niet opgevuld), afgerond richting nul; negatief met '-'. */
 export function formatDuration(ms) {
@@ -39,19 +40,26 @@ export function decimateFixes(fixes, intervalMs = 5000) {
  * verschillend hit-/override-moment (oplopend), berekend uit hits en overrides met at ≤ moment.
  * Vóór de eerste entry is alles 'pending'; de laatste entry is gelijk aan de eindstand.
  */
-export function statusTimeline({ checkpointCount, hits, overrides }) {
-  const moments = [...new Set([...hits, ...overrides].map((x) => x.at))].sort((a, b) => a - b);
+export function statusTimeline({ checkpointCount, hits, overrides, posten = [], bezoeken = [] }) {
+  // Ronde 6 Taak 8: posten = verplichte posten [{id, seq}], bezoeken = post_bezoeken van het team (alles met at ≤ moment).
+  const bij = (at) => {
+    if (!posten.length) return null;
+    const h = hits.filter((x) => x.at <= at), o = overrides.filter((x) => x.at <= at), b = bezoeken.filter((x) => x.at <= at);
+    return new Map(posten.map((cp) => [cp.seq, bezochtOp({ cp, hits: h, overrides: o, bezoeken: b })]));
+  };
+  const aan = bezoeken.filter((b) => b.soort === 'aan' && posten.some((p) => p.id === b.checkpointId));
+  const moments = [...new Set([...hits, ...overrides, ...aan].map((x) => x.at))].sort((a, b) => a - b);
   return moments.map((at) => ({ at, statuses: statusesFrom({ count: checkpointCount,
-    hits: hits.filter((h) => h.at <= at), overrides: overrides.filter((o) => o.at <= at) }) }));
+    hits: hits.filter((h) => h.at <= at), overrides: overrides.filter((o) => o.at <= at), verplicht: bij(at) }) }));
 }
 
 /** data: {hike, checkpoints, teams:[{team, statuses, events, corrections}], alerts, log, now} */
 export function buildResults({ hike, checkpoints, teams, alerts, log, now }) {
-  const rows = teams.map(({ team, statuses, bronnen = [], openVoorstellen = 0, statusTimeline = [], events, corrections, distanceM = 0, distanceSource = 'gps' }) => {
+  const rows = teams.map(({ team, statuses, wachtOpPost = null, bronnen = [], openVoorstellen = 0, statusTimeline = [], events, corrections, distanceM = 0, distanceSource = 'gps' }) => {
     const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
     for (const s of statuses) counts[s] = (counts[s] ?? 0) + 1;
     const clock = clockState(events, now);
-    return { id: team.id, name: team.name, color: team.color, statuses, bronnen, openVoorstellen, statusTimeline, counts, clock, corrections,
+    return { id: team.id, name: team.name, color: team.color, statuses, wachtOpPost, bronnen, openVoorstellen, statusTimeline, counts, clock, corrections,
       totalMs: totalWithCorrections(clock.elapsedMs, corrections), distanceM, distanceSource, postPauzeMs: pauzeBijPostenMs(events, now), rank: null };
   });
   const finished = rows.filter((r) => r.clock.status === 'finished').sort((a, b) => a.totalMs - b.totalMs);
@@ -72,7 +80,7 @@ export function buildCsv(teams, { bezig = false } = {}) {
     const corrStr = corr >= 1000 ? '+' + formatDuration(corr) : formatDuration(corr);
     const name = /^[=+\-@]/.test(t.name) ? "'" + t.name : t.name; // formule-injectie voorkomen
     return [t.rank ?? '', name, t.color, formatDuration(t.clock.elapsedMs), corrStr, formatDuration(t.totalMs),
-      t.counts.hit, t.counts.skipped_approved, t.counts.skipped_open, t.counts.rejected, t.counts.pending, Math.round(t.distanceM ?? 0),
+      t.counts.hit, t.counts.skipped_approved, t.counts.skipped_open, t.counts.rejected, t.counts.pending, t.counts.wacht_op_post ?? 0, Math.round(t.distanceM ?? 0),
       bezig ? 'wordt berekend' : t.openVoorstellen > 0 ? `open voorstellen: ${t.openVoorstellen}` : '',
       Math.round((t.postPauzeMs ?? 0) / 60_000)].map(csvField).join(';');
   });

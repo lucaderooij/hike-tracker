@@ -1,7 +1,8 @@
 // Pure checkpoint progress logic (spec §6). No DB, no clock, no input mutation.
 import { haversineM, distPointSegmentM } from '../geo/geo.js';
 
-export function computeProgress(checkpointCount, hitSeqs) {
+/** nooitGoedkeuren: seqs (verplichte posten, Q6 beveiliging 6) die de regel van drie op rij nooit goedkeurt. */
+export function computeProgress(checkpointCount, hitSeqs, nooitGoedkeuren = null) {
   const statuses = new Array(checkpointCount).fill('pending');
   let lastHit = -1;
   let streak = 0;
@@ -17,7 +18,7 @@ export function computeProgress(checkpointCount, hitSeqs) {
     statuses[k] = 'hit';
     lastHit = k;
     if (streak >= 3) {
-      for (let i = 0; i < checkpointCount; i++) if (statuses[i] === 'skipped_open') statuses[i] = 'skipped_approved';
+      for (let i = 0; i < checkpointCount; i++) if (statuses[i] === 'skipped_open' && !nooitGoedkeuren?.has(i)) statuses[i] = 'skipped_approved';
     }
   }
   return { statuses, lastHit };
@@ -46,15 +47,31 @@ export function hitSortKeys(hits) {
   });
 }
 
-/** Statussen uit hits (op volgorde sleutel, dan seq bij voorstellen, dan id) en overrides [{checkpointSeq, status}]. */
-export function statusesFrom({ count, hits, overrides }) {
+/**
+ * Statussen uit hits (op volgorde sleutel, dan seq bij voorstellen, dan id) en overrides [{checkpointSeq, status}].
+ * Ronde 6 Taak 8 (J11, Q6): verplicht = Map<seq, bezochtOp|null> van de verplichte posten. Een verplichte post wordt nooit
+ * vanzelf goedgekeurd; bezocht → 'hit'. Niet bezocht en niet vrijgegeven (override 'vrijgegeven') → elke live hit erna
+ * wordt 'wacht_op_post' (niets weg; zodra de post bezocht is tellen ze weer, met hun eigen tijd). Override 'vrijgegeven'
+ * verandert de status van de post zelf niet (hij telt niet als gehaald).
+ */
+export function statusesFrom({ count, hits, overrides, verplicht = null }) {
   const keys = hitSortKeys(hits);
   const seqs = hits.map((h, i) => ({ h, k: keys[i] }))
     .sort((a, b) => a.k - b.k
       || (a.h.bron === 'voorstel' && b.h.bron === 'voorstel' ? a.h.checkpointSeq - b.h.checkpointSeq : 0)
       || a.h.at - b.h.at || a.h.id - b.h.id)
     .map((x) => x.h.checkpointSeq);
-  return applyOverrides(computeProgress(count, seqs).statuses, new Map(overrides.map((o) => [o.checkpointSeq, o.status])));
+  const ov = new Map(overrides.filter((o) => o.status !== 'vrijgegeven').map((o) => [o.checkpointSeq, o.status]));
+  const st = applyOverrides(computeProgress(count, seqs, verplicht?.size ? new Set(verplicht.keys()) : null).statuses, ov);
+  if (!verplicht?.size) return st;
+  const vrij = new Set(overrides.filter((o) => o.status === 'vrijgegeven').map((o) => o.checkpointSeq));
+  for (const [p, bezocht] of [...verplicht].sort((a, b) => a[0] - b[0])) {
+    if (p < 0 || p >= count) continue;
+    if (bezocht != null) { if (!ov.has(p)) st[p] = 'hit'; continue; }
+    if (vrij.has(p)) continue;
+    for (let i = p + 1; i < count; i++) if (st[i] === 'hit' && !ov.has(i)) st[i] = 'wacht_op_post';
+  }
+  return st;
 }
 
 /**

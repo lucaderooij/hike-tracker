@@ -270,7 +270,7 @@ let pending = []; // [evt, msg] ontvangen tijdens een load
 function applyEvent(evt, m) {
   const team = hub.state?.teams.get(m.teamId);
   if (!team) return false;
-  if (evt === 'progress') { team.statuses = m.statuses; team.bronnen = m.bronnen; team.lastHitAt = m.lastHitAt; }
+  if (evt === 'progress') { team.statuses = m.statuses; team.bronnen = m.bronnen; team.lastHitAt = m.lastHitAt; team.wachtOpPost = m.wachtOpPost ?? null; }
   else if (evt === 'clock') team.clock = m.clock;
   else if (evt === 'totals') { team.corrections = m.corrections; team.totalMs = m.totalMs; }
   else if (evt === 'distance') { team.distanceM = m.distanceM; team.distanceSource = m.distanceSource; }

@@ -12,6 +12,7 @@ import { normaliseerPost } from '../logic/post.js';
 import { maakAanwezigheid, AANWEZIG } from '../logic/postAanwezig.js';
 import { postStanden } from '../logic/postStand.js';
 import { haversineM } from '../geo/geo.js';
+import { teamVoortgang, controleerVerplicht, verplichtePosten } from './postVerplicht.js';
 
 /** Q10: een leidinglocatie telt voor bedienen op de post hoogstens zo lang. */
 export const BEDIEN_LOCATIE_MAX_MS = 2 * 60_000;
@@ -25,7 +26,7 @@ const EINDE_REGEL = { weg: 'weglopen', leiding: 'leiding', max: null, klok: null
 
 /** Naam van een post voor patrouille en leiding: de ingestelde naam, anders "Post <nummer>" (seq + 1). */
 export const postNaamVan = (cp) => cp?.postInstellingen?.naam || `Post ${(cp?.seq ?? 0) + 1}`;
-const postLabel = (cp) => cp?.postInstellingen?.naam || String((cp?.seq ?? 0) + 1); // "… bij post Knopen" / "… bij post 2"
+export const postLabel = (cp) => cp?.postInstellingen?.naam || String((cp?.seq ?? 0) + 1); // "… bij post Knopen" / "… bij post 2"
 const instVan = (cp) => { try { return normaliseerPost(cp.postInstellingen ?? {}); } catch { return normaliseerPost({}); } };
 const sorted = (events) => [...events].sort((a, b) => a.at - b.at);
 
@@ -138,6 +139,13 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
       repo.log(hike.id, by ?? `post:${cp.id}`, 'post.pauze', { teamId: team.id, checkpointId: cp.id, postNaam: postLabel(cp), reden, at }, t);
       uit = { ok: true, gepauzeerd: true };
     });
+    // Ronde 6 Taak 8: een aanmelding bij een verplichte post kan wachtende checkpoints weer laten tellen (ook een late QR-scan).
+    if (repo.listPostBezoeken(hike.id).some((b) => b.teamId === team.id && b.checkpointId === cp.id && b.soort === 'aan')
+      && verplichtePosten([cp]).length) {
+      const cps = repo.listCheckpoints(hike.id);
+      realtime?.emitProgress?.(hike.id, { teamId: team.id, ...teamVoortgang(repo, team, cps) });
+      controleerVerplicht({ repo, realtime, teamId: team.id, t });
+    }
     if (uit.gepauzeerd) {
       clock = clockState(repo.listClockEvents(team.id), t);
       realtime?.emitClock(hike.id, team.id, clock);

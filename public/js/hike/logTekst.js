@@ -5,6 +5,7 @@ import { formatDuration } from '../shared/format.js';
 export const CP_LABELS = {
   hit: 'Gehaald', skipped_approved: 'Overgeslagen (goedgekeurd)', skipped_open: 'Overgeslagen (open)',
   rejected: 'Afgekeurd', pending: 'Gemist',
+  wacht_op_post: 'Wacht op post', // Ronde 6 Taak 8: telt niet als gehaald tot de verplichte post bezocht is
 };
 export const CLOCK = { start: 'gestart', pause: 'gepauzeerd', resume: 'hervat', stop: 'gestopt', undo_stop: 'stop teruggedraaid' };
 export const signed = (ms) => (ms >= 1000 ? '+' : '') + formatDuration(ms);
@@ -58,6 +59,7 @@ export function describeAction(entry, teamName) {
     // Ronde 5 Taak 2: QR-scans.
     case 'scan': return `QR-scan ${d.soort ?? ''} van ${tn()}: ${SCAN[d.resultaat] ?? d.resultaat ?? '?'}${d.melding === 'afstand' ? ' (op afstand)' : ''}`;
     case 'post.pauze': return `${tn()}: Pauze bij post ${d.postNaam ?? '?'} (${postReden(d.reden, entry.actor)})`;
+    case 'post.verplicht': return `${tn()}: nog niet bij post ${d.postNaam ?? '?'} gezien (verplichte post)`;
     case 'post.einde': return `${tn()}: Pauze bij post ${d.postNaam ?? '?'} voorbij (${postReden(d.reden, entry.actor)})`;
     case 'qr.nieuw': return 'Nieuwe QR-codes gemaakt (oude codes werken niet meer)';
     // Ronde 5 Taak 6 (P10): voorstellen na de hike.

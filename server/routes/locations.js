@@ -5,6 +5,7 @@ import { qrInstellingen } from '../logic/qr.js';
 import { naarFinish } from '../logic/naarFinish.js';
 import { SOORTEN, POWERUP_NAMEN, powerupSettings } from '../logic/powerups.js';
 import { MAX_FIXES } from '../services/tracking.js';
+import { patrouilleWacht } from '../services/postVerplicht.js';
 
 export const TRACK_MAX_POINTS = 5000;
 // Ronde 2 Taak 10: alleen expliciet false zet de kaart uit (oude hikes hebben de sleutel niet).
@@ -33,6 +34,8 @@ export function locationsRouter(deps) {
       clock: clockState(events, t), serverNow: t,
       // Ronde 6 Taak 5: lopende postpauze { postNaam, sinds, eindigtOm } of null.
       postPauze: (() => { const p = deps.postPauze?.status(team.id, t); return p ? { postNaam: p.postNaam, postLabel: p.postLabel, sinds: p.sinds, eindigtOm: p.eindigtOm } : null; })(),
+      // Ronde 6 Taak 8: melding "nog niet bij post … gezien" zolang die geldt, of null.
+      wachtOpPost: patrouilleWacht(deps.repo, team),
       techniques: deps.tracking.techniquesOf(team, hike, deps.repo.listCheckpoints(hike.id)),
       patrolMap: patrolMapOn(hike), powerups: aangezettePowerups(hike),
       // Ronde 3 Taak 9 (L9): gestopt door leiding → patrouillescherm toont de kaart met een route naar de finish.

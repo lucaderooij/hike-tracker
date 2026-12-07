@@ -85,3 +85,5 @@
 .gs-vzonder { padding: 0 var(--ruimte-3) var(--ruimte-3); }
 .gs-vzonder > p { margin: 0 0 var(--ruimte-1); }
 .gs-vzlijst { padding: 0; gap: var(--ruimte-1); font-size: 14px; }
+/* Ronde 6 Taak 8: checkpoint wacht op een verplichte post (telt nog niet als gehaald). */
+.ht-cel--wacht { background: var(--vlak); color: var(--inkt); box-shadow: inset 0 0 0 1.5px var(--team); outline: 1.5px dashed var(--team); outline-offset: -5px; }

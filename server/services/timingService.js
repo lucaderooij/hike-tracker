@@ -1,6 +1,7 @@
 // Handmatige tijdbediening, correcties en checkpoint-overrides (spec §4 "Handmatig corrigeren", §6b).
 import { clockState, canApply, totalWithCorrections } from '../logic/clock.js';
 import { HttpError, ARCHIVED_MSG } from './hikeService.js';
+import { controleerVerplicht, verplichtePosten } from './postVerplicht.js';
 
 const fail = (status, message) => { throw new HttpError(status, message); };
 const TEAM_ACTIONS = ['start', 'pause', 'resume', 'stop'];
@@ -10,7 +11,8 @@ const ALL_FROM = { start: ['not_started'], pause: ['running'], resume: ['paused'
 const SKIP_REASON = { not_started: 'niet gestart', running: 'loopt', paused: 'gepauzeerd', finished: 'gefinisht' };
 const skipReason = (action, status) =>
   (action === 'start' && (status === 'running' || status === 'paused') ? 'al bezig' : SKIP_REASON[status] ?? status);
-const STATUSES = ['pending', 'hit', 'skipped_open', 'skipped_approved', 'rejected'];
+// Ronde 6 Taak 8: 'vrijgegeven' = verplichte post vrijgeven zonder bezoek (alleen op een verplichte post).
+const STATUSES = ['pending', 'hit', 'skipped_open', 'skipped_approved', 'rejected', 'vrijgegeven'];
 const MAX_DELTA_S = 24 * 3600;
 
 export function createTimingService({ repo, realtime, tracking, postPauze = null, now = Date.now }) {
@@ -199,6 +201,7 @@ export function createTimingService({ repo, realtime, tracking, postPauze = null
       const seq = Number(seqParam);
       const cps = repo.listCheckpoints(hike.id);
       if (!Number.isInteger(seq) || !cps.some((c) => c.seq === seq)) fail(404, 'Niet gevonden');
+      if (status === 'vrijgegeven' && !verplichtePosten(cps).some((c) => c.seq === seq)) fail(400, 'Alleen een verplichte post kan vrijgegeven worden');
       const t = now();
       tracking.seedTechniques(team, hike, cps);
       repo.transaction(() => {
@@ -209,6 +212,7 @@ export function createTimingService({ repo, realtime, tracking, postPauze = null
       const progress = tracking.progressOf(team, cps);
       realtime?.emitProgress(hike.id, { teamId: team.id, ...progress });
       tracking.emitNewTechniques(team, hike, cps);
+      controleerVerplicht({ repo, realtime, teamId: team.id, t }); // Ronde 6 Taak 8: "Post bezocht" / "Vrijgeven" handelt de melding af
       return progress;
     },
   };

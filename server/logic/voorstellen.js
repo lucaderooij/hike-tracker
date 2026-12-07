@@ -130,11 +130,12 @@ function vlak(cps, fixes) {
  * Passages volgens m1. cps: [{ seq, lat, lon }], fixes: [{ lat, lon, accuracy, ts }].
  * → [{ seq, at, kans, afstandM, locaties }] in volgorde van passeren (zelfde volgorde als achteraf().methodes.m1.hits).
  */
-export function m1Passages({ cps, fixes, P = M1 }) {
+export function m1Passages({ cps, fixes, P = M1, alleenSeq = null }) {
   const xy = vlak(cps, fixes);
   const pts = bruikbaar(fixes, P).map((f) => ({ ...xy(f.lat, f.lon), ts: f.ts, acc: Math.max(P.MIN_ACC_M, f.accuracy) }));
   if (!pts.length) return [];
-  const gs = groepen(cps, xy).map((g) => ({ ...g, open: [...g.seqs] }));
+  // alleenSeq (Ronde 6 Taak 8): alleen de groep van dat checkpoint; groepen rekenen los van elkaar, dus dezelfde uitkomst.
+  const gs = groepen(cps, xy).filter((g) => alleenSeq == null || g.seqs.includes(alleenSeq)).map((g) => ({ ...g, open: [...g.seqs] }));
   const bySeq = new Map(cps.map((c) => [c.seq, xy(c.lat, c.lon)]));
   return m1(gs, pts, P).map((h) => {
     const q = bySeq.get(h.seq);
@@ -174,6 +175,15 @@ export function voorstellenVoorTeam({ cps, fixes, hits = [], overrides = [], klo
     zonder.push({ seq: c.seq, reden, dichtstbijM: Math.round(dicht * 10) / 10 });
   }
   return { voorstellen, zonder };
+}
+
+/**
+ * Ronde 6 Taak 8: live postvoorstel — m1 op de fixes tot nu toe (binnen het klokvenster), alleen voor checkpoint seq.
+ * Zelfde rekenweg als voorstellenVoorTeam, dus dezelfde kans als achteraf op dezelfde fixes. → { seq, at, kans, afstandM, locaties } | null.
+ */
+export function postVoorstel({ cps, fixes, seq, klokVan = -Infinity, klokTot = Infinity, P = M1 }) {
+  const binnen = fixes.filter((f) => f.ts >= klokVan && f.ts <= klokTot);
+  return m1Passages({ cps, fixes: binnen, P, alleenSeq: seq }).find((p) => p.seq === seq) ?? null;
 }
 
 const komma = (x) => String(x).replace('.', ',');
