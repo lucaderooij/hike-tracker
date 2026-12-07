@@ -1051,7 +1051,7 @@ het einde naar de laatste fix binnen de straal; de pauze volgt dus (a), niet (b)
    bij de finish bleef de klok op pauze, niet gefinisht); pas na 30 min komt de melding aan leiding. Reproductie: verplichte post met pauze, QR
    aan, geen maximum; patrouille slaat de post over en scant de postcode later ergens anders (`POST /api/scan {h, s:'post', k, cp}`).
    Twee problemen: de late scan ver van de post start een pauze, en tijdens een postpauze finisht de GPS de patrouille niet. Beide zijn
-   doorgezet naar een aparte fix (ruling R7); die commit volgt.
+   doorgezet naar een aparte fix (ruling R7): opgelost in d666a67 (late QR ver weg pauzeert niet; QR/leiding-pauze eindigt bij weglopen) en 45f9728 (GPS-finish ook tijdens een postpauze).
 2. **Waarschuwing na vertrek:** bij een maximale tijd van 5 min en ± 2,5 min echt bij de post komt de waarschuwing "nog 2 min" vaak pas
    als de patrouille al weg is, omdat het einde pas ± 95 s na vertrek bevestigd wordt (het einde zelf wordt wel teruggezet).
 3. **Stilstaan naast de post (22 m, T5 in bos):** de pauze begint +117 s (post 1) en +67 s (post 2) te laat t.o.v. de tijd binnen de straal
@@ -1072,7 +1072,7 @@ bij zo'n bezoek "Geweest" zonder aanmelding in het logboek. De simulator waarsch
 | Eis | e2e-run 3 | unit-/API-tests | browser 375 px |
 |---|---|---|---|
 | J1–J4 post, pauze, GPS-start, regels | ja (21 GPS-pauzes) | `post.test.js`, `post.api.test.js`, `postPauze.test.js` | beheer-pop-up |
-| J3b QR-start | fout: bevinding 1 (de enige QR-start, de late scan van 12) | `scan.api.test.js` ("QR-scan van een post: eerste scan pauzeert…", "start.qr uit…") | – |
+| J3b QR-start | fout: bevinding 1 (de enige QR-start, de late scan van 12); opgelost in d666a67, gedekt door unit tests "R7: late QR-scan, verse fix ver van de post → geen pauze…", "R7: qr-pauze en daarna weglopen (GPS) → pauze eindigt via de weg-regel…" en API-test "R7: late QR-scan ver van de post → post_bezocht…"; e2e-run niet herhaald, uitslag blijft fout | `scan.api.test.js` ("QR-scan van een post: eerste scan pauzeert…", "start.qr uit…") | – |
 | J5 aanwezigheid / Kalman | ja (T1, T3 bos, T5 bos 22 m) | `postAanwezig.test.js` | – |
 | J6–J8 patrouillescherm | – | `patrol.post.test.js` | ja (pauze, aftelling, melding) |
 | J9 waarschuwing vóór max | ja (11× live `waarschuwing`) | `postPauze.test.js` ("maximale tijd…", "postWaarschuwMin 5…") | – |
@@ -1083,7 +1083,7 @@ bij zo'n bezoek "Geweest" zonder aanmelding in het logboek. De simulator waarsch
 | J16 postscherm, logboek | ja (logboek per post) | `postscherm.api.test.js`, `postscherm.page.test.js`, `postStand.test.js` | ja |
 | RF1 30 min-melding | – (geen pauze zonder einde in 30 min) | `postPauze.test.js` ("30 min op pauze…") | – |
 | RF2 handmatige pauze nooit automatisch beëindigd | – | `postPauze.test.js` ("handmatige pauze van leiding…") | – |
-| RF3 stop/finish tijdens pauze | stop ja (10); finish tijdens pauze: nee — zie bevinding 1 (12 kwam tijdens een postpauze bij de finish en werd niet gefinisht) | `postPauze.test.js` ("stoppen door leiding…"; "finish door GPS…" zet zelf een `stop`-event en test dus geen echte GPS-finish) | – |
+| RF3 stop/finish tijdens pauze | stop ja (10); finish tijdens pauze: nee — zie bevinding 1 (12 kwam tijdens een postpauze bij de finish en werd niet gefinisht); opgelost in d666a67 en 45f9728, gedekt door unit tests (rechts); e2e-run niet herhaald, uitslag blijft nee | `postPauze.test.js` ("stoppen door leiding…"; "stop-event tijdens een postpauze (sync na de klokwijziging) → af klok, één keer"; echte GPS-finish: "GPS-finish tijdens een postpauze → klok gefinisht, pauze netjes dicht, geen late waarschuwing" en "GPS bij de finish tijdens een handmatige pauze van leiding → geen automatische finish") | – |
 | RF4 slechte GPS bij de rand | ja (max 1 pauze; twijfel 1–3×, 2× ingetrokken) | `postPauze.test.js` ("even buiten de post…") | – |
 | RF5 herladen / tweede telefoon | – | `patrol.post.test.js`, `postPauze.api.test.js` | – |
 | RF6 later bezocht (late QR, akkoord achteraf) | ja (12 late QR, 5 Post bezocht, 6 terugkeer) | `post.verplicht.test.js` ("late QR-scan zet de checkpoints erna terug…") | – |
