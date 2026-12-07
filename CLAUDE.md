@@ -7,13 +7,14 @@ worden per patrouille afgestreept, patrouilletijden worden gemeten en hikes gear
 (G1–G13) zijn af en uitgerold. Na ronde 3 zijn nog QR-fixes, het anonieme GPS-overzicht en kleinere beheerwijzigingen uitgerold.
 **Ronde 4 (GPS-nauwkeurigheid, H1–H12) is af en uitgerold op 2026-12-07** (ronde 5 Task 1: productie draait commit `a7b088e`,
 `ht-shell-v53`). Adaptief afstrepen (`gpsAdaptief`) is alleen actief en zichtbaar met `HT_GPS_ADAPTIEF=1` (nooit in productie).
-**Ronde 5 (QR, risicocheckpoints, voorstellen na de hike, wegennet; I1–I16, P1–P16) is gebouwd op 2026-12-07, nog niet uitgerold**:
-Task 2–8 en 10 af, eindreview + fixgolf gedaan (`npm test` 784/784, lokaal `ht-shell-v59`). Beslismoment wegennet (Task 10): geen regel
-geslaagd → Task 11 vervallen. **Uitrol fase 1 en 2 met kaartimport (Task 9) wacht op een go** (zie `docs/HANDOVER.md`).
+**Ronde 5 (QR, risicocheckpoints, voorstellen na de hike, wegennet; I1–I16, P1–P16) is af en uitgerold op 2026-12-07** (Task 9:
+productie draait commit `7a7a1d2`, `ht-shell-v59`, kaart met `vlak`). Beslismoment wegennet (Task 10): geen regel geslaagd → Task 11 vervallen.
+**Plan ronde 6** (posten met automatisch pauzeren, instelbare drempel, wegennet vervolg) **wacht op goedkeuring** (zie `docs/HANDOVER.md`).
 
 ## Bronnen van waarheid
 - Ontwerp: `docs/superpowers/specs/2026-12-02-hike-tracker-design.md`
-- **Huidig plan** (uitgevoerd 2026-12-07, alleen Task 9 uitrol open): `docs/superpowers/plans/2026-12-07-ronde-5-qr-risico-voorstellen-wegennet.md`
+- **Volgend plan** (wacht op goedkeuring): `docs/superpowers/plans/2026-12-07-ronde-6-posten-drempel-wegennet.md`
+- **Laatste plan** (af en uitgerold 2026-12-07): `docs/superpowers/plans/2026-12-07-ronde-5-qr-risico-voorstellen-wegennet.md`
   (Task 1–12; eisen I1–I16; keuzes P1–P16; meetlat met zes criteria); rapporten `docs/onderzoek/2026-12-07-voorstellen-controle.md`
   en `docs/onderzoek/2026-12-07-wegennet-beslismoment.md`
 - Vorig plan (af; Taak 13 uitrol = ronde 5 Task 1, uitgevoerd): `docs/superpowers/plans/2026-12-06-ronde-4-gps-nauwkeurigheid.md` (taken 1–13;

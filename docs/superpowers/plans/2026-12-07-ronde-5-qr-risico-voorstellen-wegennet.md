@@ -654,23 +654,25 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
 **Files:**
 - Modify: `docs/DEPLOY.md`, `docs/HANDOVER.md`, `CLAUDE.md` (Stand), `docs/VALIDATION.md`
 
-- [ ] **Stap 1:** wacht op een uitdrukkelijke go in de chat. Task 10 wacht hier niet op.
-- [ ] **Stap 2:**
+- [x] **Stap 1:** wacht op een uitdrukkelijke go in de chat. Task 10 wacht hier niet op.
+- [x] **Stap 2:**
   - maak een back-up van de productiedatabase **en** van `osm.db` (`docker cp`);
   - controleer de vrije schijfruimte tegen de meting uit Task 4;
   - bouw het image van de commit van Task 8 en start het (`docker compose up -d --build`, volgens DEPLOY);
   - controleer `printenv`: `HT_GPS_ADAPTIEF` is niet gezet.
-- [ ] **Stap 3: Kaartimport** (toestemming gegeven, I8): start in beheer "Kaartdata bijwerken" en volg de voortgang. Noteer achteraf de grootte, de duur en `heeftVlakken = true`.
-- [ ] **Stap 4: Controle na de uitrol:**
+- [x] **Stap 3: Kaartimport** (toestemming gegeven, I8): start in beheer "Kaartdata bijwerken" en volg de voortgang. Noteer achteraf de grootte, de duur en `heeftVlakken = true`.
+- [x] **Stap 4: Controle na de uitrol:**
   - `/api/health` geeft `ok` en `/sw.js` bevat de nieuwe cacheversie;
   - de migraties zijn gelukt (oude hikes zichtbaar, uitslagen ongewijzigd, geen "wacht op controle");
   - risico zichtbaar bij een concept-hike;
   - QR-sectie aanwezig en standaard uit.
 
 **Definition of Done:**
-- [ ] Go geciteerd in de ledger; back-ups staan in de scratchpad.
-- [ ] De import is af, met de grootte en duur in VALIDATION; de oude uitslagen zijn ongewijzigd.
-- [ ] HANDOVER en CLAUDE.md bijgewerkt. Commit `docs: uitrol ronde 5 fase 1 en 2` en push.
+- [x] Go geciteerd in de ledger; back-ups staan in de scratchpad.
+- [x] De import is af, met de grootte en duur in VALIDATION; de oude uitslagen zijn ongewijzigd.
+- [x] HANDOVER en CLAUDE.md bijgewerkt. Commit `docs: uitrol ronde 5 fase 1 en 2` en push.
+
+_Uitgevoerd 2026-12-07 (commit `7a7a1d2` in productie). Afwijkingen: de import liep via de import-CLI in de container in plaats van de beheerknop (Claude logt niet in op productie; zelfde code), en "risico zichtbaar bij een concept-hike" is alleen-lezen gecontroleerd met de productiekaart, omdat bestaande hikes pas een klasse krijgen na een actie van de leiding. Zie VALIDATION en DECISIONS._
 
 ### Task 10: Onderzoek — wegennet (HMM) met beslismoment (I13, I14, P14)
 **Files:**

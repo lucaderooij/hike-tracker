@@ -1,8 +1,8 @@
 # Overdracht — Hike Tracker
 
-Datum: 2026-12-07 (ronde 5 gebouwd; ronde 4 uitgerold; 2026-12-06 ronde 4 gepland; 2026-12-05 ronde 3; eerder ronde 2 op dezelfde dag, 2026-12-04 uitbreidingen na eerste hike, 2026-12-03 Bospad, 2026-12-02 bouwplan) · Fase: **ronde 5 af in development; uitrol (Task 9) wacht op een go** (ronde 4 staat in productie sinds 2026-12-07)
+Datum: 2026-12-07 (ronde 5 gebouwd en uitgerold; ronde 4 uitgerold; 2026-12-06 ronde 4 gepland; 2026-12-05 ronde 3; eerder ronde 2 op dezelfde dag, 2026-12-04 uitbreidingen na eerste hike, 2026-12-03 Bospad, 2026-12-02 bouwplan) · Fase: **ronde 5 uitgerold op 2026-12-07** (productie draait `7a7a1d2`, `ht-shell-v59`); **plan ronde 6 wacht op goedkeuring**
 
-## Ronde 5 (2026-12-07, autonoom, subagent-driven) — gebouwd, nog niet uitgerold
+## Ronde 5 (2026-12-07, autonoom, subagent-driven) — af en uitgerold (2026-12-07)
 Plan: `docs/superpowers/plans/2026-12-07-ronde-5-qr-risico-voorstellen-wegennet.md` (taken 1–12; eisen I1–I16; keuzes P1–P16; meetlat).
 Elke taak: implementer (opus/low) → review (opus/high) → fixrondes → één commit, gepusht. Daarna eindreview over 485ff67..0c9ca68 en één fixgolf.
 
@@ -15,12 +15,12 @@ Elke taak: implementer (opus/low) → review (opus/high) → fixrondes → één
 | 6 Voorstellen na de hike (server) | ✅ m1 (Kalman), tabellen `voorstellen`, `voorstel_run`, `voorstel_zonder`, kolom `hits.bron`; oude afgeronde hikes → `overgeslagen` |
 | 7 Controle voorstellen + risicostraal | ✅ rapport `docs/onderzoek/2026-12-07-voorstellen-controle.md`: `c+ m1` en `risico+ m1` halen alle zes criteria; `risicoStraal` blijft aan; `cK+ m1` (knop "Alles ≥ 90 %") faalt criterium 6 → zie advies hieronder |
 | 8 Voorstellen — scherm | ✅ hikepagina: "wacht op controle", Akkoord/Afwijzen/Terugdraaien, label "na controle" (`bronLabel`), CSV-kolom `Controle` |
-| 9 Uitrol fase 1 en 2 met kaartimport | ⏸ **wacht op een go** |
+| 9 Uitrol fase 1 en 2 met kaartimport | ✅ na go, productie draait `7a7a1d2` (`ht-shell-v59`); kaart met `vlak` geïmporteerd; zie "Uitrol" hieronder |
 | 10 Wegennet — beslismoment | ✅ rapport `docs/onderzoek/2026-12-07-wegennet-beslismoment.md`: **geen beslisregel geslaagd** |
 | 11 Wegennet bouwen | ✖ **vervallen** (gevolg van Task 10) |
 | 12 Overdracht | ✅ dit document |
 
-- **Stand:** `npm test` 784/784 bij de fixgolf `0c8621d`. Service worker lokaal `ht-shell-v59`, productie `ht-shell-v53`.
+- **Stand:** `npm test` 784/784 bij de fixgolf `0c8621d`. Service worker lokaal en in productie `ht-shell-v59`.
 - **Eindreview:** "with fixes", 0 kritiek, 1 belangrijk: een akkoord op een voorstel met een vroeg passeermoment haalde live gehaalde checkpoints
   weg. Opgelost in de fixgolf: de volgorde in `statusesFrom` wordt nu ook naar onderen begrensd door live hits. Ook opgelost:
   - "scan wint" na een pauze;
@@ -39,14 +39,18 @@ Elke taak: implementer (opus/low) → review (opus/high) → fixrondes → één
 - **Knop "Alles met kans ≥ 90 %" (opnieuw gemeten na de eindreview):** met de huidige app-volgorde haalt 90 % alle zes criteria; strenger (95/99 %) faalt zonder risicostraal op criterium 6. Zie `docs/onderzoek/2026-12-07-voorstellen-drempel.md`. Instelbare drempel: plan ronde 6 Task 2.
 - **Plan ronde 6** (posten met automatisch pauzeren, instelbare drempel, wegennet vervolg): `docs/superpowers/plans/2026-12-07-ronde-6-posten-drempel-wegennet.md`, **wacht op goedkeuring**.
 
-**Uitrol fase 1 en 2 (Task 9) — wacht op jouw go.** Stappen staan in het plan bij Task 9 en in `docs/DEPLOY.md`:
-1. back-up van de database **en** van `osm.db`;
-2. vrije schijfruimte ≥ 5 GB en WSL-geheugen ≥ 3 GB;
-3. image bouwen van de laatste commit op `main` (bevat de fixgolf; geen wegennetcode);
-4. `printenv HT_GPS_ADAPTIEF` leeg;
-5. in beheer "Kaartdata bijwerken" (nieuwe import met bos, heide en gebouwen);
-6. controle: `/api/health`, `/sw.js` → `ht-shell-v59`, oude uitslagen ongewijzigd en geen "wacht op controle" bij oude hikes, risico zichtbaar
-   bij een concept-hike, QR-sectie standaard uit.
+**Uitrol fase 1 en 2 (Task 9), 2026-12-07 na go van de gebruiker:**
+- back-up van het hele volume `hike-data` (database én `osm.db`) als tar in de scratchpad (321 MB); vrij op C: vóór de import 121 GB;
+- image gebouwd van `7a7a1d2` (laatste commit op `main`, met de fixgolf; geen wegennetcode) vanuit een aparte worktree, zodat `references/`
+  buiten het image blijft; container `healthy`, 0 herstarts, `HT_GPS_ADAPTIEF` niet gezet;
+- kaartimport met de import-CLI in de container (zelfde code als de beheerknop "Kaartdata bijwerken"; inloggen in productie doet Claude
+  niet): 386 s, `osm.db` 1124 → 1179 MB, 978.860 vlakken, kaartdatum 6 december 2026; daarna de container herstart zodat de server de nieuwe
+  kaart laadt;
+- controle: `/api/health` ok (lokaal en via Funnel), `/sw.js` → `ht-shell-v59`; op een kopie van de database: aantallen hikes, teams, hits en
+  checkpoints vóór = na, migraties gelukt, oude afgeronde hikes `overgeslagen` (geen "wacht op controle"); QR staat bij alle hikes uit;
+- risico: alleen-lezen controle met de productiekaart op de 182 checkpoints van de niet-afgeronde hikes → allemaal "midden (tussen gebouwen)",
+  zoals verwacht in Abcoude. **Let op:** bestaande hikes hebben nog géén klasse opgeslagen. Die komt pas als je in beheer de kruispunten
+  opnieuw berekent, een checkpoint toevoegt of verplaatst, of de hike activeert. De al actieve hike 4 "Test 2" krijgt er geen.
 
 De risicoberekening bij het activeren duurt in een groot bos ± 1,6–1,8 s per 40 checkpoints (gemeten op de laptop); in Docker mogelijk iets langer.
 

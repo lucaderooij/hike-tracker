@@ -34,7 +34,7 @@ Het onderzoek wacht niet op de functies.
 | J7 | De patrouille krijgt een **melding als de pauze begint**. | 6 |
 | J8 | Is er een maximale pauzetijd, dan loopt er een **aftelling** van de resterende pauze. | 6 |
 | J9 | **Waarschuwing** kort voor het einde van de maximale tijd: "Over 2 minuten loopt jullie tijd weer." | 5, 6 |
-| J10 | **Melding als de klok weer loopt.** | 6 |
+| J10 | **Melding als de klok weer loopt.** Begint of eindigt de pauze op een eerder (teruggezet) moment, dan krijgt de patrouille daar uitleg bij, zodat een klok die verspringt geen vragen oproept (zie Q2). | 6 |
 | J11 | Per post: **verplicht** aan of uit. Een verplichte post moet bezocht zijn voordat de patrouille verder kan met de rest van de route: checkpoints ná een niet-bezochte verplichte post tellen pas mee als de post bezocht is (keuze **B** van de gebruiker, met de beveiligingen uit Q6). | 8 |
 | J12 | Leiding ziet de pauzes bij posten: in het live paneel, in het log, in de uitslag en in de CSV. | 7 |
 | J13 | De drempel van de knop "Alles met kans ≥ X %" is **instelbaar** (strenger of losser), per hike. | 2 |
@@ -47,7 +47,7 @@ Het onderzoek wacht niet op de functies.
 | # | Vraag | Aanbeveling | Alternatief |
 |---|---|---|---|
 | Q1 | Hoe wordt de pauze opgeslagen? | Als gewone klokpauze (`pause`/`resume`) met `by = 'post:<checkpointId>'`. Uitslag, export en "Hervat" werken dan al goed. Een automatische einde-regel beëindigt **alleen** een pauze die door de post begonnen is. Een pauze die leiding met de hand zette, blijft staan. | Een aparte tabel met postpauzes die van de looptijd wordt afgetrokken. |
-| Q2 | Wanneer is een patrouille "bij de post" (GPS)? | Elke fix gaat door het Kalman-filter van m1. Het filter geeft een plek en een onzekerheid. **Bij de post**: kans ≥ 90 % dat de patrouille binnen de poststraal is, twee fixes op rij. **Weg**: kans ≤ 10 % binnen de poststraal + 10 m, 60 s aan één stuk. De poststraal is standaard 30 m (instelbaar per post, 10–100 m). **De tijden worden teruggezet:** de pauze begint op het geschatte moment van aankomen (eerste fix van de reeks) en eindigt op het geschatte moment van weggaan (de laatste fix met de patrouille nog binnen de straal), niet op het moment dat de app het zeker weet. De 60 s wachten maakt de pauze dus niet langer; hij voorkomt alleen een te vroege stop. De patrouille ziet "De klok loopt weer" tot ± 60 s na het weglopen, en de klok springt dan met die tijd vooruit. Doel (gemeten in Task 4): fout in de pauzeduur mediaan ≤ 10 s en p95 ≤ 30 s per telefoonklasse (een fix elke 3 s). | Gewone afstand zonder onzekerheid (sneller, maar bij slechte GPS vaker een verkeerde start of stop). |
+| Q2 | Wanneer is een patrouille "bij de post" (GPS)? | Elke fix gaat door het Kalman-filter van m1. Het filter geeft een plek en een onzekerheid. **Bij de post**: kans ≥ 90 % dat de patrouille binnen de poststraal is, twee fixes op rij. **Weg**: kans ≤ 10 % binnen de poststraal + 10 m, 60 s aan één stuk. De poststraal is standaard 30 m (instelbaar per post, 10–100 m). **De tijden worden teruggezet:** de pauze begint op het geschatte moment van aankomen (eerste fix van de reeks) en eindigt op het geschatte moment van weggaan (de laatste fix met de patrouille nog binnen de straal), niet op het moment dat de app het zeker weet. De 60 s wachten maakt de pauze dus niet langer; hij voorkomt alleen een te vroege stop. De patrouille ziet "De klok loopt weer" tot ± 60 s na het weglopen, en de klok springt dan met die tijd vooruit. **Dat wordt uitgelegd:** zodra de app twijfelt (eerste fix buiten de post), staat onder de klok "Vertrek bij post Molen gezien — we controleren het nog even." Bij de bevestiging komt de melding "De klok loopt weer sinds 14:09, toen jullie bij post Molen vertrokken. De minuut sinds jullie vertrek telt mee." Naast de klok staat 30 s lang "+1:02 (vertrek 14:09)". Bij een teruggezet begin: "De pauze telt vanaf 14:02, toen jullie bij post Molen aankwamen." Het log van leiding toont dezelfde tijden. Doel (gemeten in Task 4): fout in de pauzeduur mediaan ≤ 10 s en p95 ≤ 30 s per telefoonklasse (een fix elke 3 s). | Gewone afstand zonder onzekerheid (sneller, maar bij slechte GPS vaker een verkeerde start of stop). |
 | Q3 | Hoe werkt de QR-code van de post? | Een vaste QR per post (nieuw codesoort `post`, met het checkpoint-id, HMAC zoals de andere codes). De patrouille scant hem met de eigen telefoon; uitgelogd werkt via de bestaande teamcode-login. Een tweede scan beëindigt de pauze **niet** (dat staat niet in J4). Het QR-blad krijgt een blad per post. | Leiding scant de teamcode van de patrouille bij de post. |
 | Q4 | Hoe bedient de postleiding de pauze? | Een **postscherm** in de leidingapp: kies "Ik sta bij post …". Je ziet dan de patrouilles bij die post (bovenaan), met grote knoppen "Pauze aan" en "Verder". De knoppen staan ook bij de patrouille in het live paneel. Daaronder een **logboek van de post**: "14:02 Patrouille Uil aangemeld (GPS)", "14:09 afgemeld (weggelopen)", met tijd en reden, nieuwste bovenaan. Per patrouille een duidelijk teken: **Geweest** (met tijd), **Nu hier** of **Nog niet geweest**. Met **"Alleen bedienen op de post"** aan (J15) werken de knoppen alleen als de laatste eigen locatie van de leiding ≤ 2 min oud is en binnen 100 m van de post ligt (instelbaar per post, 25–500 m). Anders zijn de knoppen grijs, met: "Je bent niet bij deze post (± 340 m). Bedienen kan alleen op de post." Kijken mag altijd. | Alleen knoppen in het live paneel. |
 | Q5 | Wanneer komt de waarschuwing voor het einde? | 2 minuten vóór het einde van de maximale tijd. Instelbaar per hike, 1–10 min. | Vast 2 minuten. |
@@ -61,7 +61,7 @@ Het onderzoek wacht niet op de functies.
 ## Risico's van keuze B (verplichte post blokkeert de rest)
 | # | Wat kan misgaan | Gevolg zonder beveiliging | Hoe groot is de kans | Beveiliging in dit plan |
 |---|---|---|---|---|
-| B1 | De patrouille was bij de post, maar de GPS zag het niet | Alle checkpoints erna tellen niet; de patrouille krijgt een onterechte melding en loopt misschien terug | **Bovengrens** (langslopen zonder stoppen, bank `uit`): gemiddeld 4,5 % per checkpoint. Per omgeving: open land 0,2–1 %, bos/heide 2,9–3,9 %, hoogbouw (Rotterdam) 14,9 %. Bij een post staat de patrouille minuten stil met een fix elke 3 s, dus de echte kans is naar verwachting veel kleiner. **Task 4 meet hem.** Voorbeeld met de bovengrens: 3 verplichte posten × 20 patrouilles = 60 bezoeken → ± 3 keer "niet gezien" | Vijf bronnen voor "bezocht"; QR en postleiding standaard aan; niets weggooien; één knop "Post bezocht" voor leiding |
+| B1 | De patrouille was bij de post, maar de GPS zag het niet | Alle checkpoints erna tellen niet; de patrouille krijgt een onterechte melding en loopt misschien terug | **Bovengrens** (langslopen zonder stoppen, bank `uit`): gemiddeld 4,5 % per checkpoint. Per omgeving: open land 0,2–1 %, bos/heide 2,9–3,9 %, hoogbouw (Rotterdam) 14,9 %. Bij een post staat de patrouille minuten stil met een fix elke 3 s, dus de echte kans is naar verwachting veel kleiner. **Task 4 meet hem.** Voorbeeld met de bovengrens: 3 verplichte posten × 20 patrouilles = 60 bezoeken → ± 3 keer "niet gezien" | Vijf bronnen voor "bezocht"; QR en postleiding standaard aan; niets weggooien; één knop "Post bezocht" voor leiding, met een live postvoorstel (kans) erbij; na de hike vangen de voorstellen een gemiste post ook op |
 | B2 | De telefoon is leeg of staat uit bij de post | Zelfde als B1 | Buiten dit project (geen GPS) | QR met een andere telefoon via de teamcode, of de postleiding |
 | B3 | De post wordt te laat vastgelegd (geen bereik, de wachtrij komt later binnen) | Tijdelijk "wacht op post"; de patrouille krijgt misschien een melding die achteraf onterecht was | Hangt af van het bereik; de wachtrij komt vrijwel altijd binnen | Alles wordt achteraf opnieuw gerekend met de eigen tijden; de melding komt pas na een checkpoint **ná** de post |
 | B4 | Vals bezocht: langs de post gelopen zonder te stoppen | De patrouille mag verder zonder de opdracht | Laag: een aanmelding vraagt twee fixes met ≥ 90 % kans; vals afstrepen is 0,22 per 100 op de bank. Task 4 meet "vals aangekomen" | Postlogboek laat elke aanmelding zien; leiding kan een bezoek afkeuren |
@@ -113,7 +113,7 @@ Het onderzoek wacht niet op de functies.
 ### Task 1: Uitrol ronde 5 (= ronde 5 Task 9) — alleen na go
 De stappen en de DoD staan in het plan van ronde 5, bij Task 9. Dit is de volgorde: eerst de back-up van de database en `osm.db`, dan een
 image van de laatste commit op `main`, dan de kaartimport en daarna de controles.
-- [ ] Go geciteerd; Task 9 van ronde 5 afgevinkt; HANDOVER en CLAUDE.md bijgewerkt; gepusht.
+- [x] Go geciteerd; Task 9 van ronde 5 afgevinkt; HANDOVER en CLAUDE.md bijgewerkt; gepusht. _(2026-12-07, productie `7a7a1d2`.)_
 
 ### Task 2: Instelbare drempel voor "Alles met kans ≥ X %" (J13, Q9)
 **Files:**
@@ -248,7 +248,8 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
 - Produces:
   - `postPauze.start(teamId, checkpointId, { reden: 'gps' | 'qr' | 'leiding' }, by)` en
     `postPauze.einde(teamId, { reden: 'weg' | 'leiding' | 'max' | 'klok' }, by)`;
-  - realtime `postPauze { teamId, checkpointId, postNaam, status: 'aan' | 'uit' | 'waarschuwing', reden, eindigtOm: number|null, at }`;
+  - realtime `postPauze { teamId, checkpointId, postNaam, status: 'aan' | 'uit' | 'waarschuwing' | 'vertrek_twijfel' | 'vertrek_vervalt', reden, eindigtOm: number|null, at, bevestigdOp }`
+    (`at` = het teruggezette moment, `bevestigdOp` = nu; het verschil is de sprong die de patrouille uitgelegd krijgt);
   - `GET /api/patrol/status` krijgt `postPauze: { postNaam, sinds, eindigtOm } | null`.
   - Een GPS-start of GPS-einde schrijft het klokevent met het teruggezette `at` uit Task 4, maar nooit vóór het laatste klokevent van
     die patrouille. Elke aan- en afmelding komt in `post_bezoeken`.
@@ -282,6 +283,11 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   - `pauzeTekst({ postNaam, eindigtOm }, nu)` → "Pauze bij post Molen — nog 4:59" of zonder maximale tijd "Pauze bij post Molen — de klok staat stil";
   - de meldingteksten: start "De klok staat stil: pauze bij post Molen.", waarschuwing "Over 2 minuten loopt jullie tijd weer.",
     einde "De klok loopt weer.";
+  - bij een teruggezet einde (GPS): tijdens het controleren "Vertrek bij post Molen gezien — we controleren het nog even."; daarna de
+    melding "De klok loopt weer sinds 14:09, toen jullie bij post Molen vertrokken. De minuut sinds jullie vertrek telt mee." (of
+    "De 2 minuten sinds …") en 30 s lang "+1:02 (vertrek 14:09)" naast de klok;
+  - bij een teruggezet begin: "De pauze telt vanaf 14:02, toen jullie bij post Molen aankwamen.";
+  - valt het vertrek toch weg (de patrouille blijft), dan verdwijnt de regel "we controleren het nog even" zonder melding;
   - de aftelling volgt de servertijd (klokverschil telefoon); na herladen komt de stand uit `/api/patrol/status`.
 - [ ] **Stap 2: Bouwen.** Een melding (30 s, met piep zoals bij de andere patrouillemeldingen) bij start, waarschuwing en einde.
 - [ ] **Stap 3:** controle in de ingebouwde browser op 375 px, met `scripts/simulate.js` en een post met maximaal 5 min: start, aftelling,
@@ -331,6 +337,11 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   status `wacht_op_post`. Ze blijven bewaard en tellen weer mee, met hun eigen tijd, zodra de post bezocht is (ook als dat later wordt vastgelegd).
 - `bezocht(teamId, checkpointId) → number|null` (vroegste moment) uit vijf bronnen: hit op de post, aanmelding in `post_bezoeken`,
   `post`-scan, postleiding, of een override `hit` / goedgekeurd voorstel.
+- **Voorstellen:** een post is ook een checkpoint, dus de controle na de hike (m1) doet ook voorstellen voor posten. Een goedgekeurd
+  voorstel telt als bezocht, en de checkpoints erna tellen dan met terugwerkende kracht weer mee. Omdat die controle pas na het afronden
+  draait, komt er **ook een live postvoorstel**: krijgt een patrouille "wacht op post …", dan rekent de server m1 op de fixes tot nu toe,
+  alleen voor die post. Leiding ziet dan in de melding "Waarschijnlijk wel geweest (kans 94 %, dichtstbij 8 m)" met de knop "Post bezocht".
+  Zonder voorstel: "Geen spoor bij de post gevonden."
 - "Vrijgeven zonder bezoek" = override `vrijgegeven` op de post: de hits erna tellen, de post zelf telt niet als gehaald.
 
 - [ ] **Stap 1: Falende tests:**
@@ -342,13 +353,15 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   - een gewone post en een gewoon checkpoint werken zoals nu;
   - de melding aan de patrouille ("We hebben jullie nog niet bij post … gezien. Scan de QR-code van de post of vraag het de postleiding.")
     en aan leiding komt één keer per post per patrouille, en niet meer na een bezoek;
-  - uitslag en export tonen "wacht op post …" en tellen die checkpoints niet als gehaald.
+  - uitslag en export tonen "wacht op post …" en tellen die checkpoints niet als gehaald;
+  - na de hike: een goedgekeurd voorstel voor de post maakt de checkpoints erna weer `hit`;
+  - tijdens de hike: het live postvoorstel geeft dezelfde kans als m1 achteraf op dezelfde fixes, en rekent ≤ 50 ms per patrouille.
 - [ ] **Stap 2: Bouwen**; `npm test`.
 - [ ] **Stap 3:** controle in de ingebouwde browser op 375 px: patrouille, paneel en uitslag. Verhoog `sw.js`. DECISIONS.
   Commit `feat(post): verplichte post (blokkeren met beveiligingen)` en push.
 
 **DoD:**
-- [ ] Keuze B met de zes beveiligingen uit Q6 gebouwd en getest; niets wordt weggegooid; commit gepusht.
+- [ ] Keuze B met de zes beveiligingen uit Q6 gebouwd en getest; niets wordt weggegooid; voorstellen (achteraf en live) tellen als bezocht; commit gepusht.
 
 ### Task 9: Validatie posten (alle J's)
 - [ ] `scripts/simulate.js` met een scenario met 2 posten:
