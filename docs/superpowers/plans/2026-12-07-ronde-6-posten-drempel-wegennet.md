@@ -157,10 +157,10 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
 - [x] **Stap 2: Bouwen.** Het getal in de oude vorm verdwijnt; het cijferfont alleen als er een getal staat. _(public/js/patrol/wachtrij.js; renderStatus; `ht-num` alleen bij een getal)_
 - [x] **Stap 3:** controle in de ingebouwde browser op 375 px, met `scripts/simulate.js` (goede verbinding: de tekst blijft staan;
   offline zetten via DevTools: de tekst wordt oranje met het aantal). Verhoog `sw.js`. _(375 px, simulator + fakegeo: online 20 s steeds "Alles verstuurd"; offline via `navigator.onLine`-override + `offline`-event + geblokkeerde API-fetch: oranje "1/2/3 locaties wachten op verbinding"; terug online direct "Alles verstuurd"; `ht-shell-v61`)_
-- [ ] **Stap 4:** commit `fix(patrouille): rustige teller voor versturen` en push.
+- [x] **Stap 4:** commit `fix(patrouille): rustige teller voor versturen` en push. _(f00f241, fixes 69285cd en bed98ad; gepusht)_
 
 **DoD:**
-- [ ] Bij een goede verbinding springt er niets meer; offline is het aantal duidelijk; commit gepusht.
+- [x] Bij een goede verbinding springt er niets meer; offline is het aantal duidelijk; commit gepusht. _(koude start, GPS-gat en trage verbinding blijven "Alles verstuurd" (tests + scenario's); offline oranje met aantal (375 px); review na 2 fixrondes schoon)_
 
 ### Task 3: Post — datamodel en beheer (J1–J4, J11, J15, Q3, Q6)
 **Files:**
