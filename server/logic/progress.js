@@ -54,7 +54,11 @@ export function hitSortKeys(hits) {
  * wordt 'wacht_op_post' (niets weg; zodra de post bezocht is tellen ze weer, met hun eigen tijd). Override 'vrijgegeven'
  * verandert de status van de post zelf niet (hij telt niet als gehaald).
  */
-export function statusesFrom({ count, hits, overrides, verplicht = null }) {
+export function statusesFrom({ count, hits: echteHits, overrides, verplicht = null }) {
+  // Fixronde 1: een bezochte verplichte post zonder hit (QR, GPS-aanwezigheid, postleiding) telt als hit op zijn bezoekmoment,
+  // zodat hij geen gat is voor drie-op-rij; met bron 'voorstel' plaatst hitSortKeys hem tussen zijn buren (ook bij een late scan).
+  const hits = verplicht?.size ? [...echteHits, ...[...verplicht].filter(([p, at]) => at != null && !echteHits.some((h) => h.checkpointSeq === p))
+    .map(([p, at]) => ({ id: -1, checkpointSeq: p, at, bron: 'voorstel' }))] : echteHits;
   const keys = hitSortKeys(hits);
   const seqs = hits.map((h, i) => ({ h, k: keys[i] }))
     .sort((a, b) => a.k - b.k
@@ -65,12 +69,13 @@ export function statusesFrom({ count, hits, overrides, verplicht = null }) {
   const st = applyOverrides(computeProgress(count, seqs, verplicht?.size ? new Set(verplicht.keys()) : null).statuses, ov);
   if (!verplicht?.size) return st;
   const vrij = new Set(overrides.filter((o) => o.status === 'vrijgegeven').map((o) => o.checkpointSeq));
+  // Fixronde 1: één blokkade (eerste open verplichte post) geldt voor alles erna, ook voor een later bezochte post.
+  let blok = null;
   for (const [p, bezocht] of [...verplicht].sort((a, b) => a[0] - b[0])) {
     if (p < 0 || p >= count) continue;
-    if (bezocht != null) { if (!ov.has(p)) st[p] = 'hit'; continue; }
-    if (vrij.has(p)) continue;
-    for (let i = p + 1; i < count; i++) if (st[i] === 'hit' && !ov.has(i)) st[i] = 'wacht_op_post';
+    if (bezocht == null && !vrij.has(p)) { blok = p; break; }
   }
+  if (blok != null) for (let i = blok + 1; i < count; i++) if (st[i] === 'hit' && !ov.has(i)) st[i] = 'wacht_op_post';
   return st;
 }
 

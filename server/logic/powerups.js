@@ -38,7 +38,7 @@ export function welkKruispunt({ checkpoints, pos }) {
 export function terugNaarLaatste({ checkpoints, statuses, route, graph, pos }) {
   let doel = null, nummer = null;
   for (let i = statuses.length - 1; i >= 0; i--) {
-    if (statuses[i] !== 'hit') continue;
+    if (statuses[i] !== 'hit' && statuses[i] !== 'wacht_op_post') continue; // Ronde 6 Taak 8: wachten = wel bereikt
     const c = checkpoints.find((x) => x.seq === i);
     if (c) { doel = c; nummer = c.seq + 1; break; }
   }

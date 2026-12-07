@@ -245,3 +245,17 @@ test('verplicht: geen verplichte posten → zelfde uitkomst als voorheen', () =>
   const hits = [H(0, 1), H(2, 3), H(3, 4), H(4, 5)];
   assert.deepEqual(statusesFrom({ count: 5, hits, overrides: [], verplicht: new Map() }), statusesFrom({ count: 5, hits, overrides: [] }));
 });
+
+// Fixronde 1 Taak 8
+test('verplicht: een bezochte post ná een niet-bezochte post wacht ook (geen hit)', () => {
+  const hits = [H(0, 1), H(1, 2), H(3, 4), H(4, 5), H(5, 6), H(6, 7)];
+  const st = statusesFrom({ count: 7, hits, overrides: [], verplicht: new Map([[2, null], [4, 5]]) });
+  assert.deepEqual(st, ['hit', 'hit', 'skipped_open', 'wacht_op_post', 'wacht_op_post', 'wacht_op_post', 'wacht_op_post']);
+});
+test('verplicht: post bezocht zonder hit (QR) telt als hit voor drie-op-rij, net als een GPS-hit', () => {
+  const hits = [0, 2, 3, 5, 6, 7].map((s, i) => H(s, (i + 1) * 10));
+  const qr = statusesFrom({ count: 8, hits, overrides: [], verplicht: new Map([[4, 35]]) });
+  const gps = statusesFrom({ count: 8, hits: [...hits, H(4, 35)], overrides: [], verplicht: new Map([[4, 35]]) });
+  assert.equal(gps[1], 'skipped_approved');
+  assert.deepEqual(qr, gps);
+});

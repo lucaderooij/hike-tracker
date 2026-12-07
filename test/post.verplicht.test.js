@@ -213,3 +213,11 @@ test('beveiliging 3: QR en postleiding standaard aan bij een verplichte post; wa
   assert.equal(postWaarschuwing(p), null);
   assert.ok(postWaarschuwing(normaliseerPost({ verplicht: true, start: { qr: false, leiding: false } })));
 });
+
+test('fixronde 1: "Breng mij terug" stuurt een wachtende patrouille niet terug tot vóór de post', async () => {
+  const { terugNaarLaatste } = await import('../server/logic/powerups.js');
+  const s = setup();
+  loopt(s);
+  const r = terugNaarLaatste({ checkpoints: s.cps(), statuses: s.st(), route: [], graph: null, pos: opM(1300) });
+  assert.equal(r.nummer, 4, 'laatste bereikte checkpoint (seq 3), niet seq 0');
+});
