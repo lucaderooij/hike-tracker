@@ -100,3 +100,11 @@ test('online, ≤ 2 wachtend die ≥ 30 s wachten: aantal als let-op', () => {
   for (let t = 0; t <= 31000; t += 1000) v = wachtrijStand({ queued: 2, online: true, lastSentAt: T0 - 1000, tracking: true }, T0 + t, v);
   assert.equal(v.tekst, '2 locaties wachten'); assert.equal(v.toestand, 'let-op');
 });
+
+test('trage maar werkende verbinding: wachtrij 1–2, nooit 0, verzendingen elke 3 s → blijft groen', () => {
+  let v = null;
+  for (let t = 0; t <= 300000; t += 1000) {
+    v = wachtrijStand({ queued: 1 + ((t / 1000) % 2), online: true, lastSentAt: T0 + t - (t % 3000), tracking: true }, T0 + t, v);
+    assert.equal(v.toestand, 'goed', `t=${t}`);
+  }
+});

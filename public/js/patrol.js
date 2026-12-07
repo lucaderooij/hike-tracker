@@ -256,7 +256,7 @@ function renderStatus() {
   const conn = $('st-conn');
   conn.textContent = online ? 'online' : 'offline';
   setState(conn, online ? 'goed' : 'fout');
-  wachtrij = wachtrijStand({ queued: s.queued, online, tracking }, Date.now(), wachtrij);
+  wachtrij = wachtrijStand({ queued: s.queued, online, lastSentAt: s.lastSentAt, tracking }, Date.now(), wachtrij);
   const q = $('st-queued');
   setText(q, wachtrij.tekst);
   q.classList.toggle('ht-num', wachtrij.getal); // cijferfont alleen als er een getal staat
