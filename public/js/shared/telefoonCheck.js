@@ -34,11 +34,32 @@ function afstandM(a, b) {
   return 2 * 6371000 * Math.asin(Math.sqrt(h));
 }
 
+const SPRONG_M = 50;
+/**
+ * Losse uitschieters weghalen. Een punt is een uitschieter als het > 50 m van beide buren ligt terwijl die buren dichter
+ * bij elkaar liggen dan de helft daarvan (heen-en-terug-sprong). Het oudste punt wordt met de twee volgende vergeleken.
+ * Het nieuwste punt telt pas mee als het aansluit: zijn stap vanaf het vorige punt is < 3/4 van zijn afstand tot het
+ * begin (lopen gaat geleidelijk, één sprong niet); anders wacht het op het volgende punt.
+ */
+function zonderUitschieters(p) {
+  const uit = new Set();
+  const spike = (i, a, b) => {
+    const da = afstandM(p[i], p[a]), db = afstandM(p[i], p[b]);
+    return da > SPRONG_M && db > SPRONG_M && afstandM(p[a], p[b]) < Math.min(da, db) / 2;
+  };
+  if (p.length >= 3 && spike(0, 1, 2)) uit.add(0);
+  for (let i = 1; i < p.length - 1; i++) if (spike(i, i - 1, i + 1)) uit.add(i);
+  const rest = p.filter((_, i) => !uit.has(i));
+  if (rest.length >= 2 && afstandM(rest.at(-2), rest.at(-1)) >= 0.75 * afstandM(rest[0], rest.at(-1))) rest.pop();
+  return rest;
+}
+
 /**
  * GPS komt traag binnen: pagina zichtbaar, in de laatste 3 minuten > 100 m verplaatst (verste punt vanaf het eerste,
  * zodat ruis bij stilstaan niet optelt) en de mediaan tussen updates > 15 s. Stilstaan geeft dus nooit "traag".
- * Eindreview: fixes met accuracy > 50 m tellen niet mee, afstand min eigen accuracy, en het op één na verste punt
- * moet > 100 m liggen — één uitschieter bij stilstaan geeft dus geen melding.
+ * Eindreview: fixes met accuracy > 50 m tellen niet mee en losse uitschieters gaan eruit (zie zonderUitschieters); daarna
+ * telt het verste punt vanaf het eerste overgebleven punt. Eén uitschieter, waar ook in het venster (ook als oudste of
+ * nieuwste punt), geeft dus geen melding; twee uitschieters vlak na elkaar kunnen dat wel.
  */
 export function gpsTraag(updates, { zichtbaar } = {}) {
   if (!zichtbaar || !updates?.length) return false;
@@ -47,8 +68,10 @@ export function gpsTraag(updates, { zichtbaar } = {}) {
   if (venster.length < 3) return false;
   const goed = venster.filter((u) => !(u.accuracy > TRAAG_MAX_ACC_M));
   if (goed.length < 3) return false;
-  const afst = goed.map((u) => afstandM(goed[0], u) - (u.accuracy ?? 0)).sort((a, b) => b - a);
-  if (afst[1] <= TRAAG_AFSTAND_M) return false; // op één na verste punt
+  const schoon = zonderUitschieters(goed);
+  if (schoon.length < 2) return false;
+  const verst = Math.max(...schoon.map((u) => afstandM(schoon[0], u)));
+  if (verst <= TRAAG_AFSTAND_M) return false;
   const gaten = venster.slice(1).map((u, i) => u.ts - venster[i].ts).sort((a, b) => a - b);
   const m = gaten.length % 2 ? gaten[(gaten.length - 1) / 2] : (gaten[gaten.length / 2 - 1] + gaten[gaten.length / 2]) / 2;
   return m > TRAAG_MEDIAAN_MS;
@@ -56,7 +79,7 @@ export function gpsTraag(updates, { zichtbaar } = {}) {
 
 /** Meldingteksten (B1) voor het eigen scherm; '' = oorzaak weg (melding sluiten). Zelfde tekst voor patrouille en leiding. */
 export function meldingTeksten(s = {}) {
-  const pct = Math.round((s.batterijNiveau ?? 0) * 20) * 5; // stappen van 5 %: niet bij elke procent een nieuwe melding
+  const pct = Math.max(5, Math.round((s.batterijNiveau ?? 0) * 20) * 5); // stappen van 5 % (geen melding per procent), nooit "0 %"
   return {
     batterij: s.batterijLaag ? `Je batterij is bijna leeg (${pct} %). De telefoon gebruikt de GPS dan minder vaak. Laad hem op of zet batterijbesparing uit.` : '',
     energie: s.energieModus ? 'Batterijbesparing staat misschien aan. Dat kan de GPS minder nauwkeurig maken. Zet hem uit als dat kan.' : '',

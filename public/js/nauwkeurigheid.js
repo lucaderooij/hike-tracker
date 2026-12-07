@@ -66,7 +66,7 @@ function teken() {
     const halfLon = halfLat / Math.cos((52.2 * Math.PI) / 180);
     const r = L.rectangle([[vak.lat - halfLat, vak.lon - halfLon], [vak.lat + halfLat, vak.lon + halfLon]], {
       color: rand, weight: 1, opacity: 0.5,
-      fillColor: band == null ? css('--stil') : kleuren[band], fillOpacity: band == null ? 0.25 : 0.6,
+      fillColor: band == null ? css('--lijn-sterk') : kleuren[band], fillOpacity: band == null ? 0.25 : 0.6,
     });
     r.on('click', () => { gekozen = vak; toonGekozen(); });
     r.addTo(laag);

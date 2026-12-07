@@ -87,3 +87,39 @@ test('meldingTeksten: batterijpercentage afgerond op 5 % (geen nieuwe melding bi
   assert.match(a, /\(20 %\)/);
   assert.match(meldingTeksten({ batterijLaag: true, batterijNiveau: 0.17 }).batterij, /\(15 %\)/);
 });
+
+// Fixgolf deel 2: één uitschieter op elke plek in het venster (ook als oudste punt) geeft nooit "traag".
+const stil = (n, stapS, acc = 10) => Array.from({ length: n }, (_, i) => ({ ts: i * stapS * 1000, lat: 52 + (i % 2) * 0.00002, lon: 5, accuracy: acc }));
+test('gpsTraag: schuivend venster, stilstaan met één uitschieter (165 m op t = 90 s) is nooit traag', () => {
+  const alle = stil(11, 30); // 0..300 s
+  alle[3] = { ...alle[3], lat: 52.0015 };
+  for (let t = 60; t <= 300; t += 30) {
+    const tot = alle.filter((u) => u.ts <= t * 1000);
+    assert.equal(gpsTraag(tot, { zichtbaar: true }), false, `t = ${t} s`);
+  }
+});
+test('gpsTraag: uitschieter als oudste punt in het venster is niet traag', () => {
+  const p = stil(7, 30);
+  p[0] = { ...p[0], lat: 52.0015 };
+  assert.equal(gpsTraag(p, { zichtbaar: true }), false);
+});
+// Lopen 4 km/u langs een meridiaan, met vaste ruis (± 10 m) en accuracy 10–25 m.
+const loop = (stapS, n) => Array.from({ length: n }, (_, i) => ({
+  ts: i * stapS * 1000, lat: 52 + (i * stapS * 1.111 + [0, 8, -6, 10, -9, 4][i % 6]) / 111320, lon: 5, accuracy: 10 + (i * 7) % 16 }));
+const eersteAlarm = (stapS) => {
+  const p = loop(stapS, Math.ceil(600 / stapS) + 1);
+  for (let i = 1; i <= p.length; i++) if (gpsTraag(p.slice(0, i), { zichtbaar: true })) return p[i - 1].ts / 1000;
+  return null;
+};
+test('gpsTraag: lopen met 30 s en 60 s tussen updates wordt op tijd gemeld (± 1 update)', () => {
+  const t30 = eersteAlarm(30), t60 = eersteAlarm(60);
+  assert.ok(t30 != null && t30 <= 150, `30 s: ${t30}`);
+  assert.ok(t60 != null && t60 <= 180, `60 s: ${t60}`);
+});
+test('gpsTraag: lopen met 75 s tussen updates wordt nog gemeld', () => {
+  const t = eersteAlarm(75);
+  assert.ok(t != null && t <= 225, `75 s: ${t}`);
+});
+test('meldingTeksten: bij 1–2 % nooit "(0 %)"', () => {
+  assert.match(meldingTeksten({ batterijLaag: true, batterijNiveau: 0.01 }).batterij, /\(5 %\)/);
+});

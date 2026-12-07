@@ -58,7 +58,7 @@ docker compose ps
 docker compose exec hike-tracker printenv HT_GPS_ADAPTIEF   # moet niets tonen (H11)
 ```
 
-De eerste start na de update met de nauwkeurigheidskaart verwerkt alle afgeronde hikes op de achtergrond; in
+De eerste start na de update met de nauwkeurigheidskaart verwerkt eerst alle afgeronde hikes (synchroon, vóórdat de server luistert; de start duurt dan iets langer); in
 `docker compose logs --tail 100` staat dan `Nauwkeurigheidskaart: N hike(s) verwerkt in X ms`.
 
 De database staat in het volume `hike-tracker_hike-data` en blijft behouden.

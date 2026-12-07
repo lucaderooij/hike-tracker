@@ -11,7 +11,7 @@ telefooncheck robuust bij stilstaan, batterijmelding per 5 %, uitrolnoot `HT_GPS
   alleen leiding); adaptief afstrepen (`gpsAdaptief`) alleen zichtbaar en actief met `HT_GPS_ADAPTIEF=1` (H11: nooit in productie).
 - **Onderzoek:** het eindrapport `docs/onderzoek/2026-12-07-eindrapport-nauwkeurigheid.md` bundelt alle varianten op de meetlat;
   de keuzes **N1–N10** daarin zijn het startpunt van het volgende plan.
-- **Stand:** `npm test` 683/683; sw lokaal `ht-shell-v51`, productie nog `ht-shell-v46`.
+- **Stand:** `npm test` 688/688; sw lokaal `ht-shell-v52`, productie nog `ht-shell-v46`.
 - **Taak 13 (uitrol)** alleen na expliciete toestemming van de gebruiker in de chat: back-up (`docs/DEPLOY.md` §4), image herbouwen,
   `docker compose up -d`, aantallen vóór/na gelijk, controleren dat `docker compose exec hike-tracker printenv HT_GPS_ADAPTIEF` niets toont,
   in de logs `Nauwkeurigheidskaart: N hike(s) verwerkt in X ms`. Tailscale/Funnel en `osm.db` niet aanraken.
