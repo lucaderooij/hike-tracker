@@ -29,7 +29,6 @@ test('post_bezoeken: invoegen en lijst; soort alleen aan/af', () => {
   const repo = createRepo(db);
   const h = repo.createHike({ name: 'H' });
   const cp = repo.addCheckpoint(h, { seq: 0, lat: 52, lon: 4.9 });
-  const t = repo.createTeam ? null : null; void t;
   db.prepare("INSERT INTO teams (id, hike_id, name, color, code) VALUES (5, ?, 'T', 'rood', 'ABCDEF')").run(h);
   repo.insertPostBezoek({ hikeId: h, teamId: 5, checkpointId: cp, soort: 'aan', reden: 'gps', at: 10, by: null });
   assert.deepEqual(repo.listPostBezoeken(h).map((b) => [b.teamId, b.checkpointId, b.soort, b.reden, b.at]), [[5, cp, 'aan', 'gps', 10]]);

@@ -43,6 +43,14 @@ test('leiding zet een post aan en uit; checkpoint-JSON krijgt post en postInstel
   assert.equal(c2.postInstellingen.naam, 'Knopen', 'instellingen blijven bewaard als de post uit gaat');
 }));
 
+test('hike kopiëren neemt de post mee', () => metServer(async ({ req, repo, h, cp, leiding }) => {
+  await req('PUT', `/api/checkpoints/${cp}/post`, { post: true, instellingen: { naam: 'Vuur' } }, leiding);
+  const r = await req('POST', '/api/hikes', { name: 'Kopie', copyFrom: h }, leiding);
+  assert.equal(r.status, 200, r.text);
+  const c = repo.listCheckpoints(r.body.id)[0];
+  assert.equal(c.post, true); assert.equal(c.postInstellingen.naam, 'Vuur');
+}));
+
 test('een patrouille krijgt 403', () => metServer(async ({ req, cp }) => {
   const team = (await req('POST', '/api/auth/team', { code: 'AAAAAA', name: 'Piet', phone: '0611111111' })).body.token;
   assert.equal((await req('PUT', `/api/checkpoints/${cp}/post`, { post: true }, team)).status, 403);

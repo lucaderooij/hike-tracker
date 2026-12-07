@@ -98,8 +98,9 @@ export function createRepo(db) {
       .run(...keys.map((k) => patch[k] ?? null), id);
   };
   const insertCp = (hikeId, c) => ins(
-    'INSERT INTO checkpoints (hike_id, seq, lat, lon, route_distance_m, source, osm_node_id, technique_label) VALUES (?,?,?,?,?,?,?,?)',
-    hikeId, c.seq, c.lat, c.lon, c.routeDistanceM ?? null, c.source ?? null, c.osmNodeId ?? null, c.techniqueLabel ?? null);
+    'INSERT INTO checkpoints (hike_id, seq, lat, lon, route_distance_m, source, osm_node_id, technique_label, post, post_instellingen) VALUES (?,?,?,?,?,?,?,?,?,?)',
+    hikeId, c.seq, c.lat, c.lon, c.routeDistanceM ?? null, c.source ?? null, c.osmNodeId ?? null, c.techniqueLabel ?? null,
+    c.post ? 1 : 0, c.postInstellingen ? JSON.stringify(c.postInstellingen) : null); // Ronde 6 Taak 3: hike kopiëren neemt posten mee
 
   const repo = {
     transaction: (fn) => tx(fn),

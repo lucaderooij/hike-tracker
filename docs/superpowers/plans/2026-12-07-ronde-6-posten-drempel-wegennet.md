@@ -199,8 +199,8 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
 - [x] **Stap 4:** DECISIONS. _(rij Taak 3)_ Commit `feat(post): checkpoint als post — datamodel en beheer` en push.
 
 **DoD:**
-- [x] Migratie additief en getest; post aan en uit te zetten in beheer; QR-blad per post.
-- [ ] Tests groen; browsercontrole gedaan; commit gepusht.
+- [x] Migratie additief en getest; post aan en uit te zetten in beheer; QR-blad per post. _(test/db.migration.test.js, post.api.test.js; browser: aan/uit en QR-blad met 1 blad per post)_
+- [x] Tests groen; browsercontrole gedaan; commit gepusht. _(fce8223 + fixronde 1: 822 tests, 821 groen + mapmatch-rekentijd alleen groen; 375 px: 8 markers op gelijke afstand, slepen verplaatst het juiste checkpoint, postteken zichtbaar)_
 
 ### Task 4: Post — aanwezigheid met GPS-onzekerheid (J3a, J4a, J5, Q2, Q7)
 **Files:**

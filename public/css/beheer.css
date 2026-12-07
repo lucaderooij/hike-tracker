@@ -55,7 +55,6 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
 .cp-post .ht-schakel, .cp-post .ht-btn { min-height: var(--raak); }
 .cp-post a.ht-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .leaflet-popup-content:has(.cp-post) { max-height: 60vh; overflow-y: auto; }
-.cp-marker { position: relative; }
 .cp-marker__post { position: absolute; right: -14px; top: -14px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
   background: var(--vlak); color: var(--den); box-shadow: 0 0 0 2px var(--den); font-style: normal; }
 .cp-marker__post svg { width: 16px; height: 16px; }

@@ -550,7 +550,9 @@ const POST_STANDAARD = { naam: null, straalM: 30, pauze: false, start: { gps: tr
   einde: { weglopen: true, leiding: true }, maxMin: null, verplicht: false, alleenOpLocatie: false, bedienAfstandM: 100 };
 
 function postEditor(cp, hike) {
-  const p = structuredClone(cp.postInstellingen ?? POST_STANDAARD);
+  const o = cp.postInstellingen ?? {};
+  // Altijd aanvullen met de standaard, zodat een onvolledige opgeslagen instelling de kaart niet breekt.
+  const p = { ...POST_STANDAARD, ...o, start: { ...POST_STANDAARD.start, ...(o.start ?? {}) }, einde: { ...POST_STANDAARD.einde, ...(o.einde ?? {}) } };
   const schakel = (tekst, aan) => {
     const input = el('input', { type: 'checkbox', checked: !!aan });
     return { input, label: el('label', { className: 'ht-schakel' }, input, el('span', { className: 'ht-schakel__baan' }), tekst) };
