@@ -8,9 +8,9 @@ import { createRepo } from '../server/db/repo.js';
 import { parseGpx } from '../server/geo/gpx.js';
 import { routeBbox } from '../server/geo/osm.js';
 import { GRAPH_BUFFER_M } from '../server/services/walkGraph.js';
-import { formatDuration, buildCsv, buildTeamGpx, decimateFixes, statusTimeline, CSV_HEADER } from '../server/services/export.js';
+import { formatDuration, buildCsv, buildTeamGpx, decimateFixes, statusTimeline, CSV_HEADER, pauzeBijPostenMs } from '../server/services/export.js';
 
-const HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist;afstand_m;Controle';
+const HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist;afstand_m;Controle;Pauze bij posten';
 
 test('formatDuration', () => {
   assert.equal(formatDuration(5263000), '1:27:43');
@@ -35,15 +35,15 @@ test('buildCsv: BOM, header, ; separator, CRLF, escaping', () => {
   ]);
   assert.ok(csv.startsWith('﻿' + HEADER + '\r\n'));
   const lines = csv.slice(1).split('\r\n');
-  assert.equal(lines[1], '1;A;rood;1:27:43;+0:02:00;1:29:43;2;1;0;0;0;3413;');
-  assert.equal(lines[2], ';"B;x";geel;0:00:00;0:00:00;0:00:00;0;0;0;0;3;0;');
+  assert.equal(lines[1], '1;A;rood;1:27:43;+0:02:00;1:29:43;2;1;0;0;0;3413;;0');
+  assert.equal(lines[2], ';"B;x";geel;0:00:00;0:00:00;0:00:00;0;0;0;0;3;0;;0');
 });
 
 // Ronde 5 Taak 8: kolom "Controle".
 test('buildCsv: kolom Controle — open voorstellen, wordt berekend, of leeg', () => {
   const t = (name, rank, openVoorstellen) => ({ name, color: 'rood', rank, clock: { elapsedMs: 0 }, corrections: [], totalMs: 0,
     counts: { hit: 0, skipped_approved: 0, skipped_open: 0, rejected: 0, pending: 0 }, distanceM: 0, openVoorstellen });
-  const regels = (csv) => csv.slice(1).split('\r\n').slice(1, -1).map((l) => l.split(';').at(-1));
+  const regels = (csv) => csv.slice(1).split('\r\n').slice(1, -1).map((l) => l.split(';').at(-2));
   assert.deepEqual(regels(buildCsv([t('A', 1, 2), t('B', 2, 0), t('C', 3)])), ['open voorstellen: 2', '', '']);
   assert.deepEqual(regels(buildCsv([t('A', 1, 0), t('B', 2)], { bezig: true })), ['wordt berekend', 'wordt berekend']);
 });
@@ -175,7 +175,7 @@ test('export.csv', () => withServer(async ({ get, hikeId }) => {
   assert.deepEqual([...buf.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
   const lines = buf.toString('utf8').slice(1).split('\r\n');
   assert.equal(lines[0], HEADER);
-  assert.match(lines[1], /^1;Rood;rood;0:50:00;0:00:00;0:50:00;1;0;0;0;1;0;$/);
+  assert.match(lines[1], /^1;Rood;rood;0:50:00;0:00:00;0:50:00;1;0;0;0;1;0;;0$/);
   assert.match(lines[2], /^2;Geel;/);
   assert.match(lines[3], /^;Blauw;/);
 }));
@@ -248,4 +248,18 @@ test('statusTimeline: late override zit in de laatste entry; zelfde moment klapt
   assert.deepEqual(tl[1].statuses, ['hit', 'skipped_approved', 'hit', 'pending']);
   assert.deepEqual(tl[2].statuses, ['hit', 'skipped_approved', 'hit', 'hit']);
   assert.deepEqual(statusTimeline({ checkpointCount: 2, hits: [], overrides: [] }), []);
+});
+
+// Ronde 6 Taak 7 (J12): kolom "Pauze bij posten" in minuten.
+test('pauzeBijPostenMs en CSV-kolom Pauze bij posten', () => {
+  const ev = [{ type: 'start', at: 0, by: 'auto' }, { type: 'pause', at: 1000, by: 'post:4' }, { type: 'resume', at: 1000 + 7 * 60_000, by: 'post:4' },
+    { type: 'pause', at: 9 * 60_000, by: 'Anna' }, { type: 'resume', at: 20 * 60_000, by: 'Anna' },
+    { type: 'pause', at: 30 * 60_000, by: 'post:5' }, { type: 'stop', at: 33 * 60_000 + 40_000, by: 'auto' }];
+  assert.equal(pauzeBijPostenMs(ev, 99 * 60_000), 10 * 60_000 + 40_000);
+  assert.equal(pauzeBijPostenMs([{ type: 'pause', at: 0, by: 'post:1' }], 90_000), 90_000); // loopt nog
+  const t = { name: 'A', color: 'rood', rank: 1, clock: { elapsedMs: 0 }, corrections: [], totalMs: 0,
+    counts: { hit: 0, skipped_approved: 0, skipped_open: 0, rejected: 0, pending: 0 }, distanceM: 0, postPauzeMs: 10 * 60_000 + 40_000 };
+  const regels = buildCsv([t]).slice(1).split('\r\n');
+  assert.equal(regels[0].split(';').at(-1), 'Pauze bij posten');
+  assert.equal(regels[1].split(';').at(-1), '11');
 });

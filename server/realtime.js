@@ -51,6 +51,7 @@ export function createRealtime(io, { verifyToken: verify = verifyToken, secret, 
     emitScan: (hikeId, payload) => hikeRoom(hikeId).emit('scan', payload),
     // Ronde 6 Taak 5: postpauze { teamId, checkpointId, postNaam, status, reden, eindigtOm, at, bevestigdOp } naar patrouille en leiding.
     emitPostPauze: (hikeId, teamId, p) => io.to([`hike:${hikeId}`, `team:${teamId}`]).emit('postPauze', p),
+    emitPostBezoek: (hikeId, b) => io.to(`hike:${hikeId}`).emit('postBezoek', b), // Ronde 6 Taak 7: alleen leiding
     emitAlert: (hikeId, alert) => hikeRoom(hikeId).emit('alert', alert),
     emitAlertDismissed: (hikeId, payload) => hikeRoom(hikeId).emit('alertDismissed', payload),
     // Naar alle leiding-sockets (ook als ze nog in geen enkele hike-room zitten).

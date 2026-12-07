@@ -362,7 +362,7 @@ test('logtekst noemt de post', () => {
   s.at(6); s.svc.einde(s.teamId, { reden: 'leiding' }, 'Anna');
   const log = s.repo.listLog(s.hikeId).filter((l) => l.action.startsWith('post.'));
   assert.deepEqual(log.map((l) => describeAction(l, () => 'Rood')),
-    ['Rood: pauze bij post Knopen (GPS)', 'Rood: pauze bij post Knopen voorbij (leiding)']);
+    ['Rood: Pauze bij post Knopen (GPS)', 'Rood: Pauze bij post Knopen voorbij (leiding: Anna)']);
 });
 
 // ---- Fixronde 2: sync herhaalt zich niet ----

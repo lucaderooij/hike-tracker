@@ -1,7 +1,7 @@
 import { clockState, totalWithCorrections } from '../logic/clock.js';
 import { statusesFrom } from '../logic/progress.js';
 
-export const CSV_HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist;afstand_m;Controle';
+export const CSV_HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist;afstand_m;Controle;Pauze bij posten';
 const STATUSES = ['hit', 'skipped_approved', 'skipped_open', 'rejected', 'pending'];
 
 /** ms -> 'u:mm:ss' (uren niet opgevuld), afgerond richting nul; negatief met '-'. */
@@ -10,6 +10,18 @@ export function formatDuration(ms) {
   const s = Math.floor(Math.abs(ms) / 1000);
   const p = (n) => String(n).padStart(2, '0');
   return `${neg && s > 0 ? '-' : ''}${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
+}
+
+/** Ronde 6 Taak 7 (J12): totale pauzetijd bij posten (klokpauzes met by 'post:<id>') tot de volgende resume/stop of `now`. */
+export function pauzeBijPostenMs(events, now) {
+  const s = [...events].sort((a, b) => a.at - b.at);
+  let ms = 0;
+  s.forEach((e, i) => {
+    if (e.type !== 'pause' || !/^post:\d+$/.test(e.by ?? '')) return;
+    const eind = s.slice(i + 1).find((x) => x.type === 'resume' || x.type === 'stop');
+    ms += Math.max(0, (eind?.at ?? now) - e.at);
+  });
+  return ms;
 }
 
 /** Houdt hoogstens 1 fix per `intervalMs` over (eerste in elk venster vanaf de vorige behouden fix). */
@@ -40,7 +52,7 @@ export function buildResults({ hike, checkpoints, teams, alerts, log, now }) {
     for (const s of statuses) counts[s] = (counts[s] ?? 0) + 1;
     const clock = clockState(events, now);
     return { id: team.id, name: team.name, color: team.color, statuses, bronnen, openVoorstellen, statusTimeline, counts, clock, corrections,
-      totalMs: totalWithCorrections(clock.elapsedMs, corrections), distanceM, distanceSource, rank: null };
+      totalMs: totalWithCorrections(clock.elapsedMs, corrections), distanceM, distanceSource, postPauzeMs: pauzeBijPostenMs(events, now), rank: null };
   });
   const finished = rows.filter((r) => r.clock.status === 'finished').sort((a, b) => a.totalMs - b.totalMs);
   finished.forEach((r, i) => { r.rank = i > 0 && r.totalMs === finished[i - 1].totalMs ? finished[i - 1].rank : i + 1; });
@@ -61,7 +73,8 @@ export function buildCsv(teams, { bezig = false } = {}) {
     const name = /^[=+\-@]/.test(t.name) ? "'" + t.name : t.name; // formule-injectie voorkomen
     return [t.rank ?? '', name, t.color, formatDuration(t.clock.elapsedMs), corrStr, formatDuration(t.totalMs),
       t.counts.hit, t.counts.skipped_approved, t.counts.skipped_open, t.counts.rejected, t.counts.pending, Math.round(t.distanceM ?? 0),
-      bezig ? 'wordt berekend' : t.openVoorstellen > 0 ? `open voorstellen: ${t.openVoorstellen}` : ''].map(csvField).join(';');
+      bezig ? 'wordt berekend' : t.openVoorstellen > 0 ? `open voorstellen: ${t.openVoorstellen}` : '',
+      Math.round((t.postPauzeMs ?? 0) / 60_000)].map(csvField).join(';');
   });
   return '\uFEFF' + [CSV_HEADER, ...lines].join('\r\n') + '\r\n';
 }

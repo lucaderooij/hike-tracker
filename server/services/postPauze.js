@@ -10,6 +10,12 @@
 import { clockState } from '../logic/clock.js';
 import { normaliseerPost } from '../logic/post.js';
 import { maakAanwezigheid, AANWEZIG } from '../logic/postAanwezig.js';
+import { postStanden } from '../logic/postStand.js';
+import { haversineM } from '../geo/geo.js';
+
+/** Q10: een leidinglocatie telt voor bedienen op de post hoogstens zo lang. */
+export const BEDIEN_LOCATIE_MAX_MS = 2 * 60_000;
+export const NIET_BIJ_POST = 'Je bent niet bij deze post';
 
 export const POST_MELDING_MIN = 30;
 export const POST_WAARSCHUW_STANDAARD = 2;
@@ -48,6 +54,13 @@ export function laatstePostpauze(events) {
 export function createPostPauze({ repo, realtime, now = Date.now }) {
   const aanwezig = new Map(); // `${teamId}:${cpId}` -> { inst, sleutel, twijfel }
   const gewaarschuwd = new Set(); // `${teamId}:${sinds}`
+  // Ronde 6 Taak 7: elke aan- of afmelding ook live naar de leiding (postlogboek en stand op het postscherm).
+  const insertBezoek = (b) => {
+    const id = repo.insertPostBezoek(b);
+    realtime?.emitPostBezoek?.(b.hikeId, { id, hikeId: b.hikeId, teamId: b.teamId, checkpointId: b.checkpointId, soort: b.soort,
+      reden: b.reden ?? null, at: b.at, by: b.by ?? null });
+    return id;
+  };
 
   const teamEnHike = (teamId) => {
     const team = repo.getTeam(Number(teamId));
@@ -112,13 +125,13 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
       // leidingstart schrijft niets. GPS en QR zijn echte waarnemingen: die tellen altijd als bezoek.
       if (reden === 'leiding' && waarom === 'geen_pauze') {
         if (!open) {
-          repo.insertPostBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'aan', reden, at: t, by });
-          repo.insertPostBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'af', reden, at: t, by });
+          insertBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'aan', reden, at: t, by });
+          insertBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'af', reden, at: t, by });
         }
         uit = { ok: true, gepauzeerd: false, bezocht: true, reden: waarom }; return;
       }
       if (!open && waarom !== 'al_op_pauze' && (!waarom || reden !== 'leiding')) {
-        repo.insertPostBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'aan', reden, at: waarom ? (atIn ?? t) : at, by });
+        insertBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'aan', reden, at: waarom ? (atIn ?? t) : at, by });
       }
       if (waarom) { uit = { ok: true, gepauzeerd: false, reden: waarom, klok: status }; return; }
       repo.insertClockEvent({ teamId: team.id, type: 'pause', at, by: `post:${cp.id}` });
@@ -152,7 +165,7 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
       const events = repo.listClockEvents(team.id);
       at = Math.max(atIn ?? t, laatsteKlokAt(events));
       repo.insertClockEvent({ teamId: team.id, type: 'resume', at, by: `post:${pp.checkpointId}` });
-      repo.insertPostBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: pp.checkpointId, soort: 'af', reden, at, by });
+      insertBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: pp.checkpointId, soort: 'af', reden, at, by });
       repo.log(hike.id, by ?? `post:${pp.checkpointId}`, 'post.einde', { teamId: team.id, checkpointId: pp.checkpointId,
         postNaam: postLabel(cp), reden, at }, t);
     });
@@ -183,7 +196,7 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
     for (const b of alle) if (b.soort === 'aan') open.set(b.checkpointId, b.at); else open.delete(b.checkpointId);
     const sluit = (cpId, reden, at) => {
       if (!open.has(cpId)) return false;
-      repo.insertPostBezoek({ hikeId: hike.id, teamId: id, checkpointId: cpId, soort: 'af', reden, at: Math.max(at, open.get(cpId)), by: 'klok' });
+      insertBezoek({ hikeId: hike.id, teamId: id, checkpointId: cpId, soort: 'af', reden, at: Math.max(at, open.get(cpId)), by: 'klok' });
       return true;
     };
     const uitVoor = (cpId, reden, at) => {
@@ -233,7 +246,7 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
     if (pp?.checkpointId === cp.id && inst.einde.weglopen) { einde(team.id, { reden: 'weg', at: ev.at }, 'gps'); return; }
     if (pp?.checkpointId === cp.id) return; // weglopen staat uit: blijft gepauzeerd, geen melding (er was ook geen twijfel)
     if (pp?.checkpointId !== cp.id && isOpen(hike.id, team.id, cp.id)) {
-      repo.insertPostBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'af', reden: 'weg', at: ev.at, by: 'gps' });
+      insertBezoek({ hikeId: hike.id, teamId: team.id, checkpointId: cp.id, soort: 'af', reden: 'weg', at: ev.at, by: 'gps' });
     }
   }
 
@@ -279,5 +292,46 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
     if (alert) realtime?.emitAlert(hike.id, alert);
   }
 
-  return { start, einde, sync, status, verwerkFixes, tick };
+  /**
+   * Q10 (J15): mag leiding `naam` deze post bedienen? null = ja, anders de fouttekst. Met "Alleen bedienen op de post" aan
+   * moet de laatste leidinglocatie bestaan, hoogstens 2 min oud zijn en binnen bedienAfstandM van de post liggen.
+   * actie 'einde' zonder checkpointId → de post van de lopende postpauze van de patrouille.
+   */
+  function bedienFout(teamId, { actie, checkpointId } = {}, naam, t = now()) {
+    const { team, hike } = teamEnHike(teamId);
+    if (!team || !hike) return null;
+    const cpId = actie === 'einde' ? postPauzeUitKlok(repo.listClockEvents(team.id), t)?.checkpointId ?? Number(checkpointId) : Number(checkpointId);
+    const cp = postVan(hike, cpId);
+    if (!cp) return null; // geen post: de service zelf weigert
+    const inst = instVan(cp);
+    if (!inst.alleenOpLocatie) return null;
+    const fix = repo.lastFixesByLeiding(hike.id).find((f) => f.leidingName === naam);
+    if (!fix || t - fix.ts > BEDIEN_LOCATIE_MAX_MS) return NIET_BIJ_POST;
+    return haversineM(fix, cp) > inst.bedienAfstandM ? NIET_BIJ_POST : null;
+  }
+
+  /** J12/J16: postscherm — post, stand en afstand per patrouille, logboek (nieuwste bovenaan). null = geen post. */
+  function overzicht(hikeId, checkpointId, t = now()) {
+    const hike = repo.getHike(Number(hikeId));
+    if (!hike) return null;
+    const cp = postVan(hike, checkpointId);
+    if (!cp) return null;
+    const teams = repo.actieveTeams(hike.id);
+    const bez = repo.listPostBezoeken(hike.id);
+    const hits = new Map(teams.map((tm) => [tm.id, repo.listHits(tm.id)]));
+    const klok = new Map(teams.map((tm) => [tm.id, repo.listClockEvents(tm.id)]));
+    const pauzeCp = new Map(teams.map((tm) => [tm.id, postPauzeUitKlok(klok.get(tm.id), t)?.checkpointId ?? null]));
+    const standen = postStanden({ cp, teams, bezoeken: bez, hits, pauzeCp, t });
+    const patrouilles = teams.map((tm) => {
+      const f = repo.lastFix(tm.id);
+      return { id: tm.id, name: tm.name, color: tm.color, ...standen.get(tm.id), pauze: pauzeCp.get(tm.id) === cp.id,
+        klok: clockState(klok.get(tm.id), t).status, afstandM: f ? Math.round(haversineM(f, cp)) : null, fixAt: f?.ts ?? null };
+    });
+    const logboek = bez.filter((b) => b.checkpointId === cp.id).reverse()
+      .map(({ id, teamId, soort, reden, at, by }) => ({ id, teamId, soort, reden, at, by }));
+    return { post: { id: cp.id, seq: cp.seq, lat: cp.lat, lon: cp.lon, naam: postNaamVan(cp), label: postLabel(cp), instellingen: instVan(cp) },
+      patrouilles, logboek, serverNow: t };
+  }
+
+  return { start, einde, sync, status, verwerkFixes, tick, bedienFout, overzicht };
 }

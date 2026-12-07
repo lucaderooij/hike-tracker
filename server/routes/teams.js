@@ -26,11 +26,14 @@ export function teamsRouter(deps) {
   const timing = deps.timingService;
   r.post('/:id/clock', handle((req) => timing.teamClock(req.params.id, req.body?.action, who(req))));
   r.post('/:id/corrections', handle((req) => timing.addCorrection(req.params.id, req.body, who(req))));
-  // Ronde 6 Taak 5: postpauze door leiding (reden 'leiding'); de locatiecontrole (J15) en de knoppen volgen in Taak 7.
+  // Ronde 6 Taak 5: postpauze door leiding (reden 'leiding'). Taak 7 (Q10): met "Alleen bedienen op de post" aan controleert
+  // de server de laatste leidinglocatie (403 "Je bent niet bij deze post").
   r.post('/:id/post-pauze', handle((req) => {
     const pp = deps.postPauze ?? fail409();
     const team = svc.getTeam(req.params.id);
     const actie = req.body?.actie;
+    const fout = pp.bedienFout(team.id, { actie, checkpointId: req.body?.checkpointId }, who(req));
+    if (fout) throw new HttpError(403, fout);
     const uit = actie === 'start' ? pp.start(team.id, req.body?.checkpointId, { reden: 'leiding' }, who(req))
       : actie === 'einde' ? pp.einde(team.id, { reden: 'leiding' }, who(req)) : null;
     if (!uit) throw new HttpError(400, 'Onbekende actie');

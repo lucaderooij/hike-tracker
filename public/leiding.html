@@ -43,6 +43,7 @@
     <div id="map" class="map"></div>
     <aside id="panel" class="panel">
       <section id="alerts-section" class="panel-alerts"></section>
+      <section id="posten-section" class="panel-posten" aria-label="Posten" hidden></section>
       <section id="teams-section" class="panel-teams"></section>
       <section id="chat-section" class="panel-chat" aria-label="Chat"></section>
     </aside>
@@ -54,6 +55,17 @@
     <p id="finishcode-tijd" class="leiding-finishcode__tijd" aria-live="off"></p>
     <p class="ht-muted">Laat de patrouille deze code scannen. Hij wisselt elke 30 seconden.</p>
     <button type="button" id="finishcode-dicht" class="ht-btn ht-btn--primair ht-btn--blok">Sluiten</button>
+  </div>
+  <!-- Ronde 6 Taak 7 (J12, J16): postscherm — stand per patrouille, Pauze aan / Verder, postlogboek. -->
+  <div id="postscherm" class="leiding-postscherm" role="dialog" aria-modal="true" aria-labelledby="postscherm-titel" hidden>
+    <div class="leiding-postscherm__balk">
+      <h2 id="postscherm-titel" class="leiding-postscherm__titel">Post</h2>
+      <button type="button" id="postscherm-dicht" class="ht-btn ht-btn--secundair">Sluiten</button>
+    </div>
+    <p id="postscherm-info" class="ht-muted leiding-postscherm__info" aria-live="polite"></p>
+    <ul id="postscherm-lijst" class="leiding-postscherm__lijst"></ul>
+    <h3 class="leiding-postscherm__kop">Logboek</h3>
+    <ul id="postscherm-log" class="leiding-postscherm__log" aria-live="polite"></ul>
   </div>
   <script src="/vendor/leaflet/leaflet.js"></script>
   <script src="/socket.io/socket.io.js"></script>

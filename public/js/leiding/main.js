@@ -9,6 +9,7 @@ import { promptContactIfMissing } from '../shared/contact.js';
 import { createMap } from './map.js';
 import { createPanel, POWERUP_NAMEN } from './panel.js';
 import { createChat } from './chat.js';
+import { createPostscherm } from './postscherm.js';
 import { isWedstrijd, pastBijNummer, weergaveNaam } from '../shared/stand.js';
 
 const RECHECK_MS = 30000;
@@ -422,6 +423,38 @@ $('finishcode-dicht').addEventListener('click', sluitFinishCode);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('finishcode').hidden) sluitFinishCode(); });
 hub.on('live', fcKnopBijwerken);
 fcKnopBijwerken();
+// ---- Ronde 6 Taak 7 (J12, J16): postscherm en lijst met posten ----
+const postscherm = createPostscherm({ root: $('postscherm'), titel: $('postscherm-titel'), info: $('postscherm-info'),
+  lijst: $('postscherm-lijst'), log: $('postscherm-log'), sluit: $('postscherm-dicht') }, { api: apiFetch, hub });
+const postNaam = (c) => c.postInstellingen?.naam || `Post ${c.seq + 1}`;
+function renderPosten() {
+  const sec = $('posten-section');
+  const posten = (hub.state?.checkpoints ?? []).filter((c) => c.post);
+  sec.hidden = !posten.length;
+  const kop = Object.assign(document.createElement('h2'), { className: 'panel-posten__kop', textContent: 'Posten' });
+  sec.replaceChildren(kop, ...posten.map((c) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'ht-btn ht-btn--secundair panel-posten__knop',
+      textContent: `Postscherm ${postNaam(c)}` });
+    b.addEventListener('click', () => openPost(c.id));
+    return b;
+  }));
+}
+function openPost(id) { postscherm.open(id); history.replaceState(null, '', `#post=${id}`); $('postscherm-dicht').focus(); }
+$('postscherm-dicht').addEventListener('click', () => { if (location.hash.startsWith('#post=')) history.replaceState(null, '', location.pathname); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && postscherm.isOpen()) $('postscherm-dicht').click(); });
+let postUitHash = /^#post=(\d+)$/.exec(location.hash)?.[1] ?? null;
+hub.on('live', () => {
+  renderPosten();
+  if (postUitHash && hub.state) { openPost(postUitHash); postUitHash = null; }
+});
+socket.on('postBezoek', (m) => hub.emit('postBezoek', m));
+socket.on('postPauze', (m) => {
+  const t = hub.state?.teams.get(m.teamId);
+  if (t && m.status === 'aan') t.postPauze = { checkpointId: m.checkpointId, postNaam: m.postNaam, postLabel: m.postLabel, sinds: m.at, eindigtOm: m.eindigtOm };
+  else if (t && m.status === 'uit') t.postPauze = null;
+  hub.emit('postPauze', m);
+});
+
 for (const evt of ['alert', 'alertDismissed']) socket.on(evt, (msg) => { if (loading) pending.push([evt, msg]); else applyAlertEvent(evt, msg); hub.emit(evt, msg); });
 
 // ---- Eigen locatie delen ----

@@ -130,12 +130,19 @@ export function hikesRouter(deps) {
         totalMs: totalWithCorrections(clock.elapsedMs, corrections), corrections,
         powerups: repo.listPowerupPurchases(team.id).map((p) => ({ ...p, naam: POWERUP_NAMEN[p.soort] ?? p.soort })),
         contacts: repo.contactsForTeam(team.id).map(({ name, phone }) => ({ name, phone })),
-        telefoon: tracking.telefoonVan('team', team.id, t) };
+        telefoon: tracking.telefoonVan('team', team.id, t),
+        postPauze: deps.postPauze?.status(team.id, t) ?? null }; // Ronde 6 Taak 7: "Pauze bij post …" op de teamkaart
     });
     const leiding = repo.lastFixesByLeiding(hike.id).map((f) => ({ name: f.leidingName, lastFix: f,
       phone: repo.contactForLeiding(f.leidingName)?.phone ?? null, telefoon: tracking.telefoonVan('leiding', f.leidingName, t) }));
     return { hike, checkpoints, teams, leiding, openAlerts: repo.listAlerts(hike.id, { open: true }),
       canUndoStop: deps.timingService.canUndoStop(hike.id) };
+  }));
+  // Ronde 6 Taak 7 (J12, J16): postscherm — stand per patrouille en postlogboek. Kijken mag altijd (geen locatiecheck).
+  r.get('/:id/posten/:checkpointId', handle((req) => {
+    const o = deps.postPauze?.overzicht(req.params.id, req.params.checkpointId);
+    if (!o) throw new HttpError(404, 'Niet gevonden');
+    return o;
   }));
   r.get('/:id', handle((req) => svc.detail(req.params.id)));
   r.patch('/:id', handle((req) => { svc.update(req.params.id, req.body ?? {}, who(req)); }));

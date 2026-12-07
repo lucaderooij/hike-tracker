@@ -52,7 +52,7 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 .btn-row { display: flex; flex-wrap: wrap; gap: var(--ruimte-2); }
 .all-row { display: grid; grid-template-columns: repeat(2, 1fr); }
 @media (min-width: 600px) and (max-width: 899px) { .all-row { grid-template-columns: repeat(4, 1fr); } }
-.all-row .ht-btn, .undo-stop { min-height: 48px; }
+.all-row .ht-btn, .undo-stop { min-height: var(--raak); }
 .undo-stop { width: 100%; margin-top: var(--ruimte-2); }
 .undo-stop[hidden] { display: none; }
 .stop-dialoog { max-width: min(92vw, 420px); border: 1px solid var(--lijn); border-radius: var(--radius-m); padding: var(--ruimte-4); background: var(--vlak); color: var(--inkt); box-shadow: var(--schaduw-zwevend); }
@@ -209,7 +209,7 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 .nav-info__tekst { display: grid; gap: 2px; }
 .nav-info__tekst strong { font-size: 16px; }
 .nav-info__tekst span { color: var(--inkt-zacht); }
-.nav-info__stop { min-height: 48px; }
+.nav-info__stop { min-height: var(--raak); }
 .leaflet-container .nav-lijn--los { opacity: 0.8; }
 .nav-info__tekst .nav-info__oud { color: var(--let-op); font-weight: 600; }
 
@@ -255,3 +255,27 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 .leiding-finishcode__tijd { margin: 0; font: 700 22px/1 var(--font-cijfer); }
 .leiding-finishcode .ht-btn { max-width: 360px; }
 .rank-bron[hidden] { display: none; }
+
+/* Ronde 6 Taak 7 (J12, J16): lijst met posten en het postscherm (volledig scherm, tikdoelen ≥ 48 px). */
+.panel-posten { display: flex; flex-wrap: wrap; gap: var(--ruimte-2); padding: var(--ruimte-2) var(--ruimte-3); }
+.panel-posten[hidden] { display: none; }
+.panel-posten__kop { width: 100%; margin: 0; font-size: 16px; }
+.panel-posten__knop, .team-postpauze .ht-btn { min-height: var(--raak); }
+.team-postpauze { display: flex; align-items: center; justify-content: space-between; gap: var(--ruimte-2); margin: var(--ruimte-1) 0; font-weight: 600; }
+.team-postpauze[hidden] { display: none; }
+.leiding-postscherm { position: fixed; inset: 0; z-index: 3000; overflow: auto; padding: var(--ruimte-3); background: var(--grond); }
+.leiding-postscherm[hidden] { display: none; }
+.leiding-postscherm__balk { display: flex; align-items: center; justify-content: space-between; gap: var(--ruimte-2); }
+.leiding-postscherm__balk .ht-btn { min-height: var(--raak); }
+.leiding-postscherm__titel { margin: 0; font: 400 24px/1.2 var(--font-display); }
+.leiding-postscherm__info:empty { display: none; }
+.postscherm__fout { color: var(--fout); }
+.leiding-postscherm__lijst, .leiding-postscherm__log { list-style: none; margin: var(--ruimte-2) 0; padding: 0; display: grid; gap: var(--ruimte-2); }
+.postscherm__rij { padding: var(--ruimte-2) var(--ruimte-3); border-radius: var(--radius-m); background: var(--vlak); border: 1px solid var(--lijn); }
+.postscherm__rij--nu_hier { border-width: 2px; border-color: var(--goed); }
+.postscherm__kop { display: flex; align-items: center; gap: var(--ruimte-2); flex-wrap: wrap; }
+.postscherm__naam { flex: 1; }
+.postscherm__acties { display: flex; gap: var(--ruimte-2); margin-top: var(--ruimte-2); }
+.postscherm__knop { min-height: var(--raak); flex: 1; }
+.leiding-postscherm__kop { margin: var(--ruimte-3) 0 0; font-size: 16px; }
+.leiding-postscherm__log li { font-variant-numeric: tabular-nums; }

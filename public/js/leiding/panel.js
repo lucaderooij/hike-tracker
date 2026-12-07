@@ -11,6 +11,12 @@ import { klokBronTekst } from '../scan.js';
 import { bronLabel } from '../shared/bron.js';
 import { groepeerMeldingen, meldingVolgorde, zetMeldingVolgorde, VOLGORDES, maakPiepRem } from '../shared/meldingVolgorde.js';
 
+/** Ronde 6 Taak 7: tekst van de melding "lang op pauze bij een post"; de server stuurt hem live mee, na herladen opnieuw. */
+export const postPauzeAlertTekst = (a, postPauze) => a.tekst
+  ?? `Patrouille ${a.teamName ?? '?'} staat al 30 minuten op pauze bij post ${postPauze?.postLabel ?? '?'}`;
+/** Ronde 6 Taak 7: label op de teamkaart, bv. "Pauze bij post Molen"; leeg zonder postpauze. */
+export const postPauzeLabel = (pp) => (pp ? `Pauze bij post ${pp.postLabel ?? pp.postNaam ?? '?'}` : '');
+
 // Ronde 2 Taak 12: namen van de power-ups (zelfde als server/logic/powerups.js).
 export const POWERUP_NAMEN = { opRoute: 'Zit ik goed?', welkKruispunt: 'Bij welk kruispunt ben ik?', terugNaarLaatste: 'Breng mij terug' };
 /** Eén regel per team: "Power-ups: Zit ik goed? (+5 min, 14:02) · …"; leeg als er niets gekocht is. */
@@ -200,6 +206,14 @@ export function createPanel(els, hub, api) {
     r.warn.append('Nog niet gestart — controleer of de klok moet starten');
     r.pu = el('p', { class: 'ht-muted team-powerups', hidden: true });
     r.tel = el('p', { class: 'telefoon-letop team-telefoon', hidden: true }); // Ronde 4 Taak 2
+    // Ronde 6 Taak 7 (J15): "Pauze bij post …" met de knop "Verder" (Pauze aan staat op het postscherm: daar is de post bekend).
+    r.postTekst = el('span');
+    r.postVerder = el('button', { type: 'button', class: 'ht-btn ht-btn--klein ht-btn--primair', text: 'Verder',
+      onclick: () => guarded(`post${t.id}`, r.postVerder, async () => {
+        const res = await call(`/api/teams/${t.id}/post-pauze`, { actie: 'einde' });
+        if (res) say(`Klok van ${weergaveNaam(t, hub.state?.hike)} loopt weer`);
+      }) });
+    r.post = el('div', { class: 'team-postpauze', hidden: true }, r.postTekst, r.postVerder);
     r.counts = el('span');
     r.extra = el('span', { class: 'ht-muted' });
     r.fill = el('div', { class: 'ht-voortgang__vul' });
@@ -216,6 +230,7 @@ export function createPanel(els, hub, api) {
       el('div', { class: 'ht-teamkaart__telling' }, r.clock, r.last, r.dist),
       r.warn,
       r.tel,
+      r.post,
       r.pu,
       el('div', { class: 'ht-voortgang' }, el('div', { class: 'ht-voortgang__rij' }, r.counts, r.extra), r.bar),
       row);
@@ -284,6 +299,11 @@ export function createPanel(els, hub, api) {
     r.last.textContent = lastSeq >= 0
       ? `Laatst CP ${lastSeq + 1}${t.lastHitAt ? ` · ${formatAgo(now - t.lastHitAt)}` : ''}`
       : 'Nog geen CP gehaald';
+    const pl = postPauzeLabel(t.postPauze);
+    if (r.postTekst.textContent !== pl) r.postTekst.textContent = pl;
+    r.post.hidden = !pl;
+    const postCp = t.postPauze && (hub.state?.checkpoints ?? []).find((c) => c.id === t.postPauze.checkpointId);
+    r.postVerder.hidden = postCp?.postInstellingen?.einde?.leiding === false;
     const pu = powerupRegel(t.powerups);
     if (r.pu.textContent !== pu) { r.pu.textContent = pu; r.pu.hidden = !pu; }
     const v = validActions(status);
@@ -458,9 +478,10 @@ export function createPanel(els, hub, api) {
       o.start(); o.stop(audio.currentTime + 0.6);
     } catch { /* geen geluid */ }
   }
-  const alertText = (a) => `${weergaveNaam({ name: a.teamName }, hub.state?.hike)}: ${
+  // Ronde 6 Taak 7: melding "al 30 minuten op pauze bij post …" (tekst van de server; na herladen opnieuw opgebouwd).
+  const alertText = (a) => (a.kind === 'post_pauze' ? postPauzeAlertTekst(a, hub.state?.teams.get(a.teamId)?.postPauze) : `${weergaveNaam({ name: a.teamName }, hub.state?.hike)}: ${
     a.kind === 'scan_afstand' ? `scan op afstand (± ${a.afstandM} m)` : a.kind === 'scan_te_vroeg' ? 'finish-scan te vroeg'
-      : `${a.minutes} min ${a.kind === 'off_route' ? 'buiten de route' : 'geen checkpoint'}`}`;
+      : `${a.minutes} min ${a.kind === 'off_route' ? 'buiten de route' : 'geen checkpoint'}`}`);
   // Toast per melding: kruisje sluit alleen de toast; de melding blijft in het tabblad Meldingen (K3).
   // "Gezien" handelt de melding af (zoals voorheen).
   const toasts = new Map();
@@ -701,7 +722,7 @@ export function createPanel(els, hub, api) {
     const names = new Map(st ? [...st.teams.values()].map((t) => [t.id, t]) : []);
     const per = st?.hike?.settings?.alertMinutes ?? 5;
     alerts = (st?.openAlerts ?? []).map((a) => ({
-      id: a.id, teamId: a.teamId, teamName: a.teamName ?? names.get(a.teamId)?.name ?? '?',
+      tekst: a.tekst, id: a.id, teamId: a.teamId, teamName: a.teamName ?? names.get(a.teamId)?.name ?? '?',
       color: a.color ?? names.get(a.teamId)?.color, kind: a.kind ?? 'no_checkpoint', createdAt: a.createdAt,
       minutes: a.minutes ?? (a.kind === 'off_route' && a.refAt != null
         ? Math.floor((a.createdAt - a.refAt) / 60000) : (a.n ?? 1) * per),
@@ -747,6 +768,7 @@ export function createPanel(els, hub, api) {
   });
   hub.on('alertDismissed', (m) => removeAlert(m.id));
   hub.on('powerup', (m) => { dirty.add(m.teamId); });
+  hub.on('postPauze', (m) => { dirty.add(m.teamId); });
 
   // Zware updates gedrosseld: hooguit elke 500 ms alleen de gewijzigde kaarten.
   setInterval(() => {
