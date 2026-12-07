@@ -13,7 +13,7 @@ import { M1, Phi, kalmanVoorspel, kalmanBijwerk } from './voorstellen.js';
 //   Q2: zoals goedgekeurd (at = eerste fix van de reeks met kans ≥ 0,9; stilstaan ≤ 0,6 m/s).
 //   A:  aankomst terugzetten tot de eerste fix van de aaneengesloten reeks met kans ≥ 0,5.
 //   B:  A + stilstaan pas bij ≤ 0,4 m/s (minder vals aangekomen bij langslopen).
-export const POST_OPTIES = Object.freeze({ Q2: {}, A: { KANS_TERUG: 0.5 }, B: { KANS_TERUG: 0.5, STIL_MS: 0.4 } });
+export const POST_OPTIES = Object.freeze({ Q2: { KANS_TERUG: 0.9, STIL_MS: 0.6 }, A: { KANS_TERUG: 0.5, STIL_MS: 0.6 }, B: { KANS_TERUG: 0.5, STIL_MS: 0.4 } });
 export const POST_OPTIE = 'Q2';
 export const AANWEZIG = Object.freeze({ KANS_BIJ: 0.9, FIXES_BIJ: 2, KANS_WEG: 0.1, EXTRA_WEG_M: 10, WEG_S: 60, STIL_MS: 0.6, KANS_TERUG: 0.9,
   ...POST_OPTIES[POST_OPTIE] });

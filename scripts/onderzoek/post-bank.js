@@ -17,7 +17,10 @@ import { postBezoek, speel } from '../simulatie/post.js';
 import { maakAanwezigheid, AANWEZIG, POST_OPTIES } from '../../server/logic/postAanwezig.js';
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : d; };
-const A = { ...AANWEZIG, ...(POST_OPTIES[arg('optie', 'Q2')] ?? {}), ...JSON.parse(arg('opties', '{}')) };
+const OPTIE = arg('optie', 'Q2');
+if (!POST_OPTIES[OPTIE]) { console.error(`onbekende --optie ${OPTIE}; kies uit ${Object.keys(POST_OPTIES).join(', ')}`); process.exit(2); }
+const A = { ...AANWEZIG, ...POST_OPTIES[OPTIE], ...JSON.parse(arg('opties', '{}')) };
+const BOS_SEEDS = Number(arg('bos-seeds', 100));
 const SEEDS = Number(arg('seeds', 20)), POSTEN = Number(arg('posten', 4)), JSON_UIT = arg('json', null);
 const STRAAL = 30, LANGS = [0, 10, 20], LANGS_SEEDS = Number(arg('langs-seeds', 5));
 // Stoppunt: hoofdpopulatie 0–10 m van het midden (aanname: de post staat op het kruispunt); plus vaste 15, 20 en 25 m (post naast het kruispunt).
@@ -51,6 +54,18 @@ for (const gebied of GEBIEDEN) {
   }
 }
 
+// Bos-populatie: alles bos (omgevingSoort 'bos'), een vaste post, per klasse × stopafstand BOS_SEEDS keer 3–15 min staan.
+const BOS_POST = { lat: 52.215, lon: 5.869, straalM: STRAAL };
+for (const klasse of KLASSEN_LIJST) for (const stopPop of STOPS) for (let seed = 1; seed <= BOS_SEEDS; seed++) {
+  const r = rng('postbank-bos', klasse, seed);
+  const staanS = Math.round(r.range(180, 900)), stop010 = r.range(0, 10), stopM = stopPop === '0–10' ? stop010 : stopPop;
+  const b = postBezoek({ post: BOS_POST, straalM: STRAAL, klasse, omgevingSoort: 'bos', seed: `bos-${seed}`, staanS, stopM });
+  const e = speel(maakAanwezigheid({ post: BOS_POST, A }), b.fixes);
+  const aan = e.filter((x) => x.soort === 'aangekomen'), weg = e.filter((x) => x.soort === 'weg');
+  rijen.push({ soort: 'bos', stopPop, klasse, aan: aan.length, teVroeg: weg.some((x) => x.bevestigdOp < b.vertrek),
+    fout: aan.length === 1 && weg.length === 1 ? ((weg[0].at - aan[0].at) - (b.waar.uit - b.waar.in)) / 1000 : null });
+}
+
 const q = (xs, p) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
 const pc = (a, n) => (n ? `${((100 * a) / n).toFixed(1).replace('.', ',')} % (${a}/${n})` : '–');
 function samen(filter) {
@@ -78,6 +93,15 @@ out.push('', '### Nooit aangekomen per afstand van het stoppunt tot het midden (
   ...KLASSEN_LIJST.map((k) => rN(k, (x) => x.klasse === k)), rN('**alles**', () => true), '', 'Per omgeving:', '', kopN,
   ...GEBIEDEN.map((g) => rN(g, (x) => x.gebied === g)), '', 'Per omgeving × klasse, stop 25 m:', '', `| omgeving | ${KLASSEN_LIJST.join(' | ')} |`, `|---|${KLASSEN_LIJST.map(() => '---').join('|')}|`,
   ...GEBIEDEN.map((g) => `| ${g} | ${KLASSEN_LIJST.map((k) => nooit((x) => x.gebied === g && x.klasse === k, 25)).join(' | ')} |`));
+const pop = (srt, f) => rijen.filter((x) => x.soort === srt && f(x));
+const bosCel = (k, p) => { const st = pop('bos', (x) => x.klasse === k && x.stopPop === p); const xs = st.filter((x) => x.fout != null).map((x) => Math.abs(x.fout));
+  return `${pc(st.filter((x) => x.aan === 0).length, st.length)}; ${r1(q(xs, 0.5))} / ${r1(q(xs, 0.95))}`; };
+out.push('', `### Alles bos (${BOS_SEEDS} seeds per klasse per afstand): nooit aangekomen; pauzefout mediaan / p95 (s)`, '',
+  `| klasse | ${STOPS.map((p) => `stop ${p} m`).join(' | ')} |`, `|---|${STOPS.map(() => '---').join('|')}|`,
+  ...KLASSEN_LIJST.map((k) => `| ${k} | ${STOPS.map((p) => bosCel(k, p)).join(' | ')} |`));
+out.push('', '### Te vroeg weg en > 1 aankomst per stopafstand (bank + bos)', '', `| | ${STOPS.map((p) => `stop ${p} m`).join(' | ')} |`, `|---|${STOPS.map(() => '---').join('|')}|`,
+  `| te vroeg weg | ${STOPS.map((p) => { const st = rijen.filter((x) => (x.soort === 'staan' || x.soort === 'bos') && x.stopPop === p); return pc(st.filter((x) => x.teVroeg).length, st.length); }).join(' | ')} |`,
+  `| > 1 aankomst | ${STOPS.map((p) => { const st = rijen.filter((x) => (x.soort === 'staan' || x.soort === 'bos') && x.stopPop === p); return pc(st.filter((x) => x.aan > 1).length, st.length); }).join(' | ')} |`);
 console.log(`AANWEZIG = ${JSON.stringify(A)}
 `);
 console.log(out.join('\n'));

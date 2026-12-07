@@ -833,8 +833,8 @@ Lokaal `PORT=3001` met een verse testmap (testhike "Testhike QR" op de demoroute
 `test/voorstellen.gelijk.test.js` en `test/achteraf.test.js` groen). Tests: `test/postAanwezig.test.js` (6 groen). Invoer: ruwe fixes
 (niet eerst door `dropJumps`).
 
-**Bank:** `node scripts/onderzoek/post-bank.js [--optie Q2|A|B]` (standaard `--seeds 20 --posten 4 --langs-seeds 5`; één proces), duur ± 7 s
-per optie (13.300 runs). Nagebootst (`scripts/simulatie/post.js`, ruis uit `ruis.js`, omgevingskaart per gebied): 7 gebieden × T1–T5 ×
+**Bank:** `node scripts/onderzoek/post-bank.js [--optie Q2|A|B]` (standaard `--seeds 20 --posten 4 --langs-seeds 5`; één proces), duur ± 9 s
+per optie (15.300 runs, incl. 2000 in alles bos; `--bos-seeds 100`). Nagebootst (`scripts/simulatie/post.js`, ruis uit `ruis.js`, omgevingskaart per gebied): 7 gebieden × T1–T5 ×
 4 posten (checkpoints) × 20 seeds, 3–15 min staan, in vier populaties van het stoppunt: **0–10 m** van het midden (aanname: de post staat
 op het kruispunt; alle pauzefout-kolommen in de eerste tabellen gaan hierover) en vast op **15, 20 en 25 m** (post naast het kruispunt).
 Plus 2100 keer langslopen zonder stoppen op 0, 10 en 20 m. Straal 30 m, een fix elke 3 s. Pauzefout = |gemeten pauze − ware tijd binnen
@@ -912,12 +912,13 @@ Per omgeving × klasse, stop 25 m:
 | drouwenerzand | 1,3 % (1/80) | 7,5 % (6/80) | 7,5 % (6/80) | 2,5 % (2/80) | 13,8 % (11/80) |
 
 **Uitkomst Q2:**
-- **Nooit aangekomen (B1, keuze B):** 0 % als de patrouille binnen 10 m van het postpunt staat; 0,1 % op 15 m, 0,7 % op 20 m en **2,8 % op
-  25 m** (T5 7,1 %, T3 3,2 %). Per omgeving op 25 m: Drouwenerzand 6,5 %, Zuid-Limburg 5,3 %, Veluwe 4,8 %, Ginkel 2,8 %, Abcoude 0,3 %,
-  Krimpenerwaard en Rotterdam 0 %; slechtste cel Zuid-Limburg T5 18,8 %. Dus: B1 is klein zolang de patrouille dicht bij het postpunt
-  staat; staat de post 20–25 m naast het opgeslagen punt in bos, dan mist de GPS er een paar procent (tot ± 1 op 5 bij T5). Advies: het
-  postpunt op de plek van de post zetten, of de straal ruimer dan de afstand tot de post + 10 m.
-- Te vroeg weg 0 %, > 1 aankomst 0 % (geen klapperen aan de rand, ook T3/T5).
+- **Nooit aangekomen (B1, keuze B):** hangt sterk af van hoe ver de patrouille van het opgeslagen postpunt staat en van bos.
+  Bank (7 gebieden, gemengd): 0 % binnen 10 m, 0,1 % op 15 m, 0,7 % op 20 m, 2,8 % op 25 m. **Alles bos** (zie tabel hieronder,
+  100 seeds per cel): binnen 10 m 0 % voor alle klassen; op 20 m T3 4 %, T5 6 %; **op 25 m T1 4 %, T2 9 %, T3 17 %, T5 40 %**.
+  Een verplichte post die 20–25 m naast het opgeslagen punt in bos staat, wordt met GPS dus vaak niet gezien. Advies: het postpunt
+  precies op de plek van de post zetten (dan 0 %), of de straal ruim kiezen (afstand tot de post + 15 m of meer).
+- Te vroeg weg 0 % en > 1 aankomst 0 % bij **elke** stopafstand (0–10, 15, 20, 25 m; bank + bos, 3300 per afstand) — geen klapperen
+  aan de rand, ook T3/T5.
 - **Doel pauzeduur niet gehaald voor T3** (mediaan 7 s, **p95 53 s**); Zuid-Limburg T3 haalt ook de mediaan niet (**16 s**, p95 100 s).
   T1, T2, T4, T5 halen het (p95 11–20 s). De fout is vooral een te late aankomst (mediaan met teken −5 s). Bij stop 25 m is de pauzefout
   veel groter (p95 164 s): de aankomst komt dan pas als de schatting ver genoeg binnen de straal ligt.
@@ -950,3 +951,43 @@ Slechtste omgeving Zuid-Limburg: pauzefout T3 Q2 16 / 100 s, A 8 / 80 s, B 8 / 8
 Q2 en A 0 / 0,3 / 1,5 / 5,3 %, B 0,3 / 0,8 / 2,3 / 7,5 %; vals aangekomen Q2/A 15,0 %, B 5,3 %.
 A haalt het pauzedoel in elke klasse (niet in Zuid-Limburg T3) zonder iets anders te veranderen; B ruilt een iets hogere kans op
 "nooit aangekomen" bij een post naast het kruispunt in voor ruim twee keer minder vals aangekomen. Niet ingevoerd: de gebruiker kiest.
+
+#### Alles bos (omgevingSoort 'bos', vaste post, 100 seeds per klasse per afstand, 3–15 min staan) — fixronde 2
+Per cel: nooit aangekomen; pauzefout mediaan / p95 (s). Ook binnen 10 m haalt bos het pauzedoel niet voor T3 en T5 onder Q2.
+
+Q2:
+
+| klasse | stop 0–10 m | stop 15 m | stop 20 m | stop 25 m |
+|---|---|---|---|---|
+| T1 | 0,0 % (0/100); 6,0 / 14,0 | 0,0 % (0/100); 7,0 / 17,0 | 1,0 % (1/100); 8,0 / 99,0 | 4,0 % (4/100); 14,0 / 278,0 |
+| T2 | 0,0 % (0/100); 8,0 / 24,0 | 0,0 % (0/100); 10,0 / 99,0 | 0,0 % (0/100); 12,0 / 130,0 | 9,0 % (9/100); 56,0 / 453,0 |
+| T3 | 0,0 % (0/100); 18,0 / 84,0 | 2,0 % (2/100); 32,0 / 228,0 | 4,0 % (4/100); 39,0 / 309,0 | 17,0 % (17/100); 64,0 / 381,0 |
+| T4 | 0,0 % (0/100); 6,0 / 14,0 | 0,0 % (0/100); 7,0 / 30,0 | 0,0 % (0/100); 8,0 / 133,0 | 2,0 % (2/100); 31,0 / 393,0 |
+| T5 | 0,0 % (0/100); 13,0 / 49,0 | 0,0 % (0/100); 26,0 / 213,0 | 6,0 % (6/100); 52,0 / 472,0 | 40,0 % (40/100); 75,0 / 622,0 |
+
+A:
+
+| klasse | stop 0–10 m | stop 15 m | stop 20 m | stop 25 m |
+|---|---|---|---|---|
+| T1 | 0,0 % (0/100); 4,0 / 9,0 | 0,0 % (0/100); 4,0 / 11,0 | 1,0 % (1/100); 4,0 / 16,0 | 4,0 % (4/100); 5,0 / 269,0 |
+| T2 | 0,0 % (0/100); 5,0 / 13,0 | 0,0 % (0/100); 5,0 / 30,0 | 0,0 % (0/100); 5,0 / 111,0 | 9,0 % (9/100); 16,0 / 395,0 |
+| T3 | 0,0 % (0/100); 8,0 / 31,0 | 2,0 % (2/100); 15,0 / 178,0 | 4,0 % (4/100); 15,0 / 285,0 | 17,0 % (17/100); 42,0 / 356,0 |
+| T4 | 0,0 % (0/100); 5,0 / 11,0 | 0,0 % (0/100); 5,0 / 19,0 | 0,0 % (0/100); 5,0 / 127,0 | 2,0 % (2/100); 19,0 / 384,0 |
+| T5 | 0,0 % (0/100); 5,0 / 15,0 | 0,0 % (0/100); 6,0 / 46,0 | 6,0 % (6/100); 8,0 / 429,0 | 40,0 % (40/100); 15,0 / 589,0 |
+
+B:
+
+| klasse | stop 0–10 m | stop 15 m | stop 20 m | stop 25 m |
+|---|---|---|---|---|
+| T1 | 0,0 % (0/100); 4,0 / 9,0 | 0,0 % (0/100); 4,0 / 11,0 | 1,0 % (1/100); 4,0 / 16,0 | 4,0 % (4/100); 6,0 / 345,0 |
+| T2 | 0,0 % (0/100); 5,0 / 13,0 | 0,0 % (0/100); 5,0 / 30,0 | 0,0 % (0/100); 5,0 / 141,0 | 10,0 % (10/100); 20,0 / 403,0 |
+| T3 | 0,0 % (0/100); 8,0 / 52,0 | 2,0 % (2/100); 16,0 / 197,0 | 6,0 % (6/100); 20,0 / 291,0 | 21,0 % (21/100); 48,0 / 363,0 |
+| T4 | 0,0 % (0/100); 5,0 / 11,0 | 0,0 % (0/100); 6,0 / 21,0 | 0,0 % (0/100); 6,0 / 132,0 | 4,0 % (4/100); 21,0 / 384,0 |
+| T5 | 0,0 % (0/100); 5,0 / 15,0 | 0,0 % (0/100); 6,0 / 111,0 | 7,0 % (7/100); 8,0 / 429,0 | 43,0 % (43/100); 16,0 / 589,0 |
+
+### Te vroeg weg en > 1 aankomst per stopafstand (bank + bos)
+
+| | stop 0–10 m | stop 15 m | stop 20 m | stop 25 m |
+|---|---|---|---|---|
+| te vroeg weg | 0,0 % (0/3300) | 0,0 % (0/3300) | 0,0 % (0/3300) | 0,0 % (0/3300) |
+| > 1 aankomst | 0,0 % (0/3300) | 0,0 % (0/3300) | 0,0 % (0/3300) | 0,0 % (0/3300) |
