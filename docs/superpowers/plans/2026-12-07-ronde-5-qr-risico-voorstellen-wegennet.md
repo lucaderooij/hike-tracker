@@ -575,25 +575,25 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
   - `risico+ m1`;
   - `cK+ m1` (alleen kans ≥ 0,9 akkoord).
 
-- [ ] **Stap 1:** leg in DECISIONS vooraf vast: de varianten, dat "alle voorstellen akkoord" de bovengrens is (leiding keurt goed), en de zes meetlatcriteria. **Dit gebeurt vóór de run en wordt daarna niet aangepast.**
-- [ ] **Stap 2: Schrijf de falende tests** voor `overslaan.js` in `test/overslaan.test.js`:
+- [x] **Stap 1:** leg in DECISIONS vooraf vast: de varianten, dat "alle voorstellen akkoord" de bovengrens is (leiding keurt goed), en de zes meetlatcriteria. **Dit gebeurt vóór de run en wordt daarna niet aangepast.** — *DECISIONS-rij "Ronde 5 Taak 7, Stap 1", commit 53947ac (04:57), vóór de eerste run.*
+- [x] **Stap 2: Schrijf de falende tests** voor `overslaan.js` in `test/overslaan.test.js`:
   - een wandeling met hits 1, 2, 4, 5, 6 → cp 3 "overgeslagen, goedgekeurd";
   - twee missers op rij met daarna maar één hit → "afgekeurd terwijl gelopen";
   - de telling per wandeling ("≥ 1 afgekeurd terwijl gelopen").
 
-  Draai de tests → FAIL. Bouw `overslaan.js`. Draai de tests → groen.
-- [ ] **Stap 3:** draai de **volle bank** (5400) op de achtergrond met `--werkers 4`. Controle: `uit` en `c+ m1` geven exact de ronde-4-cijfers (4,53 % / 0,22 en 1,18 % / 0,22). Wijkt er iets af, dan eerst uitzoeken, niet doorgaan.
-- [ ] **Stap 4:** replay van hike 1 en 2 op een **kopie** van de productiedatabase: per hike het aantal voorstellen, het aandeel met kans ≥ 0,9, de rekentijd per hike en de rekentijd per patrouille. Alleen aantallen.
-- [ ] **Stap 5: Rapport** met de zes criteria per variant, totaal en per omgeving, de uitkomst van gelopen checkpoints, en de rekentijd geschat voor 4 uur en 150 patrouilles. Daarbij deze conclusies:
+  Draai de tests → FAIL. Bouw `overslaan.js`. Draai de tests → groen. — *RED (module ontbreekt) → GREEN 5/5.*
+- [x] **Stap 3:** draai de **volle bank** (5400) op de achtergrond met `--werkers 4`. Controle: `uit` en `c+ m1` geven exact de ronde-4-cijfers (4,53 % / 0,22 en 1,18 % / 0,22). Wijkt er iets af, dan eerst uitzoeken, niet doorgaan. — *5400 wandelingen, 1637 s: `uit` 4,53 % / 0,22, `c+ m1` 1,18 % / 0,22 (exact). Eerste run afgekeurd (risicoklasse niet in de database gezet), opgelost en opnieuw gedraaid.*
+- [x] **Stap 4:** replay van hike 1 en 2 op een **kopie** van de productiedatabase: per hike het aantal voorstellen, het aandeel met kans ≥ 0,9, de rekentijd per hike en de rekentijd per patrouille. Alleen aantallen. — *hike 1: 0 voorstellen; hike 2: 12 (11 met kans ≥ 0,9); 36–85 ms per hike.*
+- [x] **Stap 5: Rapport** met de zes criteria per variant, totaal en per omgeving, de uitkomst van gelopen checkpoints, en de rekentijd geschat voor 4 uur en 150 patrouilles. Daarbij deze conclusies:
   - **Haalt `risico+ m1` criterium 2 of 6 niet**, dan zet DECISIONS de standaard van `risicoStraal` op **uit** (Task 5 wordt in deze taak aangepast: `DEFAULT_SETTINGS` en de teksten), en meldt de overdracht dat;
-  - **haalt `c+ m1` criterium 5 niet**, dan stopt het plan voor fase 2 (een stopgeval: vraag het de gebruiker).
-- [ ] **Stap 6:** commit `docs(onderzoek): controle voorstellen en risicostraal` en push.
+  - **haalt `c+ m1` criterium 5 niet**, dan stopt het plan voor fase 2 (een stopgeval: vraag het de gebruiker). — *`docs/onderzoek/2026-12-07-voorstellen-controle.md`: (a) gehaald → `risicoStraal` blijft aan; (b) gehaald → door.*
+- [ ] **Stap 6:** commit `docs(onderzoek): controle voorstellen en risicostraal` en push. (push door de controller na review)
 
 **Definition of Done:**
-- [ ] De cijfers komen uit de volle run (bron en commando in het rapport), en `uit` en `c+ m1` zijn gelijk aan ronde 4.
-- [ ] Alle zes criteria zijn per variant beoordeeld; de conclusie volgt de vooraf vastgelegde regels.
-- [ ] De replay staat in het rapport met alleen aantallen; er staat geen echte data in git.
-- [ ] DoD afgevinkt; commit gepusht.
+- [x] De cijfers komen uit de volle run (bron en commando in het rapport), en `uit` en `c+ m1` zijn gelijk aan ronde 4. — *rapport, "Hoe gemeten".*
+- [x] Alle zes criteria zijn per variant beoordeeld; de conclusie volgt de vooraf vastgelegde regels. — *rapport Vraag 1; DECISIONS-rij "Ronde 5 Taak 7 — uitkomst".*
+- [x] De replay staat in het rapport met alleen aantallen; er staat geen echte data in git. — *rapport Vraag 3; ruwe uitvoer alleen in de scratchpad.*
+- [ ] DoD afgevinkt; commit gepusht. (push door de controller na review)
 
 ### Task 8: Voorstellen — scherm, "wacht op controle" en het teken bij algoritme-afstrepen (I11, I16, P10, P12)
 **Files:**
