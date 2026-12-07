@@ -915,8 +915,15 @@ Per omgeving × klasse, stop 25 m:
 - **Nooit aangekomen (B1, keuze B):** hangt sterk af van hoe ver de patrouille van het opgeslagen postpunt staat en van bos.
   Bank (7 gebieden, gemengd): 0 % binnen 10 m, 0,1 % op 15 m, 0,7 % op 20 m, 2,8 % op 25 m. **Alles bos** (zie tabel hieronder,
   100 seeds per cel): binnen 10 m 0 % voor alle klassen; op 20 m T3 4 %, T5 6 %; **op 25 m T1 4 %, T2 9 %, T3 17 %, T5 40 %**.
-  Een verplichte post die 20–25 m naast het opgeslagen punt in bos staat, wordt met GPS dus vaak niet gezien. Advies: het postpunt
-  precies op de plek van de post zetten (dan 0 %), of de straal ruim kiezen (afstand tot de post + 15 m of meer).
+  Op 25 m in bos wordt een verplichte post met GPS dus vaak niet gezien; op 20 m is dat 0–6 %.
+  **Pauzetijd in bos:** patrouilles die nooit aankwamen tellen niet mee in de pauzefout. De fouten van honderden seconden komen van
+  een **late aankomst**: de app ziet de patrouille pas minuten later bij de post, dus de pauze is minuten te kort (alle fouten zijn
+  negatief, nooit te lang). In de praktijk: staat de post 20–25 m naast het opgeslagen punt in bos, dan krijgt ongeveer 1 op de 20
+  bezoeken een pauze die een paar minuten te kort is.
+  **Advies:** zet het postpunt precies op de plek van de post. Dan is "nooit aangekomen" 0 %, maar ook dan haalt bos het pauzedoel niet
+  voor T3 en T5 onder Q2 (p95 84 en 49 s; met optie A 31 en 15 s). Een grotere straal (bijv. afstand tot de post + 15 m) is niet gemeten:
+  alleen 30 m is getest, op 15 m van het punt is de pauzefout in bos nog p95 213–228 s voor T3/T5, en een grotere straal geeft meer
+  "vals aangekomen" bij patrouilles die langslopen.
 - Te vroeg weg 0 % en > 1 aankomst 0 % bij **elke** stopafstand (0–10, 15, 20, 25 m; bank + bos, 3300 per afstand) — geen klapperen
   aan de rand, ook T3/T5.
 - **Doel pauzeduur niet gehaald voor T3** (mediaan 7 s, **p95 53 s**); Zuid-Limburg T3 haalt ook de mediaan niet (**16 s**, p95 100 s).
@@ -953,7 +960,8 @@ A haalt het pauzedoel in elke klasse (niet in Zuid-Limburg T3) zonder iets ander
 "nooit aangekomen" bij een post naast het kruispunt in voor ruim twee keer minder vals aangekomen. Niet ingevoerd: de gebruiker kiest.
 
 #### Alles bos (omgevingSoort 'bos', vaste post, 100 seeds per klasse per afstand, 3–15 min staan) — fixronde 2
-Per cel: nooit aangekomen; pauzefout mediaan / p95 (s). Ook binnen 10 m haalt bos het pauzedoel niet voor T3 en T5 onder Q2.
+Per cel: nooit aangekomen; pauzefout mediaan / p95 (s). Runs die nooit aankwamen tellen niet mee in de pauzefout; de grote fouten zijn
+een late aankomst (pauze te kort, alle fouten negatief). Ook binnen 10 m haalt bos het pauzedoel niet voor T3 en T5 onder Q2.
 
 Q2:
 

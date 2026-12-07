@@ -234,7 +234,7 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   Zet het resultaat in VALIDATION. Commit `feat(post): aanwezigheid bij de post met GPS-onzekerheid` en push.
 
 **DoD:**
-- [ ] Tests groen; m1 ongewijzigd; bankmeting _(tests, m1 en VALIDATION gedaan; doel T3 niet gehaald, verschil gemeld; commit/push: controller)_ per klasse en omgeving in VALIDATION (doel pauzeduur gehaald, of het verschil gemeld); commit gepusht.
+- [x] Tests groen; m1 ongewijzigd; bankmeting _(tests groen, m1-gelijkheid groen; doel pauzeduur niet gehaald voor T3 (p95 53 s) en in bos; verschil gemeld aan de gebruiker; opties A/B gemeten, standaard Q2; commits 7517084, 4fdbef1, c7d402e)_ per klasse en omgeving in VALIDATION (doel pauzeduur gehaald, of het verschil gemeld); commit gepusht.
 
 ### Task 5: Post — pauze starten en beëindigen (J2–J4, J9, Q1, Q7, Q8)
 **Files:**
