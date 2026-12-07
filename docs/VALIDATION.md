@@ -816,7 +816,8 @@ Lokaal `PORT=3001` met een verse testmap (testhike "Testhike QR" op de demoroute
 - TDD: `test/progress.test.js` (+3: voorstel seq 5 vóór live 0–4 → hit ×6; voorstel seq 3 tussen live 0 en 1 → alles hit; conflict → ondergrens). De oude bewering "voorstel seq 2 vóór live seq 1 → seq 1 overgeslagen" is bewust omgezet naar alles hit. `test/scan.api.test.js` (+2: scan wint na pauze → correctie −looptijd en minLooptijd vanaf de scan; herhaalde te vroege scan → één open melding en één realtime melding per patrouille). Beide eerst rood op de oude code. `test/voorstellen.page.test.js` (+1: `infoTekst` bij `overgeslagen`).
 - **Rekentijd risico, groot bos (Veluwe):** `bepaalRisico` voor 40 checkpoints op een ring van ± 2 km rond Ginkelse heide/Ede (52,03 N 5,73 O), lokale `osm.db` van heel Nederland (tabel `vlak`), deze laptop, Node 24. Koud 1841 ms (46 ms per checkpoint); warm 1629 / 1740 / 1807 ms. Klassen: 28 hoog, 2 midden, 10 laag; 0–10 vlakken per checkpoint. Onder de 2 s, dus geen aandachtspunt in DEPLOY; wel krap. Meetscript alleen in de scratchpad.
 - `npm test --test-concurrency=4` → 783/783 groen. M-3 niet in de browser bekeken; gedekt door de unittest op `infoTekst` (`teken` gebruikt die direct).
-
+
+
 ## Ronde 5 — Task 9 (uitrol fase 1 en 2 met kaartimport) — 2026-12-07
 - Go van de gebruiker in de chat. Back-up van volume `hike-data` (database en `osm.db`) als tar in de scratchpad, 321 MB. Vrij op C: 121 GB.
 - Image van `7a7a1d2` vanuit een aparte worktree; container `healthy`, 0 herstarts; `HT_GPS_ADAPTIEF` niet gezet.
@@ -826,64 +827,126 @@ Lokaal `PORT=3001` met een verse testmap (testhike "Testhike QR" op de demoroute
 - Risico, alleen lezen in de container met de productiekaart: 182 checkpoints van de niet-afgeronde hikes → alle 182 "midden (tussen gebouwen)", 0 onbekend; 0,96–1,18 s voor alle 182. Opgeslagen klassen: nog geen, want bestaande hikes krijgen die pas na herberekenen, toevoegen of verplaatsen van checkpoints, of bij activeren.
 
 
-## Ronde 6 Taak 4 — aanwezigheid bij de post — 2026-12-07
+## Ronde 6 Taak 4 — aanwezigheid bij de post — 2026-12-07 (bijgewerkt in fixronde 1)
 
 `server/logic/postAanwezig.js` (Q2, met het m1-filter `kalmanVoorspel`/`kalmanBijwerk` uit `voorstellen.js`; m1 ongewijzigd:
-`test/voorstellen.gelijk.test.js` en `test/achteraf.test.js` groen). Tests: `test/postAanwezig.test.js` (6 groen).
+`test/voorstellen.gelijk.test.js` en `test/achteraf.test.js` groen). Tests: `test/postAanwezig.test.js` (6 groen). Invoer: ruwe fixes
+(niet eerst door `dropJumps`).
 
-**Bank:** `node scripts/onderzoek/post-bank.js` (standaard `--seeds 20 --posten 4`; één proces, geen werkers nodig), duur ± 3 s.
-Nagebootst (`scripts/simulatie/post.js`, ruis uit `ruis.js`, omgevingskaart per gebied): 7 gebieden × T1–T5 × 4 posten (checkpoints) ×
-20 seeds = 2800 keer 3–15 min staan (stoppunt 0–10 m van het midden), plus 840 keer langslopen zonder stoppen op 0, 10 en 20 m.
-Straal 30 m, een fix elke 3 s. Pauzefout = |gemeten pauze − ware tijd binnen 30 m|. Aanvulling op Q2: aankomen vraagt ook dat de
-geschatte snelheid in de reeks ergens ≤ 0,6 m/s is (zie DECISIONS); zonder die regel telde langslopen op 20 m als aankomen.
+**Bank:** `node scripts/onderzoek/post-bank.js [--optie Q2|A|B]` (standaard `--seeds 20 --posten 4 --langs-seeds 5`; één proces), duur ± 7 s
+per optie (13.300 runs). Nagebootst (`scripts/simulatie/post.js`, ruis uit `ruis.js`, omgevingskaart per gebied): 7 gebieden × T1–T5 ×
+4 posten (checkpoints) × 20 seeds, 3–15 min staan, in vier populaties van het stoppunt: **0–10 m** van het midden (aanname: de post staat
+op het kruispunt; alle pauzefout-kolommen in de eerste tabellen gaan hierover) en vast op **15, 20 en 25 m** (post naast het kruispunt).
+Plus 2100 keer langslopen zonder stoppen op 0, 10 en 20 m. Straal 30 m, een fix elke 3 s. Pauzefout = |gemeten pauze − ware tijd binnen
+30 m|. Aanvulling op Q2: aankomen vraagt ook dat de geschatte snelheid in de reeks ergens ≤ 0,6 m/s is (zie DECISIONS).
 
+#### Optie Q2 (zoals gebouwd)
 
 ### Per telefoonklasse
-| groep | staan | nooit aangekomen | > 1 aankomst | te vroeg weg | vals aangekomen (langs 0/10/20 m) | vals op 20 m | pauzefout mediaan (s) | p95 (s) | mediaan met teken (s) |
+| groep | staan (stop 0–10 m) | nooit aangekomen | > 1 aankomst | te vroeg weg | vals aangekomen (langs 0/10/20 m) | vals op 20 m | pauzefout mediaan (s) | p95 (s) | mediaan met teken (s) |
 |---|---|---|---|---|---|---|---|---|---|
-| T1 | 560 | 0.0 % (0/560) | 0.0 % (0/560) | 0.0 % (0/560) | 6.5 % (11/168) | 0.0 % (0/56) | 4.0 | 11.0 | -4.0 |
-| T2 | 560 | 0.0 % (0/560) | 0.0 % (0/560) | 0.0 % (0/560) | 6.0 % (10/168) | 3.6 % (2/56) | 5.0 | 15.0 | -5.0 |
-| T3 | 560 | 0.0 % (0/560) | 0.0 % (0/560) | 0.0 % (0/560) | 11.9 % (20/168) | 7.1 % (4/56) | 7.0 | 53.0 | -6.0 |
-| T4 | 560 | 0.0 % (0/560) | 0.0 % (0/560) | 0.0 % (0/560) | 12.5 % (21/168) | 12.5 % (7/56) | 4.0 | 12.0 | -4.0 |
-| T5 | 560 | 0.0 % (0/560) | 0.0 % (0/560) | 0.0 % (0/560) | 3.6 % (6/168) | 3.6 % (2/56) | 7.0 | 20.0 | -7.0 |
-| **alles** | 2800 | 0.0 % (0/2800) | 0.0 % (0/2800) | 0.0 % (0/2800) | 8.1 % (68/840) | 5.4 % (15/280) | 5.0 | 19.0 | -5.0 |
+| T1 | 560 | 0,0 % (0/560) | 0,0 % (0/560) | 0,0 % (0/560) | 3,6 % (15/420) | 0,0 % (0/140) | 4,0 | 11,0 | -4,0 |
+| T2 | 560 | 0,0 % (0/560) | 0,0 % (0/560) | 0,0 % (0/560) | 5,0 % (21/420) | 2,9 % (4/140) | 5,0 | 15,0 | -5,0 |
+| T3 | 560 | 0,0 % (0/560) | 0,0 % (0/560) | 0,0 % (0/560) | 12,9 % (54/420) | 9,3 % (13/140) | 7,0 | 53,0 | -6,0 |
+| T4 | 560 | 0,0 % (0/560) | 0,0 % (0/560) | 0,0 % (0/560) | 11,9 % (50/420) | 9,3 % (13/140) | 4,0 | 12,0 | -4,0 |
+| T5 | 560 | 0,0 % (0/560) | 0,0 % (0/560) | 0,0 % (0/560) | 3,1 % (13/420) | 3,6 % (5/140) | 7,0 | 20,0 | -7,0 |
+| **alles** | 2800 | 0,0 % (0/2800) | 0,0 % (0/2800) | 0,0 % (0/2800) | 7,3 % (153/2100) | 5,0 % (35/700) | 5,0 | 19,0 | -5,0 |
 
 ### Per omgeving
-| groep | staan | nooit aangekomen | > 1 aankomst | te vroeg weg | vals aangekomen (langs 0/10/20 m) | vals op 20 m | pauzefout mediaan (s) | p95 (s) | mediaan met teken (s) |
+| groep | staan (stop 0–10 m) | nooit aangekomen | > 1 aankomst | te vroeg weg | vals aangekomen (langs 0/10/20 m) | vals op 20 m | pauzefout mediaan (s) | p95 (s) | mediaan met teken (s) |
 |---|---|---|---|---|---|---|---|---|---|
-| abcoude | 400 | 0.0 % (0/400) | 0.0 % (0/400) | 0.0 % (0/400) | 3.3 % (4/120) | 5.0 % (2/40) | 5.0 | 12.0 | -5.0 |
-| veluwe | 400 | 0.0 % (0/400) | 0.0 % (0/400) | 0.0 % (0/400) | 13.3 % (16/120) | 10.0 % (4/40) | 6.0 | 19.0 | -6.0 |
-| ginkel | 400 | 0.0 % (0/400) | 0.0 % (0/400) | 0.0 % (0/400) | 3.3 % (4/120) | 0.0 % (0/40) | 4.0 | 18.0 | -4.0 |
-| krimpenerwaard | 400 | 0.0 % (0/400) | 0.0 % (0/400) | 0.0 % (0/400) | 1.7 % (2/120) | 0.0 % (0/40) | 4.0 | 10.0 | -4.0 |
-| zuid-limburg | 400 | 0.0 % (0/400) | 0.0 % (0/400) | 0.0 % (0/400) | 18.3 % (22/120) | 7.5 % (3/40) | 7.0 | 45.0 | -7.0 |
-| rotterdam | 400 | 0.0 % (0/400) | 0.0 % (0/400) | 0.0 % (0/400) | 5.0 % (6/120) | 5.0 % (2/40) | 5.0 | 11.0 | -5.0 |
-| drouwenerzand | 400 | 0.0 % (0/400) | 0.0 % (0/400) | 0.0 % (0/400) | 11.7 % (14/120) | 10.0 % (4/40) | 6.0 | 23.0 | -6.0 |
+| abcoude | 400 | 0,0 % (0/400) | 0,0 % (0/400) | 0,0 % (0/400) | 4,7 % (14/300) | 3,0 % (3/100) | 5,0 | 12,0 | -5,0 |
+| veluwe | 400 | 0,0 % (0/400) | 0,0 % (0/400) | 0,0 % (0/400) | 10,7 % (32/300) | 8,0 % (8/100) | 6,0 | 19,0 | -6,0 |
+| ginkel | 400 | 0,0 % (0/400) | 0,0 % (0/400) | 0,0 % (0/400) | 4,3 % (13/300) | 5,0 % (5/100) | 4,0 | 18,0 | -4,0 |
+| krimpenerwaard | 400 | 0,0 % (0/400) | 0,0 % (0/400) | 0,0 % (0/400) | 1,0 % (3/300) | 0,0 % (0/100) | 4,0 | 10,0 | -4,0 |
+| zuid-limburg | 400 | 0,0 % (0/400) | 0,0 % (0/400) | 0,0 % (0/400) | 15,0 % (45/300) | 9,0 % (9/100) | 7,0 | 45,0 | -7,0 |
+| rotterdam | 400 | 0,0 % (0/400) | 0,0 % (0/400) | 0,0 % (0/400) | 5,3 % (16/300) | 5,0 % (5/100) | 5,0 | 11,0 | -5,0 |
+| drouwenerzand | 400 | 0,0 % (0/400) | 0,0 % (0/400) | 0,0 % (0/400) | 10,0 % (30/300) | 5,0 % (5/100) | 6,0 | 23,0 | -6,0 |
 
 ### Per omgeving × klasse (pauzefout mediaan / p95 in s)
 | omgeving | T1 | T2 | T3 | T4 | T5 |
 |---|---|---|---|---|---|
-| abcoude | 4.0 / 9.0 | 5.0 / 11.0 | 7.0 / 15.0 | 4.0 / 10.0 | 6.0 / 16.0 |
-| veluwe | 5.0 / 13.0 | 6.0 / 15.0 | 9.0 / 60.0 | 5.0 / 13.0 | 8.0 / 22.0 |
-| ginkel | 4.0 / 10.0 | 4.0 / 12.0 | 5.0 / 54.0 | 4.0 / 11.0 | 6.0 / 20.0 |
-| krimpenerwaard | 4.0 / 8.0 | 4.0 / 8.0 | 4.0 / 14.0 | 4.0 / 9.0 | 6.0 / 10.0 |
-| zuid-limburg | 5.0 / 16.0 | 7.0 / 22.0 | 16.0 / 100.0 | 6.0 / 20.0 | 9.0 / 41.0 |
-| rotterdam | 4.0 / 8.0 | 5.0 / 10.0 | 5.0 / 15.0 | 4.0 / 8.0 | 7.0 / 11.0 |
-| drouwenerzand | 4.0 / 11.0 | 6.0 / 18.0 | 9.0 / 56.0 | 5.0 / 15.0 | 7.0 / 22.0 |
+| abcoude | 4,0 / 9,0 | 5,0 / 11,0 | 7,0 / 15,0 | 4,0 / 10,0 | 6,0 / 16,0 |
+| veluwe | 5,0 / 13,0 | 6,0 / 15,0 | 9,0 / 60,0 | 5,0 / 13,0 | 8,0 / 22,0 |
+| ginkel | 4,0 / 10,0 | 4,0 / 12,0 | 5,0 / 54,0 | 4,0 / 11,0 | 6,0 / 20,0 |
+| krimpenerwaard | 4,0 / 8,0 | 4,0 / 8,0 | 4,0 / 14,0 | 4,0 / 9,0 | 6,0 / 10,0 |
+| zuid-limburg | 5,0 / 16,0 | 7,0 / 22,0 | 16,0 / 100,0 | 6,0 / 20,0 | 9,0 / 41,0 |
+| rotterdam | 4,0 / 8,0 | 5,0 / 10,0 | 5,0 / 15,0 | 4,0 / 8,0 | 7,0 / 11,0 |
+| drouwenerzand | 4,0 / 11,0 | 6,0 / 18,0 | 9,0 / 56,0 | 5,0 / 15,0 | 7,0 / 22,0 |
 
-3640 runs, 2.6 s
+### Nooit aangekomen per afstand van het stoppunt tot het midden (straal 30 m)
 
-**Uitkomst:** nooit aangekomen **0 % in elke omgeving** (ook Rotterdam/hoogbouw en Zuid-Limburg) → voor risico B1 (keuze B) is "GPS zag
-de post niet" bij 3–15 min staan op de bank verwaarloosbaar; te vroeg weg 0 %; > 1 aankomst 0 %. **Doel pauzeduur niet gehaald voor T3**
-(budget): mediaan 7 s, p95 53 s (Zuid-Limburg T3 p95 100 s, Veluwe 60 s, Drouwenerzand 56 s, Ginkel 54 s). T1, T2, T4, T5 halen het
-(p95 11–20 s). De fout is vooral een **te late aankomst** (mediaan met teken −5 s: pauze te kort). Vals aangekomen bij langslopen 8,1 %
-(0–20 m), op 20 m 5,4 %.
+Per telefoonklasse:
 
-**Opties (gemeten, zelfde bank):**
-| optie | T1 | T2 | T3 | T4 | T5 | vals aangekomen (alle / 20 m) |
-|---|---|---|---|---|---|---|
-| Q2 zoals gebouwd | 4 / 11 | 5 / 15 | 7 / **53** | 4 / 12 | 7 / 20 | 8,1 % / 5,4 % |
-| A: aankomst terugzetten tot de eerste fix met kans ≥ 0,5 (i.p.v. ≥ 0,9) | 3 / 8 | 3 / 10 | 4 / 19 | 3 / 9 | 3 / 10 | 8,1 % / 5,4 % |
-| B: A + stilstaan bij ≤ 0,4 m/s | 3 / 8 | 3 / 10 | 4 / 21 | 3 / 9 | 3 / 10 | 2,4 % / 2,1 % |
-(pauzefout mediaan / p95 in s.) Met A of B haalt elke klasse het doel; alleen Zuid-Limburg T3 blijft p95 80–85 s. Niet ingevoerd: de
-keuze is aan de gebruiker (Q2 noemt "eerste fix van de reeks"). Meten: `--opties '{"KANS_TERUG":0.5}'` of
-`--opties '{"KANS_TERUG":0.5,"STIL_MS":0.4}'`.
+| groep | nooit aangekomen, stop 0–10 m | nooit aangekomen, stop 15 m | nooit aangekomen, stop 20 m | nooit aangekomen, stop 25 m | pauzefout stop 25 m (mediaan / p95 s) |
+|---|---|---|---|---|---|
+| T1 | 0,0 % (0/560) | 0,0 % (0/560) | 0,0 % (0/560) | 0,9 % (5/560) | 6,0 / 90,0 |
+| T2 | 0,0 % (0/560) | 0,0 % (0/560) | 0,0 % (0/560) | 2,1 % (12/560) | 8,0 / 165,0 |
+| T3 | 0,0 % (0/560) | 0,5 % (3/560) | 2,0 % (11/560) | 3,2 % (18/560) | 21,0 / 221,0 |
+| T4 | 0,0 % (0/560) | 0,0 % (0/560) | 0,0 % (0/560) | 0,5 % (3/560) | 6,0 / 81,0 |
+| T5 | 0,0 % (0/560) | 0,2 % (1/560) | 1,4 % (8/560) | 7,1 % (40/560) | 25,0 / 270,0 |
+| **alles** | 0,0 % (0/2800) | 0,1 % (4/2800) | 0,7 % (19/2800) | 2,8 % (78/2800) | 9,0 / 164,0 |
+
+Per omgeving:
+
+| groep | nooit aangekomen, stop 0–10 m | nooit aangekomen, stop 15 m | nooit aangekomen, stop 20 m | nooit aangekomen, stop 25 m | pauzefout stop 25 m (mediaan / p95 s) |
+|---|---|---|---|---|---|
+| abcoude | 0,0 % (0/400) | 0,0 % (0/400) | 0,0 % (0/400) | 0,3 % (1/400) | 8,0 / 112,0 |
+| veluwe | 0,0 % (0/400) | 0,8 % (3/400) | 1,3 % (5/400) | 4,8 % (19/400) | 13,0 / 220,0 |
+| ginkel | 0,0 % (0/400) | 0,0 % (0/400) | 0,8 % (3/400) | 2,8 % (11/400) | 7,0 / 148,0 |
+| krimpenerwaard | 0,0 % (0/400) | 0,0 % (0/400) | 0,0 % (0/400) | 0,0 % (0/400) | 6,0 / 67,0 |
+| zuid-limburg | 0,0 % (0/400) | 0,3 % (1/400) | 1,5 % (6/400) | 5,3 % (21/400) | 16,0 / 248,0 |
+| rotterdam | 0,0 % (0/400) | 0,0 % (0/400) | 0,0 % (0/400) | 0,0 % (0/400) | 8,0 / 101,0 |
+| drouwenerzand | 0,0 % (0/400) | 0,0 % (0/400) | 1,3 % (5/400) | 6,5 % (26/400) | 12,0 / 310,0 |
+
+Per omgeving × klasse, stop 25 m:
+
+| omgeving | T1 | T2 | T3 | T4 | T5 |
+|---|---|---|---|---|---|
+| abcoude | 0,0 % (0/80) | 0,0 % (0/80) | 1,3 % (1/80) | 0,0 % (0/80) | 0,0 % (0/80) |
+| veluwe | 3,8 % (3/80) | 2,5 % (2/80) | 5,0 % (4/80) | 0,0 % (0/80) | 12,5 % (10/80) |
+| ginkel | 1,3 % (1/80) | 2,5 % (2/80) | 3,8 % (3/80) | 1,3 % (1/80) | 5,0 % (4/80) |
+| krimpenerwaard | 0,0 % (0/80) | 0,0 % (0/80) | 0,0 % (0/80) | 0,0 % (0/80) | 0,0 % (0/80) |
+| zuid-limburg | 0,0 % (0/80) | 2,5 % (2/80) | 5,0 % (4/80) | 0,0 % (0/80) | 18,8 % (15/80) |
+| rotterdam | 0,0 % (0/80) | 0,0 % (0/80) | 0,0 % (0/80) | 0,0 % (0/80) | 0,0 % (0/80) |
+| drouwenerzand | 1,3 % (1/80) | 7,5 % (6/80) | 7,5 % (6/80) | 2,5 % (2/80) | 13,8 % (11/80) |
+
+**Uitkomst Q2:**
+- **Nooit aangekomen (B1, keuze B):** 0 % als de patrouille binnen 10 m van het postpunt staat; 0,1 % op 15 m, 0,7 % op 20 m en **2,8 % op
+  25 m** (T5 7,1 %, T3 3,2 %). Per omgeving op 25 m: Drouwenerzand 6,5 %, Zuid-Limburg 5,3 %, Veluwe 4,8 %, Ginkel 2,8 %, Abcoude 0,3 %,
+  Krimpenerwaard en Rotterdam 0 %; slechtste cel Zuid-Limburg T5 18,8 %. Dus: B1 is klein zolang de patrouille dicht bij het postpunt
+  staat; staat de post 20–25 m naast het opgeslagen punt in bos, dan mist de GPS er een paar procent (tot ± 1 op 5 bij T5). Advies: het
+  postpunt op de plek van de post zetten, of de straal ruimer dan de afstand tot de post + 10 m.
+- Te vroeg weg 0 %, > 1 aankomst 0 % (geen klapperen aan de rand, ook T3/T5).
+- **Doel pauzeduur niet gehaald voor T3** (mediaan 7 s, **p95 53 s**); Zuid-Limburg T3 haalt ook de mediaan niet (**16 s**, p95 100 s).
+  T1, T2, T4, T5 halen het (p95 11–20 s). De fout is vooral een te late aankomst (mediaan met teken −5 s). Bij stop 25 m is de pauzefout
+  veel groter (p95 164 s): de aankomst komt dan pas als de schatting ver genoeg binnen de straal ligt.
+- Vals aangekomen bij langslopen (0–20 m): T1 3,6 %, T2 5,0 %, T3 12,9 %, T4 11,9 %, T5 3,1 %; op 20 m: 0 / 2,9 / 9,3 / 9,3 / 3,6 %.
+  De test "langs op 20 m → geen aankomst" geldt daarom alleen voor T1/T2.
+
+#### Opties A en B (zelfde bank; `--optie A`, `--optie B`)
+A: aankomst terugzetten tot de eerste fix van de aaneengesloten reeks met kans ≥ 0,5. B: A + stilstaan pas bij ≤ 0,4 m/s.
+Invoeren = één regel: `POST_OPTIE = 'A'` (of `'B'`) in `server/logic/postAanwezig.js`.
+
+| optie | klasse | pauzefout mediaan / p95 (s), stop 0–10 m | nooit aangekomen 0–10 / 15 / 20 / 25 m | vals aangekomen (0–20 m / 20 m) |
+|---|---|---|---|---|
+| Q2 | T1 | 4 / 11 | 0 / 0 / 0 / 0,9 % | 3,6 % / 0 % |
+| Q2 | T2 | 5 / 15 | 0 / 0 / 0 / 2,1 % | 5,0 % / 2,9 % |
+| Q2 | T3 | 7 / **53** | 0 / 0,5 / 2,0 / 3,2 % | 12,9 % / 9,3 % |
+| Q2 | T4 | 4 / 12 | 0 / 0 / 0 / 0,5 % | 11,9 % / 9,3 % |
+| Q2 | T5 | 7 / 20 | 0 / 0,2 / 1,4 / 7,1 % | 3,1 % / 3,6 % |
+| A | T1 | 3 / 8 | 0 / 0 / 0 / 0,9 % | 3,6 % / 0 % |
+| A | T2 | 3 / 10 | 0 / 0 / 0 / 2,1 % | 5,0 % / 2,9 % |
+| A | T3 | 4 / 19 | 0 / 0,5 / 2,0 / 3,2 % | 12,9 % / 9,3 % |
+| A | T4 | 3 / 9 | 0 / 0 / 0 / 0,5 % | 11,9 % / 9,3 % |
+| A | T5 | 3 / 10 | 0 / 0,2 / 1,4 / 7,1 % | 3,1 % / 3,6 % |
+| B | T1 | 3 / 8 | 0 / 0 / 0 / 1,3 % | 1,0 % / 0 % |
+| B | T2 | 3 / 10 | 0 / 0,2 / 0,2 / 2,7 % | 1,4 % / 0,7 % |
+| B | T3 | 4 / 21 | 0,2 / 0,9 / 2,9 / 4,8 % | 4,3 % / 1,4 % |
+| B | T4 | 3 / 9 | 0 / 0 / 0 / 0,9 % | 4,0 % / 4,3 % |
+| B | T5 | 3 / 10 | 0 / 0,2 / 2,0 / 8,0 % | 1,4 % / 2,1 % |
+
+Slechtste omgeving Zuid-Limburg: pauzefout T3 Q2 16 / 100 s, A 8 / 80 s, B 8 / 85 s; nooit aangekomen 0–10 / 15 / 20 / 25 m:
+Q2 en A 0 / 0,3 / 1,5 / 5,3 %, B 0,3 / 0,8 / 2,3 / 7,5 %; vals aangekomen Q2/A 15,0 %, B 5,3 %.
+A haalt het pauzedoel in elke klasse (niet in Zuid-Limburg T3) zonder iets anders te veranderen; B ruilt een iets hogere kans op
+"nooit aangekomen" bij een post naast het kruispunt in voor ruim twee keer minder vals aangekomen. Niet ingevoerd: de gebruiker kiest.

@@ -9,13 +9,21 @@
 // een gat zelf is nooit een reden voor "weg" (Q2: alleen fixes die ver weg liggen tellen).
 import { M1, Phi, kalmanVoorspel, kalmanBijwerk } from './voorstellen.js';
 
-export const AANWEZIG = Object.freeze({ KANS_BIJ: 0.9, FIXES_BIJ: 2, KANS_WEG: 0.1, EXTRA_WEG_M: 10, WEG_S: 60, STIL_MS: 0.6, KANS_TERUG: 0.9 });
-// KANS_TERUG: alleen voor de bankmeting van opties (standaard = KANS_BIJ, dus Q2: at = eerste fix van de reeks met kans ≥ 0,9).
+// Opties uit de bankmeting (VALIDATION "Ronde 6 Taak 4"); de gebruiker kiest. Een optie invoeren = POST_OPTIE hieronder veranderen.
+//   Q2: zoals goedgekeurd (at = eerste fix van de reeks met kans ≥ 0,9; stilstaan ≤ 0,6 m/s).
+//   A:  aankomst terugzetten tot de eerste fix van de aaneengesloten reeks met kans ≥ 0,5.
+//   B:  A + stilstaan pas bij ≤ 0,4 m/s (minder vals aangekomen bij langslopen).
+export const POST_OPTIES = Object.freeze({ Q2: {}, A: { KANS_TERUG: 0.5 }, B: { KANS_TERUG: 0.5, STIL_MS: 0.4 } });
+export const POST_OPTIE = 'Q2';
+export const AANWEZIG = Object.freeze({ KANS_BIJ: 0.9, FIXES_BIJ: 2, KANS_WEG: 0.1, EXTRA_WEG_M: 10, WEG_S: 60, STIL_MS: 0.6, KANS_TERUG: 0.9,
+  ...POST_OPTIES[POST_OPTIE] });
 const M = 111_195;
 
 /**
  * maakAanwezigheid({ post: { lat, lon, straalM } }) → { stap(fix), toestand, laatste }
  * stap({ lat, lon, accuracy, ts }) → null of een gebeurtenis { soort: 'aangekomen' | 'weg', at, bevestigdOp } (ts in ms).
+ * Invoer: de RUWE fixes zoals ontvangen (Task 5 voert ze zo in), niet eerst door bruikbaar()/dropJumps: het filter dempt losse
+ * sprongen zelf, en dropJumps kan bij een snelle echte verplaatsing een reeks fixes weggooien. De filter op nauwkeurigheid zit hier in.
  * Fixes in oplopende ts aanbieden; een oudere of gelijke ts wordt genegeerd. Fixes zonder of met accuracy > M1.MAX_ACC_M tellen niet.
  */
 export function maakAanwezigheid({ post, P = M1, A = AANWEZIG }) {
@@ -53,7 +61,7 @@ export function maakAanwezigheid({ post, P = M1, A = AANWEZIG }) {
         if (reeksN === 0) { reeksStart = Math.min(f.ts, terugStart ?? f.ts); reeksStil = false; }
         if (snelheid <= A.STIL_MS) reeksStil = true;
         if (++reeksN >= A.FIXES_BIJ && reeksStil) {
-          toestand = 'bij'; wegSinds = null; laatsteBinnen = f.ts; reeksN = 0;
+          toestand = 'bij'; wegSinds = null; laatsteBinnen = f.ts; reeksN = 0; terugStart = null;
           return { soort: 'aangekomen', at: reeksStart, bevestigdOp: f.ts };
         }
       } else reeksN = 0;
@@ -63,7 +71,7 @@ export function maakAanwezigheid({ post, P = M1, A = AANWEZIG }) {
     if (kansRuim <= A.KANS_WEG) {
       if (wegSinds == null) wegSinds = f.ts;
       if (f.ts - wegSinds >= A.WEG_S * 1000) {
-        toestand = 'weg'; wegSinds = null; reeksN = 0;
+        toestand = 'weg'; wegSinds = null; reeksN = 0; terugStart = null;
         return { soort: 'weg', at: laatsteBinnen, bevestigdOp: f.ts };
       }
     } else wegSinds = null;

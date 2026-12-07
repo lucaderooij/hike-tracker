@@ -19,18 +19,18 @@ test('10 min bij de post en dan weglopen → precies één aangekomen en één w
 });
 
 test('langs de post lopen zonder te stoppen, op 20 m → geen aangekomen', () => {
-  for (const klasse of ['T1', 'T2']) for (let seed = 1; seed <= 5; seed++) {
+  for (const klasse of ['T1', 'T2']) for (let seed = 1; seed <= 5; seed++) { // T3/T4 halen dit niet altijd: zie VALIDATION (vals aangekomen per klasse)
     const b = postBezoek({ post, klasse, seed, langsM: 20, omgevingSoort: 'open' });
     assert.deepEqual(speel(maakAanwezigheid({ post }), b.fixes), [], `${klasse} seed ${seed}`);
   }
 });
 
-test('T1 die 10 min op 25 m (vlak bij de rand) staat → hoogstens één aangekomen, geen weg zolang hij staat', () => {
-  for (const soort of ['dorp', 'bos']) for (let seed = 1; seed <= 5; seed++) {
-    const b = postBezoek({ post, klasse: 'T1', seed, staanS: 600, stopM: 25, omgevingSoort: soort });
+test('T1 en T3 (slechtste klasse) die 10 min op 25 m (vlak bij de rand) staan → hoogstens één aangekomen, geen weg zolang hij staat', () => {
+  for (const klasse of ['T1', 'T3']) for (const soort of ['dorp', 'bos']) for (let seed = 1; seed <= 5; seed++) {
+    const b = postBezoek({ post, klasse, seed, staanS: 600, stopM: 25, omgevingSoort: soort });
     const e = speel(maakAanwezigheid({ post }), b.fixes.filter((f) => f.ts <= b.vertrek));
-    assert.ok(e.filter((x) => x.soort === 'aangekomen').length <= 1, `${soort} seed ${seed}: ${soorten(e)}`);
-    assert.equal(e.filter((x) => x.soort === 'weg').length, 0, `${soort} seed ${seed}: ${soorten(e)}`);
+    assert.ok(e.filter((x) => x.soort === 'aangekomen').length <= 1, `${klasse} ${soort} seed ${seed}: ${soorten(e)}`);
+    assert.equal(e.filter((x) => x.soort === 'weg').length, 0, `${klasse} ${soort} seed ${seed}: ${soorten(e)}`);
   }
 });
 
