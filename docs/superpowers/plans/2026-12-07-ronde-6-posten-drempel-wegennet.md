@@ -405,7 +405,7 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   - een rotonde of een lus blijft één doorlopende lijn.
 - [x] **Stap 2: Bouwen.** _(scripts/onderzoek/route-op-wegennet.js; analyse scripts/onderzoek/route-op-wegennet-analyse.js: Rotterdam getekend 55, op wegennet 26, echt 25; oorzaak = verschuiving naar parallelle fiets-/voetpaden, niet DP; parameters in DECISIONS)_ Zoek ook uit waarom de getekende route in GPX-proef (b) meer checkpoints gaf (Rotterdam 55 in plaats van 25):
   met de getekende route, met de route op het wegennet en met de echte route, per gebied. Zet het in het rapport.
-- [ ] **Stap 3:** commit `feat(onderzoek): route op het wegennet leggen` en push.
+- [x] **Stap 3:** commit `feat(onderzoek): route op het wegennet leggen` en push. _(commits 2821f2a en f41b841, gepusht naar origin/main)_
 
 ### Task 12: Wegennet vervolg — runs en beslismoment
 - [ ] Draai alle sets uit Task 10 in de achtergrond (`--werkers 4`). Neem de controle exact over.
