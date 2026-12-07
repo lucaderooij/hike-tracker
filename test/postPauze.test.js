@@ -396,3 +396,11 @@ test('Q8-grens: een handmatige pauze na een postpauze laat de grens op het einde
     { type: 'pause', at: 30, by: 'Anna' }, { type: 'resume', at: 40, by: 'Anna' }]);
   assert.equal(lp.checkpointId, 3); assert.equal(lp.eind, 20);
 });
+
+test('Taak 6 fix: postLabel (naam, anders nummer) in emit en status voor een post zonder naam', () => {
+  const s = setup();
+  s.fixes(T0 + 5 * M, 6);
+  const aan = s.pp.find((x) => x.status === 'aan');
+  assert.equal(aan.postLabel, '2'); assert.equal(aan.postNaam, 'Post 2');
+  assert.equal(s.svc.status(s.teamId, s.clock.t).postLabel, '2');
+});

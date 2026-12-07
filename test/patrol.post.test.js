@@ -56,3 +56,15 @@ test('helpers', () => {
   assert.equal(tijdHM(op(9, 5)), '09:05');
   assert.equal(mss(62_000), '1:02');
 });
+
+test('fix: post zonder naam → "bij post 3" via postLabel', () => {
+  const nu = op(14, 0);
+  assert.equal(pauzeTekst({ postNaam: 'Post 3', postLabel: '3', eindigtOm: nu + 299_000 }, nu), 'Pauze bij post 3 — nog 4:59');
+  assert.equal(verwerkPostPauze({ status: 'aan', postNaam: 'Post 3', postLabel: '3', at: nu, bevestigdOp: nu }).melding.tekst,
+    'De klok staat stil: pauze bij post 3.');
+});
+
+test('fix: einde door gestopte klok → geen melding "De klok loopt weer."', () => {
+  const r = verwerkPostPauze({ status: 'uit', reden: 'klok', postNaam: 'Molen', postLabel: 'Molen', at: op(14, 0), bevestigdOp: op(14, 0) });
+  assert.equal(r.melding, null);
+});

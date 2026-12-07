@@ -11,7 +11,10 @@ export function mss(ms) {
 }
 
 /** Regel in het blok: met maximale tijd een aftelling, anders "de klok staat stil". */
-export function pauzeTekst({ postNaam, eindigtOm }, nu) {
+// "bij post …": postLabel (naam, anders het nummer); postNaam ("Post 3") alleen als terugval voor een oudere server.
+const label = (p) => p.postLabel ?? p.postNaam;
+export function pauzeTekst(p, nu) {
+  const postNaam = label(p), { eindigtOm } = p;
   if (eindigtOm == null) return `Pauze bij post ${postNaam} — de klok staat stil`;
   return `Pauze bij post ${postNaam} — nog ${mss(eindigtOm - nu)}`;
 }
@@ -28,7 +31,7 @@ const isTeruggezet = (p) => p.at != null && p.bevestigdOp != null && p.bevestigd
  * → { melding: {tekst, detail?} | null, twijfel: string | null | undefined (undefined = ongewijzigd), plus: string | null }
  */
 export function verwerkPostPauze(p) {
-  const naam = p.postNaam;
+  const naam = label(p);
   switch (p.status) {
     case 'aan': {
       const detail = isTeruggezet(p) ? `De pauze telt vanaf ${tijdHM(p.at)}, toen jullie bij post ${naam} aankwamen.` : undefined;
@@ -48,6 +51,8 @@ export function verwerkPostPauze(p) {
           twijfel: null, plus: `+${mss(diff)} (vertrek ${tijdHM(p.at)})`,
         };
       }
+      // Klok gestopt (finish, hike afgerond): geen "De klok loopt weer."; het finishscherm legt het uit.
+      if (p.reden === 'klok') return { melding: null, twijfel: null, plus: null };
       return { melding: { tekst: 'De klok loopt weer.' }, twijfel: null, plus: null };
     }
     case 'vertrek_twijfel':

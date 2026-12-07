@@ -32,7 +32,7 @@ export function locationsRouter(deps) {
     res.json({ team: { id: team.id, name: team.name, color: team.color }, hike: { name: hike.name },
       clock: clockState(events, t), serverNow: t,
       // Ronde 6 Taak 5: lopende postpauze { postNaam, sinds, eindigtOm } of null.
-      postPauze: (() => { const p = deps.postPauze?.status(team.id, t); return p ? { postNaam: p.postNaam, sinds: p.sinds, eindigtOm: p.eindigtOm } : null; })(),
+      postPauze: (() => { const p = deps.postPauze?.status(team.id, t); return p ? { postNaam: p.postNaam, postLabel: p.postLabel, sinds: p.sinds, eindigtOm: p.eindigtOm } : null; })(),
       techniques: deps.tracking.techniquesOf(team, hike, deps.repo.listCheckpoints(hike.id)),
       patrolMap: patrolMapOn(hike), powerups: aangezettePowerups(hike),
       // Ronde 3 Taak 9 (L9): gestopt door leiding → patrouillescherm toont de kaart met een route naar de finish.

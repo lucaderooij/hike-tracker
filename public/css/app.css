@@ -100,7 +100,7 @@ body.ht { background: var(--grond); }
 .patrouille__klok .ht-klok__tijd.is-klein { font-size: clamp(32px, 10vw, 44px); line-height: 1.2; white-space: normal; letter-spacing: 0; color: var(--inkt-zacht); }
 .patrouille__postplus { margin-top: var(--ruimte-2); }
 .patrouille__post { margin: 0 0 var(--ruimte-5); }
-.patrouille__posttekst { margin: 0; font: 700 20px/28px var(--font-tekst); }
+.patrouille__posttekst { margin: 0; font-weight: 700; font-size: 20px; line-height: 28px; font-variant-numeric: tabular-nums; } /* geen font-shorthand; vaste cijferbreedte tegen verspringen */
 .patrouille__posttwijfel { margin: var(--ruimte-2) 0 0; }
 .patrouille__klokpre { display: block; font: 700 18px/24px var(--font-tekst); letter-spacing: 0; color: var(--inkt-zacht); margin-bottom: var(--ruimte-1); }
 .patrouille__status { padding: 6px 18px; }

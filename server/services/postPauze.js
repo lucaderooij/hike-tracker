@@ -67,7 +67,7 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
   const waarschuwMin = (hike) => hike.settings?.postWaarschuwMin ?? POST_WAARSCHUW_STANDAARD;
 
   function stuur(hike, team, cp, status, { reden = null, eindigtOm = null, at, t }) {
-    const p = { teamId: team.id, checkpointId: cp?.id ?? null, postNaam: cp ? postNaamVan(cp) : null, status, reden,
+    const p = { teamId: team.id, checkpointId: cp?.id ?? null, postNaam: cp ? postNaamVan(cp) : null, postLabel: cp ? postLabel(cp) : null, status, reden,
       eindigtOm, at, bevestigdOp: t };
     realtime?.emitPostPauze?.(hike.id, team.id, p);
   }
@@ -80,7 +80,7 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
     const pp = postPauzeUitKlok(repo.listClockEvents(Number(teamId)), t);
     if (!pp) return null;
     const cp = repo.listCheckpoints(hike.id).find((c) => c.id === pp.checkpointId);
-    return { checkpointId: pp.checkpointId, postNaam: postNaamVan(cp), sinds: pp.sinds, eindigtOm: cp ? eindigtOmVan(cp, pp.sinds) : null };
+    return { checkpointId: pp.checkpointId, postNaam: postNaamVan(cp), postLabel: cp ? postLabel(cp) : null, sinds: pp.sinds, eindigtOm: cp ? eindigtOmVan(cp, pp.sinds) : null };
   }
 
   /**

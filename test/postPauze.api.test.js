@@ -61,11 +61,11 @@ test('QR-scan van een post: eerste scan pauzeert, tweede beëindigt niet; status
   const r2 = await scanPost(req, code, ta);
   assert.equal(r2.body.resultaat, 'post_al_pauze'); assert.equal(r2.body.klok.status, 'paused');
   const s = (await req('GET', '/api/patrol/status', undefined, ta)).body;
-  assert.deepEqual(s.postPauze, { postNaam: 'Post 1', sinds: clock.t - 60_000, eindigtOm: null });
+  assert.deepEqual(s.postPauze, { postNaam: 'Post 1', postLabel: '1', sinds: clock.t - 60_000, eindigtOm: null });
   await wacht(100);
   for (const x of [st, sl]) {
     assert.equal(x.got.length, 1);
-    assert.deepEqual(Object.keys(x.got[0]).sort(), ['at', 'bevestigdOp', 'checkpointId', 'eindigtOm', 'postNaam', 'reden', 'status', 'teamId']);
+    assert.deepEqual(Object.keys(x.got[0]).sort(), ['at', 'bevestigdOp', 'checkpointId', 'eindigtOm', 'postLabel', 'postNaam', 'reden', 'status', 'teamId']);
     assert.equal(x.got[0].status, 'aan'); assert.equal(x.got[0].reden, 'qr');
   }
 }));
