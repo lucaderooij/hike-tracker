@@ -307,7 +307,7 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
 - Create: `public/js/leiding/postscherm.js`
 - Test: `test/postscherm.page.test.js`, `test/export.test.js`
 
-- [ ] **Stap 1: Falende tests:**
+- [x] **Stap 1: Falende tests:** _(RED vastgelegd; `test/postStand.test.js`, `test/postscherm.api.test.js`, `test/postscherm.page.test.js`, `test/export.test.js`)_
   - het postscherm sorteert patrouilles "bij de post" bovenaan en dan op afstand;
   - "Pauze aan" en "Verder" roepen `postPauze` aan met reden `leiding`;
   - een knop is alleen te zien als de regel aan staat;
@@ -318,12 +318,12 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   - per patrouille precies één stand: **Nu hier**, **Geweest** (met tijd) of **Nog niet geweest**;
   - met `alleenOpLocatie` aan geeft de server 403 "Je bent niet bij deze post" als de laatste leidinglocatie ontbreekt, ouder is dan 2 min
     of verder dan `bedienAfstandM` ligt; met de schakelaar uit werkt het overal; kijken mag altijd.
-- [ ] **Stap 2: Bouwen.**
-- [ ] **Stap 3:** controle in de ingebouwde browser op 375 px (postscherm met 3 patrouilles, knoppen ≥ 48 px). Verhoog `sw.js`.
-- [ ] **Stap 4:** commit `feat(post): postscherm en overzicht voor leiding` en push.
+- [x] **Stap 2: Bouwen.** _(`a85f0dd` + fixronde 1 `525116f`)_
+- [x] **Stap 3:** controle in de ingebouwde browser op 375 px (postscherm met 3 patrouilles, knoppen ≥ 48 px). Verhoog `sw.js`. _(375 px: postscherm 3 patrouilles, knoppen 48 px, grijze Q4-staat en kaartknop; sw v68)_
+- [x] **Stap 4:** commit `feat(post): postscherm en overzicht voor leiding` en push. _(`a85f0dd`, `525116f` gepusht)_
 
 **DoD:**
-- [ ] J12, J15, J16 en Q4 zichtbaar; tests groen; commit gepusht.
+- [x] J12, J15, J16 en Q4 zichtbaar; tests groen; commit gepusht. _(906/906 groen; review schoon)_
 
 ### Task 8: Verplichte post — keuze B met beveiligingen (J11, Q6)
 **Files:**
