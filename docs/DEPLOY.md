@@ -144,20 +144,24 @@ melding. Het PBF-bestand wordt na afloop verwijderd. Advies: elke paar weken bij
 bestaande hikes veranderen niet door bijwerken; alleen een nieuwe berekening gebruikt de nieuwe kaart. Data van Overpass die in
 `osm_cache` staat, wordt niet meer gebruikt voor gebieden die lokaal gedekt zijn.
 
+Sinds ronde 5 (Task 4) vult dezelfde import ook de tabel `vlak` (bos, heide, water, bebouwing, hoogbouw; voor de risicocheckpoints).
+"Kaartdata bijwerken" (of `osm-import.js`) vult die tabel vanzelf; een oudere `osm.db` zonder `vlak` blijft werken, maar heeft geen
+landgebruik tot de volgende keer bijwerken. Er is geen aparte migratie.
+
 **Ruimte en geheugen** (gemeten voor heel Nederland, december 2026):
 
 | | |
 |---|---|
-| Schijf in rust | `osm.db` ± 770 MB |
-| Schijf tijdens bijwerken | ± 3–4 GB piek: download 1,4 GB + tijdelijk bestand + nieuw `osm.db` naast het oude |
-| Geheugen | ± 0,6 GB extra tijdens het verwerken (daarna weer vrij); opzoeken per hike kost vrijwel niets |
-| Tijd | download (afhankelijk van de verbinding) + ± 4 minuten verwerken |
+| Schijf in rust | `osm.db` ± 1,1 GB (1124 MB; was 769 MB vóór de tabel `vlak`) |
+| Schijf tijdens bijwerken | ± 4–5 GB piek: download 1,4 GB + tijdelijk bestand + nieuw `osm.db` (1,1 GB) naast het oude |
+| Geheugen | ± 1,1 GB extra tijdens het verwerken (gemeten piek 1057 MB; was 565 MB) (daarna weer vrij); opzoeken per hike kost vrijwel niets |
+| Tijd | download (afhankelijk van de verbinding) + ± 3,5–4 minuten verwerken (gemeten 207 s; was 181 s) |
 
 Docker Desktop draait in WSL2: controleer dat WSL genoeg geheugen mag gebruiken (standaard de helft van het RAM; een eigen grens
 staat in `%UserProfile%\.wslconfig` onder `[wsl2]` als `memory=`; houd minstens 2 GB aan) en dat de schijf van WSL/Docker
-(`docker system df`) ± 4 GB vrije ruimte heeft vóór het bijwerken.
+(`docker system df`) ± 5 GB vrije ruimte heeft vóór het bijwerken.
 
-**Back-up en terugzetten**: de back-up uit hoofdstuk 4 neemt `osm.db` mee (± 770 MB extra, maakt het archief groter). Dat hoeft niet:
+**Back-up en terugzetten**: de back-up uit hoofdstuk 4 neemt `osm.db` mee (± 1,1 GB extra, maakt het archief groter). Dat hoeft niet:
 de kaartdata is altijd opnieuw te maken (hij is afgeleid van Geofabrik en bevat geen hikegegevens). Na terugzetten van een back-up zonder `osm.db` toont Beheer "Geen lokale kaartdata": klik "Kaartdata bijwerken"
 (of doe de eerste import opnieuw). Tot dan werkt de app met Overpass.
 

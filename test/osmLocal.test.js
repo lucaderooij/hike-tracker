@@ -65,7 +65,7 @@ test('import: alleen wegen en privéterreinen in de tabel; meta met replicatieti
   assert.deepEqual(db.prepare('SELECT id FROM osm_rel').all().map((r) => r.id), [100]); // 101 niet
   assert.deepEqual(db.prepare('SELECT id FROM osm_way_rt ORDER BY id').all().map((r) => r.id), [10, 11, 13, 15, 16]);
   const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'osm_%rt_%'").all().map((r) => r.name).sort();
-  assert.deepEqual(tables, ['osm_meta', 'osm_rel', 'osm_rel_rt', 'osm_way', 'osm_way_rt']); // geen knopentabel
+  assert.deepEqual(tables, ['osm_meta', 'osm_rel', 'osm_rel_rt', 'osm_way', 'osm_way_rt', 'vlak']); // geen knopentabel; vlak: Ronde 5 Taak 4
   db.close();
   assert.equal(existsSync(out + '.tw'), false);
 });

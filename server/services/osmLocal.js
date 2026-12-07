@@ -11,6 +11,7 @@ import { Worker } from 'node:worker_threads';
 import { DatabaseSync } from 'node:sqlite';
 import { blobs, readBlob, readHeader, parseBlock, eachInGroup, parseWay, parseRel, tagsOf, eachNode, SORTED_FEATURE } from '../geo/pbf.js';
 import { clipToBbox } from '../geo/osm.js';
+import { vlakSoortVan, voegSamen, heeftVlakken, vlakkenRond, vereenvoudigVlak } from '../geo/landgebruik.js';
 import { HttpError } from './hikeService.js';
 
 // ---------- selectie: identiek aan buildOverpassQuery ----------
@@ -99,7 +100,8 @@ const SCHEMA = `
   CREATE TABLE osm_way (id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, tags TEXT NOT NULL, nodes BLOB NOT NULL, coords BLOB NOT NULL);
   CREATE VIRTUAL TABLE osm_way_rt USING rtree(id, minlat, maxlat, minlon, maxlon);
   CREATE TABLE osm_rel (id INTEGER PRIMARY KEY, tags TEXT NOT NULL, members TEXT NOT NULL);
-  CREATE VIRTUAL TABLE osm_rel_rt USING rtree(id, minlat, maxlat, minlon, maxlon);`;
+  CREATE VIRTUAL TABLE osm_rel_rt USING rtree(id, minlat, maxlat, minlon, maxlon);
+  CREATE TABLE vlak (id INTEGER PRIMARY KEY, soort TEXT NOT NULL, minlat REAL, minlon REAL, maxlat REAL, maxlon REAL, ring TEXT NOT NULL);`;
 
 /**
  * Verwerkt `pbfPath` naar een nieuw SQLite-bestand `out` (bestaat het al, dan wordt het vervangen).
@@ -119,13 +121,22 @@ export function importPbf(pbfPath, { polyText, region, regionName, out, onProgre
   try {
     db.exec('PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;');
     db.exec(`ATTACH '${twPath.replaceAll("'", "''")}' AS t; PRAGMA t.journal_mode=OFF; PRAGMA t.synchronous=OFF;
-      CREATE TABLE t.tw (id INTEGER PRIMARY KEY, kind INTEGER, tags TEXT, refs BLOB);`);
+      CREATE TABLE t.tw (id INTEGER PRIMARY KEY, kind INTEGER, tags TEXT, refs BLOB);
+      CREATE TABLE t.vw (id INTEGER PRIMARY KEY, soort TEXT, refs BLOB);
+      CREATE TABLE t.vr (id INTEGER PRIMARY KEY, soort TEXT, leden TEXT);
+      CREATE TABLE t.vl (id INTEGER PRIMARY KEY, refs BLOB);`);
     db.exec(SCHEMA);
     const insTw = db.prepare('INSERT OR IGNORE INTO t.tw VALUES (?,?,?,?)');
     const insRel = db.prepare('INSERT INTO osm_rel VALUES (?,?,?)');
     const need = new F64List();
     const nodeBlocks = [], wayBlocks = []; const memberWays = new Set();
-    const stats = { highway: 0, prive: 0, relaties: 0, lidwegen: 0, knopen: 0 };
+    const stats = { highway: 0, prive: 0, relaties: 0, lidwegen: 0, knopen: 0, vlakken: 0, vlakkenWeg: 0 };
+    // Ronde 5 Taak 4 (P7): landgebruik (gesloten ways en multipolygon-relaties, zoals maak-fixtures.js ze leest)
+    const insVw = db.prepare('INSERT OR IGNORE INTO t.vw VALUES (?,?,?)');
+    const insVr = db.prepare('INSERT OR IGNORE INTO t.vr VALUES (?,?,?)');
+    const insVl = db.prepare('INSERT OR IGNORE INTO t.vl VALUES (?,?)');
+    const vlakLeden = new Set();
+    const refsBlob = (refs) => new Uint8Array(new Float64Array(refs).buffer);
     const putWay = (w, kind, tags) => {
       insTw.run(w.id, kind, JSON.stringify(tags), new Uint8Array(new Float64Array(w.refs).buffer));
       for (const r of w.refs) need.push(r);
@@ -145,8 +156,15 @@ export function importPbf(pbfPath, { polyText, region, regionName, out, onProgre
           hasWays = true;
           const w = parseWay(blk, a, b); const tags = tagsOf(blk, w.keys, w.vals); const kind = wayKind(tags);
           if (kind) { kind === 1 ? stats.highway++ : stats.prive++; putWay(w, kind, tags); }
+          const soort = w.refs.length >= 4 && w.refs[0] === w.refs.at(-1) ? vlakSoortVan(tags) : null;
+          if (soort) { insVw.run(w.id, soort, refsBlob(w.refs)); for (const r of w.refs) need.push(r); }
         } else if (f === 4) {
           const r = parseRel(blk, a, b); const tags = tagsOf(blk, r.keys, r.vals);
+          const soort = tags.type === 'multipolygon' ? vlakSoortVan(tags) : null;
+          if (soort) {
+            const leden = r.mem.filter((_, i) => r.types[i] === 1 && blk.str(r.roles[i]) !== 'inner');
+            if (leden.length) { insVr.run(r.id, soort, JSON.stringify(leden)); for (const id of leden) vlakLeden.add(id); }
+          }
           if (!relSelected(tags)) return;
           stats.relaties++;
           const members = r.mem.map((ref, i) => {
@@ -170,13 +188,14 @@ export function importPbf(pbfPath, { polyText, region, regionName, out, onProgre
       const fd = openSync(pbfPath, 'r');
       try { list.forEach((bl, i) => fn({ ...bl, fd }, i)); } finally { closeSync(fd); }
     };
-    if (missing.size) {
+    if (missing.size || vlakLeden.size) {
       db.exec('BEGIN');
       withFd(wayBlocks, (bl, i) => {
         const blk = parseBlock(readBlob(bl));
         eachInGroup(blk, (f, a, b) => {
           if (f !== 3) return; const w = parseWay(blk, a, b);
           if (missing.has(w.id)) { stats.lidwegen++; putWay(w, 0, tagsOf(blk, w.keys, w.vals)); }
+          if (vlakLeden.has(w.id)) { insVl.run(w.id, refsBlob(w.refs)); for (const r of w.refs) need.push(r); }
         });
         onProgress({ fase: 'lezen', procent: 45 + Math.round(((i + 1) / wayBlocks.length) * 10) });
       });
@@ -232,11 +251,32 @@ export function importPbf(pbfPath, { polyText, region, regionName, out, onProgre
       }
       if (a !== Infinity) relRt.run(r.id, a / 1e7, b / 1e7, cc / 1e7, d / 1e7);
     }
+    // vlakken: ring als JSON [[lat, lon], …] op 6 decimalen, met bbox
+    const insVlak = db.prepare('INSERT INTO vlak (soort, minlat, minlon, maxlat, maxlon, ring) VALUES (?,?,?,?,?,?)');
+    const r6 = (v) => Math.round(v / 10) / 1e6; // v in 1e-7 graden → 6 decimalen
+    const vlakSoorten = {};
+    const putVlak = (soort, refs) => {
+      const ruw = []; for (const ref of refs) { const ix = bsearch(ids, ref); ruw.push([r6(lat[ix]), r6(lon[ix])]); }
+      const ring = vereenvoudigVlak(soort, ruw); // < 200 m² weg (behalve hoogbouw), ring tot 2 m vereenvoudigd
+      if (!ring) { stats.vlakkenWeg++; return; }
+      let a = Infinity, b = -Infinity, cc = Infinity, d = -Infinity;
+      for (const [y, x] of ring) { if (y < a) a = y; if (y > b) b = y; if (x < cc) cc = x; if (x > d) d = x; }
+      insVlak.run(soort, a, cc, b, d, JSON.stringify(ring));
+      vlakSoorten[soort] = (vlakSoorten[soort] ?? 0) + 1; stats.vlakken++;
+    };
+    for (const row of db.prepare('SELECT soort, refs FROM t.vw').iterate()) putVlak(row.soort, f64(row.refs));
+    const lidOf = db.prepare('SELECT refs FROM t.vl WHERE id = ?');
+    for (const row of db.prepare('SELECT soort, leden FROM t.vr').iterate()) {
+      const delen = JSON.parse(row.leden).map((id) => lidOf.get(id)).filter(Boolean).map((l) => [...f64(l.refs)]);
+      for (const ring of voegSamen(delen)) putVlak(row.soort, ring);
+    }
+    db.exec('CREATE INDEX vlak_min ON vlak (minlat, minlon)');
     const meta = { region, regionName: regionName ?? region, replicationTimestamp: header.replicationTimestamp,
       importedAt: now(), writingProgram: header.writingProgram, ...stats };
     const insMeta = db.prepare('INSERT INTO osm_meta VALUES (?,?)');
     insMeta.run('meta', JSON.stringify(meta));
     insMeta.run('poly', JSON.stringify(poly));
+    insMeta.run('vlak', JSON.stringify({ soorten: vlakSoorten }));
     db.exec('COMMIT');
     db.exec('DETACH t');
     db.exec('PRAGMA journal_mode=DELETE');
@@ -271,7 +311,7 @@ export function openOsmDb(path) {
       return clipToBbox({ version: 0.6, generator: 'hike-tracker lokaal', osm3s: { timestamp_osm_base: meta.replicationTimestamp
         ? new Date(meta.replicationTimestamp * 1000).toISOString() : null }, elements: [...ways, ...rels] }, { south, west, north, east });
     }
-    return { query, meta, poly, close: () => db.close() };
+    return { query, meta, poly, vlakken: heeftVlakken(db), vlakkenRond: (la, lo, m) => vlakkenRond(db, la, lo, m), db, close: () => db.close() };
   } catch (e) { db.close(); throw e; }
 }
 

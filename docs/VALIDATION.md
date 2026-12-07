@@ -771,3 +771,14 @@ Lokaal `PORT=3001` met een verse testmap (testhike "Testhike QR" op de demoroute
 - Meldingen: "Blauw: scan op afstand (± 49828 m)" en "finish-scan te vroeg" in de lijst (teller 3, ook realtime met pop-up); "Gezien" haalt hem weg (teller 2).
 - Tests: `test/scan.page.test.js` RED (module ontbreekt) → GREEN 8/8; `npm test -- --test-concurrency=4` 720/720. Cache `ht-shell-v55`.
 - Fixronde 1 (review, verse testmap, 375 px): team-code zonder token → "Log in als leiding" → leidinglogin → "Patrouille Geel finishen?" → twee keer op Ja getikt → "Gefinisht… Tijd: 0:00", in `/scans` precies één scan (`team:gefinisht:leiding:…`). Nep-teamtoken van hike 99 + startlink hike 1 → eerst het patrouilleformulier, na inloggen "Gestart om 04:03" en het token hoort bij hike 1. Locatie zonder opgeslagen waarde: één keer gevraagd. Uitkomst "let-op": volle rand + `--let-op-zacht` (geen zijbalk). `scan.page` 10/10, volledig 722/722.
+
+## Ronde 5 — Task 4 (landgebruik in de kaartdata) — 2026-12-07
+- Tests: `test/landgebruik.test.js` RED (`no such table: vlak`; soortVan-test al groen omdat de functie letterlijk is overgenomen) → GREEN 7/7; `test/osmLocal.test.js` aangepast (tabel `vlak` erbij). `npm test -- --test-concurrency=4` 728/728.
+- Meting heel Nederland (`netherlands-latest.osm.pbf` + `.poly` van Geofabrik, `node server/osm-import.js` naar een scratchpad-DATA_DIR, zelfde meetscript):
+  - vóór: 181 s, piek 565 MB, `osm.db` 769 MB;
+  - na, zonder vereenvoudiging: 217 s, piek 1068 MB, `osm.db` 1648 MB (+879 MB: boven de grens);
+  - na, met vereenvoudiging (< 200 m² weg behalve hoogbouw, ring 2 m): **207 s, piek 1057 MB, `osm.db` 1124 MB (+355 MB)** — binnen de grens (≤ 1369 MB, ≤ 362 s).
+  - `vlak` per soort: bos 510 374, water 263 966, bebouwing 151 461, heide 44 159, hoogbouw 8 900 (samen 978 860; 767 881 weggelaten).
+  - `vlakkenRond` in heel Nederland: ± 12 ms per opzoeking (straal 50 m), ± 0,4 s bij de eerste opzoeking.
+- Fixtures: `maak-fixtures.js --alleen abcoude` met de oude code (worktree van 4aa0a06) en de nieuwe code op dezelfde invoer: uitvoer byte-gelijk. Hij wijkt af van de gecommitte fixture (nieuwere OSM-data), dus de gecommitte fixture is teruggezet; `git status` schoon voor `test/fixtures`.
+- Productie-`osm.db` en Docker niet aangeraakt.

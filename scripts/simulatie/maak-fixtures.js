@@ -11,6 +11,7 @@ import { readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { openOsmDb } from '../../server/services/osmLocal.js';
 import { blobs, readBlob, parseBlock, eachInGroup, parseWay, parseRel, tagsOf, eachNode } from '../../server/geo/pbf.js';
+import { soortVan, voegSamen } from '../../server/geo/landgebruik.js';
 import { parseGpx } from '../../server/geo/gpx.js';
 import { OMGEVINGEN, bboxVan, FIXTURE_DIR, ROOT, HALF_M } from './omgevingen.js';
 import { zoekRondroute } from './routes.js';
@@ -20,20 +21,8 @@ const WEG_TAGS = new Set(['highway', 'access', 'foot', 'service', 'bridge', 'tun
   'footway', 'cycleway', 'path', 'crossing', 'sidewalk', 'landuse', 'leisure', 'amenity', 'barrier', 'hollow_way', 'historic']);
 const r6 = (x) => Math.round(x * 1e6) / 1e6;
 
-/** Soort vlak uit OSM-tags (null = niet nodig). Gebouwen alleen met building:levels of height. */
-export function soortVan(t) {
-  if (t.building !== undefined && t.building !== 'no') {
-    const lv = parseFloat(t['building:levels']), h = parseFloat(t.height);
-    if (Number.isNaN(lv) && Number.isNaN(h)) return null;
-    return (lv >= 6 || h >= 20) ? 'hoogbouw' : 'bebouwing';
-  }
-  if (t.landuse === 'forest' || t.natural === 'wood') return 'bos';
-  if (t.natural === 'heath' || t.landuse === 'heath' || t.natural === 'sand' || t.natural === 'scrub') return 'heide';
-  if (['meadow', 'grass', 'farmland', 'orchard'].includes(t.landuse) || t.natural === 'grassland' || t.leisure === 'park') return 'weiland';
-  if (t.natural === 'water' || ['reservoir', 'basin'].includes(t.landuse) || t.waterway === 'riverbank') return 'water';
-  if (['residential', 'commercial', 'retail', 'industrial'].includes(t.landuse) || t.amenity === 'parking') return 'bebouwing';
-  return null;
-}
+// soortVan en voegSamen: één bron in server/geo/landgebruik.js (Ronde 5 Taak 4)
+export { soortVan };
 
 // ---------- wegen ----------
 function wegenVoor(osm, bbox) {
@@ -119,28 +108,6 @@ export function vlakkenUitPbf(file, gebieden) {
     uit[g.naam] = lijst.map(({ soort, ring }) => ({ soort, ring }));
   }
   return { uit, meting };
-}
-
-/** Wegstukken (knoop-id-lijsten) samenvoegen tot gesloten ringen; open uiteinden worden gesloten. */
-function voegSamen(delen) {
-  const rest = delen.map((d) => [...d]); const ringen = [];
-  while (rest.length) {
-    let cur = rest.shift();
-    for (let gewijzigd = true; gewijzigd && cur[0] !== cur.at(-1);) {
-      gewijzigd = false;
-      for (let i = 0; i < rest.length; i++) {
-        const d = rest[i];
-        if (d[0] === cur.at(-1)) cur = cur.concat(d.slice(1));
-        else if (d.at(-1) === cur.at(-1)) cur = cur.concat([...d].reverse().slice(1));
-        else if (d.at(-1) === cur[0]) cur = d.concat(cur.slice(1));
-        else if (d[0] === cur[0]) cur = [...d].reverse().concat(cur.slice(1));
-        else continue;
-        rest.splice(i, 1); gewijzigd = true; break;
-      }
-    }
-    if (cur.length >= 3) ringen.push(cur);
-  }
-  return ringen;
 }
 
 /** Sutherland–Hodgman: ring knippen op een rechthoek. */

@@ -395,24 +395,25 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
   - `heeftVlakken(osmDb) → boolean`.
 - `osm.db` wordt alleen via de normale import opnieuw gemaakt (`osm-import.js` of "Kaartdata bijwerken"). Er is geen migratie van een oude `osm.db`.
 
-- [ ] **Stap 1: Schrijf de falende tests:**
+- [x] **Stap 1: Schrijf de falende tests:**
   - `soortVan` geeft voor 12 tag-combinaties dezelfde uitkomst als de kopie in `maak-fixtures.js` van commit `a7b088e`: neem die als vaste verwachting in de test op;
   - een import van een kleine test-PBF (bestaande fixture, of een gegenereerde) schrijft `vlak`-rijen met de juiste soort en een geldige bbox;
   - `vlakkenRond` vindt een bosvlak binnen 25 m en niet op 200 m;
   - op een `osm.db` zonder `vlak` geeft `heeftVlakken` false en `vlakkenRond` een lege lijst.
 
-  Draai de tests → FAIL.
-- [ ] **Stap 2: Bouw** de functies en de importuitbreiding (ways en multipolygon-relaties, zoals `maak-fixtures.js` ze leest). Draai de tests → groen, en dan `npm test`.
-- [ ] **Stap 3: Meet op heel Nederland, lokaal:**
+  Draai de tests → FAIL. *(RED: `no such table: vlak` in 3 tests; soortVan al groen)*
+- [x] **Stap 2: Bouw** de functies en de importuitbreiding (ways en multipolygon-relaties, zoals `maak-fixtures.js` ze leest). Draai de tests → groen, en dan `npm test`. *(landgebruik 7/7; volledige suite groen)*
+- [x] **Stap 3: Meet op heel Nederland, lokaal:**
   - download `netherlands-latest.osm.pbf` één keer van Geofabrik naar de scratchpad;
   - draai `node server/osm-import.js <pbf> <poly>` (poly van Geofabrik) naar een `DATA_DIR` in de scratchpad, en meet grootte, duur en piekgeheugen voor en na de uitbreiding.
-  - **Grens:** de `osm.db` groeit hoogstens 600 MB en de import duurt hoogstens 2× zo lang. Haalt de import dat niet, dan eerst vlakken kleiner dan 200 m² weglaten (behalve hoogbouw) en de ring vereenvoudigen tot 2 m. Leg dat vast in DECISIONS en meet opnieuw.
-- [ ] **Stap 4:** DEPLOY: de nieuwe grootte, de duur, de benodigde vrije schijfruimte, en dat "Kaartdata bijwerken" de tabel vult. DECISIONS (P7, de soorten, de grens). Commit `feat(kaart): bos, heide en gebouwen in osm.db` en push.
+  - **Grens:** de `osm.db` groeit hoogstens 600 MB en de import duurt hoogstens 2× zo lang. Haalt de import dat niet, dan eerst vlakken kleiner dan 200 m² weglaten (behalve hoogbouw) en de ring vereenvoudigen tot 2 m. Leg dat vast in DECISIONS en meet opnieuw. *(zonder vereenvoudiging 1648 MB → vereenvoudiging toegepast: 1124 MB (+355 MB), 207 s (was 181 s); VALIDATION)*
+- [x] **Stap 4:** DEPLOY: de nieuwe grootte, de duur, de benodigde vrije schijfruimte, en dat "Kaartdata bijwerken" de tabel vult. DECISIONS (P7, de soorten, de grens). Commit `feat(kaart): bos, heide en gebouwen in osm.db` en push. *(DEPLOY en DECISIONS bijgewerkt; commit gemaakt)*
+  - [ ] commit gepusht (push door de controller na review)
 
 **Definition of Done:**
-- [ ] De tests groen; `npm test` volledig groen; `maak-fixtures.js` gebruikt `server/geo/landgebruik.js`, en de fixtures veranderen niet (`git status` schoon na het opnieuw draaien voor één gebied).
-- [ ] De meting van heel Nederland staat in VALIDATION en DEPLOY, en blijft binnen de grens (of de vereenvoudiging is vastgelegd en opnieuw gemeten).
-- [ ] De productie-`osm.db` is **niet** aangeraakt: dat gebeurt in Task 9.
+- [x] De tests groen; `npm test` volledig groen; `maak-fixtures.js` gebruikt `server/geo/landgebruik.js`, en de fixtures veranderen niet (`git status` schoon na het opnieuw draaien voor één gebied). *(abcoude: oude en nieuwe code byte-gelijk; fixture teruggezet, `git status` schoon)*
+- [x] De meting van heel Nederland staat in VALIDATION en DEPLOY, en blijft binnen de grens (of de vereenvoudiging is vastgelegd en opnieuw gemeten). *(vereenvoudiging vastgelegd, 1124 MB / 207 s)*
+- [x] De productie-`osm.db` is **niet** aangeraakt: dat gebeurt in Task 9. *(alleen scratchpad gebruikt; geen Docker)*
 
 ### Task 5: Risicocheckpoints en risicostraal; rapport opruimen (I6, I7, I9, P8, P16)
 **Files:**
