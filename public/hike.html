@@ -30,6 +30,13 @@
         <button type="button" id="delete-btn" class="ht-btn ht-btn--gevaar ht-btn--klein" hidden>Verwijderen</button>
       </div>
     </section>
+    <p id="voorstel-banner" class="ht-banner ht-banner--let-op" role="status" hidden></p>
+    <section id="voorstellen" class="ht-kaart" hidden>
+      <div class="ht-kaart__kop"><span data-icon="vink"></span><h2 class="ht-kaart__titel">Voorstellen</h2></div>
+      <p id="voorstel-info" class="ht-muted"></p>
+      <button type="button" id="voorstel-bulk" class="ht-btn ht-btn--primair gs-vbulk" hidden></button>
+      <div id="voorstel-lijst" class="gs-vteams"></div>
+    </section>
     <section class="ht-kaart">
       <div class="ht-kaart__kop"><span data-icon="kaart"></span><h2 class="ht-kaart__titel">Kaart</h2></div>
       <div id="map" class="gs-kaart"></div>
@@ -64,6 +71,7 @@
     </section>
   </main>
   <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/js/hike.js"></script>
 </body>
 </html>

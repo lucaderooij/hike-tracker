@@ -48,8 +48,13 @@ export function describeAction(entry, teamName) {
     case 'scan': return `QR-scan ${d.soort ?? ''} van ${tn()}: ${SCAN[d.resultaat] ?? d.resultaat ?? '?'}${d.melding === 'afstand' ? ' (op afstand)' : ''}`;
     case 'qr.nieuw': return 'Nieuwe QR-codes gemaakt (oude codes werken niet meer)';
     // Ronde 5 Taak 6 (P10): voorstellen na de hike.
-    case 'voorstel.besluit': return `Voorstel checkpoint ${(d.seq ?? 0) + 1} voor ${tn()}: ${d.besluit === 'akkoord' ? 'akkoord' : 'geweigerd'}`;
-    case 'voorstel.alles': return `Alle voorstellen met kans ≥ 90 % overgenomen (${d.aantal ?? '?'})`;
+    // Ronde 5 Taak 8 (I16): "via voorstel goedgekeurd door Naam".
+    case 'voorstel.besluit': {
+      const door = entry.actor ? ` door ${entry.actor}` : '';
+      if (d.besluit === 'akkoord') return `Checkpoint ${(d.seq ?? 0) + 1} voor ${tn()} via voorstel goedgekeurd${door}`;
+      return `Voorstel checkpoint ${(d.seq ?? 0) + 1} voor ${tn()} ${d.besluit === 'open' ? 'teruggedraaid' : 'geweigerd'}${door}`;
+    }
+    case 'voorstel.alles': return `${d.aantal ?? '?'} checkpoints via voorstel goedgekeurd${entry.actor ? ` door ${entry.actor}` : ''} (alles met kans ≥ 90 %)`;
     case 'alert.dismiss': return `Melding van ${tn()} afgehandeld`;
     default: return a;
   }

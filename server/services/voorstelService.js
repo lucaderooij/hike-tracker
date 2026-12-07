@@ -123,12 +123,14 @@ export function createVoorstelService({ repo, realtime = null, now = Date.now })
     if (v.status === besluit) return false;
     if (besluit === 'akkoord') repo.insertHit({ teamId: v.teamId, checkpointSeq: v.checkpointSeq, at: v.at, bron: 'voorstel' });
     else if (v.status === 'akkoord') repo.deleteVoorstelHit(v.teamId, v.checkpointSeq);
-    repo.zetVoorstelStatus(v.id, besluit, by, at);
+    if (besluit === 'open') repo.zetVoorstelStatus(v.id, 'open', null, null);
+    else repo.zetVoorstelStatus(v.id, besluit, by, at);
     return true;
   }
 
   function beslis(id, besluit, by) {
-    if (besluit !== 'akkoord' && besluit !== 'geweigerd') throw new HttpError(400, 'Besluit moet akkoord of geweigerd zijn');
+    // Ronde 5 Taak 8: 'open' = terugdraaien (beslist_door/op weer leeg).
+    if (!['akkoord', 'geweigerd', 'open'].includes(besluit)) throw new HttpError(400, 'Besluit moet akkoord, geweigerd of open zijn');
     const v = voorstelVan(id);
     const at = now();
     const veranderd = repo.transaction(() => {

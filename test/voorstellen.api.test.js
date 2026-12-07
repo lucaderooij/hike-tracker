@@ -236,3 +236,20 @@ test('afgeronde hike blijft alleen-lezen: alleen de voorstel-routes schrijven er
   const vid = repo.insertVoorstel({ hikeId: actief.hikeId, teamId: actief.teams[1], checkpointSeq: 0, at: T, kans: 0.99, afstandM: 1, locaties: 3 });
   assert.equal((await call('POST', `/api/voorstellen/${vid}`, { besluit: 'akkoord' })).status, 409);
 }));
+
+// Ronde 5 Taak 8: terugdraaien = besluit 'open' (akkoord → hit weg; geweigerd → weer open).
+test('terugdraaien: besluit "open" zet het voorstel terug en haalt een voorstel-hit weg', () => metApp(async (ctx) => {
+  const { call, repo, svc } = ctx;
+  const { hikeId, teams } = await afgerond(ctx);
+  const v = svc.lijst(hikeId).teams.find((t) => t.teamId === teams[0]).voorstellen.find((x) => x.seq === 1);
+  assert.equal((await call('POST', `/api/voorstellen/${v.id}`, { besluit: 'akkoord' })).status, 200);
+  const r = await call('POST', `/api/voorstellen/${v.id}`, { besluit: 'open' });
+  assert.equal(r.status, 200);
+  assert.ok(r.body.stand.open >= 1);
+  assert.deepEqual(repo.listHits(teams[0]).map((h) => h.bron), [null]);
+  const terug = repo.getVoorstel(v.id);
+  assert.equal(terug.status, 'open');
+  assert.equal(terug.beslistDoor, null);
+  const log = repo.listLog(hikeId).filter((x) => x.action === 'voorstel.besluit').map((x) => x.detail.besluit);
+  assert.deepEqual(log, ['akkoord', 'open']);
+}));

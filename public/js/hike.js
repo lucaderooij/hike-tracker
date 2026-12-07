@@ -1,4 +1,4 @@
-import { apiFetch, getToken } from './shared/api.js';
+import { apiFetch, getToken, connectSocket } from './shared/api.js';
 import { formatDuration, formatTime, formatDistance } from './shared/format.js';
 import { TEAM_COLORS, TEAM_LETTER, LEIDING_COLOR } from './shared/colors.js';
 import { icon } from './shared/icons.js';
@@ -10,6 +10,8 @@ import { spoorTot, stapVoor, padMetTijden, brugMetTijden, SNELHEDEN } from './hi
 import { allTeamsSvg, tooltipEl, WIT, legendControl, standIcon } from './leiding/map.js';
 import { isWedstrijd, checkpointStand, standTekst, pastBijNummer, kiesVormen, weergaveNaam } from './shared/stand.js';
 import { sorteerTeams } from './leiding/volgorde.js';
+import { maakVoorstellen, wachtTekst, wachtOpControle } from './hike/voorstellen.js';
+import { bronLabel } from './shared/bron.js';
 
 maakMenu(document.querySelector('.bh-balk'), { actief: 'archief' });
 
@@ -37,6 +39,8 @@ const node = (tag, txt, cls) => {
 };
 // Ronde 2 Taak 16: wedstrijdmodus (settings.wedstrijd) — "Patrouille 12" zonder kleurschijf.
 let wedstrijd = false;
+// Ronde 5 Taak 8: laatste stand van de voorstellen (banner en "wacht op controle"); null = (nog) niet geladen.
+let voorstelLijst = null;
 const naamVanTeam = (t) => weergaveNaam(t, { settings: { wedstrijd } });
 function teamLabel(t) {
   if (wedstrijd) return node('span', naamVanTeam(t), 'gs-team');
@@ -301,6 +305,7 @@ function renderRanking(teams) {
     for (const c of t.corrections) corr.append(node('span', corrText(c), 'gs-corr'));
     const nameTd = node('td'); nameTd.append(teamLabel(t));
     if (t.clock.status !== 'finished') nameTd.append(node('span', 'niet gefinisht', 'gs-sub'));
+    if (wachtOpControle(voorstelLijst, t.id)) nameTd.append(node('span', 'wacht op controle', 'ht-chip ht-chip--let-op gs-wacht'));
     // Smal scherm: correcties en eindtijd als tweede regel onder de teamnaam (de kolommen zijn dan verborgen).
     nameTd.append(node('span', `Eindtijd ${formatDuration(t.totalMs)}`, 'gs-sub gs-smal'));
     for (const c of t.corrections) nameTd.append(node('span', `Correctie ${corrText(c)}`, 'gs-sub gs-smal'));
@@ -325,10 +330,15 @@ function renderCheckpointResults(data) {
     const grid = node('div', null, 'ht-raster');
     order.forEach(({ i }, n) => {
       const st = t.statuses?.[i] ?? 'pending';
-      const c = node('span', String(n + 1), `ht-cel ${CEL[st] ?? ''} ht-team ht-team--${t.color}`); c.title = `Checkpoint ${n + 1}: ${CP_LABELS[st]}`;
+      const bron = bronLabel(t.bronnen?.[i]);
+      const c = node('span', String(n + 1), `ht-cel ${CEL[st] ?? ''} ht-team ht-team--${t.color}`); c.title = `Checkpoint ${n + 1}: ${CP_LABELS[st]}${bron ? ` (${bron})` : ''}`;
       grid.append(c);
     });
-    li.append(kop, grid); list.append(li);
+    li.append(kop, grid);
+    // Ronde 5 Taak 8 (I16): label bij checkpoints die niet live zijn afgestreept.
+    const metBron = order.map(({ i }, n) => ({ n, b: bronLabel(t.bronnen?.[i]) })).filter((x) => x.b);
+    if (metBron.length) li.append(node('p', metBron.map((x) => `CP ${x.n + 1} ${x.b}`).join(', '), 'gs-sub gs-bron'));
+    list.append(li);
   }
   box.append(list);
   const leg = $('cp-legend'); leg.replaceChildren();
@@ -358,24 +368,47 @@ function renderLog(data) {
   };
   const items = [
     ...data.alerts.map((a) => ({ at: a.createdAt, actor: null, text: alertText(a) })),
-    ...data.log.map((e) => ({ at: e.at, actor: e.actor, text: describeAction(e, teamName) })),
+    // Ronde 5 Taak 8: voorstel-regels noemen de naam al ("… goedgekeurd door Naam").
+    ...data.log.map((e) => ({ at: e.at, actor: e.actor, actorInTekst: e.action.startsWith('voorstel.'), text: describeAction(e, teamName) })),
   ].sort((a, b) => b.at - a.at);
   const ul = $('log'); ul.replaceChildren();
   if (!items.length) ul.append(node('li', 'Geen meldingen of acties.'));
   for (const it of items) {
     const li = node('li'); const time = node('time', stamp(it.at)); time.dateTime = new Date(it.at).toISOString();
     li.append(time, node('span', it.text));
-    if (it.actor) li.append(node('span', `— ${it.actor}`, 'gs-actor'));
+    if (it.actor && !it.actorInTekst) li.append(node('span', `— ${it.actor}`, 'gs-actor'));
     ul.append(li);
   }
 }
 
 /** Taak 16: zoekveld op nummer filtert klassement en checkpoints per team (alleen hidden, niets opnieuw bouwen). */
+function filterOpNummer() {
+  const veld = $('rank-zoek-veld');
+  for (const r of document.querySelectorAll('#ranking tbody tr, #cp-results li[data-nummer]')) r.hidden = !pastBijNummer(r.dataset.nummer, veld.value);
+}
 function zoekOpNummer() {
-  const box = $('rank-zoek'); const veld = $('rank-zoek-veld');
-  box.hidden = false;
-  const rijen = [...document.querySelectorAll('#ranking tbody tr, #cp-results li[data-nummer]')];
-  veld.addEventListener('input', () => { for (const r of rijen) r.hidden = !pastBijNummer(r.dataset.nummer, veld.value); });
+  $('rank-zoek').hidden = false;
+  $('rank-zoek-veld').addEventListener('input', filterOpNummer);
+}
+
+/** Ronde 5 Taak 8: banner "Uitslag voorlopig …" / "Voorstellen worden berekend …". */
+function toonBanner() {
+  const tekst = wachtTekst(voorstelLijst);
+  const b = $('voorstel-banner'); b.textContent = tekst ?? ''; b.hidden = !tekst;
+}
+
+/** Na een besluit: uitslag opnieuw ophalen en klassement, checkpoints en log opnieuw tekenen (het zoekfilter blijft). */
+let herlaadBezig = null;
+async function herlaadUitslag() {
+  if (herlaadBezig) return herlaadBezig;
+  herlaadBezig = (async () => {
+    try {
+      const data = await apiFetch(`/api/hikes/${hikeId}/results`);
+      renderRanking(data.teams); renderCheckpointResults(data); renderLog(data);
+      if (wedstrijd) filterOpNummer();
+    } catch (e) { say(e.message); } finally { herlaadBezig = null; }
+  })();
+  return herlaadBezig;
 }
 
 async function load() {
@@ -425,6 +458,28 @@ async function load() {
   if (wedstrijd) zoekOpNummer();
   renderLog(data);
   buildMap(data, tracks);
+  if (hike.status === 'finished') startVoorstellen(data);
+}
+
+/** Ronde 5 Taak 8: sectie "Voorstellen", banner en "wacht op controle" (alleen bij een afgeronde hike). */
+function startVoorstellen(data) {
+  let eerste = true;
+  const sectie = maakVoorstellen({
+    hike: data.hike, teams: wedstrijd ? sorteerTeams(data.teams, data.hike) : data.teams,
+    els: { sectie: $('voorstellen'), info: $('voorstel-info'), bulk: $('voorstel-bulk'), lijst: $('voorstel-lijst') },
+    naamVan: naamVanTeam, melding: say,
+    onVeranderd: (lijst) => {
+      voorstelLijst = lijst; toonBanner();
+      if (eerste) { eerste = false; renderRanking(data.teams); if (wedstrijd) filterOpNummer(); return; }
+      herlaadUitslag();
+    },
+  });
+  sectie.laad();
+  // Andere leiding beoordeelt, of de berekening is klaar: opnieuw laden.
+  try {
+    const socket = connectSocket();
+    socket.on('voorstellen', (m) => { if (m?.hikeId === data.hike.id) sectie.laad(); });
+  } catch { /* zonder socket: alleen eigen wijzigingen */ }
 }
 
 decorate();

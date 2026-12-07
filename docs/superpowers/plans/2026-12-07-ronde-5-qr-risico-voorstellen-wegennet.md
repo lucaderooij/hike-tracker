@@ -617,23 +617,23 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
   - **Per patrouille in het klassement:** "wacht op controle".
   - **Knop:** "Alles met kans ≥ 90 % overnemen (N)". De bevestiging noemt N.
 
-- [ ] **Stap 1: Schrijf de falende tests:**
+- [x] **Stap 1: Schrijf de falende tests:**
   - `bronLabel`;
   - de pure helpers van de voorstellensectie: groepering per patrouille, sortering op checkpointnummer, en een teller van de open voorstellen;
   - `export.test.js`: de kolom "Controle" bij open voorstellen en leeg zonder.
 
   Draai de tests → FAIL. Bouw `bron.js`, de helpers en de exportkolom. Draai de tests → groen.
-- [ ] **Stap 2: Sectie "Voorstellen"** op de hikepagina (alleen leiding, alleen bij een afgeronde hike):
+- [x] **Stap 2: Sectie "Voorstellen"** op de hikepagina (alleen leiding, alleen bij een afgeronde hike):
   - per patrouille de voorstellen met uitleg, "akkoord" en "weigeren", en terugdraaien;
   - een kaartje per voorstel (Leaflet): het checkpoint, de fixes ± 2 min en de straal;
   - per patrouille ook de niet-gehaalde checkpoints zonder voorstel, met "geen gegevens" of "ver weg (± X m)";
   - de knop "Alles met kans ≥ 90 % overnemen".
-- [ ] **Stap 3: "Wacht op controle":** de banner en het label per patrouille in het klassement van de hikepagina, zolang er open voorstellen zijn of de run nog bezig is. In de wedstrijdmodus geldt dit voor de compacte lijst en het zoekveld net zo.
-- [ ] **Stap 4: Teken bij algoritme-afstrepen** (I16):
+- [x] **Stap 3: "Wacht op controle":** de banner en het label per patrouille in het klassement van de hikepagina, zolang er open voorstellen zijn of de run nog bezig is. In de wedstrijdmodus geldt dit voor de compacte lijst en het zoekveld net zo.
+- [x] **Stap 4: Teken bij algoritme-afstrepen** (I16):
   - het label van `bronLabel` naast checkpoints met `bron` in de leidingschermen (paneel, kaart-pop-up en hikepagina);
   - de log noemt "via voorstel goedgekeurd door Naam";
   - patrouilles zien het niet.
-- [ ] **Stap 5: Controle in de ingebouwde browser** op 375 px met een testhike, afgerond met `scripts/simulate.js`:
+- [x] **Stap 5: Controle in de ingebouwde browser** op 375 px met een testhike, afgerond met `scripts/simulate.js`:
   - voorstellen verschijnen;
   - akkoord, weigeren en terugdraaien;
   - bulk ≥ 90 %;
@@ -642,12 +642,13 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
   - wedstrijdmodus met 100+ patrouilles: de lijst blijft vlot.
 
   Verhoog `sw.js`.
-- [ ] **Stap 6:** VALIDATION. Commit `feat(voorstellen): scherm, wacht op controle en teken` en push.
+- [x] **Stap 6:** VALIDATION. Commit `feat(voorstellen): scherm, wacht op controle en teken` en push.
 
 **Definition of Done:**
-- [ ] Tests groen; `npm test` volledig groen; alle scenario's uit Stap 5 doorlopen en in VALIDATION genoteerd.
-- [ ] Een oude afgeronde hike toont geen banner en geen sectie met voorstellen (alleen "geen voorstellen voor deze hike").
-- [ ] `sw.js` verhoogd; DoD afgevinkt; commit gepusht.
+- [x] Tests groen; `npm test` volledig groen; alle scenario's uit Stap 5 doorlopen en in VALIDATION genoteerd.
+- [x] Een oude afgeronde hike toont geen banner en geen sectie met voorstellen (alleen "geen voorstellen voor deze hike").
+- [x] `sw.js` verhoogd; DoD afgevinkt.
+- [ ] commit gepusht (push door de controller na review)
 
 ### Task 9: Uitrol fase 1 en 2 met de kaartimport — alleen na go (I8)
 **Files:**

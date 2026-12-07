@@ -158,3 +158,39 @@ test('gpsAdaptief: extra komt bovenop een eigen hitRadiusM; vensterregel blijft 
   assert.deepEqual(detectHits({ ...base, prev: null, curr: at(0, 20, 25), checkpoints: w, lastHit: -1, straalExtra: ex,
     progressPrev: 100, progressCurr: 120, progressWindowM: 40 }), []);
 });
+
+// Ronde 5 Taak 8: voorstel-hits sorteren vóór de vroegste latere hit met een hoger seq.
+test('statusesFrom: late voorstel-hit op seq 3 na live hit op seq 4 → seq 3 hit', () => {
+  const live = [0, 1, 2, 4].map((s, i) => ({ id: i + 1, checkpointSeq: s, at: (s + 1) * 100, bron: null }));
+  const hits = [...live, { id: 9, checkpointSeq: 3, at: 600, bron: 'voorstel' }];
+  assert.deepEqual(statusesFrom({ count: 5, hits, overrides: [] }), ['hit', 'hit', 'hit', 'hit', 'hit']);
+});
+
+test('statusesFrom: twee late voorstellen (seq 3 en 4) na live seq 5, in beide id-volgordes → beide hit', () => {
+  const live = [0, 1, 2, 5].map((s, i) => ({ id: i + 1, checkpointSeq: s, at: (s + 1) * 100, bron: null }));
+  for (const [a, b] of [[10, 11], [11, 10]]) {
+    const hits = [...live, { id: a, checkpointSeq: 3, at: 700, bron: 'voorstel' }, { id: b, checkpointSeq: 4, at: 800, bron: 'voorstel' }];
+    assert.deepEqual(statusesFrom({ count: 6, hits, overrides: [] }), Array(6).fill('hit'));
+  }
+});
+
+test('statusesFrom: voorstel-hit die niet te laat is houdt zijn tijdsvolgorde', () => {
+  const hits = [{ id: 1, checkpointSeq: 0, at: 100, bron: null }, { id: 2, checkpointSeq: 1, at: 200, bron: 'voorstel' },
+    { id: 3, checkpointSeq: 2, at: 300, bron: null }];
+  assert.deepEqual(statusesFrom({ count: 3, hits, overrides: [] }), ['hit', 'hit', 'hit']);
+  // Voorstel op seq 2 vóór live seq 1 (tijd): blijft in tijdsvolgorde → seq 1 daarna genegeerd.
+  const h2 = [{ id: 1, checkpointSeq: 0, at: 100, bron: null }, { id: 2, checkpointSeq: 2, at: 150, bron: 'voorstel' },
+    { id: 3, checkpointSeq: 1, at: 200, bron: null }];
+  assert.deepEqual(statusesFrom({ count: 3, hits: h2, overrides: [] }), ['hit', 'skipped_open', 'hit']);
+});
+
+test('statusesFrom: wegennet-hit krijgt geen voorstel-sortering', () => {
+  const hits = [{ id: 1, checkpointSeq: 1, at: 100, bron: null }, { id: 2, checkpointSeq: 0, at: 200, bron: 'wegennet' }];
+  assert.deepEqual(statusesFrom({ count: 2, hits, overrides: [] }), ['skipped_open', 'hit']);
+});
+
+test('bronnenVan: bron alleen bij status hit zonder override en zonder live hit op dat seq', async () => {
+  const { bronnenVan } = await import('../server/logic/progress.js');
+  const hits = [{ checkpointSeq: 0, bron: null }, { checkpointSeq: 1, bron: 'voorstel' }, { checkpointSeq: 2, bron: 'voorstel' }, { checkpointSeq: 3, bron: 'wegennet' }];
+  assert.deepEqual(bronnenVan(['hit', 'hit', 'hit', 'pending'], hits, [{ checkpointSeq: 2, status: 'hit' }]), [null, 'voorstel', null, null]);
+});

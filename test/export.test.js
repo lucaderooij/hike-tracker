@@ -10,7 +10,7 @@ import { routeBbox } from '../server/geo/osm.js';
 import { GRAPH_BUFFER_M } from '../server/services/walkGraph.js';
 import { formatDuration, buildCsv, buildTeamGpx, decimateFixes, statusTimeline, CSV_HEADER } from '../server/services/export.js';
 
-const HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist;afstand_m';
+const HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist;afstand_m;Controle';
 
 test('formatDuration', () => {
   assert.equal(formatDuration(5263000), '1:27:43');
@@ -35,8 +35,17 @@ test('buildCsv: BOM, header, ; separator, CRLF, escaping', () => {
   ]);
   assert.ok(csv.startsWith('﻿' + HEADER + '\r\n'));
   const lines = csv.slice(1).split('\r\n');
-  assert.equal(lines[1], '1;A;rood;1:27:43;+0:02:00;1:29:43;2;1;0;0;0;3413');
-  assert.equal(lines[2], ';"B;x";geel;0:00:00;0:00:00;0:00:00;0;0;0;0;3;0');
+  assert.equal(lines[1], '1;A;rood;1:27:43;+0:02:00;1:29:43;2;1;0;0;0;3413;');
+  assert.equal(lines[2], ';"B;x";geel;0:00:00;0:00:00;0:00:00;0;0;0;0;3;0;');
+});
+
+// Ronde 5 Taak 8: kolom "Controle".
+test('buildCsv: kolom Controle — open voorstellen, wordt berekend, of leeg', () => {
+  const t = (name, rank, openVoorstellen) => ({ name, color: 'rood', rank, clock: { elapsedMs: 0 }, corrections: [], totalMs: 0,
+    counts: { hit: 0, skipped_approved: 0, skipped_open: 0, rejected: 0, pending: 0 }, distanceM: 0, openVoorstellen });
+  const regels = (csv) => csv.slice(1).split('\r\n').slice(1, -1).map((l) => l.split(';').at(-1));
+  assert.deepEqual(regels(buildCsv([t('A', 1, 2), t('B', 2, 0), t('C', 3)])), ['open voorstellen: 2', '', '']);
+  assert.deepEqual(regels(buildCsv([t('A', 1, 0), t('B', 2)], { bezig: true })), ['wordt berekend', 'wordt berekend']);
 });
 
 test('buildTeamGpx: trkpt count and parseable', () => {
@@ -166,7 +175,7 @@ test('export.csv', () => withServer(async ({ get, hikeId }) => {
   assert.deepEqual([...buf.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
   const lines = buf.toString('utf8').slice(1).split('\r\n');
   assert.equal(lines[0], HEADER);
-  assert.match(lines[1], /^1;Rood;rood;0:50:00;0:00:00;0:50:00;1;0;0;0;1;0$/);
+  assert.match(lines[1], /^1;Rood;rood;0:50:00;0:00:00;0:50:00;1;0;0;0;1;0;$/);
   assert.match(lines[2], /^2;Geel;/);
   assert.match(lines[3], /^;Blauw;/);
 }));

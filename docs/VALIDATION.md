@@ -796,3 +796,13 @@ Lokaal `PORT=3001` met een verse testmap (testhike "Testhike QR" op de demoroute
 - Volle bank `node scripts/onderzoek/voorstellen-bank.js --seeds 20 --werkers 4` (5400 wandelingen, 1637 s): `uit` 4,53 % / 0,22 en `c+ m1` 1,18 % / 0,22 — gelijk aan ronde 4. `risico+ m1` 0,56 % / 0,22; 0 voorstellen bij checkpoints die niet gepasseerd zijn. Rekentijd achteraf geschat 1,3 s voor 150 patrouilles × 4 uur.
 - Eerste volle run afgekeurd: `risico` was gelijk aan `uit`, omdat `replaceCheckpoints` de kolom `risico` niet schrijft; script zet de klasse nu met `updateCheckpoint` (zoals de app).
 - Replay op een kopie van de productiedatabase (hike 1 en 2, alleen aantallen): 0 en 12 voorstellen (11 met kans ≥ 0,9), 36–85 ms per hike. Productie en Docker niet aangeraakt.
+
+## Ronde 5 — Task 8 (voorstellenscherm, "wacht op controle" en label) — 2026-12-07
+- TDD: `test/progress.test.js` (+5: late voorstel seq 3 na live seq 4 → hit; seq 3 en 4 na live seq 5 in beide id-volgordes → hit; niet-late voorstel houdt tijdsvolgorde; `wegennet` niet; `bronnenVan`), `test/bron.test.js`, `test/voorstellen.page.test.js` (groepering, sortering, tellers, banner, "zonder"-tekst, logteksten), `test/export.test.js` (kolom "Controle"), `test/voorstellen.api.test.js` (+1: terugdraaien = besluit `open`). Eerst rood, daarna groen.
+- `npm test -- --test-concurrency=4` → 773/773 groen.
+- Browser (ingebouwd, 375 px, lokale server op 3001 met verse DATA_DIR, demoroute, `simulate.js --setup` met `radiusM` 6 en ruis 8 m, daarna afgerond):
+  - 4 patrouilles: 1 voorstel. Banner "Uitslag voorlopig: 1 voorstel wacht op controle.", "wacht op controle" bij de patrouille, kaartje met checkpoint, straal en fixes. Akkoord → banner weg, label "CP 7 na controle", log "Checkpoint 7 voor Patrouille groen via voorstel goedgekeurd door …". Terugdraaien → weer open en banner terug; weigeren → banner weg; bulk "Alles met kans ≥ 90 % overnemen (1)", bevestiging noemt 1 → akkoord, knop weg. CSV heeft kolom "Controle".
+  - Wedstrijdmodus, 120 patrouilles: 346 voorstellen (166 met kans ≥ 0,9), run 437 ms. Pagina geladen in ± 1 s; zoeken op "12" 8 ms; zoekfilter blijft na opnieuw tekenen; bulk neemt 166 over in één keer, banner telt mee af (179 open).
+  - Oude hike (run `overgeslagen`, kopie van de testdata): geen banner, geen "wacht op controle", sectie toont alleen "Geen voorstellen voor deze hike."
+  - Tikdoelen in de sectie allemaal ≥ 48 px.
+- Niet in de browser gezien: het label in het live paneel en de kaart-pop-up (voorstel-hits bestaan alleen na afronden, die schermen tonen de actieve hike); gedekt door code (via `bronnen` in `progress`/`live`).

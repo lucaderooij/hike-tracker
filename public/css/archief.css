@@ -61,3 +61,24 @@
 .gs-zoek { display: grid; gap: 6px; margin: 0 0 var(--ruimte-3); max-width: 320px; }
 .gs-zoek label { margin: 0; }
 .gs-gpxkeuze { width: auto; min-height: var(--raak); }
+
+/* Ronde 5 Taak 8: voorstellen na de hike, banner en "wacht op controle". Alleen tokens; geen zijbalk-accenten. */
+#voorstel-banner { margin: 0; }
+.gs-wacht { display: inline-flex; margin-top: var(--ruimte-1); }
+.gs-bron { margin: var(--ruimte-2) 0 0; }
+.gs-vbulk { min-height: var(--raak); margin: var(--ruimte-2) 0 var(--ruimte-3); }
+.gs-vteams { display: grid; gap: var(--ruimte-2); }
+.gs-vteam { border: 1px solid var(--lijn); border-radius: var(--radius-m); }
+.gs-vsum { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ruimte-1) var(--ruimte-3); min-height: var(--raak); padding: 0 var(--ruimte-3); cursor: pointer; }
+.gs-vsum .gs-sub { display: inline; }
+.gs-vlijst, .gs-vzlijst { list-style: none; margin: 0; padding: 0 var(--ruimte-3) var(--ruimte-3); display: grid; gap: var(--ruimte-3); }
+.gs-voorstel + .gs-voorstel { border-top: 1px solid var(--lijn); padding-top: var(--ruimte-3); }
+.gs-vkop { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ruimte-2); }
+.gs-vuitleg { margin: var(--ruimte-1) 0 var(--ruimte-2); overflow-wrap: anywhere; }
+.gs-vacties { display: flex; flex-wrap: wrap; gap: var(--ruimte-2); }
+.gs-vacties .ht-btn { min-height: var(--raak); }
+.gs-vkaart { height: 220px; margin-top: var(--ruimte-2); border-radius: var(--radius-m); border: 1px solid var(--lijn); }
+.gs-vnoot { margin: var(--ruimte-1) 0 0; font-size: 13px; color: var(--inkt-zacht); }
+.gs-vzonder { padding: 0 var(--ruimte-3) var(--ruimte-3); }
+.gs-vzonder > p { margin: 0 0 var(--ruimte-1); }
+.gs-vzlijst { padding: 0; gap: var(--ruimte-1); font-size: 14px; }

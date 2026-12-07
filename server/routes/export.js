@@ -16,14 +16,18 @@ export function exportRouter({ repo, tracking, now = Date.now }) {
     const hike = hikeOf(hikeId);
     const checkpoints = repo.listCheckpoints(hike.id);
     const t = now();
+    // Ronde 5 Taak 8: open voorstellen per patrouille (klassement "wacht op controle", CSV-kolom "Controle").
+    const open = new Map();
+    for (const v of repo.listVoorstellen(hike.id)) if (v.status === 'open') open.set(v.teamId, (open.get(v.teamId) ?? 0) + 1);
     const teams = repo.actieveTeams(hike.id).map((team) => ({
-      team, statuses: tracking.progressOf(team, checkpoints).statuses,
+      team, ...(({ statuses, bronnen }) => ({ statuses, bronnen }))(tracking.progressOf(team, checkpoints)), openVoorstellen: open.get(team.id) ?? 0,
       statusTimeline: statusTimeline({ checkpointCount: checkpoints.length,
         hits: repo.listHits(team.id), overrides: repo.listOverrides(team.id) }),
       events: repo.listClockEvents(team.id), corrections: repo.listCorrections(team.id),
       ...tracking.distanceInfo(team, hike, t),
     }));
-    return buildResults({ hike, checkpoints, teams, alerts: repo.listAlerts(hike.id), log: repo.listLog(hike.id), now: t });
+    return { ...buildResults({ hike, checkpoints, teams, alerts: repo.listAlerts(hike.id), log: repo.listLog(hike.id), now: t }),
+      voorstelRun: repo.voorstelRun(hike.id)?.status ?? null };
   }
 
   r.get('/hikes/:id/results', leiding, handle((req) => results(req.params.id)));
@@ -51,7 +55,7 @@ export function exportRouter({ repo, tracking, now = Date.now }) {
     const data = results(req.params.id);
     res.set('Content-Type', 'text/csv; charset=utf-8')
       .set('Content-Disposition', `attachment; filename="${slug(data.hike.name, 'hike')}.csv"`)
-      .send(buildCsv(data.teams));
+      .send(buildCsv(data.teams, { bezig: data.voorstelRun === 'bezig' }));
   }));
 
   r.get('/teams/:id/track.gpx', leiding, handle((req, res) => {

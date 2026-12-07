@@ -27,10 +27,39 @@ export function applyOverrides(statuses, overrides) {
   return statuses.map((s, i) => (overrides && overrides.has(i) ? overrides.get(i) : s));
 }
 
-/** Statussen uit hits (op volgorde at, id) en overrides [{checkpointSeq, status}]. */
+/**
+ * Sorteersleutel per hit (ronde 5 Taak 8). Live hits: at. Een voorstel-hit (bron 'voorstel') die later is dan de vroegste
+ * hit met een hoger seq, sorteert 1 ms vóór die hit, zodat akkoord ook voor een late beoordeling telt. Het opgeslagen at blijft.
+ */
+export function hitSortKeys(hits) {
+  return hits.map((h) => {
+    if (h.bron !== 'voorstel') return h.at;
+    let eerste = Infinity;
+    for (const o of hits) if (o.checkpointSeq > h.checkpointSeq && o.at < eerste) eerste = o.at;
+    return eerste < h.at ? eerste - 1 : h.at;
+  });
+}
+
+/** Statussen uit hits (op volgorde sleutel, dan seq bij voorstellen, dan id) en overrides [{checkpointSeq, status}]. */
 export function statusesFrom({ count, hits, overrides }) {
-  const seqs = [...hits].sort((a, b) => a.at - b.at || a.id - b.id).map((h) => h.checkpointSeq);
+  const keys = hitSortKeys(hits);
+  const seqs = hits.map((h, i) => ({ h, k: keys[i] }))
+    .sort((a, b) => a.k - b.k
+      || (a.h.bron === 'voorstel' && b.h.bron === 'voorstel' ? a.h.checkpointSeq - b.h.checkpointSeq : 0)
+      || a.h.at - b.h.at || a.h.id - b.h.id)
+    .map((x) => x.h.checkpointSeq);
   return applyOverrides(computeProgress(count, seqs).statuses, new Map(overrides.map((o) => [o.checkpointSeq, o.status])));
+}
+
+/**
+ * Ronde 5 Taak 8 (I16): bron per checkpoint (index = seq) voor het label in leidingschermen: de bron van de hit
+ * als de status 'hit' is, er geen override op staat en er geen live hit op dat seq is; anders null.
+ */
+export function bronnenVan(statuses, hits, overrides) {
+  const ov = new Set(overrides.map((o) => o.checkpointSeq));
+  const live = new Set(hits.filter((h) => !h.bron).map((h) => h.checkpointSeq));
+  const bron = new Map(hits.filter((h) => h.bron).map((h) => [h.checkpointSeq, h.bron]));
+  return statuses.map((s, i) => (s === 'hit' && !ov.has(i) && !live.has(i) ? bron.get(i) ?? null : null));
 }
 
 // R15: routevoortgang-poort. Een checkpoint mag alleen gehaald worden als de afstand langs de route

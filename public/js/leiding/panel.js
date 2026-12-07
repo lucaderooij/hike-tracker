@@ -8,6 +8,7 @@ import { sorteerTeams, plaatsen } from './volgorde.js';
 import { letOpReden } from '../shared/telefoonCheck.js';
 import { isWedstrijd, pastBijNummer, weergaveNaam } from '../shared/stand.js';
 import { klokBronTekst } from '../scan.js';
+import { bronLabel } from '../shared/bron.js';
 import { groepeerMeldingen, meldingVolgorde, zetMeldingVolgorde, VOLGORDES, maakPiepRem } from '../shared/meldingVolgorde.js';
 
 // Ronde 2 Taak 12: namen van de power-ups (zelfde als server/logic/powerups.js).
@@ -270,7 +271,9 @@ export function createPanel(els, hub, api) {
     const skipped = s.filter((x) => x === 'skipped_open' || x === 'skipped_approved').length;
     const rejected = s.filter((x) => x === 'rejected').length;
     r.counts.textContent = `${hit} van ${s.length} gehaald`;
-    r.extra.textContent = `${skipped} overgeslagen · ${rejected} afgekeurd`;
+    // Ronde 5 Taak 8 (I16): checkpoints die niet live zijn afgestreept, met hun label ("CP 3 na controle").
+    const bronnen = (t.bronnen ?? []).map((b, i) => (bronLabel(b) ? `CP ${i + 1} ${bronLabel(b)}` : null)).filter(Boolean);
+    r.extra.textContent = `${skipped} overgeslagen · ${rejected} afgekeurd${bronnen.length ? ` · ${bronnen.join(', ')}` : ''}`;
     r.fill.style.width = `${s.length ? Math.round((hit / s.length) * 100) : 0}%`;
     // Zonder checkpoints geen voortgangsbalk (aria-valuemax=0 is ongeldig).
     r.bar.hidden = !s.length;

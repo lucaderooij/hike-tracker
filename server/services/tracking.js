@@ -1,6 +1,6 @@
 // Locaties verwerken (spec §6, §6b): opslaan, afstrepen, automatisch starten/finishen, realtime pushen.
 import { haversineM } from '../geo/geo.js';
-import { statusesFrom, detectHits } from '../logic/progress.js';
+import { statusesFrom, bronnenVan, detectHits } from '../logic/progress.js';
 import { clockState, stoppedByLeiding } from '../logic/clock.js';
 import { techniqueCompletions } from '../logic/technique.js';
 import { walkedDistanceM, teamWindow } from '../logic/distance.js';
@@ -99,7 +99,9 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
     const ovList = repo.listOverrides(team.id);
     // Meldreferentie: laatste automatische hit of handmatige 'hit'-override, wat het laatst was.
     const hitTimes = [...hits.map((h) => h.at), ...ovList.filter((o) => o.status === 'hit').map((o) => o.at)];
-    return { statuses: statusesFrom({ count: cps.length, hits, overrides: ovList }), lastHitAt: hitTimes.length ? Math.max(...hitTimes) : null };
+    const statuses = statusesFrom({ count: cps.length, hits, overrides: ovList });
+    // Ronde 5 Taak 8: bronnen (label "na controle") alleen naar leiding (progress/live/results); patrouilles krijgen dit niet.
+    return { statuses, bronnen: bronnenVan(statuses, hits, ovList), lastHitAt: hitTimes.length ? Math.max(...hitTimes) : null };
   }
 
   // Uitbreiding Taak 12: afgeronde routetechnieken (alleen als de hike-instelling aan staat).

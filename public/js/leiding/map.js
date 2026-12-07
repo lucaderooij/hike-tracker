@@ -5,6 +5,7 @@ import { icon } from '../shared/icons.js';
 import { checkpointStand, standTekst, kiesVormen, weergaveNaam } from '../shared/stand.js';
 import { sorteerTeams } from './volgorde.js';
 import { letOpReden } from '../shared/telefoonCheck.js';
+import { bronLabel } from '../shared/bron.js';
 
 const L = globalThis.L;
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -234,6 +235,8 @@ export function createMap(container) {
   let navigateHandler = null;
   function setNavigateHandler(fn) { navigateHandler = fn; }
 
+  // Ronde 5 Taak 8 (I16): " (na controle)" achter een checkpoint dat via een voorstel is afgestreept.
+  const bronTekst = (teamId, seq) => { const l = bronLabel(teams.get(teamId)?.bronnen?.[seq]); return l ? ` (${l})` : ''; };
   function popupFor(cp) {
     const box = document.createElement('div'); box.className = 'cp-popup';
     const h = document.createElement('h3'); h.textContent = `Checkpoint ${cp.seq + 1}`; box.append(h);
@@ -247,7 +250,7 @@ export function createMap(container) {
       for (const team of lijst) {
         const st = teams.get(team.id)?.statuses?.[cp.seq] ?? 'pending';
         const li = document.createElement('li');
-        const txt = document.createElement('span'); txt.textContent = `${weergaveNaam(team, modus())}: ${(STATUS_LABELS[st] ?? st).toLowerCase()}`;
+        const txt = document.createElement('span'); txt.textContent = `${weergaveNaam(team, modus())}: ${(STATUS_LABELS[st] ?? st).toLowerCase()}${bronTekst(team.id, cp.seq)}`;
         li.append(txt);
         if (overrideHandler) li.append(overrideSelect(team.id, cp.seq, st));
         ul.append(li);
@@ -259,7 +262,7 @@ export function createMap(container) {
         const st = t.statuses?.[cp.seq] ?? 'pending';
         const li = document.createElement('li');
         const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = hexOf(col);
-        const txt = document.createElement('span'); txt.textContent = `${t.team.name}: ${STATUS_LABELS[st] ?? st}`;
+        const txt = document.createElement('span'); txt.textContent = `${t.team.name}: ${STATUS_LABELS[st] ?? st}${bronTekst(t.team.id, cp.seq)}`;
         li.append(dot, txt);
         if (overrideHandler) li.append(overrideSelect(t.team.id, cp.seq, st));
         ul.append(li);
@@ -401,6 +404,7 @@ export function createMap(container) {
       if (t.marker) { t.marker.setStyle({ fillColor: hex }); t.marker.setTooltipContent(personLabel('team', team.id, t.team.name, t.team.color)); }
     }
     if (team.statuses) t.statuses = team.statuses;
+    if (team.bronnen) t.bronnen = team.bronnen;
     if (team.contacts) t.contacts = team.contacts;
     if (team.lastFix) updateTeamPosition(team.id, team.lastFix);
     if (!bulk) renderCheckpoints();
@@ -689,9 +693,9 @@ export function createMap(container) {
     refreshPerson(kind, id);
   }
 
-  function setStatuses(teamId, statuses) {
+  function setStatuses(teamId, statuses, bronnen) {
     const t = teams.get(teamId); if (!t) return;
-    t.statuses = statuses ?? []; renderCheckpoints();
+    t.statuses = statuses ?? []; if (bronnen) t.bronnen = bronnen; renderCheckpoints();
   }
 
   /** Teams en leiding wissen (bij herladen van /live). */

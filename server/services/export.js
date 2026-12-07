@@ -1,7 +1,7 @@
 import { clockState, totalWithCorrections } from '../logic/clock.js';
 import { statusesFrom } from '../logic/progress.js';
 
-export const CSV_HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist;afstand_m';
+export const CSV_HEADER = 'Plaats;Team;Kleur;Gemeten tijd;Correcties;Eindtijd;Gehaald;Overgeslagen goedgekeurd;Overgeslagen open;Afgekeurd;Gemist;afstand_m;Controle';
 const STATUSES = ['hit', 'skipped_approved', 'skipped_open', 'rejected', 'pending'];
 
 /** ms -> 'u:mm:ss' (uren niet opgevuld), afgerond richting nul; negatief met '-'. */
@@ -35,11 +35,11 @@ export function statusTimeline({ checkpointCount, hits, overrides }) {
 
 /** data: {hike, checkpoints, teams:[{team, statuses, events, corrections}], alerts, log, now} */
 export function buildResults({ hike, checkpoints, teams, alerts, log, now }) {
-  const rows = teams.map(({ team, statuses, statusTimeline = [], events, corrections, distanceM = 0, distanceSource = 'gps' }) => {
+  const rows = teams.map(({ team, statuses, bronnen = [], openVoorstellen = 0, statusTimeline = [], events, corrections, distanceM = 0, distanceSource = 'gps' }) => {
     const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
     for (const s of statuses) counts[s] = (counts[s] ?? 0) + 1;
     const clock = clockState(events, now);
-    return { id: team.id, name: team.name, color: team.color, statuses, statusTimeline, counts, clock, corrections,
+    return { id: team.id, name: team.name, color: team.color, statuses, bronnen, openVoorstellen, statusTimeline, counts, clock, corrections,
       totalMs: totalWithCorrections(clock.elapsedMs, corrections), distanceM, distanceSource, rank: null };
   });
   const finished = rows.filter((r) => r.clock.status === 'finished').sort((a, b) => a.totalMs - b.totalMs);
@@ -52,14 +52,16 @@ const csvField = (v) => {
   return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-export function buildCsv(teams) {
+/** Ronde 5 Taak 8: kolom "Controle" — "wordt berekend" zolang de run bezig is, anders "open voorstellen: N" of leeg. */
+export function buildCsv(teams, { bezig = false } = {}) {
   const sorted = [...teams].sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.name.localeCompare(b.name, 'nl'));
   const lines = sorted.map((t) => {
     const corr = t.corrections.reduce((s, c) => s + c.deltaMs, 0);
     const corrStr = corr >= 1000 ? '+' + formatDuration(corr) : formatDuration(corr);
     const name = /^[=+\-@]/.test(t.name) ? "'" + t.name : t.name; // formule-injectie voorkomen
     return [t.rank ?? '', name, t.color, formatDuration(t.clock.elapsedMs), corrStr, formatDuration(t.totalMs),
-      t.counts.hit, t.counts.skipped_approved, t.counts.skipped_open, t.counts.rejected, t.counts.pending, Math.round(t.distanceM ?? 0)].map(csvField).join(';');
+      t.counts.hit, t.counts.skipped_approved, t.counts.skipped_open, t.counts.rejected, t.counts.pending, Math.round(t.distanceM ?? 0),
+      bezig ? 'wordt berekend' : t.openVoorstellen > 0 ? `open voorstellen: ${t.openVoorstellen}` : ''].map(csvField).join(';');
   });
   return '\uFEFF' + [CSV_HEADER, ...lines].join('\r\n') + '\r\n';
 }
