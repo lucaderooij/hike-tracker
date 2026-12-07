@@ -216,15 +216,15 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   fix nog binnen `straalM`), `bevestigdOp` het moment dat de regel het zeker wist.
   De aanwezigheid draait voor **elke** post, ook zonder pauze: hij bepaalt ook "bezocht" (Task 8) en het postlogboek (Task 7).
 
-- [ ] **Stap 1: Falende tests**, met nagebootste fixes uit `scripts/simulatie/` (klassen T1–T5):
+- [x] **Stap 1: Falende tests**, met nagebootste fixes uit `scripts/simulatie/` (klassen T1–T5): _(test/postAanwezig.test.js, RED: ERR_MODULE_NOT_FOUND; fixes uit nieuw scripts/simulatie/post.js)_
   - een patrouille die 10 min bij de post staat en dan wegloopt → precies één `aangekomen` en één `weg`;
   - langs de post lopen zonder te stoppen, op 20 m → geen `aangekomen`;
   - T1 (slechte GPS) die 10 min op 25 m van de rand staat → hoogstens één `aangekomen` en geen `weg` zolang hij blijft staan;
   - een gat van 3 min zonder fixes bij de post → geen `weg`;
   - `at` van `weg` ligt binnen 10 s van het echte vertrek (rustige GPS), niet 60 s later;
   - m1 rekent hetzelfde als vóór de refactor (bestaande gelijkheidstest).
-- [ ] **Stap 2: Bouwen**, tot de tests groen zijn.
-- [ ] **Stap 3:** meet op de bank, per telefoonklasse en per omgeving, met een nieuw script `scripts/onderzoek/post-bank.js` (patrouilles
+- [x] **Stap 2: Bouwen**, tot de tests groen zijn. _(6/6 groen; m1-gelijkheid test/voorstellen.gelijk.test.js + achteraf.test.js groen; aanvulling stilstaan ≤ 0,6 m/s in DECISIONS)_
+- [x] **Stap 3:** _(post-bank.js, 3640 runs in ± 3 s; VALIDATION "Ronde 6 Taak 4"; nooit aangekomen 0 %; T3 p95 53 s > 30 s → gemeld met opties A/B)_ meet op de bank, per telefoonklasse en per omgeving, met een nieuw script `scripts/onderzoek/post-bank.js` (patrouilles
   die 3–15 min bij een post staan):
   - **nooit aangekomen** (gemiste post) en **vals aangekomen** (langsgelopen zonder te stoppen);
   - **te vroeg weg**;
@@ -234,7 +234,7 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   Zet het resultaat in VALIDATION. Commit `feat(post): aanwezigheid bij de post met GPS-onzekerheid` en push.
 
 **DoD:**
-- [ ] Tests groen; m1 ongewijzigd; bankmeting per klasse en omgeving in VALIDATION (doel pauzeduur gehaald, of het verschil gemeld); commit gepusht.
+- [ ] Tests groen; m1 ongewijzigd; bankmeting _(tests, m1 en VALIDATION gedaan; doel T3 niet gehaald, verschil gemeld; commit/push: controller)_ per klasse en omgeving in VALIDATION (doel pauzeduur gehaald, of het verschil gemeld); commit gepusht.
 
 ### Task 5: Post — pauze starten en beëindigen (J2–J4, J9, Q1, Q7, Q8)
 **Files:**

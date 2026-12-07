@@ -1,0 +1,73 @@
+// Ronde 6 Taak 4 (J3a, J4a, J5, Q2, Q7): is een patrouille bij een post? Pure module, één instantie per post per patrouille.
+// Elke fix gaat door het Kalman-filter van m1 (kalmanVoorspel/kalmanBijwerk uit voorstellen.js, zelfde parameters M1) → geschatte
+// positie + onzekerheid σ; de kans "binnen straal R" = Φ((R − d) / σ), zoals m1 de kans van een passage berekent.
+//   aangekomen: kans ≥ 0,9 binnen straalM, twee fixes op rij. at = eerste fix van die reeks. Aanvulling (DECISIONS, Taak 4): de
+//               reeks wordt pas bevestigd als de geschatte snelheid in die reeks ergens ≤ STIL_MS is (de patrouille staat stil);
+//               zo telt langslopen binnen de straal (bv. op 20 m) niet als aankomen. at blijft de eerste fix van de reeks.
+//   weg:        kans ≤ 0,1 binnen straalM + 10 m, 60 s aan één stuk. at = laatste fix met de schatting nog binnen straalM.
+// bevestigdOp = moment (ts van de fix) dat de regel het zeker wist. Een gat > M1.GAP_S zonder fixes start het filter opnieuw;
+// een gat zelf is nooit een reden voor "weg" (Q2: alleen fixes die ver weg liggen tellen).
+import { M1, Phi, kalmanVoorspel, kalmanBijwerk } from './voorstellen.js';
+
+export const AANWEZIG = Object.freeze({ KANS_BIJ: 0.9, FIXES_BIJ: 2, KANS_WEG: 0.1, EXTRA_WEG_M: 10, WEG_S: 60, STIL_MS: 0.6, KANS_TERUG: 0.9 });
+// KANS_TERUG: alleen voor de bankmeting van opties (standaard = KANS_BIJ, dus Q2: at = eerste fix van de reeks met kans ≥ 0,9).
+const M = 111_195;
+
+/**
+ * maakAanwezigheid({ post: { lat, lon, straalM } }) → { stap(fix), toestand, laatste }
+ * stap({ lat, lon, accuracy, ts }) → null of een gebeurtenis { soort: 'aangekomen' | 'weg', at, bevestigdOp } (ts in ms).
+ * Fixes in oplopende ts aanbieden; een oudere of gelijke ts wordt genegeerd. Fixes zonder of met accuracy > M1.MAX_ACC_M tellen niet.
+ */
+export function maakAanwezigheid({ post, P = M1, A = AANWEZIG }) {
+  const R = post.straalM ?? 30;
+  const k = Math.cos((post.lat * Math.PI) / 180);
+  const xy = (lat, lon) => ({ x: (lon - post.lon) * k * M, y: (lat - post.lat) * M });
+  let toestand = 'weg', fx = null, fy = null, tLaatst = null;
+  let reeksStart = null, reeksN = 0, reeksStil = false, terugStart = null; // aankomen
+  let wegSinds = null, laatsteBinnen = null; // weggaan
+  let laatste = null;
+
+  function stap(f) {
+    if (!f || typeof f.accuracy !== 'number' || f.accuracy > P.MAX_ACC_M || !Number.isFinite(f.ts)) return null;
+    if (tLaatst != null && f.ts <= tLaatst) return null;
+    const q = xy(f.lat, f.lon), r = (P.ACC_SIGMA * Math.max(P.MIN_ACC_M, f.accuracy)) ** 2;
+    if (tLaatst == null || f.ts - tLaatst > P.GAP_S * 1000) {
+      fx = { x: [q.x, 0], P: [r, 0, 0, 4] }; fy = { x: [q.y, 0], P: [r, 0, 0, 4] };
+      reeksStart = null; reeksN = 0; wegSinds = null; terugStart = null;
+      fx = kalmanBijwerk(fx.x, fx.P, q.x, r); fy = kalmanBijwerk(fy.x, fy.P, q.y, r);
+    } else {
+      const dt = (f.ts - tLaatst) / 1000;
+      fx = kalmanVoorspel(fx.x, fx.P, dt, P.Q); fy = kalmanVoorspel(fy.x, fy.P, dt, P.Q);
+      fx = kalmanBijwerk(fx.x, fx.P, q.x, r); fy = kalmanBijwerk(fy.x, fy.P, q.y, r);
+    }
+    tLaatst = f.ts;
+    const d = Math.hypot(fx.x[0], fy.x[0]);
+    const sig = Math.max(Math.sqrt((Math.max(fx.P[0], 0) + Math.max(fy.P[0], 0)) / 2), 0.5);
+    const kansBij = Phi((R - d) / sig), kansRuim = Phi((R + A.EXTRA_WEG_M - d) / sig);
+    const snelheid = Math.hypot(fx.x[1], fy.x[1]);
+    laatste = { ts: f.ts, d, sig, kansBij, kansRuim, snelheid };
+
+    if (toestand === 'weg') {
+      if (kansBij >= A.KANS_TERUG) { if (terugStart == null) terugStart = f.ts; } else terugStart = null;
+      if (kansBij >= A.KANS_BIJ) {
+        if (reeksN === 0) { reeksStart = Math.min(f.ts, terugStart ?? f.ts); reeksStil = false; }
+        if (snelheid <= A.STIL_MS) reeksStil = true;
+        if (++reeksN >= A.FIXES_BIJ && reeksStil) {
+          toestand = 'bij'; wegSinds = null; laatsteBinnen = f.ts; reeksN = 0;
+          return { soort: 'aangekomen', at: reeksStart, bevestigdOp: f.ts };
+        }
+      } else reeksN = 0;
+      return null;
+    }
+    if (d <= R) laatsteBinnen = f.ts;
+    if (kansRuim <= A.KANS_WEG) {
+      if (wegSinds == null) wegSinds = f.ts;
+      if (f.ts - wegSinds >= A.WEG_S * 1000) {
+        toestand = 'weg'; wegSinds = null; reeksN = 0;
+        return { soort: 'weg', at: laatsteBinnen, bevestigdOp: f.ts };
+      }
+    } else wegSinds = null;
+    return null;
+  }
+  return { stap, get toestand() { return toestand; }, get laatste() { return laatste; } };
+}

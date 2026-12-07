@@ -16,7 +16,8 @@ export const GEEN_M = 60;
 export const ROND_M = 30;
 const M = 111_195;
 
-const Phi = (z) => 0.5 * (1 + erf(z / Math.SQRT2));
+/** Standaardnormale verdelingsfunctie (zoals m1 de kans berekent). */
+export const Phi = (z) => 0.5 * (1 + erf(z / Math.SQRT2));
 function erf(x) { // Abramowitz-Stegun 7.1.26
   const s = Math.sign(x); x = Math.abs(x);
   const t = 1 / (1 + 0.3275911 * x);
@@ -45,21 +46,30 @@ function groepen(cps, xy) {
   return gs;
 }
 
+/**
+ * Ronde 6 Taak 4: de filterstap van m1 (één as, toestand [positie, snelheid], P = [Pxx, Pxv, Pvx, Pvv]) als export, zodat
+ * de aanwezigheid bij een post (logic/postAanwezig.js) exact hetzelfde filter gebruikt. rts1 rekent er ongewijzigd mee.
+ * Begin: x = [z, 0], P = [r, 0, 0, 4].
+ */
+export function kalmanVoorspel(x, P, dt, q) {
+  const nx = [x[0] + dt * x[1], x[1]];
+  const [a, b, , d] = P;
+  const nP = [a + 2 * dt * b + dt * dt * d + (q * dt ** 3) / 3, b + dt * d + (q * dt * dt) / 2, 0, d + q * dt];
+  nP[2] = nP[1];
+  return { x: nx, P: nP };
+}
+export function kalmanBijwerk(x, P, z, r) {
+  const S = P[0] + r, K0 = P[0] / S, K1 = P[2] / S, y = z - x[0];
+  return { x: [x[0] + K0 * y, x[1] + K1 * y], P: [(1 - K0) * P[0], (1 - K0) * P[1], P[2] - K1 * P[0], P[3] - K1 * P[1]] };
+}
+
 function rts1(zs, ts, rs, q) {
   const n = zs.length, xf = [], Pf = [], xp = [], Pp = [];
   let x = [zs[0], 0], P = [rs[0], 0, 0, 4];
   for (let k = 0; k < n; k++) {
-    if (k > 0) {
-      const dt = (ts[k] - ts[k - 1]) / 1000;
-      x = [x[0] + dt * x[1], x[1]];
-      const [a, b, , d] = P;
-      P = [a + 2 * dt * b + dt * dt * d + (q * dt ** 3) / 3, b + dt * d + (q * dt * dt) / 2, 0, d + q * dt];
-      P[2] = P[1];
-    }
+    if (k > 0) ({ x, P } = kalmanVoorspel(x, P, (ts[k] - ts[k - 1]) / 1000, q));
     xp.push(x); Pp.push(P);
-    const S = P[0] + rs[k], K0 = P[0] / S, K1 = P[2] / S, y = zs[k] - x[0];
-    x = [x[0] + K0 * y, x[1] + K1 * y];
-    P = [(1 - K0) * P[0], (1 - K0) * P[1], P[2] - K1 * P[0], P[3] - K1 * P[1]];
+    ({ x, P } = kalmanBijwerk(x, P, zs[k], rs[k]));
     xf.push(x); Pf.push(P);
   }
   const xs = new Array(n), Ps = new Array(n);
