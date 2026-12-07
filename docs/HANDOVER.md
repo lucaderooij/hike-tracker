@@ -36,8 +36,8 @@ Elke taak: implementer (opus/low) → review (opus/high) → fixrondes → één
   - De app blijft dus bij live afstrepen + voorstellen m1. In het rapport onder "Advies" staat wat nodig is om de vraag opnieuw te stellen
     (echte proefloopdata, een HMM die bij een verschoven route niet meer vals afstreept, een nieuwe vooraf vastgelegde regel).
   - Let op: de bank heeft geen tijdgaten in de fixes. De gat-regel is daar dus nooit echt getoetst.
-- **Advies uit Task 7:** de knop "Alles met kans ≥ 90 %" (`cK+ m1`, P10/N1, jouw besluit) blijft. Op de bank faalt hij criterium 6
-  ("afgekeurd terwijl gelopen" 5,94 % op tijd; op volgnummer 4,11 %, interval bevat 0). Controleer de voorstellen liever per stuk als je twijfelt.
+- **Knop "Alles met kans ≥ 90 %" (opnieuw gemeten na de eindreview):** met de huidige app-volgorde haalt 90 % alle zes criteria; strenger (95/99 %) faalt zonder risicostraal op criterium 6. Zie `docs/onderzoek/2026-12-07-voorstellen-drempel.md`. Instelbare drempel: plan ronde 6 Task 2.
+- **Plan ronde 6** (posten met automatisch pauzeren, instelbare drempel, wegennet vervolg): `docs/superpowers/plans/2026-12-07-ronde-6-posten-drempel-wegennet.md`, **wacht op goedkeuring**.
 
 **Uitrol fase 1 en 2 (Task 9) — wacht op jouw go.** Stappen staan in het plan bij Task 9 en in `docs/DEPLOY.md`:
 1. back-up van de database **en** van `osm.db`;
