@@ -6,7 +6,7 @@ worden per patrouille afgestreept, patrouilletijden worden gemeten en hikes gear
 **Stand:** bouwplan (Task 1–25), Bospad-design, uitbreidingen na de eerste hike (E1–E17), ronde 2 (F1–F23) en ronde 3
 (G1–G13) zijn af en uitgerold. Na ronde 3 zijn nog QR-fixes, het anonieme GPS-overzicht en kleinere beheerwijzigingen uitgerold
 (productie `ht-shell-v46`). **Ronde 4 (GPS-nauwkeurigheid, H1–H12) is af** (taken 1–12 plus eindreview-fixgolf, gepusht), behalve
-**Taak 13 (uitrol), die wacht op toestemming** (lokaal `ht-shell-v52`, productie `ht-shell-v46`; `npm test` 688/688). Adaptief afstrepen
+**Taak 13 (uitrol), die wacht op toestemming** (lokaal `ht-shell-v53`, productie `ht-shell-v46`; `npm test` 690/690). Adaptief afstrepen
 (`gpsAdaptief`) is alleen actief en zichtbaar met `HT_GPS_ADAPTIEF=1` (nooit in productie). Het volgende plan start vanuit de keuzes
 N1–N10 in `docs/onderzoek/2026-12-07-eindrapport-nauwkeurigheid.md`.
 

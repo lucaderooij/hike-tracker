@@ -37,9 +37,10 @@ function afstandM(a, b) {
 const SPRONG_M = 50;
 /**
  * Losse uitschieters weghalen. Een punt is een uitschieter als het > 50 m van beide buren ligt terwijl die buren dichter
- * bij elkaar liggen dan de helft daarvan (heen-en-terug-sprong). Het oudste punt wordt met de twee volgende vergeleken.
- * Het nieuwste punt telt pas mee als het aansluit: zijn stap vanaf het vorige punt is < 3/4 van zijn afstand tot het
- * begin (lopen gaat geleidelijk, één sprong niet); anders wacht het op het volgende punt.
+ * bij elkaar liggen dan de helft daarvan (heen-en-terug-sprong). Oudste en nieuwste punt gaan op snelheid (afstand ÷ tijd),
+ * zodat onregelmatige gaten geen echt looppunt weggooien: het oudste punt is een uitschieter als het > 50 m van de twee
+ * volgende ligt en de gemiddelde snelheid van punt 2 tot het nieuwste punt < de helft is van de snelheid van punt 1 naar 2.
+ * Het nieuwste punt wacht op het volgende als zijn stap > 50 m is en sneller dan 2× de gemiddelde snelheid ervoor + 0,5 m/s.
  */
 function zonderUitschieters(p) {
   const uit = new Set();
@@ -47,10 +48,18 @@ function zonderUitschieters(p) {
     const da = afstandM(p[i], p[a]), db = afstandM(p[i], p[b]);
     return da > SPRONG_M && db > SPRONG_M && afstandM(p[a], p[b]) < Math.min(da, db) / 2;
   };
-  if (p.length >= 3 && spike(0, 1, 2)) uit.add(0);
+  // Oudste punt: op snelheid (niet op afstand), zodat een lang gat gevolgd door een kort gat geen loopt-punt weggooit.
+  const v = (a, b) => afstandM(p[a], p[b]) / Math.max(1, (p[b].ts - p[a].ts) / 1000);
+  if (p.length >= 3 && afstandM(p[0], p[1]) > SPRONG_M && afstandM(p[0], p[2]) > SPRONG_M && v(1, p.length - 1) < v(0, 1) / 2) uit.add(0);
   for (let i = 1; i < p.length - 1; i++) if (spike(i, i - 1, i + 1)) uit.add(i);
   const rest = p.filter((_, i) => !uit.has(i));
-  if (rest.length >= 2 && afstandM(rest.at(-2), rest.at(-1)) >= 0.75 * afstandM(rest[0], rest.at(-1))) rest.pop();
+  // Nieuwste punt: ook op snelheid. Weg als de stap > 50 m is en sneller dan 2× de gemiddelde snelheid ervoor + 0,5 m/s.
+  if (rest.length >= 2) {
+    const vr = (a, b) => afstandM(a, b) / Math.max(1, (b.ts - a.ts) / 1000);
+    const [n, vor] = [rest.at(-1), rest.at(-2)];
+    const vGem = rest.length >= 3 ? vr(rest[0], vor) : 0;
+    if (afstandM(vor, n) > SPRONG_M && vr(vor, n) > 2 * vGem + 0.5) rest.pop();
+  }
   return rest;
 }
 

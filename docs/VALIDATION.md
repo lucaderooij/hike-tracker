@@ -749,6 +749,11 @@ Gemeten op commit 4cb3914 met `node scripts/vergelijk-adaptief.js --seeds 30 --s
 - `HT_GPS_ADAPTIEF`-waarschuwing in `docs/DEPLOY.md` en `.env.example`; controle `docker compose exec hike-tracker printenv HT_GPS_ADAPTIEF` (moet leeg zijn). Cache `ht-shell-v51`.
 
 ### Fixgolf deel 2 (2026-12-07)
-- RED: 4 nieuwe tests faalden (schuivend venster met uitschieter: `true` op t = 270 s; uitschieter als oudste punt; lopen met 75 s nooit gemeld; batterij "(0 %)"). GREEN: `test/telefoonCheck.test.js` 18/18.
+- RED: 4 nieuwe tests faalden (schuivend venster met uitschieter: `true` op t = 270 s; uitschieter als oudste punt; lopen met 75 s nooit gemeld; batterij "(0 %)"). GREEN: `test/telefoonCheck.test.js` + `test/mediaanBand.test.js` 23/23 (eerder hier onjuist "18/18").
 - Eerste melding bij lopen 4 km/u (ruis ± 10 m, accuracy 10–25 m), 20/30/45/60/75/90 s tussen updates: 100/90/135/120/150/180 s.
 - Grijs: `--lijn-sterk`, kaartvulling 0,25 en legendablok `color-mix(… 25 %, transparent)`. Cache `ht-shell-v52`.
+
+### Fixgolf deel 3 (2026-12-07)
+- RED: 2 nieuwe tests faalden (30/30/90/30… s: melding viel even weg; 10 willekeurige loopjes 15–90 s: 22 aan→uit). GREEN: `telefoonCheck` + `mediaanBand` 25/25.
+- 200 loopjes × 30 min, aan→uit (deel 3 / vóór eindreview): 15–90 s 31/23, 30–90 s 11/9, 20–60 s 0/0, 40–80 s 2/2. Uitschieterproef: 0 valse meldingen. Vaste gaten ongewijzigd.
+- `color-mix` (legendablok) vraagt Safari ≥ 16.2; dat geldt al voor `app.css`/`bospad.css`, dus geen nieuwe eis. Cache `ht-shell-v53`.

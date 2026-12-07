@@ -123,3 +123,35 @@ test('gpsTraag: lopen met 75 s tussen updates wordt nog gemeld', () => {
 test('meldingTeksten: bij 1–2 % nooit "(0 %)"', () => {
   assert.match(meldingTeksten({ batterijLaag: true, batterijNiveau: 0.01 }).batterij, /\(5 %\)/);
 });
+
+// Fixgolf deel 3: onregelmatige gaten mogen de melding niet laten knipperen.
+const loopMetGaten = (gaten) => {
+  let t = 0; const p = [{ ts: 0, lat: 52, lon: 5, accuracy: 10 }];
+  for (const g of gaten) { t += g; p.push({ ts: t * 1000, lat: 52 + (t * 1.111) / 111320, lon: 5, accuracy: 10 }); }
+  return p;
+};
+const flips = (p) => {
+  let aan = false, n = 0, eerste = null;
+  for (let i = 1; i <= p.length; i++) {
+    const v = gpsTraag(p.slice(0, i), { zichtbaar: true });
+    if (aan && !v) n++;
+    if (v && eerste == null) eerste = i;
+    aan = v;
+  }
+  return { n, eerste };
+};
+test('gpsTraag: lopen met 30/30/90/30/30… s blijft traag zodra het traag is', () => {
+  const { n, eerste } = flips(loopMetGaten([30, 30, 90, ...Array(20).fill(30)]));
+  assert.ok(eerste != null);
+  assert.equal(n, 0);
+});
+test('gpsTraag: willekeurige gaten 15–90 s, 30 min lopen: hooguit een paar keer aan→uit', () => {
+  let zaad = 12345; const rnd = () => (zaad = (zaad * 1103515245 + 12345) % 2147483648) / 2147483648;
+  let totaal = 0;
+  for (let r = 0; r < 10; r++) {
+    const gaten = []; let t = 0;
+    while (t < 1800) { const g = 15 + Math.round(rnd() * 75); gaten.push(g); t += g; }
+    totaal += flips(loopMetGaten(gaten)).n;
+  }
+  assert.ok(totaal <= 3, `aan→uit: ${totaal}`);
+});
