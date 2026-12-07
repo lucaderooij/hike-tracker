@@ -587,10 +587,10 @@ Te onderzoeken, per optie gemeten waar dat kan, anders uit de literatuur:
 
 ### Taak 13: Uitrol naar productie — alleen na toestemming
 **Definition of Done:**
-- [ ] De gebruiker heeft in de chat toestemming gegeven voor deze uitrol.
-- [ ] Back-up van het productievolume (`docs/DEPLOY.md` §4), image herbouwen, `docker compose up -d`.
-- [ ] Aantallen vóór en na gelijk (controle op een `docker cp`-kopie).
-- [ ] De nauwkeurigheidskaart is ingehaald voor de bestaande afgeronde hikes.
-- [ ] Adaptief afstrepen staat niet zichtbaar.
-- [ ] Tailscale/Funnel niet gewijzigd; `osm.db` niet opnieuw geïmporteerd.
-- [ ] `docs/HANDOVER.md` en de "Stand" in `CLAUDE.md` bijgewerkt, met telefoontests (klokstart met slechte GPS, batterijbesparing Android/iPhone voor patrouille én leiding, kaartpagina).
+- [x] De gebruiker heeft in de chat toestemming gegeven voor deze uitrol.
+- [x] Back-up van het productievolume (`docs/DEPLOY.md` §4), image herbouwen, `docker compose up -d`. — 2026-12-07: `hike-backup-20261207-voor-ronde4.tgz` (321 MB) + `docker cp`-kopie in de scratchpad; image van `a7b088e`
+- [x] Aantallen vóór en na gelijk (controle op een `docker cp`-kopie). — hikes 4, teams 71, checkpoints 353, fixes 7832, hits 199, clock_events 26 (vóór = na)
+- [x] De nauwkeurigheidskaart is ingehaald voor de bestaande afgeronde hikes. — log `Nauwkeurigheidskaart: 2 hike(s) verwerkt in 459 ms`; `nk_hike` 2
+- [x] Adaptief afstrepen staat niet zichtbaar. `printenv HT_GPS_ADAPTIEF` leeg
+- [x] Tailscale/Funnel niet gewijzigd; `osm.db` niet opnieuw geïmporteerd.
+- [x] `docs/HANDOVER.md` en de "Stand" in `CLAUDE.md` bijgewerkt, met telefoontests (klokstart met slechte GPS, batterijbesparing Android/iPhone voor patrouille én leiding, kaartpagina).

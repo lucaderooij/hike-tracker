@@ -226,15 +226,15 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
 **Interfaces:**
 - Geen code. Dit is de uitvoering van **Taak 13 van het ronde-4-plan**, met de DoD van die taak.
 
-- [ ] **Stap 1:** wacht op een uitdrukkelijke go in de chat. De andere taken wachten hier niet op. Zonder go blijft deze taak open, en de overdracht (Task 12) zegt dat.
-- [ ] **Stap 2:** bouw het image van **commit `a7b088e`**, niet van een latere `main`, via `git worktree add <scratchpad>/r4 a7b088e`. Zo komt er geen half gebouwd werk van ronde 5 mee.
-- [ ] **Stap 3:** maak een back-up van de productiedatabase (`docker cp` naar de scratchpad). Volg daarna de stappen van Taak 13 en `docs/DEPLOY.md`. Controleer met `printenv` dat `HT_GPS_ADAPTIEF` niet gezet is.
-- [ ] **Stap 4:** controle na de uitrol: `/api/health` geeft `ok`, `/sw.js` bevat `ht-shell-v53`, de pagina Nauwkeurigheidskaart laadt, en de telefooncheck verschijnt bij "Start tracking". Doe dit via de Funnel-URL in de ingebouwde browser, zonder in te loggen als patrouille van een echte hike.
+- [x] **Stap 1:** wacht op een uitdrukkelijke go in de chat. De andere taken wachten hier niet op. Zonder go blijft deze taak open, en de overdracht (Task 12) zegt dat.
+- [x] **Stap 2:** bouw het image van **commit `a7b088e`**, niet van een latere `main`, via `git worktree add <scratchpad>/r4 a7b088e`. Zo komt er geen half gebouwd werk van ronde 5 mee.
+- [x] **Stap 3:** maak een back-up van de productiedatabase (`docker cp` naar de scratchpad). Volg daarna de stappen van Taak 13 en `docs/DEPLOY.md`. Controleer met `printenv` dat `HT_GPS_ADAPTIEF` niet gezet is.
+- [x] **Stap 4:** controle na de uitrol: `/api/health` geeft `ok`, `/sw.js` bevat `ht-shell-v53`, de pagina Nauwkeurigheidskaart laadt, en de telefooncheck verschijnt bij "Start tracking". Doe dit via de Funnel-URL in de ingebouwde browser, zonder in te loggen als patrouille van een echte hike. *(2026-12-07: health ok lokaal en via Funnel, `ht-shell-v53`, `/nauwkeurigheid.html` laadt; de telefooncheck is gecontroleerd in de geserveerde `patrol.js`, niet door in te loggen — in productie vul ik geen codes in.)*
 
 **Definition of Done:**
-- [ ] Go van de gebruiker geciteerd in de ledger.
-- [ ] Productie draait `a7b088e` (`ht-shell-v53`), de back-up staat in de scratchpad, en `HT_GPS_ADAPTIEF` is niet gezet.
-- [ ] Taak 13 is in het ronde-4-plan afgevinkt met bewijs. HANDOVER en CLAUDE.md noemen de nieuwe productieversie. Commit `docs: uitrol ronde 4` en push.
+- [x] Go van de gebruiker geciteerd in de ledger.
+- [x] Productie draait `a7b088e` (`ht-shell-v53`), de back-up staat in de scratchpad, en `HT_GPS_ADAPTIEF` is niet gezet.
+- [x] Taak 13 is in het ronde-4-plan afgevinkt met bewijs. HANDOVER en CLAUDE.md noemen de nieuwe productieversie. Commit `docs: uitrol ronde 4` en push. *(back-up `scratchpad/backups/hike-backup-20261207-voor-ronde4.tgz`; aantallen vóór = na)*
 
 ### Task 2: QR bij start en finish — server (I2, I3, I5, P1–P6)
 **Files:**

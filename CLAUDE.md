@@ -4,11 +4,11 @@ Zelf-gehoste webapp voor scoutinghikes: leiding volgt patrouilles live op een ka
 worden per patrouille afgestreept, patrouilletijden worden gemeten en hikes gearchiveerd.
 
 **Stand:** bouwplan (Task 1–25), Bospad-design, uitbreidingen na de eerste hike (E1–E17), ronde 2 (F1–F23) en ronde 3
-(G1–G13) zijn af en uitgerold. Na ronde 3 zijn nog QR-fixes, het anonieme GPS-overzicht en kleinere beheerwijzigingen uitgerold
-(productie `ht-shell-v46`). **Ronde 4 (GPS-nauwkeurigheid, H1–H12) is af** (taken 1–12 plus eindreview-fixgolf, gepusht), behalve
-**Taak 13 (uitrol), die wacht op toestemming** (lokaal `ht-shell-v53`, productie `ht-shell-v46`; `npm test` 690/690). Adaptief afstrepen
-(`gpsAdaptief`) is alleen actief en zichtbaar met `HT_GPS_ADAPTIEF=1` (nooit in productie). **Ronde 5 (QR, risicocheckpoints, voorstellen na de hike,
-wegennet; I1–I16, P1–P16) is goedgekeurd op 2026-12-07** en klaar voor development (startprompt `docs/superpowers/plans/2026-12-07-startprompt-ronde-5.md`).
+(G1–G13) zijn af en uitgerold. Na ronde 3 zijn nog QR-fixes, het anonieme GPS-overzicht en kleinere beheerwijzigingen uitgerold.
+**Ronde 4 (GPS-nauwkeurigheid, H1–H12) is af en uitgerold op 2026-12-07** (ronde 5 Task 1: productie draait commit `a7b088e`,
+`ht-shell-v53`). Adaptief afstrepen (`gpsAdaptief`) is alleen actief en zichtbaar met `HT_GPS_ADAPTIEF=1` (nooit in productie).
+**Ronde 5 (QR, risicocheckpoints, voorstellen na de hike, wegennet; I1–I16, P1–P16) is in development** (goedgekeurd 2026-12-07;
+startprompt `docs/superpowers/plans/2026-12-07-startprompt-ronde-5.md`; voortgang per taak in het plan).
 
 ## Bronnen van waarheid
 - Ontwerp: `docs/superpowers/specs/2026-12-02-hike-tracker-design.md`

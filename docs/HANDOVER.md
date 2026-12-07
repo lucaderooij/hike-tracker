@@ -1,8 +1,8 @@
 # Overdracht — Hike Tracker
 
-Datum: 2026-12-07 (ronde 5 gepland en goedgekeurd; ronde 4 gebouwd; 2026-12-06 ronde 4 gepland; 2026-12-05 ronde 3; eerder ronde 2 op dezelfde dag, 2026-12-04 uitbreidingen na eerste hike, 2026-12-03 Bospad, 2026-12-02 bouwplan) · Fase: **ronde 5 goedgekeurd, klaar voor development** (ronde 4 taken 1–12 af; de uitrol van ronde 4 is ronde 5 Task 1 en wacht op toestemming)
+Datum: 2026-12-07 (ronde 5 gepland en goedgekeurd; ronde 4 gebouwd; 2026-12-06 ronde 4 gepland; 2026-12-05 ronde 3; eerder ronde 2 op dezelfde dag, 2026-12-04 uitbreidingen na eerste hike, 2026-12-03 Bospad, 2026-12-02 bouwplan) · Fase: **ronde 5 in development** (ronde 4 af en uitgerold op 2026-12-07 als ronde 5 Task 1)
 
-## Ronde 4 (2026-12-06/07, autonoom, subagent-driven) — af, behalve uitrol
+## Ronde 4 (2026-12-06/07, autonoom, subagent-driven) — af en uitgerold (2026-12-07)
 Plan: `docs/superpowers/plans/2026-12-06-ronde-4-gps-nauwkeurigheid.md` (taken 1–13; eisen H1–H12; keuzes M1–M10; meetlat).
 Taken 1–12 zijn gebouwd, gereviewd en gepusht; na de eindreview is één fixgolf gedaan (legenda, band 0 "5 m of beter",
 telefooncheck robuust bij stilstaan, batterijmelding per 5 %, uitrolnoot `HT_GPS_ADAPTIEF`).
@@ -11,10 +11,15 @@ telefooncheck robuust bij stilstaan, batterijmelding per 5 %, uitrolnoot `HT_GPS
   alleen leiding); adaptief afstrepen (`gpsAdaptief`) alleen zichtbaar en actief met `HT_GPS_ADAPTIEF=1` (H11: nooit in productie).
 - **Onderzoek:** het eindrapport `docs/onderzoek/2026-12-07-eindrapport-nauwkeurigheid.md` bundelt alle varianten op de meetlat;
   de keuzes **N1–N10** daarin zijn het startpunt van het volgende plan.
-- **Stand:** `npm test` 690/690; sw lokaal `ht-shell-v53`, productie nog `ht-shell-v46`.
-- **Taak 13 (uitrol)** alleen na expliciete toestemming van de gebruiker in de chat: back-up (`docs/DEPLOY.md` §4), image herbouwen,
-  `docker compose up -d`, aantallen vóór/na gelijk, controleren dat `docker compose exec hike-tracker printenv HT_GPS_ADAPTIEF` niets toont,
-  in de logs `Nauwkeurigheidskaart: N hike(s) verwerkt in X ms`. Tailscale/Funnel en `osm.db` niet aanraken.
+- **Stand:** `npm test` 690/690 bij `a7b088e`.
+- **Uitrol (Taak 13 = ronde 5 Task 1), 2026-12-07 na go van de gebruiker:** image gebouwd van commit `a7b088e` (aparte worktree, geen
+  ronde-5-werk mee); stack even gestopt, back-up van het hele volume (`hike-backup-20261207-voor-ronde4.tgz`, 321 MB incl. `osm.db`, in de
+  scratchpad van de sessie — zet hem over naar een vaste plek als je hem wilt bewaren) en een `docker cp`-kopie van de database; daarna
+  `docker compose up -d --build`. Healthy, `printenv HT_GPS_ADAPTIEF` leeg, log `Nauwkeurigheidskaart: 2 hike(s) verwerkt in 459 ms`,
+  `/api/health` ok (lokaal en Funnel), `/sw.js` → `ht-shell-v53`, `/nauwkeurigheid.html` laadt. Aantallen vóór = na (hikes 4, teams 71,
+  checkpoints 353, fixes 7832, hits 199, clock_events 26, corrections 4, alerts 4, action_log 152); nieuw: `nk_cel` 142, `nk_hike` 2.
+  Tailscale/Funnel en `osm.db` niet aangeraakt. Niet gecontroleerd: inloggen als leiding/patrouille in productie (geen wachtwoord ingevuld);
+  de telefooncheck zit wel in de geserveerde `patrol.js`.
 - **Testen op echte telefoons** (eindrapport N9 en plan Taak 2/13):
   - klokstart met slechte GPS (start niet te vroeg of te laat);
   - telefooncheck op minstens één iPhone en één Android, patrouille én leiding (zie de tabel "Telefoontest telefooncheck" hieronder);
