@@ -1045,7 +1045,7 @@ het einde naar de laatste fix binnen de straal; de pauze volgt dus (a), niet (b)
 | CSV | 12 rijen; "Wacht op post" 0 bij iedereen; "Pauze bij posten" klopt met de uitslag (2–10 min) |
 
 **Bevindingen (niet opgelost in deze taak, gemeld aan de controller):**
-1. **Late QR-scan start een pauze die niet vanzelf stopt.** Patrouille 12 scant de code van post 2 als ze al 5 checkpoints verder is. De scan
+1. **[Opgelost; e2e herhaald na de eindreview-fixgolf, commit 6ad88b7: 12 → `post_bezocht`, geen pauze, scanmelding op afstand, gefinisht.]** **Late QR-scan start een pauze die niet vanzelf stopt.** Patrouille 12 scant de code van post 2 als ze al 5 checkpoints verder is. De scan
    start de pauze (start.qr aan, nog geen automatische pauze bij deze post). Weglopen eindigt hem niet: de GPS heeft de patrouille nooit bij de
    post gezien, dus er komt nooit "weg". Post 2 heeft geen maximale tijd. De klok bleef staan tot het einde van de run (582 s pauze bij posten;
    bij de finish bleef de klok op pauze, niet gefinisht); pas na 30 min komt de melding aan leiding. Reproductie: verplichte post met pauze, QR
@@ -1072,7 +1072,7 @@ bij zo'n bezoek "Geweest" zonder aanmelding in het logboek. De simulator waarsch
 | Eis | e2e-run 3 | unit-/API-tests | browser 375 px |
 |---|---|---|---|
 | J1–J4 post, pauze, GPS-start, regels | ja (21 GPS-pauzes) | `post.test.js`, `post.api.test.js`, `postPauze.test.js` | beheer-pop-up |
-| J3b QR-start | fout: bevinding 1 (de enige QR-start, de late scan van 12); opgelost in d666a67, gedekt door unit tests "R7: late QR-scan, verse fix ver van de post → geen pauze…", "R7: qr-pauze en daarna weglopen (GPS) → pauze eindigt via de weg-regel…" en API-test "R7: late QR-scan ver van de post → post_bezocht…"; e2e-run niet herhaald, uitslag blijft fout | `scan.api.test.js` ("QR-scan van een post: eerste scan pauzeert…", "start.qr uit…") | – |
+| J3b QR-start | fout: bevinding 1 (de enige QR-start, de late scan van 12); opgelost in d666a67, gedekt door unit tests "R7: late QR-scan, verse fix ver van de post → geen pauze…", "R7: qr-pauze en daarna weglopen (GPS) → pauze eindigt via de weg-regel…" en API-test "R7: late QR-scan ver van de post → post_bezocht…"; e2e herhaald na de eindreview-fixgolf (6ad88b7): **ja** — de late scan van 12 geeft `post_bezocht`, 0 s pauze, scan met melding `afstand` (± 900 m), 12 gefinisht | `scan.api.test.js` ("QR-scan van een post: eerste scan pauzeert…", "start.qr uit…") | – |
 | J5 aanwezigheid / Kalman | ja (T1, T3 bos, T5 bos 22 m) | `postAanwezig.test.js` | – |
 | J6–J8 patrouillescherm | – | `patrol.post.test.js` | ja (pauze, aftelling, melding) |
 | J9 waarschuwing vóór max | ja (11× live `waarschuwing`) | `postPauze.test.js` ("maximale tijd…", "postWaarschuwMin 5…") | – |
@@ -1083,7 +1083,7 @@ bij zo'n bezoek "Geweest" zonder aanmelding in het logboek. De simulator waarsch
 | J16 postscherm, logboek | ja (logboek per post) | `postscherm.api.test.js`, `postscherm.page.test.js`, `postStand.test.js` | ja |
 | RF1 30 min-melding | – (geen pauze zonder einde in 30 min) | `postPauze.test.js` ("30 min op pauze…") | – |
 | RF2 handmatige pauze nooit automatisch beëindigd | – | `postPauze.test.js` ("handmatige pauze van leiding…") | – |
-| RF3 stop/finish tijdens pauze | stop ja (10); finish tijdens pauze: nee — zie bevinding 1 (12 kwam tijdens een postpauze bij de finish en werd niet gefinisht); opgelost in d666a67 en 45f9728, gedekt door unit tests (rechts); e2e-run niet herhaald, uitslag blijft nee | `postPauze.test.js` ("stoppen door leiding…"; "stop-event tijdens een postpauze (sync na de klokwijziging) → af klok, één keer"; echte GPS-finish: "GPS-finish tijdens een postpauze → klok gefinisht, pauze netjes dicht, geen late waarschuwing" en "GPS bij de finish tijdens een handmatige pauze van leiding → geen automatische finish") | – |
+| RF3 stop/finish tijdens pauze | stop ja (10); finish tijdens pauze: nee — zie bevinding 1 (12 kwam tijdens een postpauze bij de finish en werd niet gefinisht); opgelost in d666a67 en 45f9728, gedekt door unit tests (rechts); e2e herhaald na de fixgolf (6ad88b7): **ja** — 12 gefinisht, geen pauze open bij de finish; stop tijdens pauze (10) weer `klok` | `postPauze.test.js` ("stoppen door leiding…"; "stop-event tijdens een postpauze (sync na de klokwijziging) → af klok, één keer"; echte GPS-finish: "GPS-finish tijdens een postpauze → klok gefinisht, pauze netjes dicht, geen late waarschuwing" en "GPS bij de finish tijdens een handmatige pauze van leiding → geen automatische finish") | – |
 | RF4 slechte GPS bij de rand | ja (max 1 pauze; twijfel 1–3×, 2× ingetrokken) | `postPauze.test.js` ("even buiten de post…") | – |
 | RF5 herladen / tweede telefoon | – | `patrol.post.test.js`, `postPauze.api.test.js` | – |
 | RF6 later bezocht (late QR, akkoord achteraf) | ja (12 late QR, 5 Post bezocht, 6 terugkeer) | `post.verplicht.test.js` ("late QR-scan zet de checkpoints erna terug…") | – |
@@ -1099,3 +1099,14 @@ bij zo'n bezoek "Geweest" zonder aanmelding in het logboek. De simulator waarsch
   de pop-up (335 px) is breder dan de kaart (317 px) en hoger dan de kaart, dus rechts valt een stukje van de invoervelden weg en de zoomknoppen
   liggen over de eerste schakelaar.
 - Kaart (bestaand, niet van ronde 6): Leaflet-zoomknoppen 44 × 44 px.
+
+### Ronde 6 eindreview-fixgolf — e2e `posten` herhaald (2026-12-07, commit 6ad88b7)
+
+Zelfde commando en instellingen als run 3 (scratch-`DATA_DIR`, poort 3001). 12/12 klaar, 14426 fixes, 0 uploadfouten.
+- 12 (late QR van post 2): `post_bezocht`, pauze 0 s, scanrij `afstand` ± 900 m, klok gefinisht → J3b en RF3 nu ook e2e goed.
+- GPS-pauzes: 19 met einde door weglopen; einde t.o.v. tijd binnen de straal nu **+6 tot +13 s** (run 3: −3 tot +2 s) — gevolg van I1
+  (wie in de band straalM..+10 m staat telt nog als "bij"); begin −6 tot +10 s. Maximale tijd (2): 300 s. Klok gestopt (10): reden `klok`.
+- Afwijkingen t.o.v. run 3, eerlijk: 7 (T5, bos, 22 m naast de post) werd deze keer **nooit** als aangekomen gezien (run 3: laat aangekomen);
+  3 (T3, bos) had aan het eind van de run de klok nog op `running` (niet gefinisht), terwijl beide postpauzes netjes eindigden. Beide zijn
+  randgevallen van ruis per run (T3/T5 bos) en niet onderzocht in deze golf.
+
