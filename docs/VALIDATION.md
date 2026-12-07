@@ -806,3 +806,8 @@ Lokaal `PORT=3001` met een verse testmap (testhike "Testhike QR" op de demoroute
   - Oude hike (run `overgeslagen`, kopie van de testdata): geen banner, geen "wacht op controle", sectie toont alleen "Geen voorstellen voor deze hike."
   - Tikdoelen in de sectie allemaal ≥ 48 px.
 - Niet in de browser gezien: het label in het live paneel en de kaart-pop-up (voorstel-hits bestaan alleen na afronden, die schermen tonen de actieve hike); gedekt door code (via `bronnen` in `progress`/`live`).
+
+## Ronde 5 — Task 10 (wegennet: beslismoment) — 2026-12-07
+- `test/hmm-gatregel.test.js` (4 tests): eerst rood (module ontbrak), daarna groen. `npm test` (concurrency 4): 779/779 groen.
+- Volle runs met `--werkers 4`: bank (5400 wandelingen, 1940 s), GPX-proef (a) (2400 tellen, 1333 s), (b) (5400, 1639 s), gevoeligheid (5400, 2078 s). Controle exact gelijk aan ronde 4 en Taak 7.
+- Uitkomst: geen van beide beslisregels gehaald → Task 11 vervalt. Rapport `docs/onderzoek/2026-12-07-wegennet-beslismoment.md`; ruwe uitvoer alleen in de scratchpad.

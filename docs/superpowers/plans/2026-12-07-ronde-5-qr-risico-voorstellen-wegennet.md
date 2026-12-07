@@ -689,7 +689,7 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
   - `gatRegel(stappen) → stappen`: een checkpoint mag niet afgestreept worden op een stuk dat de HMM overbrugt via een kortste pad over een GPS-gat > `HMM.GAP_MS`, of op een stuk vóór de eerste fix (pad 6);
   - de conclusie van het beslismoment: **"bouwen live"**, **"bouwen als voorstelmethode"**, beide of geen van beide.
 
-- [ ] **Stap 1: Vooraf vastleggen** in DECISIONS, vóór er iets draait. Dit wordt daarna niet aangepast:
+- [x] **Stap 1: Vooraf vastleggen** (commit a943f1d, 06:28, vóór de eerste run om 06:36) in DECISIONS, vóór er iets draait. Dit wordt daarna niet aangepast:
   - **GPX-proef:**
     - (a) de echte GPX-routes als waar looppad, met ruis van de bank: `routes/abcoude-speeltuin-4km.gpx`, `test/fixtures/route-komoot.gpx`, `route-trk.gpx` en `route-rte.gpx`, `demo-route.gpx`. De checkpoints komen uit de app (`server/geo/junctions` via de normale berekening);
     - (b) de 7 bankgebieden met een "getekende route": het ware pad 3–6 m zijwaarts verschoven en vereenvoudigd tot 5 m (Douglas-Peucker), om een route uit een tekenprogramma na te bootsen;
@@ -707,20 +707,21 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
     - **en** op de GPX-proef (a) en (b);
     - **en** criterium 2 (vals) blijft gehaald bij ± 25 % op elke parameter;
   - **beslisregel "bouwen als voorstelmethode":** `c+ (m1 ∪ m2)` haalt criterium 5 ("geen fout voorstel") en 4 (≤ 60 s per hike) op bank en GPX-proef, en geeft minder gemist dan `c+ m1`.
-- [ ] **Stap 2: Schrijf de falende tests** voor `gatRegel` in `test/hmm-gatregel.test.js`:
+- [x] **Stap 2: Schrijf de falende tests** voor `gatRegel` in `test/hmm-gatregel.test.js`:
   - een hit op een overbrugd stuk over een gat van 90 s verdwijnt;
   - een hit vóór de eerste fix (de telefoon gaat onderweg aan) verdwijnt;
   - een hit op een gewoon gematcht stuk blijft.
 
   Draai de tests → FAIL. Bouw `gatRegel`. Draai de tests → groen.
-- [ ] **Stap 3:** draai de GPX-proef, de gevoeligheid en de varianten op de achtergrond, met `--werkers 4`. Meet ook de rekentijd per fix (live) en per hike (achteraf).
-- [ ] **Stap 4: Rapport** met per beslisregel ✔ of ✘ en de cijfers. Bij "bouwen": de parameters, de gat-regel en de terugval (geen wegennet, privéterrein, pad 6) zoals Task 11 ze bouwt. Bij "niet bouwen": waarom, en wat er nodig zou zijn (bijvoorbeeld echte proefloopdata).
-- [ ] **Stap 5:** commit `docs(onderzoek): wegennet — beslismoment` en push. **Slaagt geen van beide regels, dan vervalt Task 11.** Ga dan naar Task 12 en meld het in de overdracht.
+- [x] **Stap 3:** draai de GPX-proef, de gevoeligheid en de varianten op de achtergrond, met `--werkers 4`. Meet ook de rekentijd per fix (live) en per hike (achteraf).
+- [x] **Stap 4: Rapport** met per beslisregel ✔ of ✘ en de cijfers. Bij "bouwen": de parameters, de gat-regel en de terugval (geen wegennet, privéterrein, pad 6) zoals Task 11 ze bouwt. Bij "niet bouwen": waarom, en wat er nodig zou zijn (bijvoorbeeld echte proefloopdata).
+- [ ] **Stap 5:** commit `docs(onderzoek): wegennet — beslismoment` en push. **Slaagt geen van beide regels, dan vervalt Task 11.** Ga dan naar Task 12 en meld het in de overdracht. (commit gemaakt; push door de controller na review. Uitkomst: geen van beide → Task 11 vervalt.)
 
 **Definition of Done:**
-- [ ] De beslisregels stonden vóór de run in DECISIONS (de commit-tijd is ouder dan de run).
-- [ ] De cijfers komen uit de volle runs, met bronnen en commando's in het rapport; de gat-regel is getest.
-- [ ] Het rapport geeft een eenduidige uitkomst per beslisregel; DoD afgevinkt; commit gepusht.
+- [x] De beslisregels stonden vóór de run in DECISIONS (de commit-tijd is ouder dan de run).
+- [x] De cijfers komen uit de volle runs, met bronnen en commando's in het rapport; de gat-regel is getest.
+- [x] Het rapport geeft een eenduidige uitkomst per beslisregel; DoD afgevinkt.
+- [ ] Commit gepusht (push door de controller na review).
 
 ### Task 11: Wegennet-afstrepen bouwen — alleen als Task 10 "bouwen" zegt (I15, I16, P12)
 **Files:**
