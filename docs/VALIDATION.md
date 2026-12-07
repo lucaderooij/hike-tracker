@@ -999,3 +999,51 @@ B:
 |---|---|---|---|---|
 | te vroeg weg | 0,0 % (0/3300) | 0,0 % (0/3300) | 0,0 % (0/3300) | 0,0 % (0/3300) |
 | > 1 aankomst | 0,0 % (0/3300) | 0,0 % (0/3300) | 0,0 % (0/3300) | 0,0 % (0/3300) |
+
+## Ronde 6 Taak 9 — validatie posten (alle J's) — 2026-12-07
+
+Eigen testserver (`PORT=3001`, lege scratch-`DATA_DIR`, testleidingcode, `OVERPASS_FILE=test/fixtures/demo-overpass.json`), demoroute Abcoude
+(7245 m, 105 checkpoints), niet in Docker. Commando:
+`node scripts/simulate.js --url http://localhost:3001 --gpx test/fixtures/demo-route.gpx --setup --leiding-code <code> --teams 10 --scenario posten --speed 10`.
+Lopen gaat 10× versneld; **stilstaan bij een post is echte tijd** (de server rekent met wandtijd: WEG_S 60 s, maximaal 5 min, alertLoop).
+Duur ± 15 min.
+
+**Scenario `posten`:** post 1 "Knopen" = checkpoint 32 (1601 m): pauze, maximaal 5 min, alle start- en eind-regels aan. Post 2 "Kompas" =
+checkpoint 64 (5131 m): verplicht, pauze, QR en postleiding aan, geen maximale tijd. Iedereen staat 120 s bij post 1 en 75 s bij post 2.
+Patrouille 2 staat 420 s bij post 1 (maximale tijd). 3 = telefoonklasse **T3** (budget, foutfactor 1,6: de slechtste klasse), 4 = T1
+(referentie), ruis uit `scripts/simulatie/ruis.js` (dorp); de rest ± 5 m normale ruis. 5 slaat post 2 over (omweg); leiding drukt daarna
+**"Post bezocht"** (override `hit`, zoals de knop). 6 slaat post 2 over, loopt door tot na checkpoint 67 en loopt dan terug naar de post.
+**Plandefect (R6):** het plan noemt "1 met slechte GPS (T1)", maar T1 is in de bank de béste klasse; gebruikt is T3, T1 als referentie.
+
+**Uitkomst (run 2, 10 patrouilles):**
+
+| | aantal |
+|---|---|
+| Pauzes bij post 1 | 10 (1 per patrouille); einde 9× weglopen, 1× maximale tijd (patrouille 2) |
+| Pauzes bij post 2 | 9 (alle behalve patrouille 5); einde 9× weglopen (patrouille 6 bij de late terugkeer) |
+| Tweede automatische pauze (Q7) | 0 (patrouille 2 stond na het einde van de 5 min nog 120 s bij de post) |
+| Pauzeduur − echte stilstand (weglopen) | +4 tot +5 s (post 1, 9×) en +4 tot +6 s (post 2, 9×); begin −1 tot −2 s, einde +2 tot +3 s |
+| Maximale tijd (patrouille 2) | pauze precies 300 s (echte stilstand 420 s) |
+| T3 tegenover T1 tegenover ruis 5 m | gelijk: +4 s (post 1) en +5 s (post 2) bij alle drie |
+| Melding `post_verplicht` | 2: patrouille 5 en 6, elk precies 1, bij post 2; beide later vanzelf afgehandeld (`auto`) |
+| Melding `post_pauze` (30 min) | 0 (geen pauze zonder einde) |
+| Patrouille 6 vlak vóór de terugkeer | 64 hit, 1 open (post 2), **3 wacht_op_post**, 37 nog niet bereikt |
+| Patrouille 5 na de finish, vóór "Post bezocht" | 64 hit, 1 open (post 2), **40 wacht_op_post** |
+| Na terugkeer / "Post bezocht" | alle 10 patrouilles 105 van 105 hit, 0 wacht_op_post |
+| Uitslag "Pauze bij posten" | 203–205 s (8 patrouilles), 379 s (2), 125 s (5) |
+| CSV | 10 rijen; "Wacht op post" 0 bij iedereen; "Pauze bij posten" 3 min (8×), 6 min (2), 2 min (5) |
+
+Run 1 (zelfde scenario, post 2 op checkpoint 63, 19 m na checkpoint 62) gaf voor patrouille 5 toch een GPS-hit op de post: de omweg kwam
+te dicht langs. Geen fout van de app (de patrouille kwam binnen de afstreepstraal); de simulator kiest post 2 nu met ≥ 100 m naar beide buren.
+
+**Browsercontrole 375 px** (ingebouwde browser, alleen nepdata: patrouilles "1"–"10", gesimuleerde fixes):
+- Postscherm (Knopen, Kompas): "Nog niet geweest" → "Nu hier · klok staat stil" met "Verder", logboek "Patrouille N aangemeld (GPS)";
+  11 knoppen, kleinste 98 × 48 px; geen horizontale scroll.
+- Leiding: tabblad Teams met "Postscherm Knopen/Kompas" en "Gepauzeerd"; tabblad Meldingen met "Patrouille 6 is nog niet bij post Kompas gezien.
+  Geen spoor bij de post gevonden." en knoppen "Post bezocht" (125 × 48) en "Vrijgeven zonder bezoek" (208 × 48).
+- Patrouille (6): "Pauze bij post Knopen — nog 4:34", melding "De klok staat stil: pauze bij post Knopen"; later "We hebben jullie nog niet
+  bij post Kompas gezien. Scan de QR-code van de post of vraag het de postleiding." Geen tikdoel < 48 px, geen horizontale scroll.
+- Beheer: post-instellingen in de pop-up van checkpoint 64 (verplicht, QR en postleiding aan); alle schakelaars ≥ 48 px. **Aandachtspunt:**
+  de pop-up (335 px) is breder dan de kaart (317 px) en hoger dan de kaart, dus rechts valt een stukje van de invoervelden weg en de zoomknoppen
+  liggen over de eerste schakelaar.
+- Kaart (bestaand, niet van ronde 6): Leaflet-zoomknoppen 44 × 44 px.
