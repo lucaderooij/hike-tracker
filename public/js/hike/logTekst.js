@@ -15,6 +15,8 @@ const SCAN = { gestart: 'gestart', gefinisht: 'gefinisht', al_gestart: 'liep al'
 const POST_REDEN = { gps: 'GPS', qr: 'QR', leiding: 'leiding', weg: 'weggelopen', max: 'maximale tijd', klok: 'klok gestopt' };
 export const postReden = (reden, door) => (reden === 'leiding' && door && !/^(post:|gps$|max$|klok$)/.test(door)
   ? `leiding: ${door}` : POST_REDEN[reden] ?? reden ?? '?');
+/** Fixronde 1 (J12): "Pauze bij posten: 7 min" (hele minuten, afgerond zoals de CSV); leeg zonder pauze. */
+export const pauzeBijPostenTekst = (ms) => (ms > 0 ? `Pauze bij posten: ${Math.round(ms / 60_000)} min` : '');
 /** Ronde 6 Taak 7 (J16): regel in het postlogboek, bv. "14:02 Patrouille Uil aangemeld (GPS)". tijd(at) → "14:02". */
 export const postBezoekRegel = (b, naam, tijd) =>
   `${tijd(b.at)} ${naam} ${b.soort === 'aan' ? 'aangemeld' : 'afgemeld'} (${postReden(b.reden, b.by)})`;

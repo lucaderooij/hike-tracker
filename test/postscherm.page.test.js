@@ -2,10 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { sorteerPatrouilles, knoppenVoor, postPauzeVerzoek, standTekst, logboekRegels, voegBezoekToe, patrouilleNaam }
+import { sorteerPatrouilles, knoppenVoor, postPauzeVerzoek, standTekst, logboekRegels, voegBezoekToe, patrouilleNaam, bedienTekst }
   from '../public/js/leiding/postscherm.js';
-import { describeAction, postBezoekRegel } from '../public/js/hike/logTekst.js';
-import { postPauzeLabel, postPauzeAlertTekst } from '../public/js/leiding/panel.js';
+import { describeAction, postBezoekRegel, pauzeBijPostenTekst } from '../public/js/hike/logTekst.js';
+import { postPauzeLabel, postPauzeAlertTekst, pauzeAanKnop } from '../public/js/leiding/panel.js';
 import { normaliseerPost } from '../server/logic/post.js';
 
 const read = (p) => readFileSync(new URL('../public/' + p, import.meta.url), 'utf8');
@@ -34,14 +34,14 @@ test('"Pauze aan" en "Verder" roepen de postpauze aan (server zet reden leiding)
 test('een knop is alleen te zien als de regel aan staat', () => {
   const loopt = { stand: 'nu_hier', pauze: false, klok: 'running' }, opPauze = { stand: 'nu_hier', pauze: true, klok: 'paused' };
   const aan = normaliseerPost({ pauze: true });
-  assert.deepEqual(knoppenVoor(loopt, aan), { pauzeAan: true, verder: false, wasHier: false });
-  assert.deepEqual(knoppenVoor(opPauze, aan), { pauzeAan: false, verder: true, wasHier: false });
+  assert.deepEqual(knoppenVoor(loopt, aan), { grijs: false, pauzeAan: true, verder: false, wasHier: false });
+  assert.deepEqual(knoppenVoor(opPauze, aan), { grijs: false, pauzeAan: false, verder: true, wasHier: false });
   const geenLeiding = normaliseerPost({ pauze: true, start: { leiding: false }, einde: { leiding: false } });
-  assert.deepEqual(knoppenVoor(loopt, geenLeiding), { pauzeAan: false, verder: false, wasHier: false });
-  assert.deepEqual(knoppenVoor(opPauze, geenLeiding), { pauzeAan: false, verder: false, wasHier: false });
+  assert.deepEqual(knoppenVoor(loopt, geenLeiding), { grijs: false, pauzeAan: false, verder: false, wasHier: false });
+  assert.deepEqual(knoppenVoor(opPauze, geenLeiding), { grijs: false, pauzeAan: false, verder: false, wasHier: false });
   assert.equal(knoppenVoor({ ...loopt, klok: 'not_started' }, aan).pauzeAan, false);
   // post zonder pauze: geen Pauze aan, wel "Was hier" (bezoek bevestigen)
-  assert.deepEqual(knoppenVoor({ ...loopt, stand: 'nog_niet' }, normaliseerPost({})), { pauzeAan: false, verder: false, wasHier: true });
+  assert.deepEqual(knoppenVoor({ ...loopt, stand: 'nog_niet' }, normaliseerPost({})), { grijs: false, pauzeAan: false, verder: false, wasHier: true });
 });
 
 test('per patrouille precies één stand', () => {
@@ -91,4 +91,39 @@ test('leiding.html en sw: postscherm in de shell', () => {
   const sw = read('sw.js');
   assert.ok(sw.includes("'/js/leiding/postscherm.js'"));
   assert.match(sw, /ht-shell-v68/);
+});
+
+// Fixronde 1 (Q4, J12)
+test('Q4: niet op de post → knoppen grijs met uitleg en afstand', () => {
+  const p = { stand: 'nu_hier', pauze: false, klok: 'running' }, inst = normaliseerPost({ pauze: true, alleenOpLocatie: true });
+  assert.equal(knoppenVoor(p, inst, { ok: false, afstandM: 340, oud: false }).grijs, true);
+  assert.equal(knoppenVoor(p, inst, { ok: true, afstandM: 20, oud: false }).grijs, false);
+  assert.equal(bedienTekst({ ok: false, afstandM: 340, oud: false }), 'Je bent niet bij deze post (± 340 m). Bedienen kan alleen op de post.');
+  assert.equal(bedienTekst({ ok: false, afstandM: null, oud: true }), 'Je bent niet bij deze post (geen recente locatie). Bedienen kan alleen op de post.');
+  assert.equal(bedienTekst({ ok: false, afstandM: 20, oud: true }), 'Je bent niet bij deze post (geen recente locatie). Bedienen kan alleen op de post.');
+  assert.equal(bedienTekst({ ok: true }), '');
+  // de fout van de server blijft staan tot de volgende actie: laad() wist hem niet
+  const js = read('js/leiding/postscherm.js');
+  assert.ok(/fout = ''; \/\/ de fout blijft staan tot de volgende actie/.test(js));
+});
+
+test('teamkaart: "Pauze aan bij post X" als de patrouille nu bij een post met pauze is', () => {
+  const cps = [{ id: 4, postInstellingen: normaliseerPost({ pauze: true }) }, { id: 5, postInstellingen: normaliseerPost({}) }];
+  const t = (o) => ({ clock: { status: 'running' }, postPauze: null, postHier: { checkpointId: 4, postLabel: 'Molen', pauze: false, bedienen: { ok: true, afstandM: 5, oud: false } }, ...o });
+  assert.deepEqual(pauzeAanKnop(t({}), cps), { tekst: 'Pauze aan bij post Molen', grijs: false, uitleg: '' });
+  assert.deepEqual(pauzeAanKnop(t({ postHier: { checkpointId: 4, postLabel: 'Molen', pauze: false, bedienen: { ok: false, afstandM: 340, oud: false } } }), cps),
+    { tekst: 'Pauze aan bij post Molen', grijs: true, uitleg: 'Je bent niet bij deze post (± 340 m). Bedienen kan alleen op de post.' });
+  assert.equal(pauzeAanKnop(t({ postHier: null }), cps), null);
+  assert.equal(pauzeAanKnop(t({ postPauze: { checkpointId: 4 } }), cps), null);
+  assert.equal(pauzeAanKnop(t({ clock: { status: 'paused' } }), cps), null);
+  assert.equal(pauzeAanKnop(t({ postHier: { checkpointId: 5, postLabel: '2', pauze: false } }), cps), null); // post zonder pauze
+  assert.equal(pauzeAanKnop(t({}), [{ id: 4, postInstellingen: normaliseerPost({ pauze: true, start: { leiding: false } }) }]), null);
+});
+
+test('uitslag en klassement: "Pauze bij posten: 7 min"', () => {
+  assert.equal(pauzeBijPostenTekst(7 * 60_000 + 20_000), 'Pauze bij posten: 7 min');
+  assert.equal(pauzeBijPostenTekst(0), '');
+  assert.equal(pauzeBijPostenTekst(undefined), '');
+  assert.ok(read('js/hike.js').includes('pauzeBijPostenTekst(t.postPauzeMs)'));
+  assert.ok(read('js/leiding/panel.js').includes('pauzeBijPostenTekst(t.postPauzeMs)'));
 });

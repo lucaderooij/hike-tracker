@@ -9,12 +9,25 @@ import { letOpReden } from '../shared/telefoonCheck.js';
 import { isWedstrijd, pastBijNummer, weergaveNaam } from '../shared/stand.js';
 import { klokBronTekst } from '../scan.js';
 import { bronLabel } from '../shared/bron.js';
+import { bedienTekst } from './postscherm.js';
+import { pauzeBijPostenTekst } from '../hike/logTekst.js';
 import { groepeerMeldingen, meldingVolgorde, zetMeldingVolgorde, VOLGORDES, maakPiepRem } from '../shared/meldingVolgorde.js';
 
 /** Ronde 6 Taak 7: tekst van de melding "lang op pauze bij een post"; de server stuurt hem live mee, na herladen opnieuw. */
 export const postPauzeAlertTekst = (a, postPauze) => a.tekst
   ?? `Patrouille ${a.teamName ?? '?'} staat al 30 minuten op pauze bij post ${postPauze?.postLabel ?? '?'}`;
 /** Ronde 6 Taak 7: label op de teamkaart, bv. "Pauze bij post Molen"; leeg zonder postpauze. */
+/**
+ * Fixronde 1 (Q4): knop "Pauze aan bij post X" op de teamkaart als de patrouille "Nu hier" is bij een post met pauze,
+ * start door leiding aan, klok loopt en nog geen pauze. → { tekst, grijs, uitleg } of null.
+ */
+export function pauzeAanKnop(t, checkpoints) {
+  const h = t?.postHier;
+  if (!h || h.pauze || t.postPauze || t.clock?.status !== 'running') return null;
+  const inst = (checkpoints ?? []).find((c) => c.id === h.checkpointId)?.postInstellingen;
+  if (!inst?.pauze || inst.start?.leiding === false) return null;
+  return { tekst: `Pauze aan bij post ${h.postLabel}`, grijs: !!h.bedienen && !h.bedienen.ok, uitleg: bedienTekst(h.bedienen) };
+}
 export const postPauzeLabel = (pp) => (pp ? `Pauze bij post ${pp.postLabel ?? pp.postNaam ?? '?'}` : '');
 
 // Ronde 2 Taak 12: namen van de power-ups (zelfde als server/logic/powerups.js).
@@ -214,6 +227,15 @@ export function createPanel(els, hub, api) {
         if (res) say(`Klok van ${weergaveNaam(t, hub.state?.hike)} loopt weer`);
       }) });
     r.post = el('div', { class: 'team-postpauze', hidden: true }, r.postTekst, r.postVerder);
+    // Fixronde 1 (Q4): "Pauze aan bij post X" als de patrouille nu bij een post is; grijs met uitleg als je niet op de post bent.
+    r.postAan = el('button', { type: 'button', class: 'ht-btn ht-btn--klein ht-btn--primair', hidden: true,
+      onclick: () => guarded(`post${t.id}`, r.postAan, async () => {
+        const cur = hub.state?.teams.get(t.id); const cp = cur?.postHier?.checkpointId; if (cp == null) return;
+        const res = await call(`/api/teams/${t.id}/post-pauze`, { actie: 'start', checkpointId: cp });
+        if (res) say(`Pauze bij post ${cur.postHier.postLabel} gestart`);
+      }) });
+    r.postUitleg = el('p', { class: 'ht-muted team-postuitleg', hidden: true });
+    r.postAanRij = el('div', { class: 'team-postpauze', hidden: true }, r.postAan);
     r.counts = el('span');
     r.extra = el('span', { class: 'ht-muted' });
     r.fill = el('div', { class: 'ht-voortgang__vul' });
@@ -231,6 +253,7 @@ export function createPanel(els, hub, api) {
       r.warn,
       r.tel,
       r.post,
+      r.postAanRij, r.postUitleg,
       r.pu,
       el('div', { class: 'ht-voortgang' }, el('div', { class: 'ht-voortgang__rij' }, r.counts, r.extra), r.bar),
       row);
@@ -304,6 +327,16 @@ export function createPanel(els, hub, api) {
     r.post.hidden = !pl;
     const postCp = t.postPauze && (hub.state?.checkpoints ?? []).find((c) => c.id === t.postPauze.checkpointId);
     r.postVerder.hidden = postCp?.postInstellingen?.einde?.leiding === false;
+    const pk = pauzeAanKnop(t, hub.state?.checkpoints);
+    r.postAanRij.hidden = !pk; r.postAan.hidden = !pk;
+    if (pk && r.postAan.textContent !== pk.tekst) r.postAan.textContent = pk.tekst;
+    if (pk && !busy.has(`post${t.id}`)) r.postAan.disabled = pk.grijs;
+    // Verder ook grijs als je niet bij de post van de lopende pauze bent (Q4); de server weigert dan met 403.
+    const hb = t.postPauze && t.postHier?.checkpointId === t.postPauze.checkpointId ? t.postHier.bedienen : null;
+    if (!busy.has(`post${t.id}`)) r.postVerder.disabled = !!hb && !hb.ok;
+    const ut = pk?.grijs ? pk.uitleg : hb && !hb.ok ? bedienTekst(hb) : '';
+    if (r.postUitleg.textContent !== ut) r.postUitleg.textContent = ut;
+    r.postUitleg.hidden = !ut;
     const pu = powerupRegel(t.powerups);
     if (r.pu.textContent !== pu) { r.pu.textContent = pu; r.pu.hidden = !pu; }
     const v = validActions(status);
@@ -353,12 +386,12 @@ export function createPanel(els, hub, api) {
   function rankRow(t) {
     const r = {
       pos: el('span', { class: 'ht-plaats rank-pos' }), disc: disc(t.color, true), name: el('span', { class: 'rank-name' }),
-      chip: el('span', { class: 'ht-chip' }), start: el('span'), bron: el('div', { class: 'rank-times ht-muted rank-bron' }), corr: el('ul', { class: 'corr-list' }),
+      chip: el('span', { class: 'ht-chip' }), start: el('span'), postPauze: el('div', { class: 'rank-times ht-muted', hidden: true }), bron: el('div', { class: 'rank-times ht-muted rank-bron' }), corr: el('ul', { class: 'corr-list' }),
       ref: { t, measured: el('span', { class: 'ht-num' }), final: el('strong', { class: 'ht-num' }), paused: el('span', { class: 'ht-num' }) },
     };
     r.root = el('div', { class: 'rank-row' },
       el('div', { class: 'rank-head' }, r.pos, r.disc, r.name, r.chip),
-      el('div', { class: 'rank-times ht-muted' }, r.start, r.ref.paused), r.bron,
+      el('div', { class: 'rank-times ht-muted' }, r.start, r.ref.paused), r.postPauze, r.bron,
       el('div', { class: 'rank-times' }, el('span', { text: 'Gemeten: ' }), r.ref.measured, el('span', { text: ' · Eindtijd: ' }), r.ref.final),
       r.corr, formFor(t));
     return r;
@@ -422,6 +455,7 @@ export function createPanel(els, hub, api) {
       r.root.hidden = !past(t);
       r.chip.className = `ht-chip ${CLOCK_CHIP[status] ?? 'ht-chip--rust'}`; r.chip.textContent = CLOCK_LABELS[status] ?? status;
       r.start.textContent = `Start: ${t.clock?.startedAt ? formatTime(t.clock.startedAt) : '—'} · Pauzeduur: `;
+      zet(r.postPauze, pauzeBijPostenTekst(t.postPauzeMs)); r.postPauze.hidden = !r.postPauze.textContent; // Fixronde 1 (J12)
       // Ronde 5 Taak 3: hoe de klok startte en stopte (QR-scan, GPS of leiding).
       const bron = [klokBronTekst('Gestart', t.clock?.startedAt, t.clock?.startedBy), klokBronTekst('Gestopt', t.clock?.finishedAt, t.clock?.stoppedBy)].filter(Boolean).join(' · ');
       zet(r.bron, bron); r.bron.hidden = !bron;

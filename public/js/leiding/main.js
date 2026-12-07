@@ -447,12 +447,16 @@ hub.on('live', () => {
   renderPosten();
   if (postUitHash && hub.state) { openPost(postUitHash); postUitHash = null; }
 });
-socket.on('postBezoek', (m) => hub.emit('postBezoek', m));
+// Fixronde 1 (Q4): na een aan-/afmelding of pauze /live opnieuw (gedrosseld) voor postHier en postPauzeMs op kaart en klassement.
+let postHerlaad = null;
+const postHerlaadLater = () => { clearTimeout(postHerlaad); postHerlaad = setTimeout(load, 2000); };
+socket.on('postBezoek', (m) => { hub.emit('postBezoek', m); postHerlaadLater(); });
 socket.on('postPauze', (m) => {
   const t = hub.state?.teams.get(m.teamId);
   if (t && m.status === 'aan') t.postPauze = { checkpointId: m.checkpointId, postNaam: m.postNaam, postLabel: m.postLabel, sinds: m.at, eindigtOm: m.eindigtOm };
   else if (t && m.status === 'uit') t.postPauze = null;
   hub.emit('postPauze', m);
+  postHerlaadLater();
 });
 
 for (const evt of ['alert', 'alertDismissed']) socket.on(evt, (msg) => { if (loading) pending.push([evt, msg]); else applyAlertEvent(evt, msg); hub.emit(evt, msg); });

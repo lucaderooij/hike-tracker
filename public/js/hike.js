@@ -5,7 +5,7 @@ import { icon } from './shared/icons.js';
 import { decorate } from './shared/ui.js';
 import { maakMenu } from './shared/menu.js';
 import { toonMelding } from './shared/melding.js';
-import { describeAction, CP_LABELS, signed } from './hike/logTekst.js';
+import { describeAction, CP_LABELS, signed, pauzeBijPostenTekst } from './hike/logTekst.js';
 import { spoorTot, stapVoor, padMetTijden, brugMetTijden, SNELHEDEN } from './hike/tijdlijn.js';
 import { allTeamsSvg, tooltipEl, WIT, legendControl, standIcon } from './leiding/map.js';
 import { isWedstrijd, checkpointStand, standTekst, pastBijNummer, kiesVormen, weergaveNaam } from './shared/stand.js';
@@ -311,6 +311,8 @@ function renderRanking(teams) {
     for (const c of t.corrections) nameTd.append(node('span', `Correctie ${corrText(c)}`, 'gs-sub gs-smal'));
     const weg = t.distanceSource === 'weg' ? ' over de weg' : '';
     nameTd.append(node('span', `${formatDistance(t.distanceM ?? 0)} gelopen${weg}`, 'gs-sub gs-smal'));
+    // Fixronde 1 (J12): pauzetijd bij posten, op elk scherm.
+    if (pauzeBijPostenTekst(t.postPauzeMs)) nameTd.append(node('span', pauzeBijPostenTekst(t.postPauzeMs), 'gs-sub gs-postpauze'));
     const plaats = node('td'); plaats.append(node('span', t.rank ?? '—', `ht-plaats${t.rank === 1 ? ' ht-plaats--1' : ''}`));
     tr.append(plaats, nameTd, node('td', formatDuration(t.clock.elapsedMs), 'num'), corr,
       node('td', formatDuration(t.totalMs), 'num gs-breed'), node('td', `${formatDistance(t.distanceM ?? 0)}${weg}`, 'num gs-breed'));

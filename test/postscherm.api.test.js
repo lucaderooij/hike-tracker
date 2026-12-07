@@ -92,3 +92,31 @@ test('uitslag en CSV: pauzetijd bij posten per patrouille in minuten', () => met
   assert.equal(rij.at(-1), '7');
   assert.equal(regels.find((l) => l.includes(';Vos;')).split(';').at(-1), '0');
 }));
+
+// Fixronde 1 (Q4): bedienstand voor de grijze knoppen; postHier en postPauzeMs in /live.
+test('overzicht geeft bedienen { ok, afstandM, oud } voor de leiding die kijkt', () =>
+  metServer(async ({ req, clock, hikeId, cp, anna, plaats }) => {
+    const ov = async () => (await req('GET', `/api/hikes/${hikeId}/posten/${cp.id}`, undefined, anna)).body.bedienen;
+    assert.deepEqual(await ov(), { ok: false, afstandM: null, oud: true });
+    await plaats(anna, { lat: POST.lat + 0.003, lon: POST.lon }); // ± 334 m
+    const ver = await ov();
+    assert.equal(ver.ok, false); assert.equal(ver.oud, false); assert.ok(ver.afstandM > 300 && ver.afstandM < 370, String(ver.afstandM));
+    await plaats(anna, POST);
+    assert.deepEqual(await ov(), { ok: true, afstandM: 0, oud: false });
+    clock.t += 3 * 60_000;
+    assert.deepEqual(await ov(), { ok: false, afstandM: 0, oud: true });
+  }, { inst: { pauze: true, alleenOpLocatie: true, bedienAfstandM: 100 } }));
+
+test('overzicht: schakelaar uit → bedienen altijd ok', () => metServer(async ({ req, hikeId, cp, anna }) => {
+  assert.equal((await req('GET', `/api/hikes/${hikeId}/posten/${cp.id}`, undefined, anna)).body.bedienen.ok, true);
+}));
+
+test('/live: postHier per team (Nu hier bij een post) met bedienstand, en postPauzeMs', () => metServer(async ({ req, repo, clock, hikeId, cp, teamA, teamB, anna, pauze }) => {
+  repo.insertPostBezoek({ hikeId, teamId: teamA, checkpointId: cp.id, soort: 'aan', reden: 'qr', at: clock.t });
+  await pauze(teamB, 'start'); clock.t += 120_000;
+  const live = (await req('GET', `/api/hikes/${hikeId}/live`, undefined, anna)).body;
+  const a = live.teams.find((t) => t.id === teamA), b = live.teams.find((t) => t.id === teamB);
+  assert.deepEqual(a.postHier, { checkpointId: cp.id, postLabel: 'Molen', pauze: false, bedienen: { ok: true, afstandM: null, oud: true } });
+  assert.equal(b.postHier.pauze, true);
+  assert.equal(b.postPauzeMs, 120_000); assert.equal(a.postPauzeMs, 0);
+}));

@@ -8,6 +8,7 @@ import { createTimingService } from '../services/timingService.js';
 import { BANDEN as ACC_BANDEN } from '../logic/nauwkeurigheidKaart.js';
 import { createScanService } from '../services/scanService.js';
 import { qrSvg } from '../services/qrSvg.js';
+import { pauzeBijPostenMs } from '../services/export.js';
 
 /** Wraps a sync handler: HttpError -> {error} with its status. */
 export const handle = (fn) => (req, res, next) => {
@@ -122,8 +123,10 @@ export function hikesRouter(deps) {
     if (!hike) throw new HttpError(404, 'Niet gevonden');
     const t = now();
     const checkpoints = repo.listCheckpoints(hike.id);
+    const hier = deps.postPauze?.hierPerTeam(hike, who(req), t) ?? new Map(); // Fixronde 1 (Q4): "Pauze aan" op de teamkaart
     const teams = repo.actieveTeams(hike.id).map((team) => {
-      const clock = clockState(repo.listClockEvents(team.id), t);
+      const events = repo.listClockEvents(team.id);
+      const clock = clockState(events, t);
       const corrections = repo.listCorrections(team.id);
       return { id: team.id, name: team.name, color: team.color, lastFix: repo.lastFix(team.id),
         ...tracking.progressOf(team, checkpoints), clock, ...tracking.distanceInfo(team, hike, t, { maxAgeMs: 25_000 }),
@@ -131,7 +134,8 @@ export function hikesRouter(deps) {
         powerups: repo.listPowerupPurchases(team.id).map((p) => ({ ...p, naam: POWERUP_NAMEN[p.soort] ?? p.soort })),
         contacts: repo.contactsForTeam(team.id).map(({ name, phone }) => ({ name, phone })),
         telefoon: tracking.telefoonVan('team', team.id, t),
-        postPauze: deps.postPauze?.status(team.id, t) ?? null }; // Ronde 6 Taak 7: "Pauze bij post …" op de teamkaart
+        postPauze: deps.postPauze?.status(team.id, t) ?? null, postHier: hier.get(team.id) ?? null,
+        postPauzeMs: pauzeBijPostenMs(events, t) }; // Ronde 6 Taak 7: "Pauze bij post …" op de teamkaart
     });
     const leiding = repo.lastFixesByLeiding(hike.id).map((f) => ({ name: f.leidingName, lastFix: f,
       phone: repo.contactForLeiding(f.leidingName)?.phone ?? null, telefoon: tracking.telefoonVan('leiding', f.leidingName, t) }));
@@ -140,7 +144,7 @@ export function hikesRouter(deps) {
   }));
   // Ronde 6 Taak 7 (J12, J16): postscherm — stand per patrouille en postlogboek. Kijken mag altijd (geen locatiecheck).
   r.get('/:id/posten/:checkpointId', handle((req) => {
-    const o = deps.postPauze?.overzicht(req.params.id, req.params.checkpointId);
+    const o = deps.postPauze?.overzicht(req.params.id, req.params.checkpointId, deps.now(), who(req));
     if (!o) throw new HttpError(404, 'Niet gevonden');
     return o;
   }));

@@ -29,13 +29,21 @@ export function sorteerPatrouilles(lijst) {
  *  - "Verder": de patrouille staat hier op pauze en einde door leiding staat aan;
  *  - "Was hier" (post zonder pauze): start door leiding staat aan en de patrouille is nog niet aangemeld.
  */
-export function knoppenVoor(p, inst) {
+export function knoppenVoor(p, inst, bedienen = null) {
   const leidingStart = inst?.start?.leiding !== false, leidingEinde = inst?.einde?.leiding !== false;
   return {
+    grijs: bedienen ? !bedienen.ok : false, // Q4: niet op de post → knoppen grijs (de server weigert ook met 403)
     pauzeAan: !!inst?.pauze && leidingStart && !p.pauze && p.klok === 'running',
     verder: !!p.pauze && leidingEinde,
     wasHier: !inst?.pauze && leidingStart && p.stand !== 'nu_hier',
   };
+}
+
+/** Q4: uitleg bij grijze knoppen; '' als bedienen mag. */
+export function bedienTekst(b) {
+  if (!b || b.ok) return '';
+  const waar = b.oud || b.afstandM == null ? 'geen recente locatie' : `± ${b.afstandM} m`;
+  return `Je bent niet bij deze post (${waar}). Bedienen kan alleen op de post.`;
 }
 
 /** Verzoek voor "Pauze aan" / "Was hier" (actie 'start') en "Verder" (actie 'einde'); de server zet reden 'leiding'. */
@@ -64,7 +72,7 @@ const fmtAfstand = (m) => (m == null ? 'Geen locatie' : m < 1000 ? `${m} m` : `$
  * Geeft { open(checkpointId), sluit() }.
  */
 export function createPostscherm(els, { api, hub }) {
-  let data = null, cpId = null, timer = null, herlaad = null, bezig = new Set();
+  let data = null, cpId = null, timer = null, herlaad = null, bezig = new Set(), fout = '';
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const naamVan = (id) => patrouilleNaam(data?.patrouilles.find((p) => p.id === id)?.name ?? hub.state?.teams.get(id)?.name);
 
@@ -82,10 +90,11 @@ export function createPostscherm(els, { api, hub }) {
   async function actie(p, soort) {
     const sleutel = `${p.id}`;
     if (bezig.has(sleutel)) return;
+    fout = ''; // de fout blijft staan tot de volgende actie
     bezig.add(sleutel); render();
     const v = postPauzeVerzoek(p.id, data.post.id, soort);
-    try { await api(v.path, { method: 'POST', body: v.body }); els.info.textContent = ''; }
-    catch (e) { els.info.textContent = e.message || 'Dat lukte niet'; els.info.classList.add('postscherm__fout'); }
+    try { await api(v.path, { method: 'POST', body: v.body }); }
+    catch (e) { fout = e.message || 'Dat lukte niet'; }
     finally { bezig.delete(sleutel); await laad(); }
   }
 
@@ -99,11 +108,10 @@ export function createPostscherm(els, { api, hub }) {
     if (!data) return;
     const inst = data.post.instellingen;
     els.titel.textContent = data.post.naam;
-    if (!els.info.classList.contains('postscherm__fout')) {
-      els.info.textContent = inst.alleenOpLocatie
-        ? `De knoppen werken alleen binnen ${inst.bedienAfstandM} m van de post. Zet "Deel mijn locatie" aan.` : '';
-    }
-    els.info.classList.remove('postscherm__fout');
+    const uitleg = bedienTekst(data.bedienen);
+    els.info.textContent = fout || uitleg || (inst.alleenOpLocatie
+      ? `De knoppen werken alleen binnen ${inst.bedienAfstandM} m van de post. Zet "Deel mijn locatie" aan.` : '');
+    els.info.classList.toggle('postscherm__fout', !!(fout || uitleg));
     els.lijst.replaceChildren(...sorteerPatrouilles(data.patrouilles).map((p) => {
       const li = el('li', `postscherm__rij postscherm__rij--${p.stand}`);
       const kop = el('div', 'postscherm__kop');
@@ -112,7 +120,7 @@ export function createPostscherm(els, { api, hub }) {
       kop.append(schijf, el('strong', 'postscherm__naam', patrouilleNaam(p.name)),
         el('span', `ht-chip postscherm__stand ${p.stand === 'nu_hier' ? 'ht-chip--goed' : p.stand === 'geweest' ? 'ht-chip--info' : 'ht-chip--rust'}`, standTekst(p)));
       const sub = el('div', 'ht-muted postscherm__sub', `${fmtAfstand(p.afstandM)}${p.pauze ? ' · klok staat stil' : ''}`);
-      const k = knoppenVoor(p, inst), acties = el('div', 'postscherm__acties'), druk = bezig.has(`${p.id}`);
+      const k = knoppenVoor(p, inst, data.bedienen), acties = el('div', 'postscherm__acties'), druk = bezig.has(`${p.id}`) || k.grijs;
       if (k.pauzeAan) acties.append(knop('Pauze aan', 'ht-btn--primair', () => actie(p, 'start'), druk));
       if (k.verder) acties.append(knop('Verder', 'ht-btn--primair', () => actie(p, 'einde'), druk));
       if (k.wasHier) acties.append(knop('Was hier', 'ht-btn--secundair', () => actie(p, 'start'), druk));
@@ -128,7 +136,7 @@ export function createPostscherm(els, { api, hub }) {
   for (const evt of ['postPauze', 'clock', 'progress']) hub.on(evt, () => { if (cpId != null) binnenkort(); });
 
   function open(id) {
-    cpId = Number(id); data = null;
+    cpId = Number(id); data = null; fout = '';
     els.titel.textContent = 'Post'; els.info.textContent = 'Laden…'; els.lijst.replaceChildren(); els.log.replaceChildren();
     els.root.hidden = false;
     laad();

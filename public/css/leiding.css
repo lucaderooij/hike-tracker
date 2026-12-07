@@ -279,3 +279,5 @@ body.leiding { display: flex; flex-direction: column; background: var(--grond); 
 .postscherm__knop { min-height: var(--raak); flex: 1; }
 .leiding-postscherm__kop { margin: var(--ruimte-3) 0 0; font-size: 16px; }
 .leiding-postscherm__log li { font-variant-numeric: tabular-nums; }
+.team-postuitleg { margin: 0 0 var(--ruimte-1); font-size: 14px; }
+.team-postpauze .ht-btn:disabled, .postscherm__knop:disabled { opacity: .45; }
