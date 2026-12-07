@@ -345,7 +345,7 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   Zonder voorstel: "Geen spoor bij de post gevonden."
 - "Vrijgeven zonder bezoek" = override `vrijgegeven` op de post: de hits erna tellen, de post zelf telt niet als gehaald.
 
-- [ ] **Stap 1: Falende tests:**
+- [x] **Stap 1: Falende tests:** _(test/post.verplicht.test.js, test/postVerplicht.logic.test.js, test/progress.test.js; RED vastgelegd, fixronde 1 ook)_
   - een niet-bezochte verplichte post zet de checkpoints erna op `wacht_op_post`; er wordt niets weggegooid;
   - een late QR-scan of een akkoord van leiding zet ze terug op `hit`, met hun eigen tijd;
   - elk van de vijf bronnen van "bezocht" werkt;
@@ -357,12 +357,12 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   - uitslag en export tonen "wacht op post …" en tellen die checkpoints niet als gehaald;
   - na de hike: een goedgekeurd voorstel voor de post maakt de checkpoints erna weer `hit`;
   - tijdens de hike: het live postvoorstel geeft dezelfde kans als m1 achteraf op dezelfde fixes, en rekent ≤ 50 ms per patrouille.
-- [ ] **Stap 2: Bouwen**; `npm test`.
-- [ ] **Stap 3:** controle in de ingebouwde browser op 375 px: patrouille, paneel en uitslag. Verhoog `sw.js`. DECISIONS.
+- [x] **Stap 2: Bouwen**; `npm test`. _(930/930 met --test-concurrency=4; live postvoorstel ± 19 ms warm voor 3600 fixes)_
+- [x] **Stap 3:** controle in de ingebouwde browser op 375 px: patrouille, paneel en uitslag. Verhoog `sw.js`. DECISIONS. _(375 px: patrouillemelding, paneel "Wacht op post Knopen" met knoppen 48 px hoog, uitslag "2 wacht op post", na "Post bezocht" weer hit; sw v69)_
   Commit `feat(post): verplichte post (blokkeren met beveiligingen)` en push.
 
 **DoD:**
-- [ ] Keuze B met de zes beveiligingen uit Q6 gebouwd en getest; niets wordt weggegooid; voorstellen (achteraf en live) tellen als bezocht; commit gepusht.
+- [x] Keuze B met de zes beveiligingen uit Q6 gebouwd en getest; niets wordt weggegooid; voorstellen (achteraf en live) tellen als bezocht; commit gepusht. _(f71cb86, 09cb383)_
 
 ### Task 9: Validatie posten (alle J's)
 - [ ] `scripts/simulate.js` met een scenario met 2 posten:
