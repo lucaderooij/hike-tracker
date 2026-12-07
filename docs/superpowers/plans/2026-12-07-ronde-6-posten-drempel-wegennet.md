@@ -255,7 +255,7 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   - Een GPS-start of GPS-einde schrijft het klokevent met het teruggezette `at` uit Task 4, maar nooit vóór het laatste klokevent van
     die patrouille. Elke aan- en afmelding komt in `post_bezoeken`.
 
-- [x] **Stap 1: Falende tests:** _(test/postPauze.test.js 22 tests, test/postPauze.api.test.js 6 tests; zie task-5-report)_
+- [x] **Stap 1: Falende tests:** _(test/postPauze.test.js 30 tests, test/postPauze.api.test.js 9 tests; zie task-5-report)_
   - elke start-regel apart (GPS, QR, leiding) start de pauze, maar alleen als die regel aan staat;
   - elke einde-regel apart (weg, leiding, max) beëindigt hem, maar alleen als die regel aan staat;
   - een handmatige pauze van leiding (`by` zonder `post:`) wordt niet automatisch beëindigd;
@@ -268,11 +268,11 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   - de looptijd in de uitslag telt de postpauze niet mee;
   - het einde door weglopen staat op het teruggezette moment, dus de pauze is niet 60 s te lang;
   - een teruggezet moment vóór het laatste klokevent wordt dat klokevent.
-- [x] **Stap 2: Bouwen**, tot de tests groen zijn; `npm test`. _(volledige suite 859/859 groen)_
+- [x] **Stap 2: Bouwen**, tot de tests groen zijn; `npm test`. _(volledige suite 870/870 groen; commits 9fdc796, 55abf8c, 41add35)_
 - [x] **Stap 3:** DECISIONS. Commit `feat(post): automatisch pauzeren bij een post` en push.
 
 **DoD:**
-- [x] Alle regels uit J3, J4, Q1, Q7 en Q8 getest; Review Focus 1–3 getest; commit gepusht. _(28 tests; gepusht met de taakcommit)_
+- [x] Alle regels uit J3, J4, Q1, Q7 en Q8 getest; Review Focus 1–3 getest; commit gepusht. _(RF1: "30 min op pauze zonder maximale tijd → één melding…"; RF2 (teruggezette tijden): "einde door weglopen…", "een teruggezet moment vóór het laatste klokevent…"; RF3: "stoppen door leiding tijdens een postpauze…", "finish door GPS tijdens een postpauze…", "scan na een stop…"; Q8: "Q8: geen routeminuten uit een postpauze…"; gepusht 9fdc796, 55abf8c, 41add35)_
 
 ### Task 6: Post — patrouillescherm (J6–J10)
 **Files:**
