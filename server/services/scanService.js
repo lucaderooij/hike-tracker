@@ -60,7 +60,9 @@ export function createScanService(deps) {
     let resultaat, at = nu, verWeg = false;
     if (al?.checkpointId === cp.id) resultaat = 'post_al_pauze';
     else {
-      const s = deps.postPauze?.start(team.id, cp.id, { reden: 'qr' }, 'qr');
+      const lat = getal(body.lat), lon = getal(body.lon), acc = getal(body.accuracy);
+      const pos = lat != null && lon != null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && acc != null ? { lat, lon, accuracy: acc } : null;
+      const s = deps.postPauze?.start(team.id, cp.id, { reden: 'qr', pos }, 'qr');
       resultaat = s?.gepauzeerd ? 'post_pauze' : s?.klok === 'not_started' ? 'post_niet_gestart' : 'post_bezocht';
       if (s?.reden === 'ver_weg') verWeg = true;
       if (s?.gepauzeerd) at = s.at;

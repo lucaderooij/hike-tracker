@@ -34,6 +34,7 @@ export function maakAanwezigheid({ post, P = M1, A = AANWEZIG }) {
   let reeksStart = null, reeksN = 0, reeksStil = false, terugStart = null; // aankomen
   let wegSinds = null, laatsteBinnen = null; // weggaan
   let laatste = null;
+  let bijVanaf = -Infinity; // zetBij: fixes van vóór dit moment (wachtrij) tellen niet voor 'weg'
 
   function stap(f) {
     if (!f || typeof f.accuracy !== 'number' || f.accuracy > P.MAX_ACC_M || !Number.isFinite(f.ts)) return null;
@@ -67,7 +68,8 @@ export function maakAanwezigheid({ post, P = M1, A = AANWEZIG }) {
       } else reeksN = 0;
       return null;
     }
-    if (d <= R) laatsteBinnen = f.ts;
+    if (d <= R) laatsteBinnen = Math.max(laatsteBinnen ?? f.ts, f.ts);
+    if (f.ts < bijVanaf) { wegSinds = null; return null; } // oude fix uit de wachtrij: wel door het filter, niet voor 'weg'
     if (kansRuim <= A.KANS_WEG) {
       if (wegSinds == null) wegSinds = f.ts;
       if (f.ts - wegSinds >= A.WEG_S * 1000) {
@@ -82,8 +84,8 @@ export function maakAanwezigheid({ post, P = M1, A = AANWEZIG }) {
    * kan de gewone weg-regel hem beëindigen (at nooit vóór ts). Alleen voor pauzes van de post zelf.
    */
   function zetBij(ts) {
-    if (toestand === 'bij') return;
-    toestand = 'bij'; wegSinds = null; reeksN = 0; terugStart = null; laatsteBinnen = ts;
+    toestand = 'bij'; wegSinds = null; reeksN = 0; terugStart = null;
+    laatsteBinnen = Math.max(laatsteBinnen ?? ts, ts); bijVanaf = Math.max(bijVanaf, ts);
   }
   return { stap, zetBij, get toestand() { return toestand; }, get laatste() { return laatste; } };
 }

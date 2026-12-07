@@ -494,3 +494,41 @@ test('GPS bij de finish tijdens een handmatige pauze van leiding → geen automa
   const r = metFinish(s)(20);
   assert.equal(r.clock.status, 'paused'); assert.equal(laatste(s).by, 'Anna');
 });
+
+// ---- R7 fixronde 1 ----
+
+test('R7f1: QR-pauze en daarna een wachtrij met oude fixes (ver, dan dichtbij) → klok blijft op pauze', () => {
+  const s = setup();
+  const T = T0 + 10 * M;
+  s.at(10); assert.equal(s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr').gepauzeerd, true);
+  const fs = [];
+  for (let ts = T - 240_000; ts < T - 60_000; ts += 5000) fs.push({ ...noord(300), accuracy: 5, ts });
+  for (let ts = T - 60_000; ts <= T + 60_000; ts += 5000) fs.push({ ...POST, accuracy: 5, ts });
+  s.clock.t = T + 60_000;
+  s.svc.verwerkFixes(s.repo.getTeam(s.teamId), s.repo.getHike(s.hikeId), fs);
+  assert.equal(s.status(), 'paused');
+});
+
+test('R7f1: fix 60 m van de post en 60 s oud → toch pauze (marge voor lopen)', () => {
+  const s = setup();
+  fixOp(s, noord(60), T0 + 10 * M - 60_000);
+  s.at(10); assert.equal(s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr').gepauzeerd, true);
+});
+
+test('R7f1: fix 400 m van de post en 20 s oud → geen pauze', () => {
+  const s = setup();
+  fixOp(s, noord(400), T0 + 10 * M - 20_000);
+  s.at(10); assert.equal(s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr').gepauzeerd, false);
+});
+
+test('R7f1: positie van de scan zelf (bij de post) wint van een oude fix ver weg', () => {
+  const s = setup();
+  fixOp(s, noord(400), T0 + 10 * M - 20_000);
+  s.at(10); assert.equal(s.svc.start(s.teamId, s.cp.id, { reden: 'qr', pos: { ...noord(5), accuracy: 8 } }, 'qr').gepauzeerd, true);
+});
+
+test('R7f1: fix zonder accuracy telt niet als duidelijk buiten', () => {
+  const s = setup();
+  s.repo.insertFixes([{ ...noord(400), accuracy: null, ts: T0 + 10 * M - 20_000, hikeId: s.hikeId, teamId: s.teamId, receivedAt: 0 }]);
+  s.at(10); assert.equal(s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr').gepauzeerd, true);
+});

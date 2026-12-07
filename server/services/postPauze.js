@@ -12,6 +12,7 @@ import { normaliseerPost } from '../logic/post.js';
 import { maakAanwezigheid, AANWEZIG } from '../logic/postAanwezig.js';
 import { M1 } from '../logic/voorstellen.js';
 const VERS_FIX_MS = 120_000;
+const LOOP_MS = 1.5;
 import { postStanden } from '../logic/postStand.js';
 import { haversineM } from '../geo/geo.js';
 import { teamVoortgang, controleerVerplicht, verplichtePosten } from './postVerplicht.js';
@@ -105,7 +106,7 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
    * de start-regel aan staat, de klok loopt en (gps/qr) er nog geen automatische pauze bij deze post was.
    * → { ok, gepauzeerd, reden? }
    */
-  function start(teamId, checkpointId, { reden, at: atIn } = {}, by = null) {
+  function start(teamId, checkpointId, { reden, at: atIn, pos = null } = {}, by = null) {
     const { team, hike } = teamEnHike(teamId);
     if (!team || !hike || hike.status !== 'active') return { ok: false, gepauzeerd: false, reden: 'niet_actief' };
     const cp = postVan(hike, checkpointId);
@@ -125,11 +126,7 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
       else if (AUTO.has(reden) && hadAuto(hike.id, team.id, cp.id)) waarom = 'al_gepauzeerd';
       // Uitspraak R7: QR-scan terwijl een verse fix (≤ 2 min) duidelijk buiten de post ligt (> straalM + EXTRA_WEG_M) → geen
       // pauze (anders eindigt hij nooit), wel een bezoek. Geen verse fix (telefoon zonder GPS, B2) → pauze zoals altijd.
-      else if (reden === 'qr') {
-        const f = repo.lastFix(team.id);
-        if (f && t - f.ts <= VERS_FIX_MS && f.ts <= t + 60_000 && (f.accuracy ?? 0) <= M1.MAX_ACC_M
-          && haversineM(f, cp) > inst.straalM + AANWEZIG.EXTRA_WEG_M) waarom = 'ver_weg';
-      }
+      else if (reden === 'qr' && duidelijkBuiten(team.id, cp, inst, t, pos)) waarom = 'ver_weg';
       const open = isOpen(hike.id, team.id, cp.id);
       // Fixronde 1: leiding meldt alleen echt aan (pauze gestart, of bezoek bevestigd bij een post zonder pauze); een geweigerde
       // leidingstart schrijft niets. GPS en QR zijn echte waarnemingen: die tellen altijd als bezoek.
@@ -242,6 +239,19 @@ export function createPostPauze({ repo, realtime, now = Date.now }) {
    * Na het opslaan van fixes (tracking, dezelfde fixes als het live volgen): aanwezigheid per post bijwerken.
    * 'aangekomen' → start (reden 'gps', teruggezet moment); 'weg' → einde (reden 'weg') of alleen een afmelding.
    */
+  /**
+   * Uitspraak R7 (fixronde 1): ligt de patrouille bij een QR-scan duidelijk buiten de post? Positie van de scan zelf, anders de
+   * laatste fix van ≤ 2 min oud. Duidelijk buiten = afstand − accuracy − LOOP_MS · leeftijd > straalM + EXTRA_WEG_M
+   * (LOOP_MS = 1,5 m/s: stevig doorlopen; zo krijgt een patrouille die net is aangekomen met een oude fix toch zijn pauze).
+   * Zonder bruikbare accuracy: niet duidelijk buiten.
+   */
+  function duidelijkBuiten(teamId, cp, inst, t, pos) {
+    const f = pos && Number.isFinite(pos.lat) && Number.isFinite(pos.lon) ? { ...pos, ts: t } : repo.lastFix(teamId);
+    if (!f || typeof f.accuracy !== 'number' || f.accuracy > M1.MAX_ACC_M || t - f.ts > VERS_FIX_MS) return false;
+    const marge = f.accuracy + LOOP_MS * Math.max(0, t - f.ts) / 1000;
+    return haversineM(f, cp) - marge > inst.straalM + AANWEZIG.EXTRA_WEG_M;
+  }
+
   const aanwezigVoor = (teamId, cp, inst = instVan(cp)) => {
     const sleutel = `${teamId}:${cp.id}`;
     const plek = `${cp.lat}:${cp.lon}:${inst.straalM}`;
