@@ -72,7 +72,7 @@ export const KIND_MESSAGE = {
 const GENERIC_FAIL = 'Er ging iets mis bij het berekenen. Probeer het opnieuw of zet de kruispunten met de hand.';
 const STEP_TEXT = { wegen: 'Wegen verwerken', kruispunten: 'Kruispunten zoeken', opslaan: 'Opslaan' };
 
-export function createCheckpointService({ repo, now, fetchOverpass, osmData, realtime }) {
+export function createCheckpointService({ repo, now, fetchOverpass, osmData, realtime, risico = null }) {
   const osm = osmData ?? (fetchOverpass ? createOsmData({ repo, fetchOverpass, now }) : null);
   const jobs = new Map(); // hikeId -> voortgang
   const cache = new Map(); // hikeId -> graph
@@ -185,6 +185,7 @@ export function createCheckpointService({ repo, now, fetchOverpass, osmData, rea
       repo.transaction(() => {
         repo.replaceCheckpoints(fresh.id, cps.map((c, i) => ({ ...c, seq: i })));
         renumber(fresh.id);
+        risico?.zetVoorHike(fresh.id); // Ronde 5 Taak 5
         repo.log(fresh.id, actor, 'checkpoints.compute', { count: cps.length }, now());
       });
       return { count: cps.length };
@@ -207,6 +208,7 @@ export function createCheckpointService({ repo, now, fetchOverpass, osmData, rea
       return repo.transaction(() => {
         const id = repo.addCheckpoint(hike.id, { seq: 1e6, ...p, routeDistanceM: routeDistance(hike.route, p, { ...opts(hike), after }), source, osmNodeId });
         renumber(hike.id);
+        risico?.zetVoorHike(hike.id, { alleen: [id] });
         repo.log(hike.id, actor, 'checkpoint.add', { id, ...p, source, osmNodeId }, now());
         return { id };
       });
@@ -230,6 +232,7 @@ export function createCheckpointService({ repo, now, fetchOverpass, osmData, rea
       repo.transaction(() => {
         repo.updateCheckpoint(cp.id, { ...p, ...label, routeDistanceM: routeDistance(hike.route, p, { ...opts(hike), near: cp.routeDistanceM ?? 0 }), source: 'manual', osmNodeId: null });
         renumber(hike.id);
+        risico?.zetVoorHike(hike.id, { alleen: [cp.id] });
         repo.log(hike.id, actor, 'checkpoint.move', { id: cp.id, from: { lat: cp.lat, lon: cp.lon }, to: p }, now());
       });
     },

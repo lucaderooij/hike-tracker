@@ -193,6 +193,10 @@
 .ht-cp { position: relative; width: 44px; height: 44px; }
 .ht-cp svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .ht-cp__nr { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); min-width: 22px; height: 20px; padding: 0 5px; border-radius: var(--radius-rond); background: var(--inkt); color: var(--grond); font: 700 12px/20px var(--font-cijfer); text-align: center; }
+/* Risico van een checkpoint (beheer, ronde 5): ring om de nummermarker. Hoog = dubbele ring in fout (duidelijk), midden = dunne ring
+   in let-op (rustig), laag/onbekend = geen ring. Altijd samen met tekst ("Risico: hoog — …"), nooit alleen kleur. */
+.ht-risico-ring--hoog { box-shadow: 0 0 0 3px var(--vlak), 0 0 0 7px var(--fout) !important; }
+.ht-risico-ring--midden { box-shadow: 0 0 0 2px var(--vlak), 0 0 0 4px var(--let-op) !important; }
 /* Wedstrijdmodus: stand "12 van 32" i.p.v. vakjes. Raakvlak 44px hoog (zoals .ht-cp); de pil zelf 30px, inkt op vlak (contrast > 12:1). */
 .ht-cp-stand { display: inline-flex; align-items: center; height: 44px; white-space: nowrap; cursor: pointer; }
 .ht-cp-stand__pil { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 3px; border-radius: var(--radius-rond); background: var(--vlak); color: var(--inkt); box-shadow: 0 0 0 2px var(--inkt), 0 3px 8px -2px rgba(0,0,0,.35); font: 700 13px/1 var(--font-cijfer); font-variant-numeric: tabular-nums; }

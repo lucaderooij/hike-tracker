@@ -9,6 +9,7 @@ import { DEFAULT_SETTINGS } from '../db/repo.js';
 import { routeIndex, distToRouteM, matchDetail } from '../geo/route.js';
 import { extraStraal, matchTolVoor } from '../logic/adaptief.js';
 import { effectieveInstellingen } from '../config.js';
+import { RISICO_EXTRA_M as EXTRA_HOOG_M } from '../logic/risico.js'; // eigen naam: de simulatievariant 'risico' importeert RISICO_EXTRA_M ook
 
 export const MAX_FIXES = 500;
 const FUTURE_SLACK_MS = 60_000;
@@ -75,14 +76,17 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
     .some((f) => f.accuracy <= s.maxAccuracyM && haversineM(f, finish) > s.radiusM);
   // R17: routeindex + checkpoints met effectieve straal (rotonde: radiusM + afstand tot route), per hike gecachet.
   const hikeCache = new Map();
+  // Ronde 5 Taak 5 (P8): klasse "hoog" + risicoStraal aan → (hitRadiusM ?? radiusM) + RISICO_EXTRA_M; los van gpsAdaptief.
   const prepared = (hike, cps, radiusM) => {
-    const key = JSON.stringify([hike.routeLengthM, (hike.route ?? []).length, radiusM,
-      cps.map((c) => [c.id, c.seq, c.lat, c.lon, c.source, c.routeDistanceM])]);
+    const risicoAan = hike.settings?.risicoStraal !== false;
+    const key = JSON.stringify([hike.routeLengthM, (hike.route ?? []).length, radiusM, risicoAan,
+      cps.map((c) => [c.id, c.seq, c.lat, c.lon, c.source, c.routeDistanceM, c.risico])]);
     const hit = hikeCache.get(hike.id);
     if (hit?.key === key) return hit;
     const index = routeIndex(hike.route);
     const eff = cps.map((c) => (c.source === 'roundabout' && index.pts.length
-      ? { ...c, hitRadiusM: radiusM + distToRouteM(index, c) } : c));
+      ? { ...c, hitRadiusM: radiusM + distToRouteM(index, c) } : c))
+      .map((c) => (risicoAan && c.risico === 'hoog' ? { ...c, hitRadiusM: (c.hitRadiusM ?? radiusM) + EXTRA_HOOG_M } : c));
     const v = { key, index, cps: eff };
     hikeCache.set(hike.id, v);
     return v;

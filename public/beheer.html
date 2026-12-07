@@ -73,7 +73,12 @@
         <div class="ht-voortgang__balk"><div id="compute-vul" class="ht-voortgang__vul" style="width:0%"></div></div>
       </div>
       <p id="editor-help" class="ht-muted bh-hulp"></p>
+      <p id="risico-regel" class="bh-hulp" hidden></p>
       <div id="map" class="bh-kaart"></div>
+      <details id="risico-details" class="bh-details" hidden>
+        <summary id="risico-samenvatting">Risico per checkpoint</summary>
+        <ul id="risico-lijst" class="bh-risico"></ul>
+      </details>
     </section>
 
     <section class="ht-kaart">
@@ -88,6 +93,7 @@
           <h3 id="grp-gps" class="bh-groep__kop">GPS-nauwkeurigheid (laatste 3 hikes)</h3>
           <div id="acc-overzicht"><p class="ht-muted">Laden…</p></div>
           <p class="bh-acties"><a href="/nauwkeurigheid.html" class="ht-btn ht-btn--secundair ht-btn--klein">Bekijk de nauwkeurigheidskaart</a></p>
+          <div class="bh-schakelrij"><label class="ht-schakel"><input type="checkbox" name="risicoStraal" id="set-risicoStraal"><span class="ht-schakel__baan"></span>Ruimere straal bij hoog risico (+10 m)</label><span data-info="Op sommige plekken is de GPS minder nauwkeurig, bijvoorbeeld onder bomen of tussen hoge gebouwen. Checkpoints met hoog risico zie je met een rode ring op de kaart. Staat dit aan, dan telt een patrouille daar al als ze 10 m verder weg is dan de gewone afstreepstraal." data-titel="Ruimere straal bij hoog risico"></span></div>
           <div class="bh-schakelrij" id="rij-gpsAdaptief" style="display: none"><label class="ht-schakel"><input type="checkbox" name="gpsAdaptief" id="set-gpsAdaptief"><span class="ht-schakel__baan"></span>Afstrepen aanpassen aan de GPS</label><span data-info="Staat dit aan, dan krijgt een minder nauwkeurige locatie wat meer ruimte, tot hoogstens 25 m (of je afstreepstraal als die groter is). Een patrouille telt dan ook minder snel als 'van de route'. Dezelfde regel geldt voor iedereen." data-titel="Afstrepen aanpassen aan de GPS"></span></div>
         </section>
         <section class="bh-groep" aria-labelledby="grp-checkpoints">

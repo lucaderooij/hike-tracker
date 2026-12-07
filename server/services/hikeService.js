@@ -38,6 +38,8 @@ const SETTING_RULES = {
   afstandOverWeg: { boolean: true, msg: 'Ongeldige waarde voor afstand over de weg' },
   // Na ronde 3: afstrepen per locatie aanpassen aan de GPS-nauwkeurigheid (server/logic/adaptief.js). Ontbreekt → uit.
   gpsAdaptief: { boolean: true, msg: 'Ongeldige waarde voor afstrepen aanpassen aan de GPS' },
+  // Ronde 5 Taak 5 (P8): +10 m afstreepstraal bij checkpoints met hoog risico.
+  risicoStraal: { boolean: true, msg: 'Ongeldige waarde voor ruimere straal bij hoog risico' },
 };
 export const MAX_WEDSTRIJD = 150;
 /** Wedstrijdnummer: geheel getal 0–9999 als tekst ("07" → 7), anders null. */
@@ -123,7 +125,7 @@ const cleanName = (v, msg, max = 80) => {
   return s;
 };
 
-export function createHikeService({ repo, now, realtime, walkGraph, nauwkeurigheidKaart }) {
+export function createHikeService({ repo, now, realtime, walkGraph, nauwkeurigheidKaart, risico = null }) {
   const getHike = (id) => repo.getHike(Number(id)) ?? fail(404, 'Niet gevonden');
   const getTeam = (id) => repo.getTeam(Number(id)) ?? fail(404, 'Niet gevonden');
 
@@ -246,6 +248,7 @@ export function createHikeService({ repo, now, realtime, walkGraph, nauwkeurighe
       repo.transaction(() => {
         const at = now();
         setStatus(hike.id, 'active');
+        risico?.zetVoorHike(hike.id, { alleenOntbrekend: true }); // Ronde 5 Taak 5 (P8): alleen als de klasse nog ontbreekt
         const uitgezet = repo.disableUnclaimed(hike.id, at); // F14: niet-geclaimde patrouilles doen niet mee
         repo.log(hike.id, actor, 'activate', uitgezet ? { disabledTeams: uitgezet } : null, at);
       });

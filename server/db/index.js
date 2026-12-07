@@ -118,6 +118,9 @@ const MIGRATIONS = [
     at INTEGER NOT NULL
   );
   CREATE INDEX IF NOT EXISTS scans_hike ON scans(hike_id, at);`),
+  // Ronde 5 Taak 5 (I6): risicoklasse per checkpoint en de redenen (JSON).
+  addColumn('checkpoints', 'risico', 'TEXT NULL'),
+  addColumn('checkpoints', 'risico_redenen', 'TEXT NULL'),
 ];
 
 const NIEUWE_KLEUREN = "CHECK (color IN ('rood','geel','blauw','groen','oranje','paars','geen'))";

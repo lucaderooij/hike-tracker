@@ -4,10 +4,15 @@
 de simulatiebank **niet** opnieuw gedraaid. Ontbrekende cijfers per omgeving zijn berekend uit de bestaande `vol.json` met
 `scripts/onderzoek/eindtabel.js` (zie "Bronnen van de cijfers").
 
+> **Bijgewerkt op 2026-12-07 (ronde 5, I9/P16).** Verblijf (N5), de tweede telefoon (N8) en kalibratie bij de start zijn vervallen op verzoek van de gebruiker (2026-12-07).
+> Risicocheckpoints (N7) worden getoond in beheer, zonder tip om een post te zetten, met +10 m afstreepstraal bij hoog risico, standaard aan (P8).
+> `scripts/onderzoek/kalibratie.js`, `scripts/onderzoek/tweeTelefoons.js` en de verblijfsmeting blijven als archief in `scripts/onderzoek/`;
+> ze worden niet gebouwd (voor de verblijfsmeting is nooit een apart script geschreven; alleen de hypothese staat in dit rapport). De cijfertabellen hieronder zijn niet veranderd.
+
 ## Kort antwoord
 1. **Bouw eerst het achteraf-voorstel (taak 9, `c+ m1`).** Live blijft zoals nu; na de hike stelt een Kalman-smoother aan leiding extra checkpoints voor. Gemist daalt van 4,53 % naar 1,18 %; vals afstrepen blijft gelijk. Haalt de hele meetlat.
 2. **HMM over het wegennet (taak 8) is kansrijk, maar nog niet bouwen.** Live met 60 s vertraging haalt de meetlat op de bank, maar de bank is te gunstig voor een HMM. Eerst een proef met echte GPX-routes, en voorwaarden (gevoeligheid, pad 6, GPS-gaten; zie H8).
-3. **Niet bouwen:** ruimere straal bij risico (taak 6), parallelle-wegencheck (taak 7), gewone HMM (te veel vals), twee telefoons als eis en kalibratie bij de start (taak 10). Geen van deze haalt de meetlat.
+3. **Niet bouwen:** parallelle-wegencheck (taak 7), gewone HMM (te veel vals). Twee telefoons als eis en kalibratie bij de start (taak 10): vervallen op verzoek van de gebruiker (2026-12-07). Geen van deze haalt de meetlat. De ruimere straal bij risico (taak 6) haalt de meetlat ook niet, maar is toch gebouwd als instelling: +10 m bij hoog risico, standaard aan (N7, P8).
 4. **Adaptief afstrepen (`gpsAdaptief`): houden, uit, achter de serverschakelaar.** Alleen haalt het de meetlat niet (−14 %). Samen met het achteraf-voorstel helpt het nog wel (0,75 % tegen 1,18 % gemist). Niet weghalen, nog niet vervangen.
 5. **Live correcties weg (H3)?** Op de cijfers: nee. Weglaten kan alleen als bewuste keuze voor eenvoud.
 6. **Goedkope aanvullingen:** risico tonen in beheer, QR-code bij start en finish, telefooncheck (al gebouwd in taak 2).
@@ -148,16 +153,16 @@ m3 en m4 achteraf (de live hits worden daar volledig overschreven), zoals al in 
 - **Nee.** Geen andere aanpak komt in de buurt van −73/−74 %.
   - Twee telefoons per patrouille: −11 tot −23 % gemist; de beste vorm (`mix samen`) streept ook vaker vals af. Twee telefoons op dezelfde plek zien grotendeels dezelfde fout.
     Bij budgettelefoons (T3) −20 % met een gedeelde fout (ρ = 0,5); alleen met onafhankelijke fouten −31 tot −48 %.
-    Top-3-advies van taak 10: als een patrouille toch twee telefoons heeft, beide laten meesturen — alleen bouwen als het goedkoop mee kan.
-  - Kalibratie bij de start: meet de fout van de telefoon goed, maar verandert het afstrepen niet (+1 %).
+    Top-3-advies van taak 10: als een patrouille toch twee telefoons heeft, beide laten meesturen — alleen bouwen als het goedkoop mee kan. De tweede telefoon is vervallen op verzoek van de gebruiker (2026-12-07).
+  - Kalibratie bij de start: meet de fout van de telefoon goed, maar verandert het afstrepen niet (+1 %). Vervallen op verzoek van de gebruiker (2026-12-07).
   - QR-code bij een post: zeker afstrepen en een zekere klokstart, maar alleen waar een code hangt. Niet gemeten; geen hulp bij gewone kruispunten.
-  - Afstrepen op verblijf bij opdrachtposten: hypothese, niet gemeten.
+  - Afstrepen op verblijf bij opdrachtposten: hypothese, niet gemeten. Vervallen op verzoek van de gebruiker (2026-12-07).
   - Leiding als referentie, native app, ruwe GNSS: niet doen (zinloos in een webapp, of een andere stack en veel werk).
 
 ### H6 — Is het handig om risicocheckpoints te markeren?
-- **Tonen: ja. De straal aanpassen: nee.** Een ruimere straal (+10 m) bij risico geeft −20 % gemist; de meetlat vraagt −25 %.
+- **Tonen: ja. De straal aanpassen: op de meetlat nee**, maar toch gebouwd als instelling (+10 m bij hoog risico, standaard aan; N7, P8). Een ruimere straal (+10 m) bij risico geeft −20 % gemist; de meetlat vraagt −25 %.
   Bij de hoog-risicocheckpoints zelf daalt gemist wel sterk (6,5 → 2,0 %).
-- Het risico tonen in beheer (met de tip "zet hier een post of controleer zelf") is goedkoop en helpt leiding.
+- Het risico tonen in beheer is goedkoop en helpt leiding.
 - Als invoer voor het achteraf-script kan het helpen: op hoog-risicocheckpoints mist m3 (met risicofactor) 2,78 % tegen m1 (zonder) 5,74 % (taak 9, `t9/vol.md`, per risicoklasse). m3 en m1 verschillen ook op andere punten, dus dit isoleert de risicofactor niet.
 - Kanttekening: op de 2 echte hikes kon de score niet getoetst worden (alle checkpoints in dezelfde klasse), en op de bank is de extra fout bij risico grotendeels zo ingebouwd.
 
@@ -187,8 +192,8 @@ m3 en m4 achteraf (de live hits worden daar volledig overschreven), zoals al in 
 2. **Risico tonen in beheer** (taak 6): import uitbreiden met bos/heide en een score per checkpoint, alleen tonen. ± 2,5–3 dagen; additieve kolommen.
 3. **QR-code bij start en finish** (taak 10): zekere klokstart en -stop (op de bank niet aangetoond, zie N4). ± 2–3 dagen (inclusief opdrachtposten).
 4. **Proef HMM met echte GPX-routes** op de bank (± 0,5 dag), samen met de gevoeligheid en pad 6. Valt dat goed uit, dan de HMM bouwen **als aanvulling** live met 60 s vertraging (± 2–3 dagen), standaard uit, met de gat-regel en terugval (zie H8).
-5. **Niet bouwen:** ruimere straal bij risico, parallelle-wegencheck, gewone HMM en `hmm+gang`, kalibratie bij de start, twee telefoons als eis,
-   leiding als referentie, native app, ruwe GNSS.
+5. **Niet bouwen:** parallelle-wegencheck, gewone HMM en `hmm+gang`, leiding als referentie, native app, ruwe GNSS.
+   Kalibratie bij de start en twee telefoons als eis: vervallen op verzoek van de gebruiker (2026-12-07). De ruimere straal bij risico is toch gebouwd als instelling (N7).
 
 ### Adaptief afstrepen (`gpsAdaptief`, variant `aan`)
 - **Advies: houden, achter de serverschakelaar, standaard uit.** Niet weghalen en nu niet vervangen.
@@ -207,10 +212,10 @@ m3 en m4 achteraf (de live hits worden daar volledig overschreven), zoals al in 
 | N2 | Live of achteraf | **Live houden zoals nu + achteraf voorstellen.** Zie de deelpunten. | Bijna-live HMM met 60 s vertraging als enige verbetering |
 | N3 | `gpsAdaptief` | **Houden achter `HT_GPS_ADAPTIEF=1`, standaard uit.** Opnieuw kijken na N1 en N6. | Weghalen uit de code (eenvoud; ± 0,4 pp gemist meer) |
 | N4 | QR bij start en finish | **Ja, bij start en finish.** Opdrachtposten optioneel. Niet op kruispunten. Let op: een code kan weggehaald of gefotografeerd en gedeeld worden (geheime sleutel per hike beperkt dat). Op de bank is de klokstart al 100 % binnen ± 30 s, dus de winst voor de klok is daar niet aangetoond. | Geen QR; alleen GPS |
-| N5 | Verblijf-hypothese | **Eerst op de bank toetsen** (nieuw looppad met 2–5 min stilstaan bij een opdrachtpost), pas daarna beslissen. | Meteen bouwen als regel (± 1–2 dagen), of laten vallen |
+| N5 | Verblijf-hypothese | **Vervallen op verzoek van de gebruiker (2026-12-07).** (Was: eerst op de bank toetsen.) | — |
 | N6 | HMM | **Eerst de GPX-proef op de bank** (± 0,5 dag), plus gevoeligheid (volle set) en pad 6; bij goede uitkomst bouwen als aanvulling, live 60 s, standaard uit, met gat-regel en terugval bij pad 6 en privéterrein. | Nu bouwen zonder proef; of helemaal niet |
-| N7 | Risicocheckpoints | **Alleen tonen in beheer** (+ tip "zet een post"); import uitbreiden met bos/heide. | Niets bouwen; of ook een ruimere straal |
-| N8 | Echte data met een tweede telefoon | **Ja, als meetproef op één hike** (vrijwillig, met toestemming): levert een echte gedeelde fout (ρ) en een referentie voor de bank. Als functie (beide telefoons van een patrouille laten meesturen) alleen als het goedkoop mee kan (taak 10, top 3). Belangrijk omdat T3 −20 % (ρ = 0,5) of −31 tot −48 % (onafhankelijk) geeft. | Niet doen; de bank-aanname ρ = 0,5 houden |
+| N7 | Risicocheckpoints | **Tonen in beheer**, met **+10 m bij hoog risico, standaard aan** (P8); import uitbreiden met bos/heide. | Niets bouwen; of alleen tonen |
+| N8 | Echte data met een tweede telefoon | **Vervallen op verzoek van de gebruiker (2026-12-07).** (Was: meetproef op één hike en eventueel beide telefoons laten meesturen.) | — |
 | N9 | Testen op echte telefoons | Zie de deelpunten. | Alleen de bank en replay van echte hikes |
 | N10 | Meetlat volgend plan | **Dezelfde meetlat (M10)**, plus een eis "geen fout voorstel" voor achteraf. | Alleen per omgeving beoordelen |
 

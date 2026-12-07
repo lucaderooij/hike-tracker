@@ -10,6 +10,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   wedstrijd: false, afstandOverWeg: true,
   // Ronde 5 Taak 2 (P1): QR bij start en finish, standaard uit (ontbreekt bij oude hikes → ook uit).
   qr: QR_DEFAULT,
+  // Ronde 5 Taak 5 (P8): +10 m bij hoog risico, standaard aan.
+  risicoStraal: true,
   powerups: { opRoute: { aan: false, strafMin: 5 }, welkKruispunt: { aan: false, strafMin: 5 }, terugNaarLaatste: { aan: false, strafMin: 10 } },
 });
 
@@ -25,6 +27,8 @@ const cpRow = (r) => r && {
   id: r.id, hikeId: r.hike_id, seq: r.seq, lat: r.lat, lon: r.lon,
   routeDistanceM: r.route_distance_m, source: r.source, osmNodeId: r.osm_node_id,
   techniqueLabel: r.technique_label ?? null,
+  // Ronde 5 Taak 5: risicoklasse (null = onbekend) en redenen (codes, zie server/logic/risico.js).
+  risico: r.risico ?? null, risicoRedenen: r.risico_redenen ? JSON.parse(r.risico_redenen) : [],
 };
 // Ronde 2 Taak 13: chatbericht naar buiten (nooit een telefoonnummer).
 const messageRow = (r) => r && { id: num(r.id), hikeId: num(r.hike_id), van: { naam: r.van_naam, contactId: r.van_contact_id == null ? null : num(r.van_contact_id) },
@@ -54,7 +58,7 @@ const logRow = (r) => ({
 
 const HIKE_COLS = { name: 'name', date: 'date', routeLengthM: 'route_length_m' };
 const CP_COLS = { seq: 'seq', lat: 'lat', lon: 'lon', routeDistanceM: 'route_distance_m', source: 'source', osmNodeId: 'osm_node_id',
-  techniqueLabel: 'technique_label' };
+  techniqueLabel: 'technique_label', risico: 'risico', risicoRedenen: 'risico_redenen' };
 const TEAM_COLS = { name: 'name', color: 'color', code: 'code' };
 
 export function createRepo(db) {

@@ -158,6 +158,7 @@ function render() {
     sf.patrolMap.checked = hike.settings?.patrolMap !== false; // Ronde 2 Taak 10: standaard aan
     sf.afstandOverWeg.checked = hike.settings?.afstandOverWeg !== false; // Ronde 2 Taak 15: ontbreekt → aan
     sf.gpsAdaptief.checked = hike.settings?.gpsAdaptief === true; // Na ronde 3: ontbreekt → uit
+    sf.risicoStraal.checked = hike.settings?.risicoStraal !== false; // Ronde 5 Taak 5: ontbreekt → aan
     renderAdvies(); // review M3: advies volgt het opnieuw gevulde formulier
     // Ronde 2 Taak 12: power-ups aan/uit + straftijd; zonder instelling uit met de standaard uit K7.
     for (const [k, d] of Object.entries(PU_DEFAULTS)) {
@@ -382,9 +383,48 @@ function teamItem(t, st) {
         el('div', { className: 'bh-team__code' }, el('span', { className: 'ht-veld__label', textContent: 'Code' }), code), actions)));
 }
 
-function cpIcon(seq, editable) {
-  return L.divIcon({ className: `cp-marker${editable ? ' editable' : ''}`, html: `<span>${Number(seq) + 1}</span>`,
+// Ronde 5 Taak 5: risico per checkpoint. Teksten gelijk aan redenTekst in server/logic/risico.js.
+const RISICO_REDEN = { 'onder bomen': 'onder bomen', bosrand: 'aan de bosrand', hoogbouw: 'tussen hoge gebouwen', bebouwing: 'tussen gebouwen',
+  'eigen kaart: slecht': 'eigen metingen: slecht' };
+const RISICO_CHIP = { hoog: 'ht-chip--fout', midden: 'ht-chip--let-op' };
+/** "Risico: hoog — onder bomen, tussen hoge gebouwen"; null bij laag of onbekend (P8). */
+function risicoTekst(cp) {
+  if (cp.risico !== 'hoog' && cp.risico !== 'midden') return null; // P8: laag en onbekend tonen niets
+  const r = (cp.risicoRedenen ?? []).map((x) => RISICO_REDEN[x] ?? x);
+  return `Risico: ${cp.risico}${r.length ? ` — ${r.join(', ')}` : ''}`;
+}
+
+function cpIcon(seq, editable, risico) {
+  const ring = risico === 'hoog' || risico === 'midden' ? ` class="ht-risico-ring--${risico}"` : '';
+  return L.divIcon({ className: `cp-marker${editable ? ' editable' : ''}`, html: `<span${ring}>${Number(seq) + 1}</span>`,
     iconSize: [32, 32], iconAnchor: [16, 16] });
+}
+
+/** Eén regel boven de kaart en de lijst onder de kaart (alleen checkpoints met hoog of midden risico). */
+function renderRisico() {
+  const { hike, checkpoints } = state;
+  const regel = $('risico-regel'), details = $('risico-details'), lijst = $('risico-lijst');
+  lijst.replaceChildren();
+  if (!checkpoints.length) { regel.hidden = true; details.hidden = true; return; }
+  regel.hidden = false;
+  if (checkpoints.every((c) => !c.risico)) {
+    regel.textContent = 'Risico onbekend: werk de kaartdata bij';
+    regel.className = 'bh-hulp ht-muted';
+    details.hidden = true;
+    return;
+  }
+  const hoog = checkpoints.filter((c) => c.risico === 'hoog').length;
+  const aan = hike.settings?.risicoStraal !== false;
+  regel.className = 'bh-hulp';
+  regel.textContent = `${hoog} ${hoog === 1 ? 'checkpoint' : 'checkpoints'} met hoog risico${aan ? ' (straal +10 m)' : ''}`;
+  const opvallend = checkpoints.filter((c) => c.risico === 'hoog' || c.risico === 'midden');
+  details.hidden = !opvallend.length;
+  $('risico-samenvatting').textContent = `Risico per checkpoint (${opvallend.length})`;
+  for (const cp of opvallend) {
+    lijst.append(el('li', {},
+      el('span', { className: `ht-chip ${RISICO_CHIP[cp.risico]}`, textContent: cp.risico }),
+      el('span', { textContent: `Checkpoint ${cp.seq + 1}: ${risicoTekst(cp)}` })));
+  }
 }
 
 function initMap() {
@@ -444,11 +484,12 @@ function renderMap() {
   cpLayer.clearLayers();
   const editable = hike.status === 'concept';
   for (const cp of checkpoints) {
-    const m = L.marker([cp.lat, cp.lon], { icon: cpIcon(cp.seq, editable), draggable: editable, title: `Checkpoint ${cp.seq + 1}` });
+    const m = L.marker([cp.lat, cp.lon], { icon: cpIcon(cp.seq, editable, cp.risico), draggable: editable, title: `Checkpoint ${cp.seq + 1}` });
     const box = el('div', { className: 'cp-popup' },
       el('strong', { textContent: `Checkpoint ${cp.seq + 1}` }),
       el('div', { textContent: `Bron: ${SOURCE[cp.source] ?? cp.source ?? '-'}` }),
       cp.routeDistanceM != null ? el('div', { textContent: `Op ${(cp.routeDistanceM / 1000).toFixed(2)} km` }) : null,
+      risicoTekst(cp) ? el('div', { textContent: risicoTekst(cp) }) : null,
       cp.techniqueLabel && !editable ? el('div', { textContent: `Einde routetechniek: ${cp.techniqueLabel}` }) : null);
     if (editable && cp.seq > 0) box.append(techniqueEditor(cp));
     if (editable) {
@@ -471,6 +512,7 @@ function renderMap() {
     cpLayer.addLayer(m);
   }
   $('cp-count').textContent = `${checkpoints.length} checkpoints`;
+  renderRisico();
 }
 
 /** Uitbreiding Taak 12: "Einde routetechniek" + naam per checkpoint (niet op het eerste checkpoint). */
@@ -680,6 +722,7 @@ function wireDetail() {
     settings.techniqueMarkers = ev.target.techniqueMarkers.checked;
     settings.patrolMap = ev.target.patrolMap.checked;
     settings.afstandOverWeg = ev.target.afstandOverWeg.checked;
+    settings.risicoStraal = ev.target.risicoStraal.checked;
     // Ronde 4 Taak 12: alleen meesturen als de schakelaar er is; anders blijft de opgeslagen waarde staan.
     if (state?.functies?.gpsAdaptief === true) settings.gpsAdaptief = ev.target.gpsAdaptief.checked;
     settings.powerups = Object.fromEntries(Object.entries(PU_DEFAULTS).map(([k, d]) => {

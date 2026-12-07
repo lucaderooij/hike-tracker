@@ -782,3 +782,11 @@ Lokaal `PORT=3001` met een verse testmap (testhike "Testhike QR" op de demoroute
   - `vlakkenRond` in heel Nederland: ± 12 ms per opzoeking (straal 50 m), ± 0,4 s bij de eerste opzoeking.
 - Fixtures: `maak-fixtures.js --alleen abcoude` met de oude code (worktree van 4aa0a06) en de nieuwe code op dezelfde invoer: uitvoer byte-gelijk. Hij wijkt af van de gecommitte fixture (nieuwere OSM-data), dus de gecommitte fixture is teruggezet; `git status` schoon voor `test/fixtures`.
 - Productie-`osm.db` en Docker niet aangeraakt.
+
+## Ronde 5 — Task 5 (risicocheckpoints en risicostraal) — 2026-12-07
+- Tests: `test/risico.test.js`, `test/risico.api.test.js` en de nieuwe test in `test/tracking.test.js` RED op f74349c (7 falend: module `server/logic/risico.js` ontbreekt, `risicoStraal` onbekend, geen extra straal) → GREEN 5/5, 5/5, 51/51. `npm test -- --test-concurrency=4` 739/739.
+- Gelijkheidstest: alle checkpoints van de 7 bankgebieden hebben in `server/logic/risico.js` dezelfde kenmerken, klasse en redenen als `scoreGebied` uit het prototype.
+- Speeltuin-controle (84 checkpoints):
+  - prototype `node scripts/onderzoek/risicoscore.js speeltuin --pbf <scratchpad>/provincies`: hoog 0, midden 84 (bebouwing), laag 0 — gelijk aan ronde 4;
+  - app (`bepaalRisico` met de lokale `osm.db` mét `vlak` van Task 4, alleen lezen): hoog 0, midden 84 (bebouwing), laag 0, onbekend 0. Gelijk; ± 0,85 s voor alle 84.
+- Browser (lokaal `PORT=3001`, verse testmap met een kopie van de `osm.db` met `vlak`, testhike met de Speeltuin-GPX, 375 × 812): "Kruispunten berekenen" → 91 kruispunten, alle midden (bebouwing); één los testcheckpoint in een bos → hoog ("onder bomen"). Boven de kaart "1 checkpoint met hoog risico (straal +10 m)"; hoog-marker met dubbele ring in `--fout`, midden met dunne ring in `--let-op`; pop-up "Risico: hoog — onder bomen"; lijst "Risico per checkpoint (92)" met chip en dezelfde tekst. Schakelaar "Ruimere straal bij hoog risico (+10 m)" staat aan; label, lijstregels en samenvatting 48 px hoog; pagina 375 px breed; nergens "zet hier een post". Zonder `osm.db`: "Risico onbekend: werk de kaartdata bij", geen ringen, geen lijst. Server gestopt, viewport terug, testmap verwijderd. Cache `ht-shell-v56`.

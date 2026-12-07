@@ -480,6 +480,8 @@ export function createOsmLocal({ dataDir, region, fetchImpl = globalThis.fetch, 
     return { ...job };
   }
 
-  return { query, status, startUpdate, importFile, file, close: () => { if (cur) { cur.close(); cur = null; } } };
+  // Ronde 5 Taak 5: bron voor het risico van checkpoints (vlakken/vlakkenRond), of null zonder osm.db.
+  const vlakBron = () => current();
+  return { query, status, startUpdate, importFile, file, vlakBron, close: () => { if (cur) { cur.close(); cur = null; } } };
 }
 

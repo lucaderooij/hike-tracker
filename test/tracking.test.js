@@ -899,3 +899,21 @@ test('Ronde 3 Taak 9: "Stop alle" (timingService.hikeClock) stopt afstrepen; ong
   assert.equal(statuses(s)[2], 'hit', 'na ongedaan maken weer afstrepen');
   assert.equal(statuses(s)[1], 'skipped_open', 'cp1 tijdens de stop gepasseerd wordt niet alsnog afgestreept (DECISIONS)');
 });
+
+// Ronde 5 Taak 5 (P8): ruimere straal (+10 m) bij hoog risico; radiusM 15, checkpoint 22 m naast de route.
+test('risicoStraal: fix op 22 m van een hoog-checkpoint telt alleen met risicoStraal aan; midden nooit', () => {
+  const naast = { lat: at(5).lat, lon: LON + 22 / (111195 * Math.cos((at(5).lat * Math.PI) / 180)) };
+  const geval = (risico, risicoStraal) => {
+    const s = setup({ route: [at(0), at(10)], routeLengthM: 1112, cps: [{ seq: 0, ...naast, routeDistanceM: 556 }] });
+    const [cp] = s.repo.listCheckpoints(s.hikeId);
+    s.repo.updateCheckpoint(cp.id, { risico });
+    const h = s.repo.getHike(s.hikeId);
+    s.repo.updateHike(s.hikeId, { settings: { ...h.settings, radiusM: 15, risicoStraal } });
+    s.tracking.ingest(s.team, walk(0, 10, 9_000_000));
+    return s.repo.listHits(s.teamId).map((x) => x.checkpointSeq);
+  };
+  assert.deepEqual(geval('hoog', true), [0]);
+  assert.deepEqual(geval('hoog', false), []);
+  assert.deepEqual(geval('midden', true), []);
+  assert.deepEqual(geval(null, true), []);
+});

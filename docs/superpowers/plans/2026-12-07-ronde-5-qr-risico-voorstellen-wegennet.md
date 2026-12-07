@@ -447,7 +447,7 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
 - Live: `hitRadiusM` van een checkpoint met klasse "hoog" wordt `(hitRadiusM ?? radiusM) + 10` als `risicoStraal` aan staat. Dit staat los van `gpsAdaptief` en telt daar gewoon bij op.
 - API: `GET /api/hikes/:id` levert per checkpoint `risico` en `risicoRedenen`. De vlakken zelf gaan nooit mee.
 
-- [ ] **Stap 1: Schrijf de falende tests:**
+- [x] **Stap 1: Schrijf de falende tests:** (RED op f74349c: 7 falend)
   - `test/risico.test.js`: voor alle checkpoints van de 7 bankgebieden geeft `server/logic/risico.js` dezelfde klasse en redenen als `scoreGebied` uit het prototype (gelijkheidstest);
   - `redenTekst` geeft de teksten hierboven;
   - de gemeten band 3 maakt van "laag" geen "hoog", maar voegt wel de reden toe;
@@ -460,8 +460,8 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
   - de tracking-test: een fix op 22 m van een "hoog"-checkpoint (`radiusM` 15) wordt afgestreept met `risicoStraal` aan, en niet met `risicoStraal` uit; bij "midden" nooit.
 
   Draai de tests → FAIL.
-- [ ] **Stap 2: Bouw** de logica, de service, de migratie, de koppeling met checkpoints en de extra straal. Draai de tests → groen, en dan `npm test`.
-- [ ] **Stap 3: Beheer** (375 px):
+- [x] **Stap 2: Bouw** de logica, de service, de migratie, de koppeling met checkpoints en de extra straal. Draai de tests → groen, en dan `npm test`. (5/5, 5/5, tracking 51/51; `npm test` 739/739)
+- [x] **Stap 3: Beheer** (375 px): (browser gecontroleerd, zie VALIDATION Task 5)
   - checkpoints met "hoog" krijgen een duidelijke markering op de kaart en in de lijst, "midden" een rustige;
   - de pop-up en de lijst tonen "Risico: hoog — onder bomen, tussen hoge gebouwen";
   - **geen tip** "zet hier een post";
@@ -469,19 +469,19 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
   - de instelling "Ruimere straal bij hoog risico (+10 m)" staat aan als standaard.
 
   Een nieuwe markeerstijl komt via het design system. Controleer dit in de browser met een lokale `osm.db` met `vlak` (Task 4) en de Speeltuin-route.
-- [ ] **Stap 4: Speeltuin-controle:** de klassen van de Speeltuin-checkpoints zijn gelijk aan die van `node scripts/onderzoek/risicoscore.js speeltuin` uit ronde 4. Noteer alleen de aantallen per klasse in VALIDATION.
-- [ ] **Stap 5: Rapport opruimen** (I9, P16) in het eindrapport:
+- [x] **Stap 4: Speeltuin-controle:** (prototype en app: 0 hoog, 84 midden, 0 laag) de klassen van de Speeltuin-checkpoints zijn gelijk aan die van `node scripts/onderzoek/risicoscore.js speeltuin` uit ronde 4. Noteer alleen de aantallen per klasse in VALIDATION.
+- [x] **Stap 5: Rapport opruimen** (I9, P16) in het eindrapport:
   - verblijf (N5), de tweede telefoon (N8) en kalibratie bij de start zijn "vervallen op verzoek van de gebruiker (2026-12-07)";
   - N7 zonder de tip "zet een post", met "+10 m bij hoog risico, standaard aan";
   - een notitie dat `kalibratie.js`, `tweeTelefoons.js` en de verblijfsmeting als archief in `scripts/onderzoek/` blijven;
   - de cijfertabellen blijven staan.
-- [ ] **Stap 6:** DECISIONS (P8). Commit `feat(risico): risicocheckpoints in beheer en ruimere straal` en push.
+- [x] **Stap 6:** DECISIONS (P8). Commit `feat(risico): risicocheckpoints in beheer en ruimere straal` en push. (push door de controller na review)
 
 **Definition of Done:**
-- [ ] De gelijkheidstest met het prototype is groen op alle bankgebieden; `npm test` volledig groen; de migratie is additief.
-- [ ] Beheer is gecontroleerd op 375 px, zonder de tip "zet hier een post".
-- [ ] De Speeltuin-klassen zijn gelijk aan ronde 4 (aantallen in VALIDATION).
-- [ ] Het eindrapport is bijgewerkt (I9); `sw.js` verhoogd; DoD afgevinkt; commit gepusht.
+- [x] De gelijkheidstest met het prototype is groen op alle bankgebieden; `npm test` volledig groen; de migratie is additief. (739/739; twee `addColumn`)
+- [x] Beheer is gecontroleerd op 375 px, zonder de tip "zet hier een post".
+- [x] De Speeltuin-klassen zijn gelijk aan ronde 4 (aantallen in VALIDATION).
+- [ ] Het eindrapport is bijgewerkt (I9); `sw.js` verhoogd; DoD afgevinkt; commit gepusht. (rapport, v56 en DoD: ja; push door de controller na review)
 
 ### Task 6: Voorstellen na de hike — server (I10, P9–P11)
 **Files:**
