@@ -54,7 +54,8 @@ export function describeAction(entry, teamName) {
       if (d.besluit === 'akkoord') return `Checkpoint ${(d.seq ?? 0) + 1} voor ${tn()} via voorstel goedgekeurd${door}`;
       return `Voorstel checkpoint ${(d.seq ?? 0) + 1} voor ${tn()} ${d.besluit === 'open' ? 'teruggedraaid' : 'geweigerd'}${door}`;
     }
-    case 'voorstel.alles': return `${d.aantal ?? '?'} checkpoints via voorstel goedgekeurd${entry.actor ? ` door ${entry.actor}` : ''} (alles met kans ≥ 90 %)`;
+    case 'voorstel.alles': return `${d.aantal ?? '?'} checkpoints via voorstel goedgekeurd${entry.actor ? ` door ${entry.actor}` : ''} (alles met kans ≥ ${d.drempel ?? 90} %)`;
+    case 'voorstel.drempel': return `Drempel voor overnemen op ${d.drempel} % gezet${entry.actor ? ` door ${entry.actor}` : ''}`;
     case 'alert.dismiss': return `Melding van ${tn()} afgehandeld`;
     default: return a;
   }

@@ -253,3 +253,53 @@ test('terugdraaien: besluit "open" zet het voorstel terug en haalt een voorstel-
   const log = repo.listLog(hikeId).filter((x) => x.action === 'voorstel.besluit').map((x) => x.detail.besluit);
   assert.deepEqual(log, ['akkoord', 'open']);
 }));
+
+// Ronde 6 Taak 2 (J13, Q9): instelbare drempel voor "Alles met kans ≥ X % overnemen".
+test('drempel 80: kans 0,85 wordt overgenomen, 0,75 niet; buiten 50–99 → 400; verkeerd aantal → 409', () => metApp(async (ctx) => {
+  const { call, repo } = ctx;
+  const { hikeId } = await afgerond(ctx);
+  const alle = repo.listVoorstellen(hikeId);
+  const [a, b] = alle;
+  ctx.db.prepare('UPDATE voorstellen SET kans = 0.5 WHERE hike_id = ?').run(hikeId);
+  ctx.db.prepare('UPDATE voorstellen SET kans = 0.85 WHERE id = ?').run(a.id);
+  ctx.db.prepare('UPDATE voorstellen SET kans = 0.75 WHERE id = ?').run(b.id);
+  for (const d of [49, 100, 80.5, '80']) {
+    const r = await call('POST', `/api/hikes/${hikeId}/voorstellen/alles-boven`, { drempel: d, verwacht: 1 });
+    assert.equal(r.status, 400, `drempel ${d}`);
+    assert.equal(r.body.error ?? r.body.message, 'Drempel moet tussen 50 en 99 % liggen');
+  }
+  assert.equal((await call('POST', `/api/hikes/${hikeId}/voorstellen/alles-boven`, { drempel: 80, verwacht: 2 })).status, 409);
+  const ok = await call('POST', `/api/hikes/${hikeId}/voorstellen/alles-boven`, { drempel: 80, verwacht: 1 });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.aantal, 1);
+  const na = repo.listVoorstellen(hikeId);
+  assert.equal(na.find((v) => v.id === a.id).status, 'akkoord');
+  assert.equal(na.find((v) => v.id === b.id).status, 'open');
+}));
+
+test('drempel is een instelling van de hike: bewaren werkt ook na afronden en blijft na herladen staan', () => metApp(async (ctx) => {
+  const { call, repo } = ctx;
+  const { hikeId } = await afgerond(ctx);
+  assert.equal(repo.getHike(hikeId).settings.voorstelDrempel, undefined);
+  assert.equal((await call('PUT', `/api/hikes/${hikeId}/voorstellen/drempel`, { drempel: 30 })).status, 400);
+  const r = await call('PUT', `/api/hikes/${hikeId}/voorstellen/drempel`, { drempel: 70 });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.drempel, 70);
+  const detail = (await call('GET', `/api/hikes/${hikeId}`)).body;
+  assert.equal(detail.hike.settings.voorstelDrempel, 70);
+  // zonder drempel in de body gebruikt de route de opgeslagen drempel
+  ctx.db.prepare('UPDATE voorstellen SET kans = 0.5 WHERE hike_id = ?').run(hikeId);
+  const v = repo.listVoorstellen(hikeId)[0];
+  ctx.db.prepare('UPDATE voorstellen SET kans = 0.72 WHERE id = ?').run(v.id);
+  const ok = await call('POST', `/api/hikes/${hikeId}/voorstellen/alles-boven`, { verwacht: 1 });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.aantal, 1);
+}));
+
+test('voorstelDrempel via de gewone instellingen: 50–99, geheel getal', async () => {
+  const { validateSettings } = await import('../server/services/hikeService.js');
+  assert.deepEqual(validateSettings({ voorstelDrempel: 95 }), { voorstelDrempel: 95 });
+  assert.throws(() => validateSettings({ voorstelDrempel: 100 }));
+  assert.throws(() => validateSettings({ voorstelDrempel: 49 }));
+  assert.throws(() => validateSettings({ voorstelDrempel: 90.5 }));
+});

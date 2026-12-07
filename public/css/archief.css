@@ -66,6 +66,9 @@
 #voorstel-banner { margin: 0; }
 .gs-wacht { display: inline-flex; margin-top: var(--ruimte-1); }
 .gs-bron { margin: var(--ruimte-2) 0 0; }
+.gs-vdrempel { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ruimte-1) var(--ruimte-2); margin-top: var(--ruimte-2); }
+.gs-vdrempel[hidden] { display: none; }
+.gs-vdrempel__select { min-height: var(--raak); width: auto; appearance: auto; }
 .gs-vbulk { min-height: var(--raak); margin: var(--ruimte-2) 0 var(--ruimte-3); }
 .gs-vteams { display: grid; gap: var(--ruimte-2); }
 .gs-vteam { border: 1px solid var(--lijn); border-radius: var(--radius-m); }

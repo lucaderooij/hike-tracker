@@ -127,18 +127,18 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
 **Interfaces:**
 - Produces: `bulkAantal(lijst, drempel)` (client) en `voorstelService.allesBoven(hikeId, { drempel, verwacht }, by)`.
 
-- [ ] **Stap 1: Falende tests:**
+- [x] **Stap 1: Falende tests:** _(RED: 3 api-tests en de page-import faalden vóór de bouw)_
   - met drempel 80 worden voorstellen met kans 0,85 overgenomen en met kans 0,75 niet;
   - een drempel buiten 50–99 → 400 met de tekst "Drempel moet tussen 50 en 99 % liggen";
   - `verwacht` klopt niet → 409, zoals nu;
   - de keuze blijft na herladen staan (instelling van de hike);
   - de oude route werkt nog.
-- [ ] **Stap 2: Bouwen**, tot de tests groen zijn; `npm test`.
-- [ ] **Stap 3:** controle in de ingebouwde browser op 375 px (keuzelijst ≥ 48 px, de telling verandert mee). Verhoog `sw.js`.
-- [ ] **Stap 4:** DECISIONS. Commit `feat(voorstellen): instelbare drempel voor overnemen` en push.
+- [x] **Stap 2: Bouwen**, tot de tests groen zijn; `npm test`. _(volledige suite 788/788 groen)_
+- [x] **Stap 3:** controle in de ingebouwde browser op 375 px (keuzelijst ≥ 48 px, de telling verandert mee). Verhoog `sw.js`. _(375 px: keuzelijst 50 px, knop 48 px; telling 2 → 3 → 5 bij 90/80/50 %; keuze 50 % blijft na herladen; `ht-shell-v60`)_
+- [x] **Stap 4:** DECISIONS. Commit `feat(voorstellen): instelbare drempel voor overnemen` en push. _(DECISIONS-rij ronde 6 Taak 2)_
 
 **DoD:**
-- [ ] De drempel is per hike instelbaar (50–99 %), standaard 90 %.
+- [x] De drempel is per hike instelbaar (50–99 %), standaard 90 %. _(SETTING_RULES `voorstelDrempel`, route `PUT …/voorstellen/drempel`, standaard 90)_
 - [ ] Tests groen; browsercontrole gedaan; commit gepusht.
 
 ### Task 2b: Rustige teller "Nog te versturen" op het patrouillescherm (J17, Q11)

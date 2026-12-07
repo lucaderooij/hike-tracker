@@ -1,7 +1,7 @@
 // Ronde 5 Taak 8: pure helpers van de sectie "Voorstellen" op de hikepagina.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { groepeerPerPatrouille, telOpen, bulkAantal, wachtTekst, teamsOpen, zonderTekst, infoTekst } from '../public/js/hike/voorstellen.js';
+import { groepeerPerPatrouille, telOpen, bulkAantal, wachtTekst, teamsOpen, zonderTekst, infoTekst, drempelVan, DREMPELS } from '../public/js/hike/voorstellen.js';
 import { describeAction } from '../public/js/hike/logTekst.js';
 
 const v = (id, seq, status = 'open', kans = 0.5) => ({ id, seq, at: 1, kans, afstandM: 5, locaties: 2, status, uitleg: 'x' });
@@ -56,4 +56,14 @@ test('log: "via voorstel goedgekeurd door Naam"', () => {
   assert.equal(describeAction(e('open'), () => 'Rood'), 'Voorstel checkpoint 3 voor Rood teruggedraaid door Anna');
   assert.equal(describeAction({ action: 'voorstel.alles', actor: 'Anna', detail: { aantal: 4 } }, () => null),
     '4 checkpoints via voorstel goedgekeurd door Anna (alles met kans ≥ 90 %)');
+});
+
+test('bulkAantal met drempel (ronde 6 Taak 2): standaard 90, anders kans ≥ drempel / 100', () => {
+  assert.equal(bulkAantal(lijst, 90), 1);
+  assert.equal(bulkAantal(lijst, 80), 2);
+  assert.equal(bulkAantal(lijst, 50), 3);
+  assert.equal(bulkAantal(lijst, 95), 0);
+  assert.equal(drempelVan({ settings: { voorstelDrempel: 70 } }), 70);
+  assert.equal(drempelVan({ settings: {} }), 90);
+  assert.deepEqual(DREMPELS, [50, 70, 80, 90, 95, 99]);
 });

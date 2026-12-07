@@ -6,6 +6,10 @@ import { dropJumps } from './distance.js';
 export const M1 = Object.freeze({ MAX_ACC_M: 50, GAP_S: 120, R_M: 15, UIT_M: 30, Q: 0.3, ACC_SIGMA: 0.7, MIN_ACC_M: 3 });
 /** Knop "Alles met kans ≥ 90 % overnemen" (P10, cK+). */
 export const BULK_KANS = 0.9;
+/** Ronde 6 Taak 2: instelbare drempel (procent, geheel getal 50–99); BULK_KANS is alleen de standaard. */
+export const STANDAARD_DREMPEL = 90;
+export const geldigeDrempel = (d) => Number.isInteger(d) && d >= 50 && d <= 99;
+export const DREMPEL_MSG = 'Drempel moet tussen 50 en 99 % liggen';
 /** "zonder": geen bruikbare fix binnen GEEN_M van het checkpoint en een gat over het checkpoint → "geen gegevens". */
 export const GEEN_M = 60;
 /** locaties rond de passage: bruikbare fixes ≤ ROND_M van het checkpoint, binnen GAP_S rond het moment van passeren. */

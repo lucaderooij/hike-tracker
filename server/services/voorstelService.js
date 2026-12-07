@@ -4,7 +4,7 @@
 // Beslissen (akkoord/weigeren) is de enige schrijfactie op een afgeronde hike (P10); elk besluit komt in action_log.
 import { HttpError } from './hikeService.js';
 import { klokVenster } from './nauwkeurigheidKaart.js';
-import { voorstellenVoorTeam, uitlegTekst, BULK_KANS, M1 } from '../logic/voorstellen.js';
+import { voorstellenVoorTeam, uitlegTekst, M1, STANDAARD_DREMPEL, geldigeDrempel, DREMPEL_MSG } from '../logic/voorstellen.js';
 
 const volgendeTik = () => new Promise((r) => setImmediate(r));
 export const AANTAL_VOORSTELLEN_VERANDERD_MSG = 'Het aantal voorstellen is veranderd. Laad de pagina opnieuw.';
@@ -143,23 +143,46 @@ export function createVoorstelService({ repo, realtime = null, now = Date.now })
     return { ok: true, status: besluit, stand: s };
   }
 
-  /** "Alles met kans ≥ 90 % overnemen": verwacht = het aantal dat de leiding zag; anders 409. */
+  /** "Alles met kans ≥ 90 % overnemen" (oude route): vaste drempel 90. */
   function neemAllesOver(hikeId, by, { verwacht } = {}) {
+    return allesBoven(hikeId, { drempel: STANDAARD_DREMPEL, verwacht }, by);
+  }
+
+  /**
+   * Ronde 6 Taak 2: "Alles met kans ≥ X % overnemen". drempel in procenten (50–99); ontbreekt → de instelling van de hike
+   * (voorstelDrempel, standaard 90). verwacht = het aantal dat de leiding zag; anders 409.
+   */
+  function allesBoven(hikeId, { drempel, verwacht } = {}, by) {
+    if (drempel !== undefined && !geldigeDrempel(drempel)) throw new HttpError(400, DREMPEL_MSG);
     if (!Number.isInteger(verwacht) || verwacht < 0) throw new HttpError(400, 'Geef het verwachte aantal voorstellen mee');
     const hike = repo.getHike(Number(hikeId));
     if (!hike) throw new HttpError(404, 'Hike niet gevonden');
     if (hike.status !== 'finished') throw new HttpError(409, 'Voorstellen kunnen alleen bij een afgeronde hike worden beoordeeld');
+    const d = drempel ?? (geldigeDrempel(hike.settings?.voorstelDrempel) ? hike.settings.voorstelDrempel : STANDAARD_DREMPEL);
     const at = now();
     const aantal = repo.transaction(() => {
-      const zeker = repo.listVoorstellen(hike.id).filter((v) => v.status === 'open' && v.kans >= BULK_KANS);
+      // Vergelijken in procenten, zodat 0.9 * 100 geen afrondingsfout geeft.
+      const zeker = repo.listVoorstellen(hike.id).filter((v) => v.status === 'open' && v.kans * 100 >= d - 1e-9);
       if (zeker.length !== verwacht) throw new HttpError(409, AANTAL_VOORSTELLEN_VERANDERD_MSG);
       for (const v of zeker) zet(v, 'akkoord', by, at);
-      if (zeker.length) repo.log(hike.id, by, 'voorstel.alles', { aantal: zeker.length, voorstelIds: zeker.map((v) => v.id) }, at);
+      if (zeker.length) repo.log(hike.id, by, 'voorstel.alles', { aantal: zeker.length, drempel: d, voorstelIds: zeker.map((v) => v.id) }, at);
       return zeker.length;
     });
     const s = stand(hike.id);
     if (aantal) realtime?.emitVoorstellen?.(hike.id, s);
-    return { ok: true, aantal, stand: s };
+    return { ok: true, aantal, drempel: d, stand: s };
+  }
+
+  /** Ronde 6 Taak 2: drempel bewaren als hike-instelling; mag ook bij een afgeronde hike (alleen deze sleutel). */
+  function zetDrempel(hikeId, drempel, by) {
+    if (!geldigeDrempel(drempel)) throw new HttpError(400, DREMPEL_MSG);
+    const hike = repo.getHike(Number(hikeId));
+    if (!hike) throw new HttpError(404, 'Hike niet gevonden');
+    if (hike.settings?.voorstelDrempel !== drempel) {
+      repo.updateHike(hike.id, { settings: { voorstelDrempel: drempel } });
+      repo.log(hike.id, by, 'voorstel.drempel', { drempel }, now());
+    }
+    return { ok: true, drempel };
   }
 
   /** Fixes van de patrouille rond de passage (at ± 120 s) en het checkpoint, voor het kaartje. */
@@ -172,7 +195,7 @@ export function createVoorstelService({ repo, realtime = null, now = Date.now })
     return { voorstelId: v.id, teamId: v.teamId, at: v.at, checkpoint: cp ? { seq: cp.seq, lat: cp.lat, lon: cp.lon } : null, fixes };
   }
 
-  return { planVerwerking, verwerk, verwerkAsync, wachtOpVerwerking, inhalen, lijst, beslis, neemAllesOver, stand, spoor,
+  return { planVerwerking, verwerk, verwerkAsync, wachtOpVerwerking, inhalen, lijst, beslis, neemAllesOver, allesBoven, zetDrempel, stand, spoor,
     langsteTeamMs: () => langsteTeamMs };
 }
 

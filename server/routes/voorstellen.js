@@ -9,6 +9,10 @@ export function voorstellenRouter({ voorstelService: svc }) {
   const leiding = requireRole('leiding');
   r.get('/hikes/:id/voorstellen', leiding, handle((req) => svc.lijst(req.params.id)));
   r.post('/hikes/:id/voorstellen/alles-boven-90', leiding, handle((req) => svc.neemAllesOver(req.params.id, req.user.name, { verwacht: req.body?.verwacht })));
+  // Ronde 6 Taak 2: instelbare drempel; zonder drempel geldt de instelling van de hike.
+  r.post('/hikes/:id/voorstellen/alles-boven', leiding, handle((req) => svc.allesBoven(req.params.id,
+    { drempel: req.body?.drempel, verwacht: req.body?.verwacht }, req.user.name)));
+  r.put('/hikes/:id/voorstellen/drempel', leiding, handle((req) => svc.zetDrempel(req.params.id, req.body?.drempel, req.user.name)));
   r.get('/voorstellen/:id/spoor', leiding, handle((req) => svc.spoor(req.params.id)));
   r.post('/voorstellen/:id', leiding, handle((req) => svc.beslis(req.params.id, req.body?.besluit, req.user.name)));
   return r;

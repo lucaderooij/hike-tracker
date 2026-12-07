@@ -4,15 +4,22 @@
 import { apiFetch } from '../shared/api.js';
 import { formatTime } from '../shared/format.js';
 
-/** Zelfde grens als BULK_KANS op de server (server/logic/voorstellen.js). */
+/** Standaarddrempel, zelfde als BULK_KANS op de server (server/logic/voorstellen.js). */
 export const BULK_KANS = 0.9;
 
 const alleVoorstellen = (lijst) => (lijst?.teams ?? []).flatMap((t) => t.voorstellen);
 
 /** Aantal open voorstellen. */
 export const telOpen = (lijst) => alleVoorstellen(lijst).filter((v) => v.status === 'open').length;
-/** Aantal open voorstellen met kans ≥ 90 % (de bulkknop). */
-export const bulkAantal = (lijst) => alleVoorstellen(lijst).filter((v) => v.status === 'open' && v.kans >= BULK_KANS).length;
+/** Ronde 6 Taak 2: keuzes voor de drempel (procent) en de drempel van een hike (instelling voorstelDrempel, standaard 90). */
+export const DREMPELS = [50, 70, 80, 90, 95, 99];
+export const drempelVan = (hike) => {
+  const d = hike?.settings?.voorstelDrempel;
+  return Number.isInteger(d) && d >= 50 && d <= 99 ? d : Math.round(BULK_KANS * 100);
+};
+/** Aantal open voorstellen met kans ≥ drempel % (de bulkknop). Zelfde vergelijking als de server. */
+export const bulkAantal = (lijst, drempel = Math.round(BULK_KANS * 100)) =>
+  alleVoorstellen(lijst).filter((v) => v.status === 'open' && v.kans * 100 >= drempel - 1e-9).length;
 /** Set van teamIds met minstens één open voorstel. */
 export const teamsOpen = (lijst) => new Set((lijst?.teams ?? []).filter((t) => t.voorstellen.some((v) => v.status === 'open')).map((t) => t.teamId));
 
@@ -70,6 +77,24 @@ export function maakVoorstellen({ hike, teams, els, naamVan, onVeranderd, meldin
   let lijst = null;
   const openTeams = new Set(); // uitgeklapte patrouilles blijven open bij opnieuw tekenen
   const blokken = new Map(); // teamId → <details>
+  // Ronde 6 Taak 2: keuzelijst voor de drempel, vóór de bulkknop.
+  let drempel = drempelVan(hike);
+  const keuze = node('label', null, 'gs-vdrempel');
+  const select = node('select', null, 'ht-invoer gs-vdrempel__select');
+  select.id = 'voorstel-drempel';
+  for (const d of DREMPELS) { const o = node('option', `${d} %`); o.value = String(d); select.append(o); }
+  select.value = String(drempel);
+  keuze.append(node('span', 'Overnemen vanaf kans'), select);
+  keuze.hidden = true;
+  els.bulk.before(keuze);
+  select.addEventListener('change', async () => {
+    drempel = Number(select.value);
+    tekenKop();
+    try {
+      await apiFetch(`/api/hikes/${hike.id}/voorstellen/drempel`, { method: 'PUT', body: { drempel } });
+      hike.settings = { ...(hike.settings ?? {}), voorstelDrempel: drempel };
+    } catch (e) { melding(e.message); }
+  });
 
   async function beslis(v, besluit, groep) {
     try {
@@ -149,9 +174,10 @@ export function maakVoorstellen({ hike, teams, els, naamVan, onVeranderd, meldin
   }
 
   function tekenKop() {
-    const n = bulkAantal(lijst);
+    const n = bulkAantal(lijst, drempel);
+    keuze.hidden = false;
     els.bulk.hidden = !n;
-    els.bulk.textContent = `Alles met kans ≥ 90 % overnemen (${n})`;
+    els.bulk.textContent = `Alles met kans ≥ ${drempel} % overnemen (${n})`;
     els.bulk.dataset.aantal = String(n);
   }
 
@@ -162,7 +188,7 @@ export function maakVoorstellen({ hike, teams, els, naamVan, onVeranderd, meldin
     const status = lijst?.run?.status ?? null;
     const groepen = status === 'klaar' ? groepeerPerPatrouille(lijst, teams) : [];
     els.info.textContent = infoTekst(lijst);
-    if (status !== 'klaar') { els.bulk.hidden = true; return; }
+    if (status !== 'klaar') { els.bulk.hidden = true; keuze.hidden = true; return; }
     tekenKop();
     for (const g of groepen) {
       const d = node('details', null, 'gs-vteam');
@@ -176,9 +202,9 @@ export function maakVoorstellen({ hike, teams, els, naamVan, onVeranderd, meldin
 
   els.bulk.addEventListener('click', async () => {
     const n = Number(els.bulk.dataset.aantal);
-    if (!n || !confirm(`${n === 1 ? '1 voorstel' : `${n} voorstellen`} met kans ≥ 90 % overnemen? Deze checkpoints tellen dan als gehaald.`)) return;
+    if (!n || !confirm(`${n === 1 ? '1 voorstel' : `${n} voorstellen`} met kans ≥ ${drempel} % overnemen? Deze checkpoints tellen dan als gehaald.`)) return;
     els.bulk.disabled = true;
-    try { await apiFetch(`/api/hikes/${hike.id}/voorstellen/alles-boven-90`, { method: 'POST', body: { verwacht: n } }); await laad(); } catch (e) { melding(e.message); } finally { els.bulk.disabled = false; }
+    try { await apiFetch(`/api/hikes/${hike.id}/voorstellen/alles-boven`, { method: 'POST', body: { drempel, verwacht: n } }); await laad(); } catch (e) { melding(e.message); } finally { els.bulk.disabled = false; }
   });
 
   async function laad() {
