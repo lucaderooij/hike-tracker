@@ -179,6 +179,8 @@ export function wegD(D) {
   const w = legOpWegennet(route0, graph);
   const cps = checkpointsApp(w.route, D.o.wegen);
   const routeLengthM = routeIndex(w.route).cum.at(-1);
+  // D2.R blijft het ware looppad (zoals gpx-b in hmm-gpx-proef.js): meet() gebruikt R alleen voor finish-plek en "van de route"
+  // (klok en meldingen); die tellen niet mee in de zes criteria. Checkpoints en grondwaarheid komen uit cpsXY van de route op het wegennet.
   const D2 = { ...D, o: { ...D.o, naam: `${D.o.naam}:weg`, route: w.route, routeLengthM, checkpoints: cps }, route: w.route.map((p) => [p.lat, p.lon]),
     routeLengthM, cps, cpsXY: cps.map((c) => ({ ...D.P.xy(c), seq: c.seq, routeDistanceM: c.routeDistanceM })),
     weg: { afwijkingM: w.afwijkingM, stukkenZonderWeg: w.stukkenZonderWeg } };
@@ -297,20 +299,38 @@ function telCpsV(r, naam) {
   for (let i = 0; i < ws.length; i++) { const h = hits.has(seq[i]), w = ws[i]; if (w === 'g') h ? t.TP++ : t.FN++; else if (w === 'n') h ? t.FP++ : t.TN++; }
   return t;
 }
+/**
+ * Gepaard verschil van twee percentages p_v − p_u per cluster (elk op de eigen noemer), cluster-robuust:
+ * u_c = (X_v,c − p_v·N_v,c)/n̄_v − (X_u,c − p_u·N_u,c)/n̄_u, se = √(Σu²/(k(k−1))). Bij gelijke noemers gelijk aan ratioCI(X_v − X_u, N, false).
+ */
+export function verschilCI(xv, nv, xu, nu) {
+  const k = xv.length, s = (a) => a.reduce((x, y) => x + y, 0);
+  const Nv = s(nv), Nu = s(nu);
+  if (!Nv || !Nu) return { p: null, lo: null, hi: null, X: s(xv) - s(xu), N: Nv };
+  const pv = s(xv) / Nv, pu = s(xu) / Nu, bv = Nv / k, bu = Nu / k, p = pv - pu;
+  let q = 0; for (let i = 0; i < k; i++) q += ((xv[i] - pv * nv[i]) / bv - (xu[i] - pu * nu[i]) / bu) ** 2;
+  const se = k > 1 ? Math.sqrt(q / (k * (k - 1))) : 0;
+  return { p, lo: p - 1.96 * se, hi: p + 1.96 * se, X: s(xv) - s(xu), N: Nv };
+}
 /** Als samenvat (run.js) zonder ruistype; gepaard verschil t.o.v. `uit`. */
 export function samenvatV(rs, naam, refNaam = 'uit') {
   rs = rs.filter((r) => r.v[naam]);
   const per = new Map();
   for (const r of rs) {
-    const k = cluster(r); const c = per.get(k) ?? { FN: 0, P: 0, FP: 0, Ni: 0, dFN: 0, dFP: 0 };
+    const k = cluster(r); const c = per.get(k) ?? { FN: 0, P: 0, FP: 0, Ni: 0, dFN: 0, dFP: 0, rFN: 0, rP: 0, rFP: 0, rNi: 0 };
     const t = telCpsV(r, naam), tr = telCpsV(r, refNaam);
     c.FN += t.FN; c.P += t.TP + t.FN; c.FP += t.FP; c.Ni += t.FP + t.TN; c.dFN += t.FN - tr.FN; c.dFP += t.FP - tr.FP;
+    c.rFN += tr.FN; c.rP += tr.TP + tr.FN; c.rFP += tr.FP; c.rNi += tr.FP + tr.TN;
     per.set(k, c);
   }
   const cs = [...per.values()];
+  const kol = (k) => cs.map((c) => c[k]);
+  // Weg-varianten tellen op andere checkpoints dan uit: Δ = verschil van percentages, elk op de eigen noemer (fixronde 1).
+  const weg = rs.some((r) => r.v[naam].weg) !== rs.some((r) => r.v[refNaam].weg);
   return { runs: rs.length, clusters: cs.length,
-    gemist: ratioCI(cs.map((c) => c.FN), cs.map((c) => c.P)), vals: ratioCI(cs.map((c) => c.FP), cs.map((c) => c.Ni)),
-    dGemist: ratioCI(cs.map((c) => c.dFN), cs.map((c) => c.P), false), dVals: ratioCI(cs.map((c) => c.dFP), cs.map((c) => c.Ni), false),
+    gemist: ratioCI(kol('FN'), kol('P')), vals: ratioCI(kol('FP'), kol('Ni')),
+    dGemist: weg ? verschilCI(kol('FN'), kol('P'), kol('rFN'), kol('rP')) : ratioCI(kol('dFN'), kol('P'), false),
+    dVals: weg ? verschilCI(kol('FP'), kol('Ni'), kol('rFP'), kol('rNi')) : ratioCI(kol('dFP'), kol('Ni'), false),
     msFix: pct(rs.map((r) => r.v[naam].ms), 0.5) };
 }
 function afgekeurd(rs, naam, veld) {
@@ -345,7 +365,8 @@ export function meetlat(rs, namen) {
       5: vs.length ? som('fout') === 0 : true,
       6: naam === 'uit' ? null : af.verschil.lo <= 0,
     };
-    return [naam, { s, rel, eerlijk, af, afT, c, schatting, vs: vs.length ? { n: som('n'), fout: som('fout'), g: som('g'), w: som('w'), o: som('o'), nN, regelVanDrie: nN ? 3 / nN : null } : null,
+    return [naam, { s, rel, eerlijk, af, afT, c, schatting, vs: vs.length ? (() => { const nNv = rs[0].v[naam].weg ? rs.reduce((a, r) => a + [...r.wsWeg].filter((w) => w === 'n').length, 0) : nN;
+      return { n: som('n'), fout: som('fout'), g: som('g'), w: som('w'), o: som('o'), nN: nNv, regelVanDrie: nNv ? 3 / nNv : null }; })() : null,
       tw: telWandelingen(rs.map((r) => r.v[naam].uitkomst)) }];
   }));
 }
@@ -381,6 +402,8 @@ function setTabel(json, S) {
   }
   const vsM = Object.values(M).find((m) => m.vs)?.vs;
   if (vsM) out.push('', `Checkpoint-wandelingen met grondwaarheid n (route zoals de app hem krijgt): ${vsM.nN}; regel van drie bij 0 fout: ≤ ${nl(vsM.regelVanDrie * 100, 4)} %.`);
+  const vsW = Object.values(M).find((m) => m.vs && m.vs.nN !== vsM?.nN)?.vs;
+  if (vsW) out.push('', `Idem op de route op het wegennet (W2): ${vsW.nN}; regel van drie: ≤ ${nl(vsW.regelVanDrie * 100, 4)} %.`);
   if (!S.pset) {
     const hm = S.rs.map((r) => r.v._hmm).filter(Boolean);
     const nf = S.rs.reduce((a, r) => a + r.nFix, 0), sec = S.rs.reduce((a, r) => a + r.duurS, 0), som = (k) => hm.reduce((a, x) => a + (x[k] ?? 0), 0);

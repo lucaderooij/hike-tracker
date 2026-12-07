@@ -48,3 +48,28 @@ test('m1-kans: gelijk aan de kans van m1 voor door m1 voorgestelde checkpoints; 
 test('m1-kans: zonder bruikbare fixes geen kansen', () => {
   assert.equal(m1Kansen({ cps: [{ seq: 1, ...ll(0, 0) }], fixes: [{ ...ll(0, 0), accuracy: 80, ts: 1 }] }).size, 0);
 });
+
+// Fixronde 1: Δ voor weg-varianten = verschil van percentages, elk op de eigen noemer.
+import { verschilCI, samenvatV } from '../scripts/onderzoek/wegennet-vervolg.js';
+import { ratioCI } from '../scripts/simulatie/run.js';
+
+test('verschilCI: gelijke noemers → gelijk aan het oude gepaarde ratioCI', () => {
+  const xv = [1, 0, 3, 2], xu = [0, 1, 1, 0], n = [10, 12, 9, 11];
+  const a = verschilCI(xv, n, xu, n), b = ratioCI(xv.map((x, i) => x - xu[i]), n, false);
+  for (const k of ['p', 'lo', 'hi']) assert.ok(Math.abs(a[k] - b[k]) < 1e-12, k);
+});
+
+test('verschilCI: verschillende noemers → p_v − p_u (niet Σ(X_v − X_u)/ΣN_v)', () => {
+  const a = verschilCI([2, 2], [39, 41], [2, 2], [41, 41]);
+  assert.ok(Math.abs(a.p - (4 / 80 - 4 / 82)) < 1e-15);
+  assert.ok(a.p > 0, 'zelfde aantal vals op minder n-checkpoints is een hoger percentage');
+});
+
+test('samenvatV: weg-variant telt op eigen checkpoints; Δ vals = verschil van percentages', () => {
+  const rij = (seed, ws, wsWeg, uitHits, wegHits) => ({ gebied: 'g', pad: 1, seed, klasse: 'T3', ws, cpSeq: [...ws].map((_, i) => i + 1),
+    wsWeg, cpSeqWeg: [...wsWeg].map((_, i) => i + 1), v: { uit: { hits: uitHits, ms: 1 }, W2: { hits: wegHits, ms: 1, weg: true } } });
+  const rs = [rij(1, 'gnnn', 'gnn', [1, 2], [1, 2]), rij(2, 'gnnn', 'gnn', [1], [1])];
+  const s = samenvatV(rs, 'W2');
+  assert.equal(s.vals.p, 1 / 4); assert.ok(Math.abs(s.dVals.p - (1 / 4 - 1 / 6)) < 1e-15);
+  assert.equal(samenvatV(rs, 'uit').dVals.p, 0);
+});
