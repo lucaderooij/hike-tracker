@@ -280,7 +280,7 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   nodig); `public/sw.js`
 - Test: `test/patrol.post.test.js` (pure helpers: tekst en aftelling uit `eindigtOm` en de servertijd)
 
-- [ ] **Stap 1: Falende tests** voor de helpers:
+- [x] **Stap 1: Falende tests** voor de helpers: _(test/patrol.post.test.js, 9 tests; server: test/postPauze.test.js "postLabel … zonder naam")_
   - `pauzeTekst({ postNaam, eindigtOm }, nu)` → "Pauze bij post Molen — nog 4:59" of zonder maximale tijd "Pauze bij post Molen — de klok staat stil";
   - de meldingteksten: start "De klok staat stil: pauze bij post Molen.", waarschuwing "Over 2 minuten loopt jullie tijd weer.",
     einde "De klok loopt weer.";
@@ -290,13 +290,13 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   - bij een teruggezet begin: "De pauze telt vanaf 14:02, toen jullie bij post Molen aankwamen.";
   - valt het vertrek toch weg (de patrouille blijft), dan verdwijnt de regel "we controleren het nog even" zonder melding;
   - de aftelling volgt de servertijd (klokverschil telefoon); na herladen komt de stand uit `/api/patrol/status`.
-- [ ] **Stap 2: Bouwen.** Een melding (30 s, met piep zoals bij de andere patrouillemeldingen) bij start, waarschuwing en einde.
-- [ ] **Stap 3:** controle in de ingebouwde browser op 375 px, met `scripts/simulate.js` en een post met maximaal 5 min: start, aftelling,
-  waarschuwing, einde, en herladen midden in de pauze. Verhoog `sw.js`.
-- [ ] **Stap 4:** commit `feat(post): pauze zichtbaar voor de patrouille` en push.
+- [x] **Stap 2: Bouwen.** Een melding (30 s, met piep zoals bij de andere patrouillemeldingen) bij start, waarschuwing en einde. _(melding 30 s + trilling/toon; a636460)_
+- [x] **Stap 3:** controle in de ingebouwde browser op 375 px, met `scripts/simulate.js` en een post met maximaal 5 min: start, aftelling,
+  waarschuwing, einde, en herladen midden in de pauze. Verhoog `sw.js`. _(gedaan: GPS-fixes i.p.v. simulate, post max 5 min; sw v67)_
+- [x] **Stap 4:** commit `feat(post): pauze zichtbaar voor de patrouille` en push. _(a636460, fix 9569aa0; 880/880 groen)_
 
 **DoD:**
-- [ ] J6–J10 in de browser gezien; Review Focus 5 getest; commit gepusht.
+- [x] J6–J10 in de browser gezien; Review Focus 5 getest; commit gepusht. _(375 px, GPS-fixes, post max 5 min: twijfelregel, teruggezet begin/einde, +1:21-chip, einde door max; herladen midden in pauze uit /api/patrol/status; a636460 + 9569aa0 gepusht)_
 
 ### Task 7: Post — leiding: postscherm, paneel, log, uitslag (J3c, J4b, J12, J15, J16, Q4, Q10)
 **Files:**
