@@ -1,6 +1,6 @@
 # Startprompt development-sessie — ronde 5 (QR, risico, voorstellen, wegennet)
 
-Plak de tekst hieronder in een nieuwe sessie (Claude Code, map `Hike Tracker`), **pas nadat het plan is goedgekeurd**.
+Plak de tekst hieronder in een nieuwe sessie (Claude Code, map `Hike Tracker`).
 
 ---
 
@@ -11,7 +11,7 @@ Lees eerst deze bestanden:
 
 Lees in het plan ook "Wat we al weten", de keuzes P1–P16, de Meetlat en de Review Focus.
 
-Het plan is door mij goedgekeurd op <datum>. Dat geldt voor:
+Het plan is door mij goedgekeurd op 2026-12-07. Dat geldt voor:
 - alle eisen I1–I16;
 - alle keuzes P1–P16;
 - de meetlat met zes criteria.

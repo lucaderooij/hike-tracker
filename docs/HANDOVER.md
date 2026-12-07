@@ -1,6 +1,6 @@
 # Overdracht — Hike Tracker
 
-Datum: 2026-12-07 (ronde 4 gebouwd; 2026-12-06 ronde 4 gepland; 2026-12-05 ronde 3; eerder ronde 2 op dezelfde dag, 2026-12-04 uitbreidingen na eerste hike, 2026-12-03 Bospad, 2026-12-02 bouwplan) · Fase: **ronde 4 (GPS-nauwkeurigheid) taken 1–12 af en gepusht; Taak 13 (uitrol) wacht op toestemming**
+Datum: 2026-12-07 (ronde 5 gepland en goedgekeurd; ronde 4 gebouwd; 2026-12-06 ronde 4 gepland; 2026-12-05 ronde 3; eerder ronde 2 op dezelfde dag, 2026-12-04 uitbreidingen na eerste hike, 2026-12-03 Bospad, 2026-12-02 bouwplan) · Fase: **ronde 5 goedgekeurd, klaar voor development** (ronde 4 taken 1–12 af; de uitrol van ronde 4 is ronde 5 Task 1 en wacht op toestemming)
 
 ## Ronde 4 (2026-12-06/07, autonoom, subagent-driven) — af, behalve uitrol
 Plan: `docs/superpowers/plans/2026-12-06-ronde-4-gps-nauwkeurigheid.md` (taken 1–13; eisen H1–H12; keuzes M1–M10; meetlat).
@@ -252,8 +252,9 @@ Het design system "Bospad" (`DESIGN.md`, `docs/design-system/`) is in 8 taken op
 - Repository: https://github.com/lucaderooij/hike-tracker (privé), branch `main`.
 
 ## Zo start je de development-sessie
-**Actueel:** ronde 4 (plan `docs/superpowers/plans/2026-12-06-ronde-4-gps-nauwkeurigheid.md`) is goedgekeurd op 2026-12-06. Start de
-development-sessie met de prompt uit `docs/superpowers/plans/2026-12-06-startprompt-ronde-4.md`.
+**Actueel:** ronde 5 (plan `docs/superpowers/plans/2026-12-07-ronde-5-qr-risico-voorstellen-wegennet.md`) is goedgekeurd op 2026-12-07. Start de
+development-sessie met de prompt uit `docs/superpowers/plans/2026-12-07-startprompt-ronde-5.md`.
+Ronde 4 (plan `docs/superpowers/plans/2026-12-06-ronde-4-gps-nauwkeurigheid.md`) is gebouwd; gestart met `docs/superpowers/plans/2026-12-06-startprompt-ronde-4.md`.
 Ronde 3 (plan `docs/superpowers/plans/2026-12-05-verbeteringen-ronde-3.md`) is af en uitgerold op 2026-12-05.
 Ronde 3 is gestart met de prompt uit `docs/superpowers/plans/2026-12-05-startprompt-ronde-3.md`.
 Ronde 2 is af en uitgerold (2026-12-05).

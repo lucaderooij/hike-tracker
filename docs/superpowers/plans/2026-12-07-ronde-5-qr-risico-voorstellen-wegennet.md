@@ -16,7 +16,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-02-hike-tracker-design.md` + `docs/onderzoek/2026-12-07-eindrapport-nauwkeurigheid.md` (N1–N10) + eisen I1–I16 + keuzes P1–P16 hieronder.
 
-**Status:** ⏳ **Wacht op goedkeuring van de gebruiker.** Nog niets gebouwd.
+**Status:** ✅ **Goedgekeurd door de gebruiker op 2026-12-07**, inclusief alle eisen I1–I16, alle keuzes P1–P16 en de meetlat. Nog niets gebouwd.
 Uitvoering na goedkeuring: subagent-driven, in een nieuwe sessie (startprompt: `docs/superpowers/plans/2026-12-07-startprompt-ronde-5.md`).
 Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-shell-v53` (productie `ht-shell-v46`).
 
