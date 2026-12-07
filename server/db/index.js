@@ -161,6 +161,20 @@ const MIGRATIONS = [
     );`);
     if (!bestond) db.exec("INSERT OR IGNORE INTO voorstel_run (hike_id, status) SELECT id, 'overgeslagen' FROM hikes WHERE status = 'finished'");
   },
+  // Ronde 6 Taak 3 (J1–J4, J11, J15): checkpoint als post; instellingen als JSON; aan- en afmeldingen per post en patrouille.
+  addColumn('checkpoints', 'post', 'INTEGER NOT NULL DEFAULT 0'),
+  addColumn('checkpoints', 'post_instellingen', 'TEXT NULL'),
+  (db) => db.exec(`CREATE TABLE IF NOT EXISTS post_bezoeken (
+    id INTEGER PRIMARY KEY,
+    hike_id INTEGER NOT NULL REFERENCES hikes(id) ON DELETE CASCADE,
+    team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    checkpoint_id INTEGER NOT NULL,
+    soort TEXT NOT NULL CHECK (soort IN ('aan','af')),
+    reden TEXT,
+    at INTEGER NOT NULL,
+    by TEXT
+  );
+  CREATE INDEX IF NOT EXISTS post_bezoeken_hike ON post_bezoeken(hike_id, checkpoint_id);`),
 ];
 
 const NIEUWE_KLEUREN = "CHECK (color IN ('rood','geel','blauw','groen','oranje','paars','geen'))";

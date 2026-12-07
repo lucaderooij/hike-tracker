@@ -29,7 +29,11 @@ const cpRow = (r) => r && {
   techniqueLabel: r.technique_label ?? null,
   // Ronde 5 Taak 5: risicoklasse (null = onbekend) en redenen (codes, zie server/logic/risico.js).
   risico: r.risico ?? null, risicoRedenen: r.risico_redenen ? JSON.parse(r.risico_redenen) : [],
+  // Ronde 6 Taak 3: post (J1) en de instellingen (blijven bewaard als de post uit gaat).
+  post: r.post === 1, postInstellingen: r.post_instellingen ? JSON.parse(r.post_instellingen) : null,
 };
+const postBezoekRow = (r) => ({ id: num(r.id), hikeId: num(r.hike_id), teamId: num(r.team_id), checkpointId: num(r.checkpoint_id),
+  soort: r.soort, reden: r.reden ?? null, at: num(r.at), by: r.by ?? null });
 // Ronde 2 Taak 13: chatbericht naar buiten (nooit een telefoonnummer).
 const messageRow = (r) => r && { id: num(r.id), hikeId: num(r.hike_id), van: { naam: r.van_naam, contactId: r.van_contact_id == null ? null : num(r.van_contact_id) },
   aan: { soort: r.aan_soort, id: r.aan_id == null ? null : num(r.aan_id), naam: r.aan_naam ?? null }, tekst: r.tekst, at: num(r.at) };
@@ -162,6 +166,15 @@ export function createRepo(db) {
     addCheckpoint: (hikeId, cp) => insertCp(hikeId, cp),
     updateCheckpoint: (id, patch) => patchRow('checkpoints', CP_COLS, id, patch),
     deleteCheckpoint: (id) => { db.prepare('DELETE FROM checkpoints WHERE id = ?').run(id); },
+    // Ronde 6 Taak 3: post zetten (instellingen null = ongewijzigd laten).
+    setCheckpointPost: (id, post, instellingen) => {
+      db.prepare('UPDATE checkpoints SET post = ?, post_instellingen = COALESCE(?, post_instellingen) WHERE id = ?')
+        .run(post ? 1 : 0, instellingen == null ? null : JSON.stringify(instellingen), id);
+    },
+    insertPostBezoek: ({ hikeId, teamId, checkpointId, soort, reden = null, at, by = null }) =>
+      ins('INSERT INTO post_bezoeken (hike_id, team_id, checkpoint_id, soort, reden, at, by) VALUES (?,?,?,?,?,?,?)',
+        hikeId, teamId, checkpointId, soort, reden, at, by),
+    listPostBezoeken: (hikeId) => all('SELECT * FROM post_bezoeken WHERE hike_id = ? ORDER BY at, id', hikeId).map(postBezoekRow),
 
     // teams
     createTeam: ({ hikeId, name, color, code }) =>

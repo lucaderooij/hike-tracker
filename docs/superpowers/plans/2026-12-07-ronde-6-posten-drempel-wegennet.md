@@ -180,7 +180,7 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   Wordt `verplicht` aangezet, dan gaan `start.qr` en `start.leiding` standaard aan (Q6, beveiliging 3).
 - Checkpoint-JSON krijgt `post: boolean` en `postInstellingen: PostInstellingen|null`.
 
-- [ ] **Stap 1: Falende tests:**
+- [x] **Stap 1: Falende tests:** _(test/post.test.js, test/post.api.test.js, test/db.migration.test.js: RED, 11 tests)_
   - een oude database krijgt de kolommen zonder fouten, en bestaande checkpoints zijn geen post;
   - `normaliseerPost` vult de standaarden in en weigert met een duidelijke tekst: `straalM` buiten 10–100, `maxMin` buiten 1–120, en
     pauze aan terwijl geen enkele start-regel aan staat ("Kies minstens één manier waarop de pauze begint");
@@ -189,17 +189,17 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   - de QR-code `post` met het verkeerde checkpoint-id wordt geweigerd;
   - een verplichte post met QR én postleiding uit geeft in beheer de waarschuwing "Bij een verplichte post kan de patrouille alleen via GPS
     bezocht worden. Zet de QR-code of de postleiding aan." (opslaan mag wel).
-- [ ] **Stap 2: Bouwen**, tot de tests groen zijn.
-- [ ] **Stap 3: Beheer** in de ingebouwde browser op 375 px:
+- [x] **Stap 2: Bouwen**, tot de tests groen zijn. _(11/11 groen; volle suite 815/815)_
+- [x] **Stap 3: Beheer** _(375 px: teken op marker, schakelaars 48 px, waarschuwing, QR-blad 1 blad per post; sw v62)_ in de ingebouwde browser op 375 px:
   - een post staat op de kaart met een eigen teken (nieuw icoon via `docs/design-system/` en `export-app.mjs`);
   - de instellingen zijn in B1-Nederlands;
   - het QR-blad heeft een blad per post.
 
   Verhoog `sw.js`.
-- [ ] **Stap 4:** DECISIONS. Commit `feat(post): checkpoint als post — datamodel en beheer` en push.
+- [x] **Stap 4:** DECISIONS. _(rij Taak 3)_ Commit `feat(post): checkpoint als post — datamodel en beheer` en push.
 
 **DoD:**
-- [ ] Migratie additief en getest; post aan en uit te zetten in beheer; QR-blad per post.
+- [x] Migratie additief en getest; post aan en uit te zetten in beheer; QR-blad per post.
 - [ ] Tests groen; browsercontrole gedaan; commit gepusht.
 
 ### Task 4: Post — aanwezigheid met GPS-onzekerheid (J3a, J4a, J5, Q2, Q7)

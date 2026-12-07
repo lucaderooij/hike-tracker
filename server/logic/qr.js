@@ -23,24 +23,29 @@ export function qrInstellingen(settings) {
 /** HMAC-SHA256 van `deel` met de hikesleutel, base64url, eerste 16 tekens. */
 export const qrSleutel = (sleutel, deel) => createHmac('sha256', String(sleutel)).update(deel).digest('base64url').slice(0, 16);
 
-const deelVan = ({ hikeId, soort, t, teamId }) =>
-  `${hikeId}:${soort}${soort === 'wissel' ? `:${t}` : soort === 'team' ? `:${teamId}` : ''}`;
+// Ronde 6 Taak 3 (Q3): vaste code per post, deel `${hikeId}:post:${checkpointId}`. Niet in SOORTEN_SCAN: wat een
+// postscan doet, komt in een latere taak; tot dan weigert POST /api/scan hem.
+export const SOORTEN_CODE = [...SOORTEN_SCAN, 'post'];
+const deelVan = ({ hikeId, soort, t, teamId, checkpointId }) =>
+  `${hikeId}:${soort}${soort === 'wissel' ? `:${t}` : soort === 'team' ? `:${teamId}` : soort === 'post' ? `:${checkpointId}` : ''}`;
 
-export function scanUrl(origin, { hikeId, soort, sleutel, t, teamId }) {
-  const p = new URLSearchParams({ h: String(hikeId), s: soort, k: qrSleutel(sleutel, deelVan({ hikeId, soort, t, teamId })) });
+export function scanUrl(origin, { hikeId, soort, sleutel, t, teamId, checkpointId }) {
+  const p = new URLSearchParams({ h: String(hikeId), s: soort, k: qrSleutel(sleutel, deelVan({ hikeId, soort, t, teamId, checkpointId })) });
   if (soort === 'wissel') p.set('t', String(t));
   if (soort === 'team') p.set('team', String(teamId));
+  if (soort === 'post') p.set('cp', String(checkpointId));
   return `${origin}/scan?${p}`;
 }
 
-export function controleerCode({ sleutel, hikeId, soort, k, t, teamId, nu }) {
-  if (!sleutel || typeof k !== 'string' || !SOORTEN_SCAN.includes(soort)) return false;
+export function controleerCode({ sleutel, hikeId, soort, k, t, teamId, checkpointId, nu }) {
+  if (!sleutel || typeof k !== 'string' || !SOORTEN_CODE.includes(soort)) return false;
   if (soort === 'wissel') {
     const cur = Math.floor(nu / WISSEL_MS);
     if (!Number.isInteger(t) || (t !== cur && t !== cur - 1)) return false;
   }
   if (soort === 'team' && !Number.isInteger(teamId)) return false;
-  return safeEqual(k, qrSleutel(sleutel, deelVan({ hikeId, soort, t, teamId })));
+  if (soort === 'post' && !Number.isInteger(checkpointId)) return false;
+  return safeEqual(k, qrSleutel(sleutel, deelVan({ hikeId, soort, t, teamId, checkpointId })));
 }
 
 /** 60 % van de looptijd bij 4 km/u, naar boven afgerond op 5 min, minimaal 5. */

@@ -134,6 +134,14 @@ export function createScanService(deps) {
       return scanUrl(origin, { hikeId: hike.id, soort, sleutel: sleutelVan(hike) });
     },
 
+    /** Ronde 6 Taak 3 (Q3): GET /api/hikes/:id/qr/post/:cpId.svg — vaste code van een post van deze hike. */
+    postCodeUrl(origin, id, cpId) {
+      const hike = hikeOf(id);
+      const cp = repo.getCheckpoint(Number(cpId));
+      if (!cp || cp.hikeId !== hike.id || !cp.post) fail(404, 'Niet gevonden');
+      return scanUrl(origin, { hikeId: hike.id, soort: 'post', sleutel: sleutelVan(hike), checkpointId: cp.id });
+    },
+
     nieuweSleutel(id, by) {
       const hike = hikeOf(id);
       if (hike.status === 'finished') fail(409, ARCHIVED_MSG);

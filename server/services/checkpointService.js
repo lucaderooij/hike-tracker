@@ -3,7 +3,8 @@ import { routeBbox, buildGraph, clipToBbox, OverpassError } from '../geo/osm.js'
 import { createOsmData } from './osmData.js';
 import { findJunctions } from '../geo/junctions.js';
 import { haversineM, distPointSegmentM, polylineLengths } from '../geo/geo.js';
-import { HttpError } from './hikeService.js';
+import { HttpError, ARCHIVED_MSG } from './hikeService.js';
+import { normaliseerPost, postWaarschuwing, PostFout } from '../logic/post.js';
 
 const fail = (status, message) => { throw new HttpError(status, message); };
 const SNAP_M = 25;
@@ -235,6 +236,30 @@ export function createCheckpointService({ repo, now, fetchOverpass, osmData, rea
         risico?.zetVoorHike(hike.id, { alleen: [cp.id] });
         repo.log(hike.id, actor, 'checkpoint.move', { id: cp.id, from: { lat: cp.lat, lon: cp.lon }, to: p }, now());
       });
+    },
+
+    /**
+     * Ronde 6 Taak 3: checkpoint wel/niet als post, ook tijdens een actieve hike (niet na afronden).
+     * body = { post: boolean, instellingen?: deel van PostInstellingen } → { post, postInstellingen, waarschuwing }.
+     */
+    zetPost(id, body = {}, actor) {
+      const cp = repo.getCheckpoint(Number(id)) ?? fail(404, 'Niet gevonden');
+      const hike = getHike(cp.hikeId);
+      if (hike.status === 'finished') fail(409, ARCHIVED_MSG);
+      if (typeof body.post !== 'boolean') fail(400, 'Geef aan of dit een post is');
+      let inst = null;
+      if (body.post || body.instellingen !== undefined) {
+        try { inst = normaliseerPost(body.instellingen ?? cp.postInstellingen ?? {}); } catch (e) {
+          if (e instanceof PostFout) fail(400, e.message);
+          throw e;
+        }
+      }
+      repo.transaction(() => {
+        repo.setCheckpointPost(cp.id, body.post, inst);
+        repo.log(hike.id, actor, 'checkpoint.post', { id: cp.id, seq: cp.seq, post: body.post, instellingen: inst }, now());
+      });
+      const na = repo.getCheckpoint(cp.id);
+      return { post: na.post, postInstellingen: na.postInstellingen, waarschuwing: na.post ? postWaarschuwing(na.postInstellingen) : null };
     },
 
     remove(id, actor) {

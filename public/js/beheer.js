@@ -7,6 +7,7 @@ import { maakMenu } from './shared/menu.js';
 import { toonMelding } from './shared/melding.js';
 import { infoKnop } from './shared/info.js';
 import { voorstelMinuten } from './scan.js';
+import { icon } from './shared/icons.js';
 
 maakMenu(document.querySelector('.bh-balk'), { actief: 'beheer' });
 // Ronde 2 Taak 12: standaard straftijd per power-up (K7).
@@ -394,9 +395,11 @@ function risicoTekst(cp) {
   return `Risico: ${cp.risico}${r.length ? ` — ${r.join(', ')}` : ''}`;
 }
 
-function cpIcon(seq, editable, risico) {
+function cpIcon(seq, editable, risico, post = false) {
   const ring = risico === 'hoog' || risico === 'midden' ? ` class="ht-risico-ring--${risico}"` : '';
-  return L.divIcon({ className: `cp-marker${editable ? ' editable' : ''}`, html: `<span${ring}>${Number(seq) + 1}</span>`,
+  // Ronde 6 Taak 3: een post krijgt een eigen teken (tent met vlaggetje) naast het nummer.
+  const teken = post ? `<i class="cp-marker__post" title="Post">${icon('post')}</i>` : '';
+  return L.divIcon({ className: `cp-marker${editable ? ' editable' : ''}${post ? ' cp-marker--post' : ''}`, html: `<span${ring}>${Number(seq) + 1}</span>${teken}`,
     iconSize: [32, 32], iconAnchor: [16, 16] });
 }
 
@@ -484,7 +487,7 @@ function renderMap() {
   cpLayer.clearLayers();
   const editable = hike.status === 'concept';
   for (const cp of checkpoints) {
-    const m = L.marker([cp.lat, cp.lon], { icon: cpIcon(cp.seq, editable, cp.risico), draggable: editable, title: `Checkpoint ${cp.seq + 1}` });
+    const m = L.marker([cp.lat, cp.lon], { icon: cpIcon(cp.seq, editable, cp.risico, cp.post), draggable: editable, title: `Checkpoint ${cp.seq + 1}${cp.post ? ' (post)' : ''}` });
     const box = el('div', { className: 'cp-popup' },
       el('strong', { textContent: `Checkpoint ${cp.seq + 1}` }),
       el('div', { textContent: `Bron: ${SOURCE[cp.source] ?? cp.source ?? '-'}` }),
@@ -492,6 +495,8 @@ function renderMap() {
       risicoTekst(cp) ? el('div', { textContent: risicoTekst(cp) }) : null,
       cp.techniqueLabel && !editable ? el('div', { textContent: `Einde routetechniek: ${cp.techniqueLabel}` }) : null);
     if (editable && cp.seq > 0) box.append(techniqueEditor(cp));
+    if (hike.status !== 'finished') box.append(postEditor(cp, hike));
+    else if (cp.post) box.append(el('div', { textContent: `Post${cp.postInstellingen?.naam ? `: ${cp.postInstellingen.naam}` : ''}` }));
     if (editable) {
       const del = el('button', { type: 'button', className: 'ht-btn ht-btn--gevaar ht-btn--klein', textContent: 'Verwijderen' });
       del.addEventListener('click', async () => {
@@ -537,6 +542,73 @@ function techniqueEditor(cp) {
   name.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') store(name.value); });
   return el('div', { className: 'cp-popup__techniek' },
     el('label', { className: 'ht-schakel' }, check, el('span', { className: 'ht-schakel__baan' }), 'Einde routetechniek'), extra);
+}
+
+/* Ronde 6 Taak 3 (J1–J4, J11, J15, Q6): "Dit is een post" en de instellingen van de post. */
+const POST_WAARSCHUWING = 'Bij een verplichte post kan de patrouille alleen via GPS bezocht worden. Zet de QR-code of de postleiding aan.';
+const POST_STANDAARD = { naam: null, straalM: 30, pauze: false, start: { gps: true, qr: true, leiding: true },
+  einde: { weglopen: true, leiding: true }, maxMin: null, verplicht: false, alleenOpLocatie: false, bedienAfstandM: 100 };
+
+function postEditor(cp, hike) {
+  const p = structuredClone(cp.postInstellingen ?? POST_STANDAARD);
+  const schakel = (tekst, aan) => {
+    const input = el('input', { type: 'checkbox', checked: !!aan });
+    return { input, label: el('label', { className: 'ht-schakel' }, input, el('span', { className: 'ht-schakel__baan' }), tekst) };
+  };
+  const getal = (tekst, waarde, min, max, leeg) => {
+    const input = el('input', { className: 'ht-invoer', type: 'number', inputMode: 'numeric', min, max, value: waarde ?? '', placeholder: leeg ?? '' });
+    return { input, label: el('label', { className: 'cp-post__veld' }, el('span', { textContent: tekst }), input) };
+  };
+  const isPost = schakel('Dit is een post', cp.post);
+  const naam = el('input', { className: 'ht-invoer', value: p.naam ?? '', maxLength: 40, placeholder: 'bv. Knopen leggen' });
+  const straal = getal('Hoe ver om de post heen telt (meter, 10 tot 100)', p.straalM, 10, 100);
+  const pauze = schakel('Klok stilzetten op de post', p.pauze);
+  const sGps = schakel('Als de patrouille bij de post is (GPS)', p.start.gps);
+  const sQr = schakel('Als de patrouille de QR-code van de post scant', p.start.qr);
+  const sLeiding = schakel('Als de postleiding op de knop drukt', p.start.leiding);
+  const eWeg = schakel('Als de patrouille weer wegloopt', p.einde.weglopen);
+  const eLeiding = schakel('Als de postleiding op de knop drukt', p.einde.leiding);
+  const max = getal('Klok uiterlijk weer aan na (minuten, leeg = geen grens)', p.maxMin, 1, 120, 'geen grens');
+  const verplicht = schakel('Verplicht: de patrouille moet langs deze post', p.verplicht);
+  const opLocatie = schakel('Alleen bedienen op de post', p.alleenOpLocatie);
+  const bedien = getal('Afstand voor bedienen (meter, 25 tot 500)', p.bedienAfstandM, 25, 500);
+  const waarschuwing = el('p', { className: 'cp-post__waarschuwing', textContent: POST_WAARSCHUWING, role: 'status' });
+  const opslaan = el('button', { type: 'button', className: 'ht-btn ht-btn--primair ht-btn--klein', textContent: 'Post opslaan' });
+  const qr = el('a', { className: 'ht-btn ht-btn--secundair ht-btn--klein', href: `/qr-blad.html?hike=${hike.id}&soort=post`,
+    target: '_blank', rel: 'noopener', textContent: 'QR-codes van de posten afdrukken' });
+  qr.hidden = !cp.post;
+  const pauzeDeel = el('div', { className: 'cp-post__groep' },
+    el('strong', { textContent: 'De klok stopt:' }), sGps.label, sQr.label, sLeiding.label,
+    el('strong', { textContent: 'De klok loopt weer:' }), eWeg.label, eLeiding.label, max.label);
+  const bedienDeel = el('div', { className: 'cp-post__groep' }, bedien.label);
+  const instellingen = el('div', { className: 'cp-post__instellingen' },
+    el('label', { className: 'cp-post__veld' }, el('span', { textContent: 'Naam van de post' }), naam),
+    straal.label, pauze.label, pauzeDeel, verplicht.label, waarschuwing, opLocatie.label, bedienDeel, opslaan);
+  const ververs = () => {
+    instellingen.hidden = !isPost.input.checked;
+    pauzeDeel.hidden = !pauze.input.checked;
+    bedienDeel.hidden = !opLocatie.input.checked;
+    waarschuwing.hidden = !(verplicht.input.checked && !sQr.input.checked && !sLeiding.input.checked);
+  };
+  // Q6 beveiliging 3: verplicht aanzetten zet QR en postleiding aan (daarna weer uit te zetten).
+  verplicht.input.addEventListener('change', () => { if (verplicht.input.checked) { sQr.input.checked = true; sLeiding.input.checked = true; } });
+  for (const s of [pauze, verplicht, opLocatie, sQr, sLeiding]) s.input.addEventListener('change', ververs);
+  const num = (i) => (i.value.trim() === '' ? null : Number(i.value));
+  const bewaar = async (post) => {
+    const body = { post };
+    if (post) body.instellingen = { naam: naam.value, straalM: num(straal.input) ?? 30, pauze: pauze.input.checked,
+      start: { gps: sGps.input.checked, qr: sQr.input.checked, leiding: sLeiding.input.checked },
+      einde: { weglopen: eWeg.input.checked, leiding: eLeiding.input.checked }, maxMin: num(max.input),
+      verplicht: verplicht.input.checked, alleenOpLocatie: opLocatie.input.checked, bedienAfstandM: num(bedien.input) ?? 100 };
+    const r = await api(`/api/checkpoints/${cp.id}/post`, { method: 'PUT', body });
+    if (!r) { if (!post) isPost.input.checked = true; ververs(); return; }
+    say(post ? (r.waarschuwing ? `Post opgeslagen. ${r.waarschuwing}` : 'Post opgeslagen') : 'Dit checkpoint is geen post meer', !!r.waarschuwing);
+    await reload();
+  };
+  isPost.input.addEventListener('change', () => { ververs(); if (!isPost.input.checked && cp.post) bewaar(false); });
+  opslaan.addEventListener('click', () => bewaar(true));
+  ververs();
+  return el('div', { className: 'cp-post' }, isPost.label, instellingen, qr);
 }
 
 // Na ronde 3: algemeen, anoniem beeld van de GPS-nauwkeurigheid over de laatste 3 afgeronde hikes.

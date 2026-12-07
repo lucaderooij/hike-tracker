@@ -160,6 +160,9 @@ export function hikesRouter(deps) {
     const { url, geldigTot } = scans.wisselUrl(host(req), req.params.id);
     return { svg: await qrSvg(url), geldigTot };
   }));
+  r.get('/:id/qr/post/:cp.svg', handleAsync(async (req, res) => {
+    res.type('image/svg+xml').send(await qrSvg(scans.postCodeUrl(host(req), req.params.id, req.params.cp)));
+  }));
   r.get('/:id/qr/:soort.svg', handleAsync(async (req, res) => {
     res.type('image/svg+xml').send(await qrSvg(scans.codeUrl(host(req), req.params.id, req.params.soort)));
   }));

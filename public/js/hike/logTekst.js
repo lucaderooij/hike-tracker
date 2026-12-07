@@ -30,6 +30,7 @@ export function describeAction(entry, teamName) {
     case 'checkpoint.add': return 'Checkpoint toegevoegd';
     case 'checkpoint.move': return 'Checkpoint verplaatst';
     case 'checkpoint.delete': return `Checkpoint ${d.seq != null ? `${d.seq + 1} ` : ''}verwijderd`;
+    case 'checkpoint.post': return `Checkpoint ${(d.seq ?? 0) + 1} ${d.post ? `is een post${d.instellingen?.naam ? `: ${d.instellingen.naam}` : ''}` : 'is geen post meer'}`;
     case 'checkpoint.technique': return `Routetechniek bij checkpoint ${(d.seq ?? 0) + 1} ${d.label ? `gezet: ${d.label}` : 'weggehaald'}`;
     case 'team.create': return `Team ${d.name ?? ''} aangemaakt`;
     case 'team.bulk': return `${patrouilles(d.aantal)} toegevoegd${d.vanNummer != null ? ` vanaf nummer ${d.vanNummer}` : ''}`;

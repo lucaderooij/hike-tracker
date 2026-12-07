@@ -44,6 +44,21 @@ body.bh { background: var(--grond); color: var(--inkt); font-family: var(--font-
 .cp-popup__techniek { display: grid; gap: 6px; margin-top: 6px; }
 .cp-popup__techniekveld { display: grid; gap: 6px; }
 .cp-popup__techniekveld[hidden] { display: none; }
+/* Ronde 6 Taak 3: post in de pop-up en op de kaart. */
+.cp-post { display: grid; gap: 6px; margin-top: 6px; border-top: 1px solid var(--lijn); padding-top: 6px; }
+.cp-post__instellingen, .cp-post__groep { display: grid; gap: 4px; }
+.cp-post__groep { padding-left: 12px; border-left: 3px solid var(--lijn); }
+.cp-post [hidden] { display: none; }
+.cp-post__veld { display: grid; gap: 4px; }
+.cp-post__veld .ht-invoer { min-height: var(--raak); }
+.cp-post__waarschuwing { margin: 0; padding: 8px; border-radius: var(--radius-m); background: var(--vlak-diep); color: var(--inkt); font-weight: 700; }
+.cp-post .ht-schakel, .cp-post .ht-btn { min-height: var(--raak); }
+.cp-post a.ht-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.leaflet-popup-content:has(.cp-post) { max-height: 60vh; overflow-y: auto; }
+.cp-marker { position: relative; }
+.cp-marker__post { position: absolute; right: -14px; top: -14px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--vlak); color: var(--den); box-shadow: 0 0 0 2px var(--den); font-style: normal; }
+.cp-marker__post svg { width: 16px; height: 16px; }
 .cp-techniek { font-family: var(--font-tekst); font-weight: 700; }
 /* Ronde 5 Taak 5: risico per checkpoint (lijst onder de kaart); de ring op de marker komt uit het design system. */
 .bh-risico { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }

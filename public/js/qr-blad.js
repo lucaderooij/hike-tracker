@@ -38,7 +38,10 @@ function bouwPaginas() {
 
 const hikeId = Number(new URLSearchParams(location.search).get('hike'));
 // Ronde 5 Taak 3 (I2, P1–P4): met ?soort=… toont het blad de start- en finishcode van de hike in plaats van de patrouillecodes.
-const startFinish = new URLSearchParams(location.search).has('soort');
+const soortParam = new URLSearchParams(location.search).get('soort');
+// Ronde 6 Taak 3 (Q3): met ?soort=post één blad per post.
+const postBlad = soortParam === 'post';
+const startFinish = soortParam != null && !postBlad;
 const UITLEG = {
   start: { titel: 'Start', uitleg: 'Scan deze code bij de start. Dan start jullie klok.' },
   finish: { titel: 'Finish', uitleg: 'Scan deze code bij de finish. Dan stopt jullie klok.' },
@@ -91,6 +94,31 @@ async function toonStartFinish(d) {
   $('qb-print').disabled = false;
 }
 
+async function toonPosten(d) {
+  document.title = `Posten - ${d.hike.name}`;
+  $('qb-titel').textContent = `Posten: ${d.hike.name}`;
+  $('qb-per').closest('label').style.display = 'none';
+  const posten = (d.checkpoints ?? []).filter((c) => c.post);
+  if (!posten.length) { status('Deze hike heeft nog geen posten. Zet in beheer bij een checkpoint "Dit is een post" aan.'); return; }
+  const taken = posten.map((c) => {
+    const titel = c.postInstellingen?.naam ? `Post: ${c.postInstellingen.naam}` : `Post bij checkpoint ${c.seq + 1}`;
+    const qr = Object.assign(document.createElement('div'), { className: 'qb-sf__qr' });
+    const vak = Object.assign(document.createElement('section'), { className: 'qb-sf__vak' });
+    vak.append(Object.assign(document.createElement('h2'), { className: 'qb-sf__titel', textContent: titel }), qr,
+      Object.assign(document.createElement('p'), { className: 'qb-sf__uitleg', textContent: 'Scan deze code als jullie bij de post zijn.' }));
+    const blad = Object.assign(document.createElement('div'), { className: 'qb-sf qb-post' });
+    blad.dataset.aantal = '1';
+    blad.append(vak);
+    return { blad, taak: laadSvg(`/api/hikes/${hikeId}/qr/post/${c.id}.svg`, `QR-code ${titel}`, qr) };
+  });
+  $('qb-blad').replaceChildren(...taken.map((t) => t.blad));
+  status('QR-codes laden…');
+  const ok = (await Promise.all(taken.map((t) => t.taak))).every(Boolean);
+  status(ok ? `${posten.length} ${posten.length === 1 ? 'post' : 'posten'} · één blad per post. Klaar om af te drukken.`
+    : 'Niet alle codes zijn geladen. Laad de pagina opnieuw voordat je afdrukt.');
+  $('qb-print').disabled = false;
+}
+
 async function laadQr(team, plek) {
   try {
     return await laadSvg(`/api/teams/${team.id}/qr.svg`, `QR-code voor ${team.name}`, plek);
@@ -105,6 +133,7 @@ async function start() {
     status(e.status === 401 || e.status === 403 ? 'Dit blad is alleen voor leiding. Log in als leiding.' : `Laden mislukt: ${e.message}`);
     return;
   }
+  if (postBlad) { await toonPosten(d); return; }
   if (startFinish) { await toonStartFinish(d); return; }
   const wedstrijd = d.hike.settings?.wedstrijd === true;
   document.title = `QR-codes - ${d.hike.name}`;
