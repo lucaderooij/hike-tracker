@@ -212,7 +212,7 @@ test('stoppen door leiding tijdens een postpauze → pauze netjes dicht, geen fo
   assert.equal(s.svc.status(s.teamId), null);
 });
 
-test('finish door GPS tijdens een postpauze (sync na de klokwijziging) → af klok', () => {
+test('stop-event tijdens een postpauze (sync na de klokwijziging) → af klok, één keer', () => {
   const s = setup();
   s.at(5); s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr');
   s.repo.insertClockEvent({ teamId: s.teamId, type: 'stop', at: T0 + 6 * M, by: 'auto' });
@@ -460,4 +460,37 @@ test('R7: late QR ver weg bij een verplichte post → wachtende checkpoints tell
   fixOp(s, noord(400), T0 + 10 * M - 30_000);
   s.at(10); assert.equal(s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr').gepauzeerd, false);
   assert.equal(st(), 'hit');
+});
+
+// ---- Uitspraak R7 deel 3: GPS-finish tijdens een postpauze ----
+
+function metFinish(s) {
+  const F = { lat: 52.295, lon: 4.975 };
+  s.repo.setRoute(s.hikeId, [[52.28, 4.96], [POST.lat, POST.lon], [52.29, 4.97], [F.lat, F.lon]], 2000);
+  s.repo.insertHit({ teamId: s.teamId, checkpointSeq: 2, at: T0 + 15 * M });
+  const tracking = createTracking({ repo: s.repo, realtime: { emitClock: () => {}, emitLocation: () => {}, emitProgress: () => {},
+    emitPostPauze: (h, t, p) => s.pp.push(p) }, now: () => s.clock.t, postPauze: s.svc });
+  return (min) => { s.at(min); return tracking.ingest({ role: 'team', teamId: s.teamId }, [{ ...F, accuracy: 5, ts: s.clock.t }]); };
+}
+
+test('GPS-finish tijdens een postpauze → klok gefinisht, pauze netjes dicht, geen late waarschuwing', () => {
+  const s = setup({ inst: { maxMin: 30, einde: { weglopen: false } } });
+  s.at(5); s.svc.start(s.teamId, s.cp.id, { reden: 'qr' }, 'qr');
+  const finish = metFinish(s);
+  const r = finish(20);
+  assert.equal(r.clock.status, 'finished');
+  assert.equal(laatste(s).type, 'stop'); assert.equal(laatste(s).at, T0 + 20 * M);
+  assert.deepEqual(s.bezoeken(), ['aan:qr', 'af:klok']);
+  assert.equal(s.pp.at(-1).status, 'uit'); assert.equal(s.pp.at(-1).reden, 'klok');
+  const n = s.pp.length, ev = s.events().length;
+  for (const m of [33, 36, 40]) { s.at(m); s.tick(); }
+  assert.equal(s.pp.length, n, 'geen waarschuwing of einde na de finish'); assert.equal(s.events().length, ev);
+  assert.equal(clockState(s.events(), s.clock.t).pausedMs, 15 * M, 'pauze 5→20 telt niet als looptijd');
+});
+
+test('GPS bij de finish tijdens een handmatige pauze van leiding → geen automatische finish', () => {
+  const s = setup();
+  s.at(5); s.timing.teamClock(s.teamId, 'pause', 'Anna');
+  const r = metFinish(s)(20);
+  assert.equal(r.clock.status, 'paused'); assert.equal(laatste(s).by, 'Anna');
 });

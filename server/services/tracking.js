@@ -10,6 +10,7 @@ import { DEFAULT_SETTINGS } from '../db/repo.js';
 import { routeIndex, distToRouteM, matchDetail } from '../geo/route.js';
 import { extraStraal, matchTolVoor } from '../logic/adaptief.js';
 import { effectieveInstellingen } from '../config.js';
+import { postPauzeUitKlok } from './postPauze.js';
 import { RISICO_EXTRA_M as EXTRA_HOOG_M } from '../logic/risico.js'; // eigen naam: de simulatievariant 'risico' importeert RISICO_EXTRA_M ook
 
 export const MAX_FIXES = 500;
@@ -314,7 +315,10 @@ export function createTracking({ repo, realtime, now = Date.now, walkGraph = nul
           const d0 = haversineM(lastIn, start), d1 = haversineM(curr, start);
           const frac = Math.min(1, Math.max(0, (startR - d0) / (d1 - d0)));
           record('start', Math.round(lastIn.ts + (curr.ts - lastIn.ts) * frac));
-        } else if (status === 'running' && finishArmed && good && inFinish(curr)) {
+        // Uitspraak R7 deel 3: ook finishen tijdens een open POSTpauze (by 'post:<id>'); de stop sluit de pauze, sync zet het
+        // bezoek op af 'klok'. Een handmatige pauze van leiding finisht niet automatisch.
+        } else if ((status === 'running' || (status === 'paused' && postPauzeUitKlok(events, curr.ts)))
+          && finishArmed && good && inFinish(curr)) {
           const lastCp = cpBySeq.get(lastHit);
           const enough = cps.length
             ? lastCp != null && (lastCp.routeDistanceM ?? 0) >= half
