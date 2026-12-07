@@ -139,7 +139,7 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
 
 **DoD:**
 - [x] De drempel is per hike instelbaar (50–99 %), standaard 90 %. _(SETTING_RULES `voorstelDrempel`, route `PUT …/voorstellen/drempel`, standaard 90)_
-- [ ] Tests groen; browsercontrole gedaan; commit gepusht.
+- [x] Tests groen; browsercontrole gedaan; commit gepusht. _(788/788; 375 px: keuzelijst 50 px, telling 2→3→5; `bf9d317` gepusht; review goedgekeurd.)_
 
 ### Task 2b: Rustige teller "Nog te versturen" op het patrouillescherm (J17, Q11)
 **Files:**
@@ -374,7 +374,7 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
 - [ ] DoD afgevinkt; commit `docs: validatie posten` en push.
 
 ### Task 10: Wegennet vervolg — voorregistratie (J14)
-- [ ] Leg vóór de eerste run in `docs/DECISIONS.md` vast:
+- [x] Leg vóór de eerste run in `docs/DECISIONS.md` vast:
   - **Varianten** (elke variant krijgt exact dezelfde fixes):
     - `uit`;
     - `uit ∪ m2 live60` (de vorige ronde, als controle);
@@ -390,7 +390,7 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
     - "bouwen als voorstel": W1 of W2 haalt alle zes op alle sets en de gevoeligheid ± 25 %;
     - "bouwen als steun voor m1": W3 heeft 0 foute voorstellen op alle sets en minder gemist dan `c+ m1`;
     - anders: niet bouwen, en wachten op echte proefloopdata.
-- [ ] Commit `docs(decisions): wegennet vervolg — vooraf vastgelegd` en push. Dit gebeurt **vóór** elke run.
+- [x] Commit `docs(decisions): wegennet vervolg — vooraf vastgelegd` en push. Dit gebeurt **vóór** elke run. _(rij "Ronde 6 Taak 10" in DECISIONS, vóór de eerste run.)_
 
 ### Task 11: Route op het wegennet leggen (onderzoeksmodule)
 **Files:**
