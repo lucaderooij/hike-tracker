@@ -161,6 +161,10 @@ Docker Desktop draait in WSL2: controleer dat WSL genoeg geheugen mag gebruiken 
 staat in `%UserProfile%\.wslconfig` onder `[wsl2]` als `memory=`; houd minstens 3 GB aan; de import piekt op ± 1,1 GB bovenop de draaiende app) en dat de schijf van WSL/Docker
 (`docker system df`) ± 5 GB vrije ruimte heeft vóór het bijwerken.
 
+**Risicocheckpoints na de import:** de risicoklasse wordt berekend bij het activeren van een hike, alleen voor checkpoints die nog geen
+klasse hebben. In een groot bos (gemeten rond Ginkelse heide, 40 checkpoints) duurt dat op de laptop ± 1,6–1,8 s, in Docker misschien iets
+langer. Activeren kan dus een paar seconden duren. Ronde 5 heeft geen fase 3: het wegennet-afstrepen (Task 11) is vervallen.
+
 **Back-up en terugzetten**: de back-up uit hoofdstuk 4 neemt `osm.db` mee (± 1,1 GB extra, maakt het archief groter). Dat hoeft niet:
 de kaartdata is altijd opnieuw te maken (hij is afgeleid van Geofabrik en bevat geen hikegegevens). Na terugzetten van een back-up zonder `osm.db` toont Beheer "Geen lokale kaartdata": klik "Kaartdata bijwerken"
 (of doe de eerste import opnieuw). Tot dan werkt de app met Overpass.

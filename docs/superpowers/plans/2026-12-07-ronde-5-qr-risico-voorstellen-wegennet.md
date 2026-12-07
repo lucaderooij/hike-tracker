@@ -16,7 +16,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-02-hike-tracker-design.md` + `docs/onderzoek/2026-12-07-eindrapport-nauwkeurigheid.md` (N1–N10) + eisen I1–I16 + keuzes P1–P16 hieronder.
 
-**Status:** ✅ **Goedgekeurd door de gebruiker op 2026-12-07**, inclusief alle eisen I1–I16, alle keuzes P1–P16 en de meetlat. Nog niets gebouwd.
+**Status:** ✅ Goedgekeurd door de gebruiker op 2026-12-07. **Uitgevoerd 2026-12-07:** Task 1–8 en 10 af en gepusht, Task 11 vervallen, Task 12 (overdracht) af; Task 9 (uitrol fase 1 en 2) wacht op een go. Eindreview + fixgolf gedaan.
 Uitvoering na goedkeuring: subagent-driven, in een nieuwe sessie (startprompt: `docs/superpowers/plans/2026-12-07-startprompt-ronde-5.md`).
 Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-shell-v53` (productie `ht-shell-v46`).
 
@@ -374,7 +374,7 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
 - [x] `test/scan.page.test.js` groen; `npm test` volledig groen. *(8/8; npm test 720/720)*
 - [x] Alle scenario's uit Stap 7 doorlopen en in VALIDATION genoteerd, zonder echte data. *(VALIDATION "Ronde 5 — Task 3")*
 - [x] De waarschuwing bij één code staat er letterlijk; routecontrole komt nergens voor. *(test in scan.page.test.js)*
-- [ ] `sw.js` verhoogd; DoD afgevinkt; commit gepusht. *(sw v55, DoD afgevinkt; push door de controller na review)*
+- [x] `sw.js` verhoogd; DoD afgevinkt; commit gepusht. *(sw v55, DoD afgevinkt; push door de controller na review)*
 
 ### Task 4: Landgebruik in de kaartdata (I8, P7)
 **Files:**
@@ -408,7 +408,7 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
   - draai `node server/osm-import.js <pbf> <poly>` (poly van Geofabrik) naar een `DATA_DIR` in de scratchpad, en meet grootte, duur en piekgeheugen voor en na de uitbreiding.
   - **Grens:** de `osm.db` groeit hoogstens 600 MB en de import duurt hoogstens 2× zo lang. Haalt de import dat niet, dan eerst vlakken kleiner dan 200 m² weglaten (behalve hoogbouw) en de ring vereenvoudigen tot 2 m. Leg dat vast in DECISIONS en meet opnieuw. *(zonder vereenvoudiging 1648 MB → vereenvoudiging toegepast: 1124 MB (+355 MB), 207 s (was 181 s); VALIDATION)*
 - [x] **Stap 4:** DEPLOY: de nieuwe grootte, de duur, de benodigde vrije schijfruimte, en dat "Kaartdata bijwerken" de tabel vult. DECISIONS (P7, de soorten, de grens). Commit `feat(kaart): bos, heide en gebouwen in osm.db` en push. *(DEPLOY en DECISIONS bijgewerkt; commit gemaakt)*
-  - [ ] commit gepusht (push door de controller na review)
+  - [x] commit gepusht (push door de controller na review)
 
 **Definition of Done:**
 - [x] De tests groen; `npm test` volledig groen; `maak-fixtures.js` gebruikt `server/geo/landgebruik.js`, en de fixtures veranderen niet (`git status` schoon na het opnieuw draaien voor één gebied). *(abcoude: oude en nieuwe code byte-gelijk; fixture teruggezet, `git status` schoon)*
@@ -481,7 +481,7 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
 - [x] De gelijkheidstest met het prototype is groen op alle bankgebieden; `npm test` volledig groen; de migratie is additief. (739/739; twee `addColumn`)
 - [x] Beheer is gecontroleerd op 375 px, zonder de tip "zet hier een post".
 - [x] De Speeltuin-klassen zijn gelijk aan ronde 4 (aantallen in VALIDATION).
-- [ ] Het eindrapport is bijgewerkt (I9); `sw.js` verhoogd; DoD afgevinkt; commit gepusht. (rapport, v56 en DoD: ja; push door de controller na review)
+- [x] Het eindrapport is bijgewerkt (I9); `sw.js` verhoogd; DoD afgevinkt; commit gepusht. (rapport, v56 en DoD: ja; push door de controller na review)
 
 ### Task 6: Voorstellen na de hike — server (I10, P9–P11)
 **Files:**
@@ -551,7 +551,7 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
 **Definition of Done:**
 - [x] De gelijkheidstest met het prototype is groen; alle tests groen; `npm test` volledig groen; de migratie is additief. (280 wandelingen; 755/755; `addColumn` + `CREATE TABLE IF NOT EXISTS`, migratietest)
 - [x] Een afgeronde hike blijft verder alleen-lezen: alleen de voorstel-routes mogen erin schrijven (getest). (test "afgeronde hike blijft alleen-lezen" + bestaande `archive.readonly.test.js` groen)
-- [ ] DoD afgevinkt; commit gepusht. (DoD: ja; push door de controller na review)
+- [x] DoD afgevinkt; commit gepusht. (DoD: ja; push door de controller na review)
 
 ### Task 7: Controle — voorstellen en risicostraal op de bank en echte hikes (I12, I13, meetlat)
 **Files:**
@@ -587,13 +587,13 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
 - [x] **Stap 5: Rapport** met de zes criteria per variant, totaal en per omgeving, de uitkomst van gelopen checkpoints, en de rekentijd geschat voor 4 uur en 150 patrouilles. Daarbij deze conclusies:
   - **Haalt `risico+ m1` criterium 2 of 6 niet**, dan zet DECISIONS de standaard van `risicoStraal` op **uit** (Task 5 wordt in deze taak aangepast: `DEFAULT_SETTINGS` en de teksten), en meldt de overdracht dat;
   - **haalt `c+ m1` criterium 5 niet**, dan stopt het plan voor fase 2 (een stopgeval: vraag het de gebruiker). — *`docs/onderzoek/2026-12-07-voorstellen-controle.md`: (a) gehaald → `risicoStraal` blijft aan; (b) gehaald → door.*
-- [ ] **Stap 6:** commit `docs(onderzoek): controle voorstellen en risicostraal` en push. (push door de controller na review)
+- [x] **Stap 6:** commit `docs(onderzoek): controle voorstellen en risicostraal` en push. (push door de controller na review)
 
 **Definition of Done:**
 - [x] De cijfers komen uit de volle run (bron en commando in het rapport), en `uit` en `c+ m1` zijn gelijk aan ronde 4. — *rapport, "Hoe gemeten".*
 - [x] Alle zes criteria zijn per variant beoordeeld; de conclusie volgt de vooraf vastgelegde regels. — *rapport Vraag 1; DECISIONS-rij "Ronde 5 Taak 7 — uitkomst".*
 - [x] De replay staat in het rapport met alleen aantallen; er staat geen echte data in git. — *rapport Vraag 3; ruwe uitvoer alleen in de scratchpad.*
-- [ ] DoD afgevinkt; commit gepusht. (push door de controller na review)
+- [x] DoD afgevinkt; commit gepusht. (push door de controller na review)
 
 ### Task 8: Voorstellen — scherm, "wacht op controle" en het teken bij algoritme-afstrepen (I11, I16, P10, P12)
 **Files:**
@@ -648,7 +648,7 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
 - [x] Tests groen; `npm test` volledig groen; alle scenario's uit Stap 5 doorlopen en in VALIDATION genoteerd.
 - [x] Een oude afgeronde hike toont geen banner en geen sectie met voorstellen (alleen "geen voorstellen voor deze hike").
 - [x] `sw.js` verhoogd; DoD afgevinkt.
-- [ ] commit gepusht (push door de controller na review)
+- [x] commit gepusht (push door de controller na review)
 
 ### Task 9: Uitrol fase 1 en 2 met de kaartimport — alleen na go (I8)
 **Files:**
@@ -715,15 +715,17 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
   Draai de tests → FAIL. Bouw `gatRegel`. Draai de tests → groen.
 - [x] **Stap 3:** draai de GPX-proef, de gevoeligheid en de varianten op de achtergrond, met `--werkers 4`. Meet ook de rekentijd per fix (live) en per hike (achteraf).
 - [x] **Stap 4: Rapport** met per beslisregel ✔ of ✘ en de cijfers. Bij "bouwen": de parameters, de gat-regel en de terugval (geen wegennet, privéterrein, pad 6) zoals Task 11 ze bouwt. Bij "niet bouwen": waarom, en wat er nodig zou zijn (bijvoorbeeld echte proefloopdata).
-- [ ] **Stap 5:** commit `docs(onderzoek): wegennet — beslismoment` en push. **Slaagt geen van beide regels, dan vervalt Task 11.** Ga dan naar Task 12 en meld het in de overdracht. (commit gemaakt; push door de controller na review. Uitkomst: geen van beide → Task 11 vervalt.)
+- [x] **Stap 5:** commit `docs(onderzoek): wegennet — beslismoment` en push. **Slaagt geen van beide regels, dan vervalt Task 11.** Ga dan naar Task 12 en meld het in de overdracht. (commit gemaakt; push door de controller na review. Uitkomst: geen van beide → Task 11 vervalt.)
 
 **Definition of Done:**
 - [x] De beslisregels stonden vóór de run in DECISIONS (de commit-tijd is ouder dan de run).
 - [x] De cijfers komen uit de volle runs, met bronnen en commando's in het rapport; de gat-regel is getest.
 - [x] Het rapport geeft een eenduidige uitkomst per beslisregel; DoD afgevinkt.
-- [ ] Commit gepusht (push door de controller na review).
+- [x] Commit gepusht (push door de controller na review).
 
 ### Task 11: Wegennet-afstrepen bouwen — alleen als Task 10 "bouwen" zegt (I15, I16, P12)
+
+> **Vervallen (2026-12-07):** geen beslisregel van Task 10 slaagde (zie `docs/onderzoek/2026-12-07-wegennet-beslismoment.md`). Er is niets gebouwd; de stappen hieronder blijven open als archief.
 **Files:**
 - Create:
   - `server/logic/wegennet.js`: incrementele Viterbi met 60 s vertraging, overgenomen uit `hmm-afstrepen.js`, plus `gatRegel`;
@@ -779,18 +781,18 @@ Uitgangspunt: commit `a7b088e`, `npm test` 690/690, service worker lokaal `ht-sh
 **Files:**
 - Modify: `docs/HANDOVER.md`, `CLAUDE.md` (Stand en bronnen), `docs/DEPLOY.md`, dit plan (status)
 
-- [ ] **Stap 1:** zet in HANDOVER en CLAUDE.md:
+- [x] **Stap 1:** zet in HANDOVER en CLAUDE.md:
   - wat af is;
   - wat in productie staat (Task 1 en 9: ja of nee);
   - de uitkomst van het beslismoment;
   - de lokale en productieversie van `sw.js`;
   - de openstaande punten uit "Buiten dit plan".
-- [ ] **Stap 2:** heeft Task 11 iets gebouwd, dan wacht de uitrol van fase 3 op een uitdrukkelijke go. Daarbij een back-up, `printenv`, `/api/health` en de cacheversie in `/sw.js`, en de instelling `wegennet` staat uit bij bestaande hikes.
-- [ ] **Stap 3:** commit `docs: overdracht na ronde 5` en push.
+- [x] **Stap 2:** heeft Task 11 iets gebouwd, dan wacht de uitrol van fase 3 op een uitdrukkelijke go. Daarbij een back-up, `printenv`, `/api/health` en de cacheversie in `/sw.js`, en de instelling `wegennet` staat uit bij bestaande hikes. *(n.v.t.: Task 11 vervallen, geen fase 3)*
+- [x] **Stap 3:** commit `docs: overdracht na ronde 5` en push.
 
 **Definition of Done:**
-- [ ] HANDOVER en CLAUDE.md kloppen met `git log` en productie; de uitrol van fase 3 is gedaan na een geciteerde go, of staat als open punt genoteerd.
-- [ ] De eindreview (subagent-driven) is klaar en de fixgolf is verwerkt.
+- [x] HANDOVER en CLAUDE.md kloppen met `git log` en productie; de uitrol van fase 3 is gedaan na een geciteerde go, of staat als open punt genoteerd.
+- [x] De eindreview (subagent-driven) is klaar en de fixgolf is verwerkt. *(eindreview 485ff67..0c9ca68 "with fixes"; fixgolf `0c8621d`, herreview goedgekeurd)*
 
 ## Buiten dit plan (later, geen taak)
 - **`gpsAdaptief`** (K8, N3): aanzetten, weghalen of laten, na echte data uit fase 2 en eventueel fase 3.

@@ -1,6 +1,66 @@
 # Overdracht — Hike Tracker
 
-Datum: 2026-12-07 (ronde 5 gepland en goedgekeurd; ronde 4 gebouwd; 2026-12-06 ronde 4 gepland; 2026-12-05 ronde 3; eerder ronde 2 op dezelfde dag, 2026-12-04 uitbreidingen na eerste hike, 2026-12-03 Bospad, 2026-12-02 bouwplan) · Fase: **ronde 5 in development** (ronde 4 af en uitgerold op 2026-12-07 als ronde 5 Task 1)
+Datum: 2026-12-07 (ronde 5 gebouwd; ronde 4 uitgerold; 2026-12-06 ronde 4 gepland; 2026-12-05 ronde 3; eerder ronde 2 op dezelfde dag, 2026-12-04 uitbreidingen na eerste hike, 2026-12-03 Bospad, 2026-12-02 bouwplan) · Fase: **ronde 5 af in development; uitrol (Task 9) wacht op een go** (ronde 4 staat in productie sinds 2026-12-07)
+
+## Ronde 5 (2026-12-07, autonoom, subagent-driven) — gebouwd, nog niet uitgerold
+Plan: `docs/superpowers/plans/2026-12-07-ronde-5-qr-risico-voorstellen-wegennet.md` (taken 1–12; eisen I1–I16; keuzes P1–P16; meetlat).
+Elke taak: implementer (opus/low) → review (opus/high) → fixrondes → één commit, gepusht. Daarna eindreview over 485ff67..0c9ca68 en één fixgolf.
+
+| Taak | Status |
+|---|---|
+| 1 Uitrol ronde 4 | ✅ na go, productie draait `a7b088e` (`ht-shell-v53`); zie "Ronde 4" hieronder |
+| 2–3 QR bij start en finish | ✅ server, scanpagina `/scan.html`, QR-sectie in beheer (standaard uit), QR-blad, finish-code voor leiding en patrouille; "scan wint" over een GPS-start (≤ 15 min, nog geen hits) |
+| 4 Landgebruik in de kaartdata | ✅ tabel `vlak` in `osm.db` (bos, heide, water, bebouwing, hoogbouw); import heel NL lokaal: 1124 MB (+355 MB), 207 s, piek 1057 MB |
+| 5 Risicocheckpoints | ✅ hoog/midden-markering in beheer, +10 m straal bij "hoog" (`risicoStraal`, standaard aan); zonder `vlak` → "Risico onbekend", verder alles als voorheen |
+| 6 Voorstellen na de hike (server) | ✅ m1 (Kalman), tabellen `voorstellen`, `voorstel_run`, `voorstel_zonder`, kolom `hits.bron`; oude afgeronde hikes → `overgeslagen` |
+| 7 Controle voorstellen + risicostraal | ✅ rapport `docs/onderzoek/2026-12-07-voorstellen-controle.md`: `c+ m1` en `risico+ m1` halen alle zes criteria; `risicoStraal` blijft aan; `cK+ m1` (knop "Alles ≥ 90 %") faalt criterium 6 → zie advies hieronder |
+| 8 Voorstellen — scherm | ✅ hikepagina: "wacht op controle", Akkoord/Afwijzen/Terugdraaien, label "na controle" (`bronLabel`), CSV-kolom `Controle` |
+| 9 Uitrol fase 1 en 2 met kaartimport | ⏸ **wacht op een go** |
+| 10 Wegennet — beslismoment | ✅ rapport `docs/onderzoek/2026-12-07-wegennet-beslismoment.md`: **geen beslisregel geslaagd** |
+| 11 Wegennet bouwen | ✖ **vervallen** (gevolg van Task 10) |
+| 12 Overdracht | ✅ dit document |
+
+- **Stand:** `npm test` 784/784 bij de fixgolf `0c8621d`. Service worker lokaal `ht-shell-v59`, productie `ht-shell-v53`.
+- **Eindreview:** "with fixes", 0 kritiek, 1 belangrijk: een akkoord op een voorstel met een vroeg passeermoment haalde live gehaalde checkpoints
+  weg. Opgelost in de fixgolf: de volgorde in `statusesFrom` wordt nu ook naar onderen begrensd door live hits. Ook opgelost:
+  - "scan wint" na een pauze;
+  - geen nieuwe piep bij een herhaalde te vroege scan;
+  - een tekst bij oude hikes zonder voorstellen;
+  - een herlaadfout na snel beslissen;
+  - de vrije-ruimtecheck van de kaartimport (5 GB);
+  - het WSL-geheugenadvies (3 GB).
+- **Beslismoment wegennet (Task 10), uitkomst:**
+  - "Bouwen live" ✘. Op de volle bank haalt het alle criteria, maar het faalt op de GPX-proef (a), criterium 6; op de GPX-proef (b),
+    criterium 2; en bij ± 25 % gevoeligheid (`SIGMA_M`, `BETA_M`, `P_OFF`).
+  - "Bouwen als voorstelmethode" ✘: 6/7/17 foute voorstellen (bank/a/b), terwijl er 0 mogen zijn.
+  - De app blijft dus bij live afstrepen + voorstellen m1. In het rapport onder "Advies" staat wat nodig is om de vraag opnieuw te stellen
+    (echte proefloopdata, een HMM die bij een verschoven route niet meer vals afstreept, een nieuwe vooraf vastgelegde regel).
+  - Let op: de bank heeft geen tijdgaten in de fixes. De gat-regel is daar dus nooit echt getoetst.
+- **Advies uit Task 7:** de knop "Alles met kans ≥ 90 %" (`cK+ m1`, P10/N1, jouw besluit) blijft. Op de bank faalt hij criterium 6
+  ("afgekeurd terwijl gelopen" 5,94 % op tijd; op volgnummer 4,11 %, interval bevat 0). Controleer de voorstellen liever per stuk als je twijfelt.
+
+**Uitrol fase 1 en 2 (Task 9) — wacht op jouw go.** Stappen staan in het plan bij Task 9 en in `docs/DEPLOY.md`:
+1. back-up van de database **en** van `osm.db`;
+2. vrije schijfruimte ≥ 5 GB en WSL-geheugen ≥ 3 GB;
+3. image bouwen van de laatste commit op `main` (bevat de fixgolf; geen wegennetcode);
+4. `printenv HT_GPS_ADAPTIEF` leeg;
+5. in beheer "Kaartdata bijwerken" (nieuwe import met bos, heide en gebouwen);
+6. controle: `/api/health`, `/sw.js` → `ht-shell-v59`, oude uitslagen ongewijzigd en geen "wacht op controle" bij oude hikes, risico zichtbaar
+   bij een concept-hike, QR-sectie standaard uit.
+
+De risicoberekening bij het activeren duurt in een groot bos ± 1,6–1,8 s per 40 checkpoints (gemeten op de laptop); in Docker mogelijk iets langer.
+
+**Testen op echte telefoons (ronde 5; jij bepaalt wanneer):**
+- QR scannen met de gewone camera (iPhone, ook met de app op het beginscherm, en Android), als leiding en als uitgelogde patrouille;
+- "scan wint" bij een te vroege GPS-start;
+- finish-code op het scherm van leiding en patrouille;
+- een solo-proefloop op de Speeltuin-route, daarna een replay met voorstellen (alleen aantallen in rapporten).
+
+**Open punten (buiten het plan):**
+- `gpsAdaptief` (K8, N3): aanzetten, weghalen of laten, na echte data;
+- het opnieuw berekenen van voorstellen na een run met `fout` (nu meldt het scherm alleen de fout);
+- productie: hike 4 "Test 2" staat nog op actief.
+- Kleine punten die bewust open blijven staan in `docs/DECISIONS.md`.
 
 ## Ronde 4 (2026-12-06/07, autonoom, subagent-driven) — af en uitgerold (2026-12-07)
 Plan: `docs/superpowers/plans/2026-12-06-ronde-4-gps-nauwkeurigheid.md` (taken 1–13; eisen H1–H12; keuzes M1–M10; meetlat).
