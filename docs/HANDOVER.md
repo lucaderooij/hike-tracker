@@ -1,6 +1,55 @@
 # Overdracht — Hike Tracker
 
-Datum: 2026-12-07 (ronde 5 gebouwd en uitgerold; ronde 4 uitgerold; 2026-12-06 ronde 4 gepland; 2026-12-05 ronde 3; eerder ronde 2 op dezelfde dag, 2026-12-04 uitbreidingen na eerste hike, 2026-12-03 Bospad, 2026-12-02 bouwplan) · Fase: **ronde 5 uitgerold op 2026-12-07** (productie draait `7a7a1d2`, `ht-shell-v59`); **plan ronde 6 goedgekeurd, klaar voor development**
+Datum: 2026-12-08 (ronde 6 gebouwd en gereviewd, niet uitgerold; 2026-12-07 ronde 5 gebouwd en uitgerold; eerder: zie de secties hieronder) · Fase: **ronde 6 af en gepusht, uitrol wacht op go van de gebruiker** (productie draait nog `7a7a1d2`, `ht-shell-v59`; lokaal `ht-shell-v70`)
+
+## Ronde 6 (2026-12-07/08, autonoom, subagent-driven) — af en gepusht, **niet uitgerold**
+Plan: `docs/superpowers/plans/2026-12-07-ronde-6-posten-drempel-wegennet.md` (taken 1–13; eisen J1–J17; keuzes Q1–Q11; risico's B1–B6).
+Elke taak: implementer (opus/low) → review (opus/high) → fixrondes → één commit, gepusht. Daarna eindreview en één fixgolf (`6ad88b7`),
+e2e `posten` herhaald (`6789aa4`).
+
+| Taak | Status |
+|---|---|
+| 1 Uitrol ronde 5 | ✅ productie `7a7a1d2` (`ht-shell-v59`) |
+| 2 Instelbare drempel "Alles met kans ≥ X %" | ✅ |
+| 2b Rustige teller "Nog te versturen" | ✅ |
+| 3–8 Posten: datamodel/beheer, aanwezigheid, pauze, patrouillescherm, leiding (postscherm, log, uitslag), verplichte post | ✅ |
+| 9 Validatie posten | ✅ `docs/VALIDATION.md` → "Ronde 6 Taak 9" (en herhaling na de fixgolf) |
+| 10–11 Wegennet: voorregistratie en onderzoeksmodule | ✅ |
+| 12 Wegennet — beslismoment | ✅ rapport `docs/onderzoek/2026-12-08-wegennet-vervolg.md` |
+| 13 Overdracht | ✅ dit document; **uitrol wacht op go** |
+
+- **Stand:** `npm test` 957/957. Laatste codecommits `6ad88b7` (fixgolf) en `6789aa4` (validatie e2e); daarna alleen docs.
+- **Lokaal vs productie:** lokaal (`main`) service worker `ht-shell-v70`; productie draait nog `7a7a1d2` met `ht-shell-v59`. In ronde 6 is
+  niets uitgerold.
+- **Wegennet (Task 12):** regel (I) ✘ (W1/W2 geven foute voorstellen op elke set); regel (II) ✔: W3 (± risico) 0 foute voorstellen op alle
+  27 sets en minder gemist dan `c+ m1` alleen (A 1143 tegen 1286, B 102 tegen 105, C 1292 tegen 1337 checkpoints; op B en C dus maar
+  een klein verschil). "W3 als steun voor m1" is een **voorstel voor de volgende ronde, ter goedkeuring**; niets van het wegennet is gebouwd.
+- **Pauzeduur (Task 4):** het doel is niet gehaald; de standaard bleef Q2. Cijfers en opties staan in `docs/DECISIONS.md` (rijen Ronde 6 Taak 4).
+
+**Wacht op de gebruiker:**
+1. **Go voor de uitrol** van ronde 6 (zie "Startpunt" hieronder).
+2. **Keuze pauzeduur A / B / Q2** (advies: B). Omzetten = één regel `export const POST_OPTIE = …` in `server/logic/postAanwezig.js` (nu `'Q2'`).
+3. **Bevestiging R10:** het einde van een postpauze is nu "laatste fix niet zeker buiten straal+10 m" in plaats van "laatste fix binnen de
+   straal" (mediaan ± 5 s langer). Terugdraaien = één regel in `server/logic/postAanwezig.js`.
+4. **Goedkeuring voorstel W3** (wegennet als steun voor m1) voor de volgende ronde.
+
+**Geparkeerd voor de volgende ronde (uit de eindreview):**
+- skew-regel voor oude wachtrij-fixes (Q10-leeftijd);
+- log-koppeling van een verre QR-scan gaat op team + 5 s in plaats van op `checkpointId`;
+- beheer-pop-up op 375 px: 172 px breed in plaats van 195 px;
+- GPS-finish vraagt een fix ≤ 15 m van het route-einde; de zwakste telefoonklasse in bos haalt dat soms niet (in de e2e: 15,7 m) →
+  finish-QR of leiding als terugval (bestaand gedrag);
+- de waarschuwing "nog 2 min" komt bij de meeste patrouilles pas na vertrek;
+- B4: zet een verplichte post niet ± 20–30 m van een ander checkpoint (een gewone hit telt dan als bezoek);
+- flaky timingtest `test/mapmatch.test.js`;
+- kaart-zoomknoppen 44 × 44 px (onder 48 px).
+
+**Startpunt volgende sessie — uitrol na go** (volgens `docs/DEPLOY.md`):
+- back-up van het volume `hike-data` (database én `osm.db`) en een `docker cp`-kopie van de database;
+- image bouwen van de laatste commit op `main` vanuit een aparte worktree (zonder `references/`), `docker compose up -d`;
+- `printenv` in de container: `HT_GPS_ADAPTIEF` niet gezet;
+- `/api/health` ok (lokaal en via de Funnel); `/sw.js` toont `ht-shell-v70`;
+- op een kopie van de database: aantallen vóór = na, migraties gelukt, en **bestaande checkpoints zijn geen post**.
 
 ## Ronde 5 (2026-12-07, autonoom, subagent-driven) — af en uitgerold (2026-12-07)
 Plan: `docs/superpowers/plans/2026-12-07-ronde-5-qr-risico-voorstellen-wegennet.md` (taken 1–12; eisen I1–I16; keuzes P1–P16; meetlat).

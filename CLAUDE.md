@@ -9,12 +9,13 @@ worden per patrouille afgestreept, patrouilletijden worden gemeten en hikes gear
 `ht-shell-v53`). Adaptief afstrepen (`gpsAdaptief`) is alleen actief en zichtbaar met `HT_GPS_ADAPTIEF=1` (nooit in productie).
 **Ronde 5 (QR, risicocheckpoints, voorstellen na de hike, wegennet; I1–I16, P1–P16) is af en uitgerold op 2026-12-07** (Task 9:
 productie draait commit `7a7a1d2`, `ht-shell-v59`, kaart met `vlak`). Beslismoment wegennet (Task 10): geen regel geslaagd → Task 11 vervallen.
-**Ronde 6** (posten met automatisch pauzeren, instelbare drempel, wegennet vervolg; J1–J17, Q1–Q11) is **goedgekeurd op 2026-12-07, nog niet gebouwd**.
-Start met `docs/superpowers/plans/2026-12-07-startprompt-ronde-6.md` (vanaf Task 2).
+**Ronde 6** (posten met automatisch pauzeren, instelbare drempel, wegennet vervolg; J1–J17, Q1–Q11) is **gebouwd en gereviewd op 2026-12-08,
+nog niet uitgerold** (productie draait nog `7a7a1d2`, `ht-shell-v59`; lokaal `ht-shell-v70`). Wegennet (Task 12): regel (II) geslaagd → "W3 als steun
+voor m1" is een voorstel voor de volgende ronde, ter goedkeuring; niets gebouwd. Wat op de gebruiker wacht: `docs/HANDOVER.md`.
 
 ## Bronnen van waarheid
 - Ontwerp: `docs/superpowers/specs/2026-12-02-hike-tracker-design.md`
-- **Huidig plan** (goedgekeurd 2026-12-07): `docs/superpowers/plans/2026-12-07-ronde-6-posten-drempel-wegennet.md`
+- **Huidig plan** (gebouwd 2026-12-08, uitrol wacht op go): `docs/superpowers/plans/2026-12-07-ronde-6-posten-drempel-wegennet.md`
   (Task 1–13; eisen J1–J17; keuzes Q1–Q11; risico's B1–B6); startprompt `docs/superpowers/plans/2026-12-07-startprompt-ronde-6.md`
 - **Laatste plan** (af en uitgerold 2026-12-07): `docs/superpowers/plans/2026-12-07-ronde-5-qr-risico-voorstellen-wegennet.md`
   (Task 1–12; eisen I1–I16; keuzes P1–P16; meetlat met zes criteria); rapporten `docs/onderzoek/2026-12-07-voorstellen-controle.md`

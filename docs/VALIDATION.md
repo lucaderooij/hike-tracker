@@ -1023,7 +1023,7 @@ en 75 s bij post 2 (± 3 m rond het postpunt).
 
 **Waartegen gemeten:** (a) **tijd binnen de straal** (het ware pad binnen straalM = 30 m, de grondwaarheid van de Task 4-bank) en
 (b) de **stilstand** (aankomen tot vertrek bij de post). De server zet het begin terug naar de eerste fix met kans ≥ 0,9 binnen de straal en
-het einde naar de laatste fix binnen de straal; de pauze volgt dus (a), niet (b).
+het einde naar de laatste fix binnen de straal; de pauze volgt dus (a), niet (b). _(Deze eindregel gold bij run 3, vóór de eindreview-fixgolf (I1). Sinds `6ad88b7` is het einde de laatste fix die "niet zeker buiten straal+10 m" ligt; zie de herhaalde e2e hieronder.)_
 
 | Uitkomst run 3 (echte loopsnelheid) | aantal / waarde |
 |---|---|
@@ -1083,7 +1083,7 @@ bij zo'n bezoek "Geweest" zonder aanmelding in het logboek. De simulator waarsch
 | J16 postscherm, logboek | ja (logboek per post) | `postscherm.api.test.js`, `postscherm.page.test.js`, `postStand.test.js` | ja |
 | RF1 30 min-melding | – (geen pauze zonder einde in 30 min) | `postPauze.test.js` ("30 min op pauze…") | – |
 | RF2 handmatige pauze nooit automatisch beëindigd | – | `postPauze.test.js` ("handmatige pauze van leiding…") | – |
-| RF3 stop/finish tijdens pauze | stop ja (10); finish tijdens pauze: nee — zie bevinding 1 (12 kwam tijdens een postpauze bij de finish en werd niet gefinisht); opgelost in d666a67 en 45f9728, gedekt door unit tests (rechts); e2e herhaald na de fixgolf (6ad88b7): **ja** — 12 gefinisht, geen pauze open bij de finish; stop tijdens pauze (10) weer `klok` | `postPauze.test.js` ("stoppen door leiding…"; "stop-event tijdens een postpauze (sync na de klokwijziging) → af klok, één keer"; echte GPS-finish: "GPS-finish tijdens een postpauze → klok gefinisht, pauze netjes dicht, geen late waarschuwing" en "GPS bij de finish tijdens een handmatige pauze van leiding → geen automatische finish") | – |
+| RF3 stop/finish tijdens pauze | stop ja (10); finish tijdens pauze: nee — zie bevinding 1 (12 kwam tijdens een postpauze bij de finish en werd niet gefinisht); opgelost in d666a67 en 45f9728, gedekt door unit tests (rechts); e2e herhaald na de fixgolf (6ad88b7): stop tijdens pauze (10) weer `klok`; finish tijdens pauze: **n.v.t. (alleen unit-tests)** — 12 had na de fix geen pauze meer (`post_bezocht`) en werd gewoon gefinisht | `postPauze.test.js` ("stoppen door leiding…"; "stop-event tijdens een postpauze (sync na de klokwijziging) → af klok, één keer"; echte GPS-finish: "GPS-finish tijdens een postpauze → klok gefinisht, pauze netjes dicht, geen late waarschuwing" en "GPS bij de finish tijdens een handmatige pauze van leiding → geen automatische finish") | – |
 | RF4 slechte GPS bij de rand | ja (max 1 pauze; twijfel 1–3×, 2× ingetrokken) | `postPauze.test.js` ("even buiten de post…") | – |
 | RF5 herladen / tweede telefoon | – | `patrol.post.test.js`, `postPauze.api.test.js` | – |
 | RF6 later bezocht (late QR, akkoord achteraf) | ja (12 late QR, 5 Post bezocht, 6 terugkeer) | `post.verplicht.test.js` ("late QR-scan zet de checkpoints erna terug…") | – |
@@ -1104,11 +1104,12 @@ bij zo'n bezoek "Geweest" zonder aanmelding in het logboek. De simulator waarsch
 
 Zelfde commando en instellingen als run 3 (scratch-`DATA_DIR`, poort 3001). 12/12 klaar, 14426 fixes, 0 uploadfouten.
 - 12 (late QR van post 2): `post_bezocht`, pauze 0 s, scanrij `afstand` ± 900 m, klok gefinisht → J3b en RF3 nu ook e2e goed.
-- GPS-pauzes: 19 met einde door weglopen; einde t.o.v. tijd binnen de straal nu **+6 tot +13 s** (run 3: −3 tot +2 s) — gevolg van I1
+- GPS-pauzes: 16 met einde door weglopen; einde t.o.v. tijd binnen de straal nu **+6 tot +13 s** (run 3: −3 tot +2 s) — gevolg van I1
   (wie in de band straalM..+10 m staat telt nog als "bij"); begin −6 tot +10 s. Maximale tijd (2): 300 s. Klok gestopt (10): reden `klok`.
 - Afwijkingen t.o.v. run 3, eerlijk: 7 (T5, bos, 22 m naast de post) werd deze keer **nooit** als aangekomen gezien (run 3: laat aangekomen);
-  3 (T3, bos) had aan het eind van de run de klok nog op `running` (niet gefinisht), terwijl beide postpauzes netjes eindigden. Beide zijn
-  randgevallen van ruis per run (T3/T5 bos) en niet onderzocht in deze golf.
+  3 (T3, bos) had aan het eind van de run de klok nog op `running` (niet gefinisht), terwijl beide postpauzes netjes eindigden. 7 is een
+  randgeval van ruis per run (T5 bos). 3 is **systematisch**: ook in run 3 werd 3 niet gefinisht; de dichtste fix bij het route-einde ligt op
+  15,7 m bij een finishstraal van 15 m. Dat is bestaand GPS-finishgedrag (terugval: finish-QR of leiding), geen gevolg van de fixgolf.
 
 
 ## Ronde 6 — Taak 12 (wegennet vervolg: beslismoment) — 2026-12-08

@@ -18,7 +18,7 @@
 **Spec:** `docs/superpowers/specs/2026-12-02-hike-tracker-design.md` + de wensen van de gebruiker van 2026-12-07 (eisen J1–J14 hieronder)
 + `docs/onderzoek/2026-12-07-wegennet-beslismoment.md` (Advies) + `docs/onderzoek/2026-12-07-voorstellen-drempel.md` (meting van de knop).
 
-**Status:** ✅ **goedgekeurd door de gebruiker op 2026-12-07** ("Ik keur het plan goed"). Task 1 is gedaan; de rest is nog niet gebouwd.
+**Status:** ✅ **goedgekeurd door de gebruiker op 2026-12-07** ("Ik keur het plan goed"). Task 1–12 zijn gebouwd, gereviewd en gepusht (2026-12-08); Task 13: overdracht gedaan, **uitrol wacht op go van de gebruiker**.
 Startprompt: `docs/superpowers/plans/2026-12-07-startprompt-ronde-6.md`.
 **Volgorde:** eerst de uitrol van ronde 5 (Task 1 = ronde 5 Task 9, alleen na go). Daarna Task 2, 2b en 3–9 (functies) en Task 10–12 (onderzoek).
 Het onderzoek wacht niet op de functies.
@@ -421,10 +421,10 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
   proefloopdata. _(regel (II) geslaagd → voorstel volgende ronde: W3 als steun voor m1, ter goedkeuring; niets gebouwd in ronde 6)_
 
 ### Task 13: Overdracht ronde 6 en uitrol — uitrol alleen na go
-- [ ] HANDOVER en CLAUDE.md bijgewerkt: wat af is, wat in productie staat, de uitkomst van Task 12, en de `sw.js`-versie lokaal en in productie.
-- [ ] Eindreview (subagent-driven) en één fixgolf.
-- [ ] Uitrol na een geciteerde go: back-up, `printenv`, `/api/health`, `/sw.js`; bestaande checkpoints zijn geen post.
-- [ ] Commit `docs: overdracht na ronde 6` en push.
+- [x] HANDOVER en CLAUDE.md bijgewerkt: wat af is, wat in productie staat, de uitkomst van Task 12, en de `sw.js`-versie lokaal en in productie. _(HANDOVER sectie "Ronde 6"; CLAUDE.md Stand; lokaal `ht-shell-v70`, productie `ht-shell-v59`)_
+- [x] Eindreview (subagent-driven) en één fixgolf. _(fixgolf `6ad88b7`, e2e herhaald `6789aa4`; VALIDATION gecorrigeerd in de overdrachtscommit)_
+- [ ] (wacht op go van de gebruiker) Uitrol na een geciteerde go: back-up, `printenv`, `/api/health`, `/sw.js`; bestaande checkpoints zijn geen post.
+- [x] Commit `docs: overdracht na ronde 6` en push.
 
 ## Buiten dit plan
 - Testen op echte telefoons (de gebruiker bepaalt wanneer), nu ook de postpauze: GPS bij een echte post, de QR van de post en de aftelling met het scherm uit.
