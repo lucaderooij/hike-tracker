@@ -50,12 +50,15 @@ is die van "Ronde 5 Taak 7, Stap 1". Er is niets aan de regels veranderd.
 De runs liepen terwijl in dezelfde map aan de posten werd gewerkt. Het script schrijft in de JSON de commit van **HEAD op het moment van
 wegschrijven**, niet bij de start:
 
-| set | gestart op | commit in de JSON |
+Elke run laadt de code op het moment dat hij start (workers worden bij de start gemaakt).
+
+| set | gestart (± tijd) op code | commit in de JSON |
 |---|---|---|
-| A | `55abf8c` | `6400930` |
-| B | keten vanaf `6400930` | `3bf1ba0` |
-| C | keten vanaf `6400930` | `6789aa4` |
-| D (bank en gpx-b) | keten vanaf `6400930` | `6789aa4` |
+| A | 15:48, `55abf8c` | `6400930` |
+| B | ± 17:14, `6400930` | `3bf1ba0` |
+| C | ± 18:11, `3bf1ba0` (mogelijk met nog niet gecommitte wijzigingen in `tracking.js`, `postPauze.js`, `postAanwezig.js`; die zijn tussen 18:26 en 18:57 gecommit) | `6789aa4` |
+| D-bank | ± 19:25, schone `6789aa4` | `6789aa4` |
+| D-gpxb | ± 22:13, schone `6789aa4` | `6789aa4` |
 
 Gecontroleerd met `git diff 55abf8c 6789aa4` op alle bestanden die het script (recursief) importeert, plus de servermodules die de
 simulatie live laadt (`services/tracking.js` en wat die importeert):
@@ -68,9 +71,11 @@ simulatie live laadt (`services/tracking.js` en wat die importeert):
   - `statusesFrom` en `computeProgress` krijgen een extra argument `verplicht`; zonder posten is de uitkomst gelijk aan vroeger.
   - `m1Passages` krijgt `alleenSeq`; zonder dat argument rekent hij als vroeger. `postVoorstel` is nieuw en wordt hier niet gebruikt.
   - `tracking.js`: voortgang via `teamVoortgang` (zelfde statussen als vroeger zonder posten), finish tijdens een **post**pauze, en
-    `controleerVerplicht` stopt meteen als er geen posten zijn. De simulatie heeft geen posten en geen postpauzes.
+    `controleerVerplicht` leest eerst team, hike en checkpoints en keert dan terug als er geen posten zijn. De simulatie heeft geen posten en geen postpauzes.
   - Bewijs uit de cijfers: `uit` en `c+ m1` op A, `uit` op B en op C zijn exact gelijk aan ronde 5 (4,53 / 0,22 / 3,96; 1,18; 0,72 / 0,47 /
     0,04; 3,46 / 0,23 / 4,35), en `uit` op D-bank is gelijk aan A.
+  - Waarom de cijfers ook voor C blijven staan: W3 en `c+ m1` zijn in dezelfde run gemeten (dus op dezelfde code); `uit` van C is exact
+    gelijk aan ronde 5; en D-gpxb, op schone `6789aa4`, geeft dezelfde `uit` (3,46 / 0,23 / 4,35) en hetzelfde W3-niveau (0,91 %) als C.
 
 ## Regel (I): W1 of W2 als voorstel
 Regel: W1 of W2 (± risico) haalt alle zes criteria op A, B, C en op elke ± 25 %-set van D (bank en gpx-b).
@@ -123,9 +128,10 @@ Regel: W3 (± risico) heeft 0 foute voorstellen op A, B, C en alle sets van D (o
 - De regel zegt "minder", niet "duidelijk minder". De regel is dus geslaagd.
 - Op A is het verschil duidelijk. Op C is het klein en de intervallen overlappen. Op B is het verschil 3 checkpoints op ruim 144.000; op twee
   decimalen staat er 0,07 tegen 0,07 % (−90,2 % tegen −89,9 % ten opzichte van `uit`).
-- Het grootste deel van de winst komt al uit m1: van `uit` naar `c+ m1` gaat gemist op A van 4,53 naar 1,18 %, W3 haalt daar nog 0,14 pp af.
+- Het grootste deel van de winst komt al uit m1: van `uit` naar `c+ m1` gaat gemist op A van 4,53 naar 1,18 %, W3 haalt daar nog 0,13 pp af.
 - W3+risico mist veel minder (A 0,44, C 0,29 %), maar dat komt vooral door de risicostraal live, niet door m2. Een eerlijke vergelijking
-  met m1 is W3 zonder risico.
+  met m1 is W3 zonder risico. Ter vergelijking: `risico+ m1` (risicostraal plus m1, zonder m2) gaf in ronde 5 op de bank al 0,56 %
+  (`2026-12-07-voorstellen-controle.md`); W3+risico haalt daar op A nog 0,12 pp af.
 - W3 is achteraf **9 tot 18 keer trager** dan m1 (A 30,1 tegen 1,7 s; B 46,8 tegen 5,0 s; C 26,7 tegen 1,9 s, voor 150 patrouilles van
   4 uur). Bijna alle tijd zit in m2 achteraf (A 27,7 s); de m1-kans zelf kost 0,7–1,9 s. Criterium 4 blijft ruim gehaald.
 - W3 hangt bijna niet af van de HMM-parameters: over alle 24 sets van D beweegt gemist hoogstens 0,02 pp. Dat past bij het idee: m1
