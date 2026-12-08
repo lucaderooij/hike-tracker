@@ -1110,3 +1110,12 @@ Zelfde commando en instellingen als run 3 (scratch-`DATA_DIR`, poort 3001). 12/1
   3 (T3, bos) had aan het eind van de run de klok nog op `running` (niet gefinisht), terwijl beide postpauzes netjes eindigden. Beide zijn
   randgevallen van ruis per run (T3/T5 bos) en niet onderzocht in deze golf.
 
+
+## Ronde 6 — Taak 12 (wegennet vervolg: beslismoment) — 2026-12-08
+- Runs met `--seeds 20 --werkers 4`: A bank (5400 wandelingen, 5171 s), B GPX-proef (a) (2400 tellen, 3429 s), C GPX-proef (b) (5400, 4408 s),
+  D gevoeligheid bank (12 sets, 10059 s) en gpx-b (12 sets, 10498 s). Controle exact: `uit` 4,53 / 0,22 / 3,96, `uit ∪ m2 live60` 0,51 / 0,36.
+- Code: alle onderzoeksscripts gelijk tussen `55abf8c` en `6789aa4`; wel veranderde servercode (posten) doet niets zonder posten — `uit` op A, B, C
+  exact gelijk aan ronde 5.
+- Uitkomst: regel (I) ✘ (W1/W2 foute voorstellen op elke set), regel (II) ✔ (W3 ± risico 0 fout op alle 27 sets, minder gemist dan `c+ m1`:
+  A 1143 tegen 1286, B 102 tegen 105, C 1292 tegen 1337 checkpoints). Voorstel voor de volgende ronde, ter goedkeuring; niets gebouwd in ronde 6.
+  Rapport `docs/onderzoek/2026-12-08-wegennet-vervolg.md`; ruwe uitvoer alleen in de scratchpad.

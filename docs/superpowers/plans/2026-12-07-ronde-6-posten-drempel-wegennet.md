@@ -413,12 +413,12 @@ image van de laatste commit op `main`, dan de kaartimport en daarna de controles
 - [x] **Stap 3:** commit `feat(onderzoek): route op het wegennet leggen` en push. _(commits 2821f2a en f41b841, gepusht naar origin/main)_
 
 ### Task 12: Wegennet vervolg — runs en beslismoment
-- [ ] Draai alle sets uit Task 10 in de achtergrond (`--werkers 4`). Neem de controle exact over.
-- [ ] Schrijf het rapport `docs/onderzoek/2026-12-..-wegennet-vervolg.md`: per regel ✔/✘, cijfers, beperkingen en advies. Ook: wat
-  het op het wegennet leggen betekent voor het **gewone** afstrepen (aantal checkpoints, gemist en vals bij `uit` met en zonder).
-- [ ] Zet de uitkomst in DECISIONS en VALIDATION. Commit `docs(onderzoek): wegennet vervolg — beslismoment` en push.
-- [ ] Slaagt een regel, dan komt het bouwen als plan in de volgende ronde, ter goedkeuring. Slaagt er geen, dan wachten we op echte
-  proefloopdata.
+- [x] Draai alle sets uit Task 10 in de achtergrond (`--werkers 4`). Neem de controle exact over. _(A, B, C, D-bank, D-gpxb gedraaid; controle `uit` 4,53 / 0,22 / 3,96 en `uit ∪ m2 live60` 0,51 / 0,36 exact)_
+- [x] Schrijf het rapport `docs/onderzoek/2026-12-..-wegennet-vervolg.md`: per regel ✔/✘, cijfers, beperkingen en advies. Ook: wat
+  het op het wegennet leggen betekent voor het **gewone** afstrepen (aantal checkpoints, gemist en vals bij `uit` met en zonder). _(`docs/onderzoek/2026-12-08-wegennet-vervolg.md`)_
+- [x] Zet de uitkomst in DECISIONS en VALIDATION. Commit `docs(onderzoek): wegennet vervolg — beslismoment` en push. _(rij "Ronde 6 Taak 12"; VALIDATION-sectie ronde 6 Taak 12)_
+- [x] Slaagt een regel, dan komt het bouwen als plan in de volgende ronde, ter goedkeuring. Slaagt er geen, dan wachten we op echte
+  proefloopdata. _(regel (II) geslaagd → voorstel volgende ronde: W3 als steun voor m1, ter goedkeuring; niets gebouwd in ronde 6)_
 
 ### Task 13: Overdracht ronde 6 en uitrol — uitrol alleen na go
 - [ ] HANDOVER en CLAUDE.md bijgewerkt: wat af is, wat in productie staat, de uitkomst van Task 12, en de `sw.js`-versie lokaal en in productie.
