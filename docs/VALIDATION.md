@@ -1104,12 +1104,12 @@ bij zo'n bezoek "Geweest" zonder aanmelding in het logboek. De simulator waarsch
 
 Zelfde commando en instellingen als run 3 (scratch-`DATA_DIR`, poort 3001). 12/12 klaar, 14426 fixes, 0 uploadfouten.
 - 12 (late QR van post 2): `post_bezocht`, pauze 0 s, scanrij `afstand` ± 900 m, klok gefinisht → J3b en RF3 nu ook e2e goed.
-- GPS-pauzes: 16 met einde door weglopen; einde t.o.v. tijd binnen de straal nu **+6 tot +13 s** (run 3: −3 tot +2 s) — gevolg van I1
-  (wie in de band straalM..+10 m staat telt nog als "bij"); begin −6 tot +10 s. Maximale tijd (2): 300 s. Klok gestopt (10): reden `klok`.
+- GPS-pauzes: 16 met einde door weglopen (incl. T3 = 3; run 3 telde ± 5 m ruis en T1 apart, n = 14); einde t.o.v. tijd binnen de straal nu **+6 tot +13 s** (run 3: −3 tot +2 s) — gevolg van I1
+  (wie in de band straalM..+10 m staat telt nog als "bij"); begin −6 tot +10 s (zonder T3; T3: +20 s); zonder T3 is het einde +7 tot +13 s. Maximale tijd (2): 300 s. Klok gestopt (10): reden `klok`.
 - Afwijkingen t.o.v. run 3, eerlijk: 7 (T5, bos, 22 m naast de post) werd deze keer **nooit** als aangekomen gezien (run 3: laat aangekomen);
   3 (T3, bos) had aan het eind van de run de klok nog op `running` (niet gefinisht), terwijl beide postpauzes netjes eindigden. 7 is een
   randgeval van ruis per run (T5 bos). 3 is **systematisch**: ook in run 3 werd 3 niet gefinisht; de dichtste fix bij het route-einde ligt op
-  15,7 m bij een finishstraal van 15 m. Dat is bestaand GPS-finishgedrag (terugval: finish-QR of leiding), geen gevolg van de fixgolf.
+  15,7 m bij een finishstraal van 15 m (zelfde seed → zelfde ruis; het betekent niet dat T3 in bos nooit finisht). Dat is bestaand GPS-finishgedrag (terugval: finish-QR of leiding), geen gevolg van de fixgolf.
 
 
 ## Ronde 6 — Taak 12 (wegennet vervolg: beslismoment) — 2026-12-08

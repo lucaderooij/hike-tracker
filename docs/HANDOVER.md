@@ -1,6 +1,6 @@
 # Overdracht — Hike Tracker
 
-Datum: 2026-12-08 (ronde 6 gebouwd en gereviewd, niet uitgerold; 2026-12-07 ronde 5 gebouwd en uitgerold; eerder: zie de secties hieronder) · Fase: **ronde 6 af en gepusht, uitrol wacht op go van de gebruiker** (productie draait nog `7a7a1d2`, `ht-shell-v59`; lokaal `ht-shell-v70`)
+Datum: 2026-12-08 (ronde 6 gebouwd en gereviewd, niet uitgerold; 2026-12-07 ronde 5 gebouwd en uitgerold; 2026-12-06 ronde 4 gepland; 2026-12-05 ronde 2 en 3; 2026-12-04 uitbreidingen na eerste hike; 2026-12-03 Bospad; 2026-12-02 bouwplan) · Fase: **ronde 6 af en gepusht, uitrol wacht op go van de gebruiker** (productie draait nog `7a7a1d2`, `ht-shell-v59`; lokaal `ht-shell-v70`)
 
 ## Ronde 6 (2026-12-07/08, autonoom, subagent-driven) — af en gepusht, **niet uitgerold**
 Plan: `docs/superpowers/plans/2026-12-07-ronde-6-posten-drempel-wegennet.md` (taken 1–13; eisen J1–J17; keuzes Q1–Q11; risico's B1–B6).
@@ -24,20 +24,21 @@ e2e `posten` herhaald (`6789aa4`).
 - **Wegennet (Task 12):** regel (I) ✘ (W1/W2 geven foute voorstellen op elke set); regel (II) ✔: W3 (± risico) 0 foute voorstellen op alle
   27 sets en minder gemist dan `c+ m1` alleen (A 1143 tegen 1286, B 102 tegen 105, C 1292 tegen 1337 checkpoints; op B en C dus maar
   een klein verschil). "W3 als steun voor m1" is een **voorstel voor de volgende ronde, ter goedkeuring**; niets van het wegennet is gebouwd.
-- **Pauzeduur (Task 4):** het doel is niet gehaald; de standaard bleef Q2. Cijfers en opties staan in `docs/DECISIONS.md` (rijen Ronde 6 Taak 4).
+- **Pauzeduur (Task 4):** het doel is niet gehaald; de standaard bleef Q2. Opties en cijfers: `docs/VALIDATION.md` → "Ronde 6 Taak 4" → "Opties A en B". A verkort alleen de pauzefout (T3 p95 53 → 19 s), verder verandert er niets; B doet hetzelfde én geeft ruim twee keer minder "vals aangekomen" (bv. T3 12,9 → 4,3 %), maar iets vaker "nooit aangekomen" bij een post naast het kruispunt (T3 op 25 m 3,2 → 4,8 %).
 
 **Wacht op de gebruiker:**
 1. **Go voor de uitrol** van ronde 6 (zie "Startpunt" hieronder).
-2. **Keuze pauzeduur A / B / Q2** (advies: B). Omzetten = één regel `export const POST_OPTIE = …` in `server/logic/postAanwezig.js` (nu `'Q2'`).
+2. **Keuze pauzeduur A / B / Q2** (advies: B, om het ruim twee keer kleinere aantal valse aankomsten; zie punt Pauzeduur hierboven). Omzetten = één regel `export const POST_OPTIE = …` in `server/logic/postAanwezig.js` (nu `'Q2'`).
 3. **Bevestiging R10:** het einde van een postpauze is nu "laatste fix niet zeker buiten straal+10 m" in plaats van "laatste fix binnen de
-   straal" (mediaan ± 5 s langer). Terugdraaien = één regel in `server/logic/postAanwezig.js`.
+   straal". Daardoor duurt de pauze ongeveer 10 s langer dan met de oude regel: post-bank mediaan fout met teken −5 → +5 s (`docs/DECISIONS.md`,
+   "Ronde 6 eindreview-fixgolf"); e2e einde t.o.v. tijd binnen de straal −3..+2 s → +6..+13 s (`docs/VALIDATION.md`). Terugdraaien = één regel in `server/logic/postAanwezig.js`.
 4. **Goedkeuring voorstel W3** (wegennet als steun voor m1) voor de volgende ronde.
 
 **Geparkeerd voor de volgende ronde (uit de eindreview):**
 - skew-regel voor oude wachtrij-fixes (Q10-leeftijd);
 - log-koppeling van een verre QR-scan gaat op team + 5 s in plaats van op `checkpointId`;
 - beheer-pop-up op 375 px: 172 px breed in plaats van 195 px;
-- GPS-finish vraagt een fix ≤ 15 m van het route-einde; de zwakste telefoonklasse in bos haalt dat soms niet (in de e2e: 15,7 m) →
+- GPS-finish vraagt een fix ≤ 15 m van het route-einde; telefoonklasse T3 (grootste foutfactor) in bos haalt dat soms niet (in de e2e: 15,7 m) →
   finish-QR of leiding als terugval (bestaand gedrag);
 - de waarschuwing "nog 2 min" komt bij de meeste patrouilles pas na vertrek;
 - B4: zet een verplichte post niet ± 20–30 m van een ander checkpoint (een gewone hit telt dan als bezoek);
@@ -86,7 +87,7 @@ Elke taak: implementer (opus/low) → review (opus/high) → fixrondes → één
     (echte proefloopdata, een HMM die bij een verschoven route niet meer vals afstreept, een nieuwe vooraf vastgelegde regel).
   - Let op: de bank heeft geen tijdgaten in de fixes. De gat-regel is daar dus nooit echt getoetst.
 - **Knop "Alles met kans ≥ 90 %" (opnieuw gemeten na de eindreview):** met de huidige app-volgorde haalt 90 % alle zes criteria; strenger (95/99 %) faalt zonder risicostraal op criterium 6. Zie `docs/onderzoek/2026-12-07-voorstellen-drempel.md`. Instelbare drempel: plan ronde 6 Task 2.
-- **Plan ronde 6** (posten met automatisch pauzeren, instelbare drempel, wegennet vervolg): `docs/superpowers/plans/2026-12-07-ronde-6-posten-drempel-wegennet.md`, **goedgekeurd op 2026-12-07**. Start met `docs/superpowers/plans/2026-12-07-startprompt-ronde-6.md`.
+- **Plan ronde 6** (posten met automatisch pauzeren, instelbare drempel, wegennet vervolg): `docs/superpowers/plans/2026-12-07-ronde-6-posten-drempel-wegennet.md`, **goedgekeurd op 2026-12-07** (inmiddels gebouwd; zie "Ronde 6" bovenaan).
 
 **Uitrol fase 1 en 2 (Task 9), 2026-12-07 na go van de gebruiker:**
 - back-up van het hele volume `hike-data` (database én `osm.db`) als tar in de scratchpad (321 MB); vrij op C: vóór de import 121 GB;
@@ -115,7 +116,7 @@ De risicoberekening bij het activeren duurt in een groot bos ± 1,6–1,8 s per 
 - productie: hike 4 "Test 2" staat nog op actief.
 - Kleine punten die bewust open blijven staan in `docs/DECISIONS.md`.
 
-**Volgende functie (wens gebruiker 2026-12-07; pas ná de uitrol van ronde 5 / Task 9 plannen, nog niet bouwen): checkpoint als post met
+**(Gebouwd in ronde 6.) Volgende functie (wens gebruiker 2026-12-07; pas ná de uitrol van ronde 5 / Task 9 plannen, nog niet bouwen): checkpoint als post met
 automatisch pauzeren.**
 - Leiding kan in beheer een checkpoint aanvinken als **post** (een plek waar leiding staat en patrouilles iets doen).
 - Per post een keuze **"Automatisch pauzeren" aan/uit**: met "aan" pauzeert de patrouilleklok vanzelf zolang de patrouille bij de post is,
@@ -383,8 +384,9 @@ Het design system "Bospad" (`DESIGN.md`, `docs/design-system/`) is in 8 taken op
 - Repository: https://github.com/lucaderooij/hike-tracker (privé), branch `main`.
 
 ## Zo start je de development-sessie
-**Actueel:** ronde 6 (plan `docs/superpowers/plans/2026-12-07-ronde-6-posten-drempel-wegennet.md`) is goedgekeurd op 2026-12-07. Start de
-development-sessie met de prompt uit `docs/superpowers/plans/2026-12-07-startprompt-ronde-6.md` (begint bij Task 2; Task 1 = uitrol ronde 5 is gedaan).
+**Actueel:** ronde 6 is af en gepusht, maar niet uitgerold. De volgende sessie begint bij "Ronde 6" bovenaan → "Wacht op de gebruiker"
+(uitrol na go, en de vier beslissingen) en "Startpunt volgende sessie".
+Ronde 6 (plan `docs/superpowers/plans/2026-12-07-ronde-6-posten-drempel-wegennet.md`) is gebouwd op 2026-12-07/08; gestart met `docs/superpowers/plans/2026-12-07-startprompt-ronde-6.md`.
 Ronde 5 (plan `docs/superpowers/plans/2026-12-07-ronde-5-qr-risico-voorstellen-wegennet.md`) is af en uitgerold op 2026-12-07; gestart met `docs/superpowers/plans/2026-12-07-startprompt-ronde-5.md`.
 Ronde 4 (plan `docs/superpowers/plans/2026-12-06-ronde-4-gps-nauwkeurigheid.md`) is gebouwd; gestart met `docs/superpowers/plans/2026-12-06-startprompt-ronde-4.md`.
 Ronde 3 (plan `docs/superpowers/plans/2026-12-05-verbeteringen-ronde-3.md`) is af en uitgerold op 2026-12-05.
@@ -414,7 +416,7 @@ Doe dit op echte telefoons, buiten, met een actieve testhike. Loop telkens ± 3 
 Ook controleren: scherm even uit of andere app → bij terugkomst geen "traag" door die pauze.
 
 ## Open punten / acties voor de gebruiker
-- Zie bovenaan "Wat jij nu moet doen".
+- Zie bovenaan "Ronde 6" → "Wacht op de gebruiker" (uitrol na go en de vier beslissingen).
 - ✅ Bevestigd: max. 6 patrouilles (ronde 2; wedstrijdmodus tot 150); "Hervat na Stop" telt de tussenliggende tijd mee.
 - ✅ Tailscale Funnel aangezet en goedgekeurd.
 
