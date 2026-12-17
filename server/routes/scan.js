@@ -4,6 +4,7 @@ import { requireRole, requireActiveTeam } from '../auth.js';
 import { HttpError } from '../services/hikeService.js';
 import { createScanService } from '../services/scanService.js';
 import { qrSvg } from '../services/qrSvg.js';
+import { publicOrigin as origin } from './origin.js';
 
 /** Zoals `handle`, maar met extra velden uit de fout (zoals `gpsControle` in de 401). */
 const handle = (fn) => async (req, res, next) => {
@@ -15,7 +16,6 @@ const handle = (fn) => async (req, res, next) => {
     next(e);
   }
 };
-export const origin = (req) => `${req.protocol}://${req.get('host')}`;
 
 export function scanRouter(deps) {
   deps.scanService ??= createScanService(deps);

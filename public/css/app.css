@@ -54,6 +54,8 @@ body.ht { background: var(--grond); }
 .inloggen label { margin: 0; }
 .inloggen__fout { margin: 0; padding: 10px 12px; border-radius: var(--radius-m); background: var(--fout-zacht); }
 .inloggen__hint { margin: 0; font-size: 14px; text-align: center; }
+.inloggen__installeer { display: grid; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--lijn); }
+.inloggen__installeer[hidden], .inloggen__installeer [hidden] { display: none; }
 /* Na ronde 3: op korte schermen (bv. 375 × 667, 360 × 640) staat de inlogknop zonder scrollen in beeld. */
 @media (max-height: 760px) {
   .inloggen { padding-top: max(12px, env(safe-area-inset-top)); }

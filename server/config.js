@@ -11,6 +11,20 @@ export function osmRegion(id = 'netherlands', base = OSM_BASE_URL) {
     md5Url: `${b}/${id}-latest.osm.pbf.md5`, polyUrl: `${b}/${id}.poly` };
 }
 
+/**
+ * Vast publiek adres (bv. https://hike.l9j.nl) voor QR-codes en links, of null (dan het adres van het verzoek).
+ * Alleen een origin: http(s), zonder pad, query of fragment; een slash aan het eind mag.
+ */
+export function parsePublicUrl(v) {
+  if (!v) return null;
+  let u;
+  try { u = new URL(v); } catch { throw new Error(`Ongeldige PUBLIC_URL: ${v} (verwacht bv. https://hike.l9j.nl)`); }
+  if (!/^https?:$/.test(u.protocol) || u.pathname !== '/' || u.search || u.hash || /[?#]/.test(v) || u.username || u.password) {
+    throw new Error(`Ongeldige PUBLIC_URL: ${v} (alleen http(s)://host, zonder pad, query of fragment)`);
+  }
+  return u.origin;
+}
+
 export function loadConfig(env = process.env) {
   if (!env.LEIDING_CODE) throw new Error('LEIDING_CODE ontbreekt');
   if (!env.TOKEN_SECRET) throw new Error('TOKEN_SECRET ontbreekt');
@@ -28,6 +42,8 @@ export function loadConfig(env = process.env) {
     overpassOnly: env.OVERPASS_ONLY === '1',
     // Ronde 2 Taak 1c: lokaal wegennet in <dataDir>/osm.db; regio en downloadadres (alleen voor tests anders zetten).
     osmRegion: osmRegion(env.OSM_REGION || 'netherlands', env.OSM_BASE_URL || OSM_BASE_URL),
+    // Publiek adres voor QR-codes (productie: https://hike.l9j.nl); null → adres van het verzoek.
+    publicUrl: parsePublicUrl(env.PUBLIC_URL),
   };
 }
 

@@ -6,7 +6,12 @@
   <meta name="theme-color" content="#e8ebdc">
   <title>Hike Tracker - Hike terugkijken</title>
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/icons/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Hike Tracker">
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/css/bospad.css">
   <link rel="stylesheet" href="/css/app.css">
@@ -73,5 +78,6 @@
   <script src="/vendor/leaflet/leaflet.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/js/hike.js"></script>
+  <script src="/js/sw-register.js"></script>
 </body>
 </html>

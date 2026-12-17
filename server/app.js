@@ -33,7 +33,7 @@ const leafletDir = fileURLToPath(new URL('../node_modules/leaflet/dist', import.
 
 export function createApp({ db, config, fetchOverpass, osmLocal = null, now = Date.now } = {}) {
   const app = express();
-  app.set('trust proxy', true); // Tailscale Funnel: X-Forwarded-Proto
+  app.set('trust proxy', true); // Cloudflare Tunnel en Tailscale Funnel: X-Forwarded-Proto
   app.disable('x-powered-by');
   app.use((req, res, next) => {
     // strict-origin-when-cross-origin: OSM-tegelservers eisen een Referer (anders 403 "Access blocked");
@@ -42,6 +42,8 @@ export function createApp({ db, config, fetchOverpass, osmLocal = null, now = Da
     next();
   });
   app.use(express.json());
+  // API-antwoorden (ook QR-svg's per team) nooit in een gedeelde cache, ook niet als er later een cacheregel op de zone komt.
+  app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   const repo = db ? createRepo(db) : null;
   const httpServer = createServer(app);
   const io = new Server(httpServer);

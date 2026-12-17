@@ -1,46 +1,67 @@
-// Genereert public/icons/icon-{192,512}.png: groen vlak met witte letters "HT".
-import { deflateSync } from 'node:zlib';
-import { writeFileSync, mkdirSync } from 'node:fs';
+// Genereert de app-iconen in public/icons/ uit het beeldmerk van Bospad
+// (docs/design-system/assets/Identiteit/hike-tracker-logo.svg: den met maan in een zacht vierkant).
+//
+//   icon.svg              favicon (het beeldmerk zelf)
+//   icon-192/512.png      manifest "any": beeldmerk met afgeronde hoeken, transparante rand
+//   maskable-192/512.png  manifest "maskable": volle groene achtergrond, den binnen de veilige cirkel (40 %)
+//   apple-touch-icon.png  180 px, ondoorzichtig (iOS rondt zelf af)
+//
+// Rasteren met Microsoft Edge (of Chrome) headless; zet BROWSER=<pad> als die niet op de standaardplek staat.
+// Gebruik: node scripts/make-icons.js
+import { writeFileSync, mkdirSync, readFileSync, existsSync, rmSync, mkdtempSync, statSync, copyFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const crcTable = Array.from({ length: 256 }, (_, n) => {
-  let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  return c >>> 0;
-});
-const crc32 = (buf) => { let c = 0xffffffff; for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
-function chunk(type, data) {
-  const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
-  const td = Buffer.concat([Buffer.from(type), data]);
-  const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td));
-  return Buffer.concat([len, td, crc]);
-}
-// 5x5-bitmaps voor H en T
-const H = ['10001', '10001', '11111', '10001', '10001'];
-const T = ['11111', '00100', '00100', '00100', '00100'];
+const root = fileURLToPath(new URL('..', import.meta.url));
+const dir = join(root, 'public', 'icons');
+const logo = readFileSync(join(root, 'docs/design-system/assets/Identiteit/hike-tracker-logo.svg'), 'utf8');
 
-function png(size) {
-  const bg = [0x1f, 0x4d, 0x3a], fg = [255, 255, 255];
-  const cell = Math.floor(size / 16), gx = 11 * cell, ox = Math.floor((size - gx) / 2), oy = Math.floor((size - 5 * cell) / 2);
-  const raw = Buffer.alloc(size * (size * 3 + 1));
-  for (let y = 0; y < size; y++) {
-    raw[y * (size * 3 + 1)] = 0;
-    for (let x = 0; x < size; x++) {
-      let on = false;
-      const cx = Math.floor((x - ox) / cell), cy = Math.floor((y - oy) / cell);
-      if (x >= ox && y >= oy && cy < 5) {
-        if (cx < 5) on = H[cy][cx] === '1';
-        else if (cx >= 6 && cx < 11) on = T[cy][cx - 6] === '1';
-      }
-      const c = on ? fg : bg, i = y * (size * 3 + 1) + 1 + x * 3;
-      raw[i] = c[0]; raw[i + 1] = c[1]; raw[i + 2] = c[2];
-    }
-  }
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr[8] = 8; ihdr[9] = 2;
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr),
-    chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
-}
-const dir = new URL('../public/icons/', import.meta.url);
+// Den + maan zonder het afgeronde vierkant; middelpunt van de vorm ligt op ± (24, 25.75).
+const vorm = logo.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<rect[^>]*\/>/, '');
+const DEN = '#2c5a42';
+const vol = (schaal) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="${DEN}"/>`
+  + `<g transform="translate(24 24) scale(${schaal}) translate(-24 -25.75)">${vorm}</g></svg>`;
+
+const svgs = {
+  icon: logo.replace(' aria-hidden="true"', ''),
+  maskable: vol(0.8), // verste punt (maantop) op 37,5 % van de breedte vanaf het midden: binnen de veilige 40 %
+  apple: vol(0.9),
+};
+
+const BROWSERS = [process.env.BROWSER, 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/chromium', '/usr/bin/google-chrome',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
+const browser = BROWSERS.find((p) => existsSync(p));
+if (!browser) throw new Error('Geen Edge/Chrome gevonden; zet BROWSER=<pad naar de browser>');
+
 mkdirSync(dir, { recursive: true });
-for (const s of [192, 512]) writeFileSync(new URL(`icon-${s}.png`, dir), png(s));
-console.log('iconen geschreven');
+writeFileSync(join(dir, 'icon.svg'), svgs.icon + '\n');
+const tmp = mkdtempSync(join(tmpdir(), 'ht-icons-'));
+function png(svg, size, uit) {
+  const svgPad = join(tmp, `${uit}.svg`), html = join(tmp, `${uit}.html`);
+  writeFileSync(svgPad, svg);
+  writeFileSync(html, `<!doctype html><html><body style="margin:0;background:transparent">`
+    + `<img src="${pathToFileURL(svgPad)}" width="${size}" height="${size}" style="display:block"></body></html>`);
+  const shot = join(tmp, uit);
+  execFileSync(browser, ['--headless=new', `--user-data-dir=${join(tmp, `profiel-${uit}`)}`, '--no-first-run', '--disable-gpu', '--hide-scrollbars', '--default-background-color=00000000',
+    `--window-size=${size},${size}`, `--screenshot=${shot}`, pathToFileURL(html).href], { stdio: 'ignore' });
+  // Edge op Windows keert direct terug en schrijft de schermafdruk later: wachten tot het bestand er staat en niet meer groeit.
+  let vorige = -1;
+  for (let i = 0; i < 300; i++) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    const n = existsSync(shot) ? statSync(shot).size : -1;
+    if (n > 0 && n === vorige) { copyFileSync(shot, join(dir, uit)); return; }
+    vorige = n;
+  }
+  throw new Error(`Geen schermafdruk voor ${uit}`);
+}
+for (const s of [192, 512]) {
+  png(svgs.icon, s, `icon-${s}.png`);
+  png(svgs.maskable, s, `maskable-${s}.png`);
+}
+png(svgs.apple, 180, 'apple-touch-icon.png');
+// De browser kan de profielmap nog even vasthouden; opruimen mag mislukken (tijdelijke map).
+try { rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 }); } catch { /* laat staan */ }
+console.log('iconen geschreven in public/icons/');

@@ -12,6 +12,8 @@ productie draait commit `7a7a1d2`, `ht-shell-v59`, kaart met `vlak`). Beslismome
 **Ronde 6** (posten met automatisch pauzeren, instelbare drempel, wegennet vervolg; J1–J17, Q1–Q11) is **gebouwd en gereviewd op 2026-12-08,
 nog niet uitgerold** (productie draait nog `7a7a1d2`, `ht-shell-v59`; lokaal `ht-shell-v70`). Wegennet (Task 12): regel (II) geslaagd → "W3 als steun
 voor m1" is een voorstel voor de volgende ronde, ter goedkeuring; niets gebouwd. Wat op de gebruiker wacht: `docs/HANDOVER.md`.
+**2026-12-17:** domein `hike.l9j.nl` (Cloudflare Tunnel) live, Funnel en localhost-poort opgeruimd; `PUBLIC_URL` voor QR-codes en PWA
+(installeerbaar, `ht-shell-v71`) gebouwd op `main`, nog niet in het image (uitrol samen met ronde 6).
 
 ## Bronnen van waarheid
 - Ontwerp: `docs/superpowers/specs/2026-12-02-hike-tracker-design.md`
@@ -34,8 +36,10 @@ voor m1" is een voorstel voor de volgende ronde, ter goedkeuring; niets gebouwd.
 - **Validatie doet Claude zelf**: `npm test`, server lokaal starten met `PORT=3001 node server/index.js`
   (localhost:3001), `scripts/simulate.js`, en UI-controle in de ingebouwde browser van de Claude-app.
   **Niet** valideren in Docker.
-- **Docker mag wel voor opzetten**: images bouwen, `docker compose up -d`, status/logs bekijken. Productiestack op
-  poort 3000. Tailscale Funnel is al actief: `https://homebound.duiker-fahrenheit.ts.net` → `127.0.0.1:3000`; niet wijzigen zonder bevestiging.
+- **Docker mag wel voor opzetten**: images bouwen, `docker compose up -d`, status/logs bekijken. De productiestack is **alleen**
+  bereikbaar via `https://hike.l9j.nl` (Cloudflare Tunnel van `patrouille-cloudflared` over Docker-netwerk `patrouille-app_default`;
+  geen host-poort, Tailscale Funnel is uit sinds 2026-12-17). Tunnel, DNS en Cloudflare-regels niet wijzigen zonder bevestiging;
+  de tunnel bedient ook rsw.l9j.nl en run.l9j.nl. Zie `docs/DEPLOY.md` §5.
 - **Routes**: de echte route is de Speeltuin-hike (`routes/abcoude-speeltuin-4km.gpx`, routeboekje en leidingversie in
   `routes/speeltuin-hike/`). De demoroute door **Abcoude** met scenario's S1–S9 (Task 17, `test/fixtures/`) blijft de testbasis
   voor kruispunten en de simulator.

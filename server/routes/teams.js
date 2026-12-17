@@ -4,6 +4,7 @@ import { createHikeService, HttpError } from '../services/hikeService.js';
 import { handle } from './hikes.js';
 import { createTimingService } from '../services/timingService.js';
 import { qrSvg } from '../services/qrSvg.js';
+import { publicOrigin } from './origin.js';
 
 const fail409 = () => { throw new HttpError(409, 'Dat kan nu niet'); };
 const POST_FOUT = {
@@ -47,7 +48,7 @@ export function teamsRouter(deps) {
   r.get('/:id/qr.svg', async (req, res, next) => {
     try {
       const team = svc.getTeam(req.params.id);
-      const url = `${req.protocol}://${req.get('host')}/?code=${encodeURIComponent(team.code)}`;
+      const url = `${publicOrigin(req)}/?code=${encodeURIComponent(team.code)}`;
       res.type('image/svg+xml').send(await qrSvg(url));
     } catch (e) {
       if (e instanceof HttpError) return res.status(e.status).json({ error: e.message });

@@ -41,6 +41,8 @@ test('security headers: nosniff, referrer-policy, no x-powered-by', async () => 
     // OSM-tegels vereisen een Referer; alleen de origin, nooit pad/query (?code=).
     assert.equal(res.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
     assert.equal(res.headers.get('x-powered-by'), null);
+    // API nooit cachen (Cloudflare voor hike.l9j.nl).
+    assert.equal(res.headers.get('cache-control'), 'no-store');
   } finally {
     io.close();
     await new Promise((r) => httpServer.close(() => r()));

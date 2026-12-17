@@ -2,8 +2,10 @@ import { apiFetch, setToken, getToken } from './shared/api.js';
 import { decorate } from './shared/ui.js';
 import { loadContact, saveContact } from './shared/contact.js';
 import { toonMelding } from './shared/melding.js';
+import { initInstalleer } from './shared/installeer.js';
 
 decorate();
+initInstalleer({ blok: document.getElementById('installeer'), knop: document.getElementById('installeer-knop'), ios: document.getElementById('installeer-ios') });
 
 const tabs = document.querySelectorAll('[role="tab"]');
 const panels = { patrouille: document.getElementById('panel-patrouille'), leiding: document.getElementById('panel-leiding') };

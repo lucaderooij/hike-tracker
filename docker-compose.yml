@@ -1,14 +1,22 @@
 name: hike-tracker
 
+# Publiek alleen via https://hike.l9j.nl: de Cloudflare-tunnel (container patrouille-cloudflared uit
+# ../patrouille-app) bereikt de app over het Docker-netwerk patrouille-app_default als http://hike-tracker:3000.
+# Er is bewust geen poort op de host: de app is niet via localhost of een ander adres bereikbaar.
 services:
   hike-tracker:
     build: .
     image: hike-tracker:latest
-    ports:
-      - "127.0.0.1:3000:3000"
     env_file: .env
+    environment:
+      PUBLIC_URL: https://hike.l9j.nl
     volumes:
       - hike-data:/app/data
+    networks:
+      default: {}
+      tunnel:
+        aliases:
+          - hike-tracker
     restart: unless-stopped
     init: true
     logging:
@@ -16,6 +24,11 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+networks:
+  tunnel:
+    name: patrouille-app_default
+    external: true
 
 volumes:
   hike-data:

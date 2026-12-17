@@ -1,7 +1,9 @@
 # Uitrollen en beheren (productie)
 
-De productiestack draait met Docker Desktop op deze Windows-pc en is publiek bereikbaar via Tailscale Funnel:
-**https://homebound.duiker-fahrenheit.ts.net** → `http://127.0.0.1:3000` (container `hike-tracker`).
+De productiestack draait met Docker Desktop op deze Windows-pc en is **alleen** publiek bereikbaar via Cloudflare Tunnel:
+**https://hike.l9j.nl** → tunnel `rsw-aanmeldformulier` (container `patrouille-cloudflared`) → `http://hike-tracker:3000` over het
+Docker-netwerk `patrouille-app_default` (container `hike-tracker-hike-tracker-1`). De container heeft geen poort op de pc: niet via
+localhost, niet via Tailscale (Funnel is op 2026-12-17 uitgezet). Zie hoofdstuk 5.
 
 ## 1. `.env` (geheimen)
 
@@ -45,8 +47,11 @@ docker compose restart              # herstarten
 docker compose down                 # stoppen (data blijft bewaard in het volume)
 ```
 
-Controle: http://localhost:3000/api/health of https://homebound.duiker-fahrenheit.ts.net/api/health geeft
-`{"ok":true}`.
+Controle: https://hike.l9j.nl/api/health geeft `{"ok":true}`. Zonder internet, op de pc zelf:
+`docker compose exec hike-tracker node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>r.text()).then(console.log)"`.
+
+De stack heeft het Docker-netwerk `patrouille-app_default` nodig (gemaakt door de stack in `..\patrouille-app`, die ook de tunnel
+draait). Bestaat het niet, dan weigert `docker compose up` te starten: start dan eerst die stack (`docker compose up -d` in `..\patrouille-app`).
 
 ## 3. Bijwerken na een `git pull`
 
@@ -171,22 +176,36 @@ de kaartdata is altijd opnieuw te maken (hij is afgeleid van Geofabrik en bevat 
 
 **Terug naar alleen Overpass**: `docker compose exec hike-tracker rm /app/data/osm.db` (de app valt dan direct terug op Overpass).
 
-## 5. Tailscale Funnel (al actief)
+## 5. Cloudflare Tunnel en domein (sinds 2026-12-17)
 
-Funnel is op 2026-12-02 aangezet en hoeft niet opnieuw. Zo is het ingesteld (ter referentie):
-1. Tailscale geïnstalleerd en ingelogd op deze pc.
-2. In de Tailscale-beheerconsole (https://login.tailscale.com/admin) HTTPS-certificaten en Funnel toegestaan voor
-   dit apparaat (de console/CLI biedt dit aan bij de eerste keer; in de ACL komt een `nodeAttrs`-regel met `funnel`).
-3. `tailscale funnel --bg 3000` — blijft actief, ook na herstart van de pc.
+De app gebruikt de bestaande tunnel `rsw-aanmeldformulier` (id `6d351867-…`, beheerd in het Cloudflare-dashboard, "remote config"),
+die ook rsw.l9j.nl en run.l9j.nl bedient. De tunnelclient draait als container `patrouille-cloudflared` uit `..\patrouille-app`
+(token in de `.env` daar). Ingesteld in Cloudflare (zone l9j.nl):
 
-Controleren (verandert niets):
+| Wat | Waarde |
+|---|---|
+| Tunnel public hostname | `hike.l9j.nl` → `http://hike-tracker:3000` (vóór de catch-all `http_status:404`) |
+| DNS | `hike.l9j.nl` CNAME `6d351867-bce7-4782-90a2-01b46872cd9e.cfargotunnel.com`, proxied |
+| Cache Rule | `http.host eq "hike.l9j.nl"` → niet cachen, Browser TTL "respect origin". Nodig: de zone staat op Browser Cache TTL 4 uur, waardoor telefoons na een update tot 4 uur oude JS/CSS zouden houden. |
+| Redirect Rule | `hike.l9j.nl` zonder https → 301 naar `https://hike.l9j.nl` + pad + query (GPS werkt alleen via https) |
 
-```
-tailscale funnel status
-```
+De app krijgt `PUBLIC_URL=https://hike.l9j.nl` (in `docker-compose.yml`): alle QR-codes (teamlogin, start/finish/wissel/post, "mijn
+code") wijzen daardoor altijd naar dit domein. Socket.io (websockets) werkt via de tunnel.
 
-Verwacht: `https://homebound.duiker-fahrenheit.ts.net (Funnel on)` met `|-- / proxy http://127.0.0.1:3000`.
-Staat `tailscale` niet in PATH: `& "C:\Program Files\Tailscale\tailscale.exe" funnel status`.
+Controleren (verandert niets): `docker ps` toont `patrouille-cloudflared` "Up" en https://hike.l9j.nl/api/health geeft `{"ok":true}`.
+Tunnelstatus: Cloudflare-dashboard → Zero Trust → Networks → Tunnels → `rsw-aanmeldformulier` (moet *Healthy* zijn).
+
+**Oude toegang (opgeruimd op 2026-12-17):** Tailscale Funnel (`https://homebound.duiker-fahrenheit.ts.net`) is uitgezet met
+`tailscale serve reset`, en de poort `127.0.0.1:3000` is uit `docker-compose.yml` gehaald. QR-codes en links naar het oude adres werken
+niet meer: print QR-codes opnieuw vanuit Beheer. Tailscale zelf mag geïnstalleerd blijven; de `funnel`-regel in de Tailscale-ACL is
+niet meer nodig en kan in de beheerconsole weg.
+
+### App installeren (PWA)
+
+De app is installeerbaar: op Android/Chrome/Edge verschijnt op het inlogscherm de knop **Installeer als app** (of via het browsermenu
+"App installeren"); op iPhone/iPad: Safari → Deel → **Zet op beginscherm** (het inlogscherm legt dit uit). Let op: een geïnstalleerde app
+op iPhone heeft eigen opslag; wie in Safari was ingelogd, logt in de app opnieuw in. Een gescande QR-code opent meestal in de browser, niet
+in de geïnstalleerde app. Iconen opnieuw maken (na een wijziging van het beeldmerk): `node scripts/make-icons.js` (heeft Edge of Chrome nodig).
 
 ## 6. Pc geschikt maken als server (eenmalig)
 
@@ -195,20 +214,19 @@ Staat `tailscale` niet in PATH: `& "C:\Program Files\Tailscale\tailscale.exe" fu
   (Configuratiescherm → Energiebeheer → Het gedrag van de aan/uit-knoppen bepalen).
 - **Docker Desktop bij aanmelden starten**: Docker Desktop → Settings → General → "Start Docker Desktop when you
   sign in". De container start daarna vanzelf (`restart: unless-stopped`).
-- **Tailscale bij aanmelden starten**: Tailscale-icoon → Preferences → Run at startup (standaard aan).
-- **Let op: na een herstart van Windows starten Docker Desktop en Tailscale pas nadat iemand zich heeft aangemeld.** Na een (update-)herstart moet dus iemand op de pc inloggen, anders is de site onbereikbaar. Alternatief: automatisch aanmelden instellen (Sysinternals Autologon of `netplwiz`), met het bijbehorende beveiligingsrisico.
+- **Tunnel**: de container `patrouille-cloudflared` start vanzelf met Docker Desktop (`restart: unless-stopped`).
+- **Let op: na een herstart van Windows start Docker Desktop pas nadat iemand zich heeft aangemeld.** Na een (update-)herstart moet dus iemand op de pc inloggen, anders is de site onbereikbaar. Alternatief: automatisch aanmelden instellen (Sysinternals Autologon of `netplwiz`), met het bijbehorende beveiligingsrisico.
 - **Windows Update**: stel actieve uren in rond de hike, zodat de pc niet tijdens de hike herstart.
 
 ## 7. Checklist "dag van de hike"
 
 1. Pc aan, aan de lader, slaapstand uit, geen geplande updates.
 2. Docker Desktop draait; `docker compose ps` toont `(healthy)`.
-3. Tailscale draait; `tailscale funnel status` toont Funnel on.
-4. Open https://homebound.duiker-fahrenheit.ts.net/api/health op een telefoon via **4G (niet wifi)** → `{"ok":true}`.
+3. Tunnel draait: `docker ps` toont `patrouille-cloudflared` "Up".
+4. Open https://hike.l9j.nl/api/health op een telefoon via **4G (niet wifi)** → `{"ok":true}`.
 5. Testlogin met één telefoon: leiding inloggen, kaart en route zichtbaar.
 6. Hike controleren (route, checkpoints, patrouilles) en **activeren**.
-7. Open Beheer via de publieke Funnel-URL (niet via localhost) en controleer bij één team dat de QR-URL (de
-   `<title>` van de SVG, of scan hem) begint met `https://homebound.duiker-fahrenheit.ts.net/?code=`.
+7. Controleer in Beheer bij één team dat de QR-URL (de `<title>` van de SVG, of scan hem) begint met `https://hike.l9j.nl/?code=`.
 8. Teamcodes/QR-codes uitdelen; laat elke patrouille inloggen en controleer dat hun positie op de kaart verschijnt.
    **Eén telefoon per patrouille**: twee telefoons op dezelfde code sturen door elkaar heen locaties.
 9. Na vertrek: controleer dat elk team op *Loopt* staat (oranje kaart = nog niet gestart), anders **Start** of
@@ -220,7 +238,9 @@ Staat `tailscale` niet in PATH: `& "C:\Program Files\Tailscale\tailscale.exe" fu
 | Symptoom | Oorzaak / oplossing |
 |---|---|
 | URL geeft **502 Bad Gateway** | Stack draait niet. `docker compose ps`; zo nodig `docker compose up -d`. Draait Docker Desktop? |
-| URL helemaal onbereikbaar | Pc in slaap/uit, Tailscale niet verbonden, of de pc is herstart en niemand is aangemeld (Docker Desktop en Tailscale starten pas na aanmelden). Check `tailscale funnel status`. |
+| URL geeft **Cloudflare-fout 1033** of **530** | Tunnelclient draait niet: `docker ps` moet `patrouille-cloudflared` tonen; zo nodig `docker compose up -d` in `..\patrouille-app`. |
+| URL helemaal onbereikbaar | Pc in slaap/uit, geen internet, of de pc is herstart en niemand is aangemeld (Docker Desktop start pas na aanmelden). |
+| `docker compose up` meldt dat netwerk `patrouille-app_default` niet bestaat | Start eerst de stack in `..\patrouille-app` (die maakt het netwerk en draait de tunnel). |
 | Container niet `healthy` / start niet | `docker compose logs --tail 100`. Ontbreekt `LEIDING_CODE` of `TOKEN_SECRET` in `.env`, dan stopt de server direct. |
 | Kruispunten zoeken faalt | Overpass (OpenStreetMap-dienst) is overbelast of offline; de server probeert automatisch een tweede server. Probeer later opnieuw of plaats checkpoints handmatig op de kaart. |
 | Leiding kan niet inloggen | Controleer de code in `.env`; na wijzigen `docker compose up -d`. |

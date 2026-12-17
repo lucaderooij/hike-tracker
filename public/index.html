@@ -6,8 +6,12 @@
   <meta name="theme-color" content="#e8ebdc">
   <title>Hike Tracker - Inloggen</title>
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/icons/icon-192.png">
-  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/icons/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Hike Tracker">
   <link rel="stylesheet" href="/css/bospad.css">
   <link rel="stylesheet" href="/css/app.css">
 </head>
@@ -62,6 +66,11 @@
             <button type="submit" class="ht-btn ht-btn--primair ht-btn--blok">Inloggen</button>
           </form>
         </section>
+
+        <div id="installeer" class="inloggen__installeer" hidden>
+          <button type="button" id="installeer-knop" class="ht-btn ht-btn--secundair ht-btn--blok" hidden>Installeer als app</button>
+          <p id="installeer-ios" class="ht-muted inloggen__hint" hidden>Als app op je iPhone: tik op Deel en kies "Zet op beginscherm".</p>
+        </div>
       </div>
     </div>
   </main>

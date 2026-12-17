@@ -91,7 +91,7 @@ test('leiding.html en sw: postscherm in de shell', () => {
   assert.ok(read('leiding.html').includes('id="postscherm"'));
   const sw = read('sw.js');
   assert.ok(sw.includes("'/js/leiding/postscherm.js'"));
-  assert.match(sw, /ht-shell-v70/);
+  assert.match(sw, /ht-shell-v71/);
 });
 
 // Fixronde 1 (Q4, J12)

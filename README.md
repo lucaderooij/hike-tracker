@@ -34,7 +34,8 @@ Offline of als Overpass plat ligt: voeg `OVERPASS_FILE=test/fixtures/demo-overpa
 
 ## Productie
 
-Docker Compose-stack op `127.0.0.1:3000`, publiek via Tailscale Funnel. Zie [docs/DEPLOY.md](docs/DEPLOY.md).
+Docker Compose-stack, alleen publiek bereikbaar via **https://hike.l9j.nl** (Cloudflare Tunnel). Installeerbaar als app (PWA).
+Zie [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Documentatie
 

@@ -1,6 +1,17 @@
 # Overdracht — Hike Tracker
 
-Datum: 2026-12-08 (ronde 6 gebouwd en gereviewd, niet uitgerold; 2026-12-07 ronde 5 gebouwd en uitgerold; 2026-12-06 ronde 4 gepland; 2026-12-05 ronde 2 en 3; 2026-12-04 uitbreidingen na eerste hike; 2026-12-03 Bospad; 2026-12-02 bouwplan) · Fase: **ronde 6 af en gepusht, uitrol wacht op go van de gebruiker** (productie draait nog `7a7a1d2`, `ht-shell-v59`; lokaal `ht-shell-v70`)
+Datum: 2026-12-17 (domein hike.l9j.nl en PWA; 2026-12-08 ronde 6 gebouwd en gereviewd, niet uitgerold; 2026-12-07 ronde 5 gebouwd en uitgerold; 2026-12-06 ronde 4 gepland; 2026-12-05 ronde 2 en 3; 2026-12-04 uitbreidingen na eerste hike; 2026-12-03 Bospad; 2026-12-02 bouwplan) · Fase: **ronde 6 af en gepusht, uitrol wacht op go van de gebruiker** (productie draait nog `7a7a1d2`, `ht-shell-v59`; lokaal `ht-shell-v70`)
+
+## Domein hike.l9j.nl en PWA (2026-12-17)
+- **Live:** https://hike.l9j.nl via de bestaande Cloudflare-tunnel `rsw-aanmeldformulier` (container `patrouille-cloudflared`), met DNS-record,
+  cache-regel (niet cachen, browser-TTL van de app) en http→https-redirect alleen voor dit subdomein. Details: `docs/DEPLOY.md` §5.
+- **Opgeruimd:** Tailscale Funnel uit (`tailscale serve reset`), host-poort `127.0.0.1:3000` weg. De productiecontainer is opnieuw aangemaakt
+  met het **bestaande** image (`docker compose up -d --no-build`, nog `7a7a1d2` / `ht-shell-v59`); data in het volume onveranderd.
+- **Op `main`, nog niet in productie:** `PUBLIC_URL` (alle QR-codes naar https://hike.l9j.nl, ongeacht het adres waarmee Beheer geopend is) en de
+  PWA (manifest met maskable-iconen en snelkoppelingen, iconen uit het Bospad-beeldmerk, Apple-tags, service worker op elke pagina, knop
+  "Installeer als app", `ht-shell-v71`). Komt mee met de uitrol van ronde 6.
+- **Gevolgen:** oude QR-codes en bladwijzers naar `homebound.duiker-fahrenheit.ts.net` werken niet meer → QR-codes opnieuw printen. Hike 6
+  ("Rondje Abcoude 3,8 km (snackbar)", 11 december) staat nog op *actief*; laatste GPS-fix 12 december.
 
 ## Ronde 6 (2026-12-07/08, autonoom, subagent-driven) — af en gepusht, **niet uitgerold**
 Plan: `docs/superpowers/plans/2026-12-07-ronde-6-posten-drempel-wegennet.md` (taken 1–13; eisen J1–J17; keuzes Q1–Q11; risico's B1–B6).
@@ -49,7 +60,7 @@ e2e `posten` herhaald (`6789aa4`).
 - back-up van het volume `hike-data` (database én `osm.db`) en een `docker cp`-kopie van de database;
 - image bouwen van de laatste commit op `main` vanuit een aparte worktree (zonder `references/`), `docker compose up -d`;
 - `printenv` in de container: `HT_GPS_ADAPTIEF` niet gezet;
-- `/api/health` ok (lokaal en via de Funnel); `/sw.js` toont `ht-shell-v70`;
+- `/api/health` ok via https://hike.l9j.nl (en `docker compose exec`); `/sw.js` toont `ht-shell-v71`; `printenv PUBLIC_URL` = `https://hike.l9j.nl`;
 - op een kopie van de database: aantallen vóór = na, migraties gelukt, en **bestaande checkpoints zijn geen post**.
 
 ## Ronde 5 (2026-12-07, autonoom, subagent-driven) — af en uitgerold (2026-12-07)

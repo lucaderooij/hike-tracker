@@ -8,6 +8,7 @@ import { createTimingService } from '../services/timingService.js';
 import { BANDEN as ACC_BANDEN } from '../logic/nauwkeurigheidKaart.js';
 import { createScanService } from '../services/scanService.js';
 import { qrSvg } from '../services/qrSvg.js';
+import { publicOrigin } from './origin.js';
 import { pauzeBijPostenMs } from '../services/export.js';
 import { verrijkAlerts } from '../services/postVerplicht.js';
 
@@ -167,7 +168,7 @@ export function hikesRouter(deps) {
   // Ronde 5 Taak 2 (I2, P3, P4): QR-codes bij start en finish, wisselende finish-code en scans.
   deps.scanService ??= createScanService(deps);
   const scans = deps.scanService;
-  const host = (req) => `${req.protocol}://${req.get('host')}`;
+  const host = publicOrigin;
   r.get('/:id/qr/wissel', handleAsync(async (req) => {
     const { url, geldigTot } = scans.wisselUrl(host(req), req.params.id);
     return { svg: await qrSvg(url), geldigTot };

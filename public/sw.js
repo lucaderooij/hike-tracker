@@ -1,10 +1,10 @@
-const CACHE = 'ht-shell-v70';
+const CACHE = 'ht-shell-v71';
 const SHELL = [
   '/', '/index.html', '/css/app.css', '/manifest.webmanifest',
   '/js/login.js', '/js/sw-register.js', '/patrol.html', '/js/patrol.js', '/js/patrol/map.js', '/js/patrol/wachtrij.js', '/js/patrol/postPauze.js',
   '/js/shared/api.js', '/js/shared/format.js', '/js/shared/colors.js', '/js/shared/stand.js', '/js/shared/wakeLock.js', '/js/shared/geoSender.js', '/js/shared/closeOnOutside.js', '/js/shared/contact.js', '/js/shared/melding.js', '/js/shared/meldingVolgorde.js', '/js/shared/menu.js', '/js/shared/info.js', '/js/shared/telefoonCheck.js', '/socket.io/socket.io.js',
   '/vendor/leaflet/leaflet.js', '/vendor/leaflet/leaflet.css',
-  '/icons/icon-192.png', '/icons/icon-512.png',
+  '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon.svg', '/icons/maskable-192.png', '/icons/maskable-512.png', '/icons/apple-touch-icon.png', '/js/shared/installeer.js',
   '/leiding.html', '/js/leiding/main.js', '/js/leiding/map.js', '/js/leiding/panel.js', '/js/leiding/volgorde.js', '/js/leiding/chat.js', '/js/leiding/postscherm.js', '/js/leiding/postHerlaad.js', '/css/leiding.css',
   '/beheer.html', '/js/beheer.js', '/css/beheer.css', '/scan.html', '/js/scan.js',
   '/archief.html', '/js/archief.js', '/hike.html', '/js/hike.js', '/js/hike/tijdlijn.js', '/js/hike/logTekst.js', '/js/hike/voorstellen.js', '/js/shared/bron.js', '/css/archief.css',
