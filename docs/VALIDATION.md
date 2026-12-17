@@ -1120,3 +1120,19 @@ Zelfde commando en instellingen als run 3 (scratch-`DATA_DIR`, poort 3001). 12/1
 - Uitkomst: regel (I) ✘ (W1/W2 foute voorstellen op elke set), regel (II) ✔ (W3 ± risico 0 fout op alle 27 sets, minder gemist dan `c+ m1`:
   A 1143 tegen 1286, B 102 tegen 105, C 1292 tegen 1337 checkpoints). Voorstel voor de volgende ronde, ter goedkeuring; niets gebouwd in ronde 6.
   Rapport `docs/onderzoek/2026-12-08-wegennet-vervolg.md`; ruwe uitvoer alleen in de scratchpad.
+
+## Uitrol ronde 6 + domein hike.l9j.nl + PWA — 2026-12-17 (commit 331f2c1)
+
+| Controle | Resultaat |
+|---|---|
+| `npm test` | 965/965 |
+| Back-up vóór uitrol | `hike-backup-20261217-0142-voor-r6.tgz` (464 MB, incl. `osm.db`) |
+| Container | healthy; `HT_GPS_ADAPTIEF` leeg; `PUBLIC_URL=https://hike.l9j.nl`; geen host-poort |
+| https://hike.l9j.nl | `/api/health` → `{"ok":true}`; `/api/*` `Cache-Control: no-store`; JS/CSS `max-age=0`, `cf-cache-status: DYNAMIC`; http → 301 https; socket.io polling + websocket-upgrade aangeboden |
+| Oude toegang | `localhost:3000` en `homebound.duiker-fahrenheit.ts.net` niet bereikbaar (Funnel: "No serve config") |
+| Service worker | `ht-shell-v71`; alle 71 shellbestanden 200 via hike.l9j.nl |
+| PWA (headless Edge 159, CDP) | lokaal en op productie: SW `activated` en controller, 71 bestanden in de cache, `Page.getInstallabilityErrors` leeg, geen manifestfouten, knop "Installeer als app" zichtbaar na `beforeinstallprompt` |
+| Inlogscherm 375 px (ingebouwde browser) | installeerknop 48 px hoog, geen horizontale scroll; SW niet te verifiëren in de ingebouwde browser (bekend) |
+| QR-adres | `test/publicUrl.test.js`: team-, start-, wissel- en "mijn code"-QR met `PUBLIC_URL` → `https://hike.l9j.nl`, ook bij een andere Host |
+| Database (kopie vóór/na) | 21 tabellen, gelijke aantallen; nieuw: `post_bezoeken`, `checkpoints.post`, `checkpoints.post_instellingen`; 0 checkpoints als post; `integrity_check` ok |
+| Niet gecontroleerd | inloggen in productie, scannen met een echte telefoon, installeren op een echte telefoon |

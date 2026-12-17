@@ -1,15 +1,21 @@
 # Overdracht — Hike Tracker
 
-Datum: 2026-12-17 (domein hike.l9j.nl en PWA; 2026-12-08 ronde 6 gebouwd en gereviewd, niet uitgerold; 2026-12-07 ronde 5 gebouwd en uitgerold; 2026-12-06 ronde 4 gepland; 2026-12-05 ronde 2 en 3; 2026-12-04 uitbreidingen na eerste hike; 2026-12-03 Bospad; 2026-12-02 bouwplan) · Fase: **ronde 6 af en gepusht, uitrol wacht op go van de gebruiker** (productie draait nog `7a7a1d2`, `ht-shell-v59`; lokaal `ht-shell-v70`)
+Datum: 2026-12-17 (domein hike.l9j.nl, PWA en uitrol ronde 6; 2026-12-08 ronde 6 gebouwd en gereviewd; 2026-12-07 ronde 5 gebouwd en uitgerold; 2026-12-06 ronde 4 gepland; 2026-12-05 ronde 2 en 3; 2026-12-04 uitbreidingen na eerste hike; 2026-12-03 Bospad; 2026-12-02 bouwplan) · Fase: **ronde 6, domein hike.l9j.nl en PWA uitgerold op 2026-12-17** (productie draait `331f2c1`, `ht-shell-v71`)
 
 ## Domein hike.l9j.nl en PWA (2026-12-17)
 - **Live:** https://hike.l9j.nl via de bestaande Cloudflare-tunnel `rsw-aanmeldformulier` (container `patrouille-cloudflared`), met DNS-record,
   cache-regel (niet cachen, browser-TTL van de app) en http→https-redirect alleen voor dit subdomein. Details: `docs/DEPLOY.md` §5.
 - **Opgeruimd:** Tailscale Funnel uit (`tailscale serve reset`), host-poort `127.0.0.1:3000` weg. De productiecontainer is opnieuw aangemaakt
   met het **bestaande** image (`docker compose up -d --no-build`, nog `7a7a1d2` / `ht-shell-v59`); data in het volume onveranderd.
-- **Op `main`, nog niet in productie:** `PUBLIC_URL` (alle QR-codes naar https://hike.l9j.nl, ongeacht het adres waarmee Beheer geopend is) en de
+- **Uitgerold op 2026-12-17 (samen met ronde 6, commit `331f2c1`):** `PUBLIC_URL` (alle QR-codes naar https://hike.l9j.nl, ongeacht het adres waarmee Beheer geopend is) en de
   PWA (manifest met maskable-iconen en snelkoppelingen, iconen uit het Bospad-beeldmerk, Apple-tags, service worker op elke pagina, knop
-  "Installeer als app", `ht-shell-v71`). Komt mee met de uitrol van ronde 6.
+  "Installeer als app", `ht-shell-v71`).
+- **Uitrol 2026-12-17:** back-up `hike-backup-20261217-0142-voor-r6.tgz` (repo-map, git-ignored, 464 MB incl. `osm.db`); image gebouwd uit een
+  schone worktree van `331f2c1`; `docker compose up -d --no-build`, healthy; `HT_GPS_ADAPTIEF` niet gezet, `PUBLIC_URL=https://hike.l9j.nl`;
+  `/api/health` ok via hike.l9j.nl, `/sw.js` → `ht-shell-v71`, alle 71 shellbestanden 200; headless Edge op productie: SW actief, 71 bestanden
+  gecachet, geen installeerbaarheidsfouten. Database (kopie vóór en na): 21 tabellen met gelijke aantallen, nieuw alleen `post_bezoeken`,
+  `checkpoints.post` en `checkpoints.post_instellingen`, 0 bestaande checkpoints als post, `integrity_check` ok. Niet gecontroleerd in productie:
+  inloggen als leiding/patrouille en een gescande QR-code (geen inlogcode ingevuld).
 - **Gevolgen:** oude QR-codes en bladwijzers naar `homebound.duiker-fahrenheit.ts.net` werken niet meer → QR-codes opnieuw printen. Hike 6
   ("Rondje Abcoude 3,8 km (snackbar)", 11 december) staat nog op *actief*; laatste GPS-fix 12 december.
 
@@ -38,7 +44,7 @@ e2e `posten` herhaald (`6789aa4`).
 - **Pauzeduur (Task 4):** het doel is niet gehaald; de standaard bleef Q2. Opties en cijfers: `docs/VALIDATION.md` → "Ronde 6 Taak 4" → "Opties A en B". A verkort alleen de pauzefout (T3 p95 53 → 19 s), verder verandert er niets; B doet hetzelfde én geeft ruim twee keer minder "vals aangekomen" (bv. T3 12,9 → 4,3 %), maar iets vaker "nooit aangekomen" bij een post naast het kruispunt (T3 op 25 m 3,2 → 4,8 %).
 
 **Wacht op de gebruiker:**
-1. **Go voor de uitrol** van ronde 6 (zie "Startpunt" hieronder).
+1. ~~Go voor de uitrol van ronde 6~~ — gegeven en uitgerold op 2026-12-17.
 2. **Keuze pauzeduur A / B / Q2** (advies: B, om het ruim twee keer kleinere aantal valse aankomsten; zie punt Pauzeduur hierboven). Omzetten = één regel `export const POST_OPTIE = …` in `server/logic/postAanwezig.js` (nu `'Q2'`).
 3. **Bevestiging R10:** het einde van een postpauze is nu "laatste fix niet zeker buiten straal+10 m" in plaats van "laatste fix binnen de
    straal". Daardoor duurt de pauze ongeveer 10 s langer dan met de oude regel: post-bank mediaan fout met teken −5 → +5 s (`docs/DECISIONS.md`,
@@ -56,7 +62,7 @@ e2e `posten` herhaald (`6789aa4`).
 - flaky timingtest `test/mapmatch.test.js`;
 - kaart-zoomknoppen 44 × 44 px (onder 48 px).
 
-**Startpunt volgende sessie — uitrol na go** (volgens `docs/DEPLOY.md`):
+**Uitrol ronde 6 — uitgevoerd op 2026-12-17** (zie "Domein hike.l9j.nl en PWA" bovenaan); zo is het gedaan (volgens `docs/DEPLOY.md`):
 - back-up van het volume `hike-data` (database én `osm.db`) en een `docker cp`-kopie van de database;
 - image bouwen van de laatste commit op `main` vanuit een aparte worktree (zonder `references/`), `docker compose up -d`;
 - `printenv` in de container: `HT_GPS_ADAPTIEF` niet gezet;
